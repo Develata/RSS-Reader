@@ -65,6 +65,17 @@ pub(crate) enum ReaderPageIntent {
 }
 
 impl ReaderPageIntent {
+    /// After navigation the Shell presents feedback, while patches belong to the old visit.
+    pub(super) fn into_shell_notice(self) -> Option<(String, String)> {
+        if let Some(failure) = self.failure() {
+            return Some((failure.message(), failure.tone().to_owned()));
+        }
+        match self {
+            Self::SetStatus { message, tone } => Some((message, tone)),
+            _ => None,
+        }
+    }
+
     /// The backend failure this intent carries.
     pub(crate) fn failure(&self) -> Option<&UiFailure> {
         match self {

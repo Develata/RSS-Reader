@@ -1,5 +1,7 @@
-use std::collections::BTreeMap;
+mod card_ref;
 
+pub(crate) use card_ref::EntryCardRef;
+use std::collections::BTreeMap;
 use time::OffsetDateTime;
 
 use crate::datetime::format_date;
@@ -18,19 +20,6 @@ pub(crate) struct EntryGroupKey<'a> {
     pub(crate) feed_title: &'a str,
     /// UI-local timestamp: month, date buckets and cards must use its retained offset.
     pub(crate) published_at: Option<OffsetDateTime>,
-}
-
-/// 分组树叶子里指向一条条目的引用。
-///
-/// `index` 是完整可见列表中的下标，`id` 用来校验它。两者都带上是刻意的：
-/// 分组树来自 memo 缓存，它跟上状态写入的第一跳（状态信号 → 投影 memo）依赖 dioxus 调度器的
-/// 任务次序，只按下标解析在这一跳失效的那一帧会把**另一篇文章**渲染到这个位置上。
-/// 带上 `id` 后最坏情况退化成「这张卡片这一帧没渲染」。
-/// 完整论证见 `EntriesPageFacade::entry_at`。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct EntryCardRef {
-    pub(crate) index: usize,
-    pub(crate) id: i64,
 }
 
 impl EntryCardRef {

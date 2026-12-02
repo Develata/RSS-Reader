@@ -1,7 +1,16 @@
 //! Result ownership for one Reader visit. The existing reducer owns the entry
 //! identity and load generation; the session owns tasks and publishes intents.
 
-use super::{intent::ReaderPageIntent, state::ReaderPageState};
+use super::{
+    intent::ReaderPageIntent,
+    state::{ReaderFlag, ReaderPageState},
+};
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum FlagWriteDelivery {
+    FinishVisit(ReaderFlag),
+    NotifyShellAndReread,
+}
 
 pub(super) struct ReaderResultScope {
     entry_id: i64,
@@ -24,6 +33,19 @@ impl ReaderResultScope {
         state.current_entry_id == self.entry_id
             && state.load_generation == self.load_generation
             && self.reread_generation.is_none_or(|generation| generation == state.reread_generation)
+    }
+
+    /// A confirmed write outlives its page. Only the issuing visit can release its flag.
+    pub(super) fn flag_write_delivery(
+        &self,
+        current: Option<&ReaderPageState>,
+        flag: ReaderFlag,
+    ) -> FlagWriteDelivery {
+        if current.is_some_and(|state| self.is_current(state)) {
+            FlagWriteDelivery::FinishVisit(flag)
+        } else {
+            FlagWriteDelivery::NotifyShellAndReread
+        }
     }
 
     pub(super) fn complete<I: IntoIterator<Item = ReaderPageIntent>>(
@@ -96,6 +118,29 @@ mod tests {
     fn apply(state: &mut ReaderPageState, intents: impl Iterator<Item = ReaderPageIntent>) {
         for intent in intents {
             reduce(state, intent);
+        }
+    }
+
+    #[test]
+    fn flag_delivery_requires_the_original_mounted_visit() {
+        let mut state = ReaderPageState::new();
+        let scope = visit(&mut state, 1, "first");
+        for flag in [ReaderFlag::Read, ReaderFlag::Starred] {
+            assert_eq!(
+                scope.flag_write_delivery(Some(&state), flag),
+                FlagWriteDelivery::FinishVisit(flag)
+            );
+            assert_eq!(
+                scope.flag_write_delivery(None, flag),
+                FlagWriteDelivery::NotifyShellAndReread
+            );
+        }
+        for id in [2, 1] {
+            visit(&mut state, id, "later");
+            assert_eq!(
+                scope.flag_write_delivery(Some(&state), ReaderFlag::Read),
+                FlagWriteDelivery::NotifyShellAndReread
+            );
         }
     }
 
