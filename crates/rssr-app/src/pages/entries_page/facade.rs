@@ -182,14 +182,7 @@ impl EntriesPageFacade {
     /// （连 `key` 也会跟着错）。校验 id 之后，最坏情况退化成「这张卡片这一帧没渲染」，
     /// 下一帧投影追上后自然恢复。这就是这里不省这次整数比较的原因。
     pub(crate) fn entry_at(&self, card: EntryCardRef) -> Option<Arc<EntrySummary>> {
-        let entries = &self.snapshot.entries;
-        if let Some(entry) = entries.get(card.index)
-            && entry.id == card.id
-        {
-            return Some(Arc::clone(entry));
-        }
-        // 兜底：O(N) 但极罕见；条目已被移出列表时返回 None。
-        entries.iter().find(|entry| entry.id == card.id).map(Arc::clone)
+        card.resolve(&self.snapshot.entries).cloned()
     }
 
     pub(crate) fn session(&self) -> EntriesPageSession {

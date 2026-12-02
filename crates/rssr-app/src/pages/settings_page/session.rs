@@ -173,20 +173,11 @@ impl SettingsPageSession {
     }
 
     fn refresh_preview(self) {
-        let mut appearance = ThemeAppearance::from(&*self.draft.peek());
-        appearance.custom_css = self
-            .preview_css
-            .peek()
-            .clone()
-            .unwrap_or_else(|| self.stored.peek().custom_css.clone());
-        // Numeric inputs may hold an out-of-range draft until save reports validation. Do not
-        // turn that intermediate value into unusable typography during a visual preview.
-        if !(rssr_domain::validation::MIN_READER_FONT_SCALE
-            ..=rssr_domain::validation::MAX_READER_FONT_SCALE)
-            .contains(&appearance.reader_font_scale)
-        {
-            appearance.reader_font_scale = self.stored.peek().reader_font_scale;
-        }
+        let appearance = ThemeAppearance::for_preview(
+            &self.draft.peek(),
+            &self.stored.peek(),
+            self.preview_css.peek().as_deref(),
+        );
         self.theme.preview(self.preview_owner, appearance);
     }
 

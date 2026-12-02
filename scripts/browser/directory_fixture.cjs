@@ -7,7 +7,7 @@ const contexts = new WeakMap();
 exports.origin = origin;
 exports.get = page => contexts.get(page.context());
 exports.install = async (context, repo) => {
-  const { startHarness } = await import('./server_harness.mjs');
+  const { publishEntriesYesterday, startHarness } = await import('./server_harness.mjs');
   const artifacts = path.resolve(process.env.ARTIFACT_DIR || 'target/workspace-server-regression');
   await fs.mkdir(artifacts, { recursive: true });
   const suffix = process.platform === 'win32' ? '.exe' : '';
@@ -32,6 +32,7 @@ exports.install = async (context, repo) => {
         core.settings.entries_page_size = 8;
         core.settings.archive_after_months = 120;
         app.entries_workspace.show_archived = false;
+        if (url.searchParams.get('published') === 'yesterday') publishEntriesYesterday({core});
       }
       if (url.searchParams.get('long-title') === 'true') core.feeds[0].title = 'LongSourceName'.repeat(35);
       if (windowSeed) {

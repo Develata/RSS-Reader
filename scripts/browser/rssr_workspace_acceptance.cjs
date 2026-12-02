@@ -14,11 +14,13 @@ async function ready(page) {
   await page.locator(`${rows} ${action('select-entry')}`).first().waitFor();
 }
 
-async function seed(page, base) {
+async function seed(page, base, {recentEntries = false} = {}) {
   // Replacing the fixture library invalidates its session. Stop the old document
   // first so a delayed old request cannot trigger recovery during the reseed.
   await page.goto('about:blank');
-  await page.goto(`${base}/__codex/setup-local-auth?seed=directory-contract&workspace=true&next=/entries`);
+  const setup = new URL('/__codex/setup-local-auth?seed=directory-contract&workspace=true&next=/entries', base);
+  if (recentEntries) setup.searchParams.set('published', 'yesterday');
+  await page.goto(setup.href);
   await ready(page);
 }
 
@@ -673,7 +675,7 @@ async function preferencesRecoveredAfterArticleWrites(page) {
     page.on('request', track);
     await page.route(pattern, handler);
     try {
-      await seed(page, fixture.origin);
+      await seed(page, fixture.origin, {recentEntries:true});
       assert.ok(await page.locator(rows).count() > 8, 'initial read uses fallback page size');
       const unread = page.getByRole('button', { name: '仅未读', exact: true });
       await unread.click();

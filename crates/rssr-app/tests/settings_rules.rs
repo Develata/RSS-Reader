@@ -19,6 +19,8 @@ mod intent;
 mod request_lifecycle;
 #[path = "../src/pages/settings_page/save_policy.rs"]
 mod save_policy;
+#[path = "../src/theme/preview.rs"]
+mod theme_preview;
 
 use draft_edits::Edits;
 use draft_projection::{ProjectionSource, project_stored};

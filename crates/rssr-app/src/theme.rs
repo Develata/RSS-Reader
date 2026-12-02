@@ -1,29 +1,9 @@
+mod preview;
+
 use dioxus::prelude::*;
-use rssr_domain::{ThemeMode, UserSettings};
-
-/// Presentation only. A settings-page preview never becomes the library's settings.
-#[derive(Clone, PartialEq)]
-pub(crate) struct ThemeAppearance {
-    pub theme: ThemeMode,
-    pub reader_font_scale: f32,
-    pub custom_css: String,
-}
-
-impl From<&UserSettings> for ThemeAppearance {
-    fn from(settings: &UserSettings) -> Self {
-        Self {
-            theme: settings.theme,
-            reader_font_scale: settings.reader_font_scale,
-            custom_css: settings.custom_css.clone(),
-        }
-    }
-}
-
-#[derive(Clone, Default, PartialEq)]
-struct Preview {
-    owner: u64,
-    appearance: Option<ThemeAppearance>,
-}
+use preview::Preview;
+pub(crate) use preview::ThemeAppearance;
+use rssr_domain::UserSettings;
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct ThemeController {
@@ -55,25 +35,23 @@ impl ThemeController {
     /// A page owns its preview until it leaves. A late cleanup from an older page must not
     /// clear the preview of a newly mounted settings page.
     pub(crate) fn begin_preview(mut self) -> u64 {
-        let mut preview = self.preview.write();
-        preview.owner = preview.owner.wrapping_add(1);
-        preview.appearance = None;
-        preview.owner
+        let next = self.preview.peek().next_owner();
+        let owner = next.owner;
+        self.preview.set(next);
+        owner
     }
 
     pub(crate) fn preview(mut self, owner: u64, appearance: ThemeAppearance) {
-        if self.preview.peek().owner == owner
-            && self.preview.peek().appearance.as_ref() != Some(&appearance)
-        {
-            self.preview.write().appearance = Some(appearance);
+        let next = self.preview.peek().updated(owner, appearance);
+        if let Some(next) = next {
+            self.preview.set(next);
         }
     }
 
     pub(crate) fn end_preview(mut self, owner: u64) {
-        if self.preview.peek().owner == owner {
-            let mut preview = self.preview.write();
-            preview.owner = preview.owner.wrapping_add(1);
-            preview.appearance = None;
+        let next = self.preview.peek().ended(owner);
+        if let Some(next) = next {
+            self.preview.set(next);
         }
     }
 
@@ -112,6 +90,7 @@ pub fn theme_class(mode: rssr_domain::ThemeMode) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rssr_domain::ThemeMode;
 
     #[test]
     fn legacy_density_does_not_change_appearance() {

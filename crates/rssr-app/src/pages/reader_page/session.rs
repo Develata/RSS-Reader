@@ -8,7 +8,7 @@ use rssr_domain::EntryNavigation as ReaderNavigation;
 use super::{
     intent::ReaderPageIntent,
     reducer::reduce_reader_page_intent,
-    result_lifecycle::{ReaderResultScope, RereadPlan, plan_reread},
+    result_lifecycle::{FlagWriteDelivery, ReaderResultScope, RereadPlan, plan_reread},
     state::{ReaderFlag, ReaderPageState},
 };
 
@@ -176,30 +176,29 @@ impl ReaderPageSession {
         dispatch_reader_page_intent(self.state, ReaderPageIntent::FlagWriteStarted(flag));
         let scope = self.state.with_peek(|state| ReaderResultScope::capture(self.entry_id, state));
         shell.spawn_in_shell(async move {
-            let intents = run_ui_command(command).await;
-            let same_visit = self.state.try_peek().is_ok_and(|current| scope.is_current(&current));
-            if same_visit {
-                dioxus::core::Runtime::current().in_scope(self.owner, || {
-                    for intent in intents.into_iter().filter_map(UiIntent::into_reader_page_intent)
-                    {
-                        dispatch_reader_page_intent(self.state, intent);
-                    }
-                    dispatch_reader_page_intent(
-                        self.state,
-                        ReaderPageIntent::FlagWriteFinished(flag),
-                    );
-                });
-            } else {
-                for intent in intents.into_iter().filter_map(UiIntent::into_reader_page_intent) {
-                    if let Some(failure) = intent.failure() {
-                        shell.report_job(failure.message(), failure.tone().to_owned());
-                    } else if let super::intent::ReaderPageIntent::SetStatus { message, tone } =
-                        intent
-                    {
+            let intents = run_ui_command(command)
+                .await
+                .into_iter()
+                .filter_map(UiIntent::into_reader_page_intent);
+            let delivery = scope.flag_write_delivery(self.state.try_peek().ok().as_deref(), flag);
+            match delivery {
+                FlagWriteDelivery::FinishVisit(flag) => {
+                    dioxus::core::Runtime::current().in_scope(self.owner, || {
+                        for intent in intents {
+                            dispatch_reader_page_intent(self.state, intent);
+                        }
+                        dispatch_reader_page_intent(
+                            self.state,
+                            ReaderPageIntent::FlagWriteFinished(flag),
+                        );
+                    });
+                }
+                FlagWriteDelivery::NotifyShellAndReread => {
+                    for (message, tone) in intents.filter_map(ReaderPageIntent::into_shell_notice) {
                         shell.report_job(message, tone);
                     }
+                    shell.reread_now();
                 }
-                shell.reread_now();
             }
         });
     }
