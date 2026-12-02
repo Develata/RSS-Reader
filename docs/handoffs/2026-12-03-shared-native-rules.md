@@ -42,6 +42,22 @@
 
 首次正式 Web 验收期间开发构建取到两个不同的工作区指纹。报告记录页面为 `dev-3cdf2cc8868f-dirty-9de580f15abc`，服务为 `dev-3cdf2cc8868f-dirty-cf79eb0bb541`。固定最终源码 tree，在两个构建中使用同一 `RSSR_BUILD_ID` 后重新验收。Reader 专项的首次 debug 包运行因 Dioxus 热重载 WebSocket 404 触发控制台断言。上表记录了使用 release 页面和同标识服务后的完整专项结果。两次诊断的原始报告分别保留在 `target/shared-native-web/assertions.json` 和 `target/shared-native-reader-final/acceptance.json`。
 
+### 合并前复审与三个 Web 长场景
+
+复审基线为 `main` 的 `3cdf2cc8`，候选为 `86651500`。逐处对照替换前后的生产调用、Signal 读写时机、异步写入归属与测试。主题预览保留空 CSS、同值去重和离页撤销。Reader 在写入完成后检查访问身份，页面状态的借用在发布回执前释放。列表卡片按 ID 回找，依赖下标计算页码的目录继续严格匹配。复审未发现需要修改的代码。
+
+复跑 `cargo test -p rssr-app --locked`、`cargo fmt --all --check` 和 `git diff --check origin/main...HEAD` 均通过。app 单测 419 项通过，1 项标记忽略，四组集成测试分别为 38、20、7、5 项通过。
+
+复用前述 26 项短场景的同一组页面和服务产物，核对两端嵌入的 `tree-23c3824736b7`。使用独立 Chrome 158.0.8127.91 会话、端口 18373 和隔离资料库，运行 `scripts/browser/rssr_server_acceptance.mjs --long --only malformed-poll-backoff,slow-departure-lands-late,background-tab-time-limit`。
+
+| 场景 | 实测结果 |
+| --- | --- |
+| `malformed-poll-backoff` | 33 秒，通过。轮询收到无法解析的状态后按退避策略累计请求 6 次，最终显示结果未知。 |
+| `slow-departure-lands-late` | 37 秒，通过。离开设置页的导航延迟期间继续编辑，重新登录后恢复最后一次编辑的主题和启动页。 |
+| `background-tab-time-limit` | 38 秒，通过。文章在后台标签页超过 30 秒后提示已读写入结果未知，写请求仅发出一次。 |
+
+本次结果位于 `target/shared-native-web-long-86651500/assertions.json`。逐项比对两份报告，3 项长场景恰好覆盖首轮跳过的 3 项，合计 29 个不同场景通过。
+
 ### 手工验收
 
 本批没有运行原生 GUI 或人工视觉验收。浏览器回执按实际包和场景记在本节前的自动化验证中。

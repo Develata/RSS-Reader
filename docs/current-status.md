@@ -8,6 +8,8 @@
 
 此前在 main `0c5e31a6` 复现的两类 Reader 并发问题已修复并合入：切文后迟到的图片激活打开旧图片，以及同种标记写入的旧响应覆盖新状态。合并树与已验收的 `21f3468a` 完全相同；候选的本地 app 428 项、独立规则 27 项、正式 Web 6 项、Windows WebView2 8 项及 Android 真机 4 项结果见[修复交接](./handoffs/2026-10-30-reader-race-fixes.md)。合并提交的新 main CI 36/36、Reader Web 6/6、Docker 容器 9 项及 Linux 包 6 项、Pages 构建/部署均通过，证据单列于[合并交接](./handoffs/2026-10-31-reader-race-merge.md)；不将合并前真机结果写成重新验收。
 
+12 月 3 日的多端共享规则覆盖主题预览、Reader 标记写入回执和文章列表卡片解析。产品提交 `317cdb6f` 已完成源码复审，正式 Web 在相同构建标识下分两次完成 29 个场景。[设计契约](./design/native-ui-preparation.md#多端分工与三个共享规则2026-12-03)与[复审及验收记录](./handoffs/2026-12-03-shared-native-rules.md#合并前复审与三个-web-长场景)收录了规则和验证范围。
+
 ## 三个不同的版本状态
 
 | 范围 | 当前事实 | 证据与边界 |
