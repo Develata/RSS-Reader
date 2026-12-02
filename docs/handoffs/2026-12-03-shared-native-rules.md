@@ -58,6 +58,12 @@
 
 本次结果位于 `target/shared-native-web-long-86651500/assertions.json`。逐项比对两份报告，3 项长场景恰好覆盖首轮跳过的 3 项，合计 29 个不同场景通过。
 
+### PR #77 首轮 CI 的夹具日期修正
+
+首次远端 CI 的 `reading-workspace` 在 `preferencesRecoveredAfterArticleWrites` 等待可见卡片时超时。测试主动拦截初次偏好读取，页面因此采用默认的 3 个月归档期限。夹具中最新文章发布于 2026-09-02，运行时 72 篇均已归档。CI 失败页和本地修正前的复现页都明确显示“已归档 72 篇文章”。[失败任务及产物](https://github.com/Develata/RSS-Reader/actions/runs/46933408782/job/143649453233)
+
+复用小视口初始化测试已有的“昨天发表”夹具处理，仅在需要偏好读取失败的场景启用，普通目录测试继续使用固定日期。在同一产品构建上，本地修正前等待首张卡片超时，修正后单条与批量写入两条路径均通过。分页从默认值恢复到 8 条、未读筛选保留、文章消失和零偏好写入断言全部保留。`node scripts/browser/rssr_workspace_acceptance.cjs` 全量 18 组通过，页面异常为零。复现和复验位于 `target/pr77-ci/recovery-baseline/` 及 `target/pr77-ci/workspace-fixed/run.log`。
+
 ### 手工验收
 
 本批没有运行原生 GUI 或人工视觉验收。浏览器回执按实际包和场景记在本节前的自动化验证中。

@@ -494,6 +494,14 @@ export async function startHarness(options) {
   };
 }
 
+// Failed preference reads use the default three-month archive window. Tests of recovery
+// need visible articles even after the historical fixture dates have aged out of it.
+export function publishEntriesYesterday({core}) {
+  const yesterday = new Date(Date.now() - 86400000).toISOString()
+    .replace('T', ' ').replace(/\.\d+Z$/, '.0 +00:00:00');
+  for (const entry of core.entries) entry.published_at = yesterday;
+}
+
 export function readJson(file) {
   return JSON.parse(readFileSync(file, 'utf8'));
 }
