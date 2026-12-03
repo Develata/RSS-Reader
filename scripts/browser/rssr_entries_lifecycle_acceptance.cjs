@@ -30,6 +30,59 @@ async function statusFilterButtons(page) {
   }
 }
 
+async function removedSourceScope(page, width) {
+  await page.setViewportSize({ width, height: 844 });
+  await workspace.seed(page, fixture.origin, { recentEntries: true });
+  const scopes = [];
+  const clickAndCheckScope = async (control, expected) => {
+    const [request] = await Promise.all([
+      page.waitForRequest(req => req.method() === 'GET' && new URL(req.url()).pathname === '/api/v1/entries'),
+      control.click(),
+    ]);
+    const { feed_id, feed_ids } = JSON.parse(new URL(request.url()).searchParams.get('query'));
+    assert.deepEqual({ feed_id, feed_ids }, expected);
+    scopes.push({ feed_id, feed_ids });
+  };
+  const summary = page.locator('[data-slot="entry-filter-summary-text"]');
+  const count = page.locator('.entries-count');
+  const feeds = page.locator('[data-nav="feeds"]').first();
+  const empty = page.locator('[data-layout="entries-page-state"][data-state="empty"]');
+  const missing = { feed_id: null, feed_ids: [] };
+
+  await page.locator(action('open-source-filter')).click();
+  const chooser = page.locator('#source-filter-dialog');
+  await chooser.getByRole('checkbox', { name: '全部来源', exact: true }).uncheck();
+  await chooser.getByRole('checkbox', { name: 'Alpha', exact: true }).check();
+  await clickAndCheckScope(chooser.locator(action('apply-source-filter')), { feed_id: null, feed_ids: [1] });
+  await expect(summary).toHaveText('来源：Alpha');
+  await expect(count).toHaveText('12 篇');
+
+  await feeds.click();
+  const alpha = page.locator('[data-feed-id="1"]');
+  await alpha.locator(action('remove-feed')).click();
+  await expect(alpha).toHaveAttribute('data-state', 'confirm');
+  await alpha.locator(action('remove-feed')).click();
+  await expect(alpha).toHaveCount(0);
+  await clickAndCheckScope(page.locator(action('activate-home')).first(), missing);
+  await expect(empty).toContainText('所选来源都已删除，可清除筛选后查看全部文章。');
+  await expect(summary).toHaveText('来源：1 个订阅');
+  await expect(page.locator(rows)).toHaveCount(0);
+
+  await feeds.click();
+  await clickAndCheckScope(page.locator('[data-feed-id="2"] [data-nav="feed-entries"]'), { feed_id: 2, feed_ids: null });
+  await expect(count).toHaveText('12 篇');
+  await expect(page.locator(rows + ' [data-slot="entry-card-meta"]').first()).toContainText('Bravo · ');
+  await expect(summary).toHaveCount(0);
+
+  await clickAndCheckScope(page.locator('[data-layout="entries-page-backlink"] [data-nav="entries"]'), missing);
+  await expect(empty).toContainText('所选来源都已删除，可清除筛选后查看全部文章。');
+  await clickAndCheckScope(empty.locator(action('clear-entry-filters')), { feed_id: null, feed_ids: null });
+  await expect(count).toHaveText('60 篇');
+  await expect(summary).toHaveCount(0);
+  await expect(empty).toHaveCount(0);
+  return { width, scopes };
+}
+
 async function searchRefreshReturn(page, width) {
   await page.setViewportSize({ width, height: 844 });
   await workspace.seed(page, fixture.origin);
@@ -54,6 +107,10 @@ async function searchRefreshReturn(page, width) {
   assert.equal(await selected.count(), 0, 'a changed search clears the selection even when the row stays on the same page');
   await search.fill('no matching lifecycle article');
   await page.waitForFunction(() => document.querySelectorAll('[data-layout="entry-card"]').length === 0);
+  const empty = page.locator('[data-layout="entries-page-state"][data-state="empty"]');
+  await expect(empty).toContainText('当前筛选没有匹配的文章，可清除筛选后查看。');
+  await expect(empty.locator(action('clear-entry-filters'))).toBeVisible();
+  await expect(page.locator('[data-slot="entry-filter-summary-text"]')).toHaveText('标题：no matching lifecycle article');
   await search.fill(title);
   await page.waitForFunction(() => document.querySelectorAll('[data-layout="entry-card"]').length === 1);
   assert.equal(await page.locator(`${rows} [data-slot="entry-card-title"]`).innerText(), title);
@@ -132,6 +189,7 @@ async function searchRefreshReturn(page, width) {
     await scenario('status-filter-buttons', () => statusFilterButtons(page));
     for (const width of [1536, 390]) {
       await scenario('search-refresh-return-' + width, () => searchRefreshReturn(page, width));
+      await scenario('removed-source-scope-' + width, () => removedSourceScope(page, width));
     }
     assert.deepEqual(pageErrors, [], 'no uncaught page errors');
     assert.deepEqual(consoleErrors, [], 'no unexpected console errors');

@@ -7,6 +7,8 @@ mod ui {
     pub(crate) use crate::failure;
 }
 
+#[path = "../src/pages/entries_page/filter_feedback.rs"]
+mod filter_feedback;
 #[path = "../src/pages/entries_page/intent.rs"]
 mod intent;
 #[path = "../src/pages/entries_page/pagination.rs"]

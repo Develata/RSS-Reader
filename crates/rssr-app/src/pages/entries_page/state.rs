@@ -251,14 +251,7 @@ pub(crate) fn grouping_mode_preference(mode: EntryGroupingMode) -> EntryGrouping
     }
 }
 
-pub(crate) fn map_selected_feed_urls_to_ids(
-    feeds: &[FeedSummary],
-    selected_feed_urls: &[String],
-) -> Vec<i64> {
-    if selected_feed_urls.is_empty() {
-        return Vec::new();
-    }
-
+fn map_selected_feed_urls_to_ids(feeds: &[FeedSummary], selected_feed_urls: &[String]) -> Vec<i64> {
     let selected = selected_feed_urls.iter().map(String::as_str).collect::<BTreeSet<_>>();
     feeds
         .iter()

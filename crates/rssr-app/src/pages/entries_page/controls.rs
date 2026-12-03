@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 
 pub(super) fn render_entry_controls(
     facade: &EntriesPageFacade,
+    filter_summary: Option<&str>,
     source_filter_open: Signal<bool>,
     directory_open: bool,
     on_open_directory: EventHandler,
@@ -64,7 +65,7 @@ pub(super) fn render_entry_controls(
         if facade.archived_entry_count() > 0 && !facade.show_archived() {
             p { class: "entry-archive-summary", "{facade.archived_entries_message()}" }
         }
-        if let Some(summary) = facade.active_filter_summary() {
+        if let Some(summary) = filter_summary {
             p { class: "entry-filter-summary", "data-layout": "entry-filter-summary", span { "data-slot": "entry-filter-summary-text", "{summary}" } }
         }
     }

@@ -8,13 +8,13 @@
 | --- | --- | --- |
 | Rust 规则与 Dioxus 接线 | cargo test --workspace --locked | 保留 main 全部用例，补写入规则、编辑状态、文件归属、逐字段数值提示；不证明 OS 控件 |
 | 文章列表规则独立性 | `python3 scripts/check_rule_boundary.py entries` | 卡片在最新快照中的身份、偏好保存与回执。仅显式链接 `rssr_domain` |
-| 文章列表状态与读取回执 | `python3 scripts/check_rule_boundary.py entries_state` | 实际页面状态、勾选、筛选、分页和查询代次一起编译，使用 domain 模型、API 错误及 time 类型 |
+| 文章列表状态与读取回执 | `python3 scripts/check_rule_boundary.py entries_state` | 实际页面状态、勾选、查询范围与筛选提示、分页和查询代次一起编译，使用 domain 模型、API 错误及 time 类型 |
 | 订阅及设置规则独立性 | `python3 scripts/check_rule_boundary.py feeds settings` | 各自编译一个测试程序，共用 API 构建。订阅覆盖页面状态转换、任务归属、离页回执，设置覆盖草稿、数值输入、异步回填和保存 |
 | Reader 规则独立性 | `python3 scripts/check_rule_boundary.py reader` | 链接现有 API/domain/infra/serde/url，正文选择调用真实清洗 |
 | 返回与退出提示 | cargo test -p rssr-app --locked use_mobile_back_navigation | 普通 Rust 事件序列、Dioxus 提示投影、捕获完成/失败/超时/取消/路由变化与旧监听清理；不证明实际 Android 返回 |
 | 静态检查 | cargo fmt --all --check；cargo clippy --workspace --all-targets --locked -- -D warnings | 编译、格式与 lint |
 | 正式 Web | dx build --platform web --package rssr-app --locked --release --debug-symbols false | 当前 HTTP Backend 包；不使用 pages-demo |
-| Entries/来源编辑/阅读 | rssr_entries_lifecycle_acceptance.cjs、rssr_workspace_acceptance.cjs，以及主线 rssr_server_acceptance.mjs | 真实服务器、单库、离页回执、失败恢复、偏好顺序、目录与返回 |
+| Entries/来源编辑/阅读 | rssr_entries_lifecycle_acceptance.cjs、rssr_workspace_acceptance.cjs，以及主线 rssr_server_acceptance.mjs | 真实服务器、单库、离页回执、失败恢复、偏好顺序、目录与返回。桌面与手机 Web 视口均检查删除唯一所选来源、打开其他订阅、返回及清除时的查询范围与界面反馈 |
 | Settings/主题接入 | node scripts/browser/rssr_native_preparation_acceptance.cjs | 1536/390 两视口，PATCH 字段边界、保存与后续编辑、下载回填、字段提示、字号溢出时保留上次有效编辑、导入仅预览与显式保存、UTF-8/导出、迟到文件 |
 | 原生字符串表 | rssr_native_transport_acceptance.cjs --process-file <run>/process.json --artifact-dir <evidence> | 实际 Windows EXE/WebView2、单库与传输；不操作 OS 选择器 |
 | 原生返回专项 | rssr_back_navigation_acceptance.cjs --process-file <run>/process.json --artifact-dir <evidence> --fixture-dir <fixture> | Windows 实际 WebView2；Android 独立测试包的系统返回、保存门禁、采集失败/超时/取消、首页提示与恢复前台 |
