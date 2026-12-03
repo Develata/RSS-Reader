@@ -1196,6 +1196,33 @@ async fn until_saves_end(
 
 use crate::ui::runtime::{backend::test_host, fake_backend::Scripted};
 
+#[tokio::test(flavor = "current_thread")]
+async fn returning_to_the_inflight_choice_discards_the_intermediate_save() {
+    let backend = Scripted::over_new_library();
+    let hold = backend.hold("save_entries_workspace_if_changed");
+    let _host = test_host::install(backend.clone());
+    let mut dom = VirtualDom::new(test_app);
+    dom.rebuild_in_place();
+    let initial = EntriesWorkspaceState::default();
+    let unread = EntriesWorkspaceState { read_filter: ReadFilter::UnreadOnly, ..initial.clone() };
+    let session = page_with_preferences(&mut dom, &initial);
+
+    choose(&mut dom, session, &unread);
+    choose(&mut dom, session, &initial);
+    choose(&mut dom, session, &unread);
+    hold.release();
+    until_saves_end(&mut dom, session, 1, &backend).await;
+
+    let stored = rssr_api::Backend::bootstrap_entries(
+        &*backend,
+        rssr_application::EntriesBootstrapInput { load_preferences: true, load_feeds: false },
+    )
+    .await
+    .unwrap();
+    assert_eq!(stored.workspace, Some(unread));
+    dom.in_scope(ScopeId::APP, || assert!(session.snapshot().workspace_wanted.is_none()));
+}
+
 /// A re-read that answers while a save is on its way and the user's next choice waits does
 /// not replace that choice, and nothing it read is saved (review C4B-B-R2-03).
 #[tokio::test(flavor = "current_thread")]
