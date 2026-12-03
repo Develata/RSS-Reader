@@ -22,6 +22,14 @@
 
 验证包括同一份生产规则的直接测试与现有页面装配回归。这三个提取的范围仅涉及已有界面背后的决定和数据投影。
 
+## 订阅页的状态更新与命令执行
+
+订阅页的 reducer 接收现有的 `FeedsPageState` 和一个 `FeedsPageIntent`，同步更新状态并返回有序的 `UiCommand`。添加订阅时的在途地址与操作编号、来源编辑的代次、删除和配置导入的确认都由这份状态持有。其他宿主可以直接调用同一个 reducer，再按请求归属规则执行返回的命令。
+
+当前 Dioxus 会话在一次 `Signal::with_mut` 中调用 reducer，释放状态借用后才安排命令。配置导入回执中的全局设置交给主题控制器，页面卸载后的回执交给订阅页已有的离页规则。宿主持有任务、锁和计时器。[订阅命令契约](./frontend-command-reference.md#订阅相关)
+
+独立编译按功能使用各自的依赖。列表卡片解析和偏好保存只显式链接 domain。订阅页使用真实状态、命令、错误及回执类型，与设置页共用 API 构建产物。Reader 的正文清洗沿用 infra。每组都直接编译相应生产模块及测试，具体命令见[原生控件前置验收](../testing/native-control-acceptance.md#当前入口)。
+
 ## Reader 规则与装配边界（2026-10-30）
 
 - `state.rs`、`intent.rs`、`reducer.rs`、`result_lifecycle.rs` 和 `image_viewer_state.rs` 不依赖 Dioxus。导航值直接复用 domain 的 `EntryNavigation`，不再经平台 bootstrap 引入；错误仍复用普通 Rust `UiFailure`，没有复制状态或类型。`Signal` dispatch 归 session；图片状态 hook 与组件归 `image_viewer.rs`，当前宿主桥接归 `webview/`。

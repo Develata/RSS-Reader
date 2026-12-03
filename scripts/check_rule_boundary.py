@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Compile and test production UI rules using only their non-UI Cargo dependencies."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+
+
+ROOT = Path(__file__).resolve().parent.parent
+# Each key names the corresponding rssr-app/tests/<name>_rules.rs harness.
+SUITES = {
+    "entries": ("rssr-domain", ("rssr_domain",)),
+    "feeds": ("rssr-api", ("rssr_api", "rssr_application", "rssr_domain", "url")),
+    "settings": ("rssr-api", ("rssr_api", "rssr_application", "rssr_domain")),
+    "reader": ("rssr-infra", ("rssr_api", "rssr_domain", "rssr_infra", "serde", "url")),
+}
+
+
+def build_dependencies(package, target):
+    build = subprocess.run(
+        ["cargo", "build", "--lib", "-p", package, "--locked", "--target-dir", str(target),
+         "--message-format=json-render-diagnostics"],
+        cwd=ROOT, text=True, encoding="utf-8", stdout=subprocess.PIPE, check=True,
+    )
+    libraries = {}
+    directories = set()
+    compiled = set()
+    for line in build.stdout.splitlines():
+        artifact = json.loads(line)
+        if artifact.get("reason") != "compiler-artifact":
+            continue
+        name = artifact["target"]["name"]
+        compiled.add(name)
+        for filename in artifact["filenames"]:
+            # Include proc-macro and transitive artifact directories from this build.
+            path = Path(filename)
+            directories.add(path.parent)
+            if path.suffix == ".rlib":
+                libraries[name] = path
+    forbidden = sorted(
+        name for name in compiled if name.startswith(("dioxus", "web_sys", "wry", "tao"))
+    )
+    if forbidden:
+        raise RuntimeError(f"UI dependencies in {package}: {forbidden}")
+    return libraries, directories, compiled
+
+
+def check_suite(name, externs, dependencies, target):
+    libraries, directories, compiled = dependencies
+    executable = target / (name + ("-rules.exe" if os.name == "nt" else "-rules"))
+    command = [
+        "rustc", "--edition=2024", "--test", "--deny=warnings", f"--crate-name={name}_rules",
+        f"crates/rssr-app/tests/{name}_rules.rs", "-o", str(executable),
+    ]
+    for crate in externs:
+        command.extend(["--extern", f"{crate}={libraries[crate]}"])
+    for directory in sorted(directories):
+        command.extend(["-L", f"dependency={directory}"])
+    subprocess.run(command, cwd=ROOT, check=True)
+    tests = subprocess.run([str(executable)], cwd=ROOT, text=True, encoding="utf-8",
+                           stdout=subprocess.PIPE)
+    print(tests.stdout, end="", flush=True)
+    tests.check_returncode()
+    receipt = {"externCrates": list(externs), "compiledDependencies": sorted(compiled),
+               "rustc": command, "result": tests.stdout, "frameworkFree": True}
+    (target / f"{name}-rule-boundary.json").write_text(
+        json.dumps(receipt, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+
+def main(suite=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    if suite is None:
+        parser.add_argument("suites", choices=SUITES, nargs="+")
+    parser.add_argument("--target-dir", type=Path)
+    args = parser.parse_args()
+    names = [suite] if suite is not None else list(dict.fromkeys(args.suites))
+    default_dir = f"{names[0]}-rule-check" if len(names) == 1 else "rule-check"
+    target = (args.target_dir or Path("target", default_dir)).resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        (target / f"{name}-rule-boundary.json").unlink(missing_ok=True)
+    builds = {}
+    for name in names:
+        package, externs = SUITES[name]
+        print(f"Checking {name} rules with {package}", flush=True)
+        if package not in builds:
+            builds[package] = build_dependencies(package, target)
+        check_suite(name, externs, builds[package], target)
+
+
+if __name__ == "__main__":
+    main()

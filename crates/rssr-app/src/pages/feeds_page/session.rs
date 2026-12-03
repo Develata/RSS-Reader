@@ -5,7 +5,7 @@ use dioxus::prelude::*;
 use super::{
     intent::FeedsPageIntent,
     off_page,
-    reducer::dispatch_feeds_page_intent,
+    reducer::reduce_feeds_page_intent,
     request_policy::{FeedsRequestPlan, RefreshFeedback},
     state::FeedsPageState,
 };
@@ -88,7 +88,7 @@ impl FeedsPageSession {
             self.theme.store(settings);
             return;
         }
-        let commands = dispatch_feeds_page_intent(self.state, intent);
+        let commands = self.state.with_mut(|state| reduce_feeds_page_intent(state, intent));
         for command in commands {
             let plan = FeedsRequestPlan::for_command(&command, *self.query_generation.peek());
             if plan == FeedsRequestPlan::ManualRefresh {
