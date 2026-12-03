@@ -24,7 +24,7 @@
 
 ## 订阅页的状态更新与命令执行
 
-订阅页的 reducer 接收现有的 `FeedsPageState` 和一个 `FeedsPageIntent`，同步更新状态并返回有序的 `UiCommand`。添加订阅时的在途地址与操作编号、来源编辑的代次、删除和配置导入的确认都由这份状态持有。其他宿主可以直接调用同一个 reducer，再按请求归属规则执行返回的命令。
+订阅页的 reducer 接收现有的 `FeedsPageState` 和一个 `FeedsPageIntent`，同步更新状态并返回有序的 `UiCommand`。添加订阅时的在途地址与操作编号、来源编辑的代次、删除和配置导入的确认都由这份状态持有。其他 Rust 宿主可编译这组生产模块，再按请求归属规则执行返回的命令。Kotlin 和 Swift 的调用接口留到各自宿主接入时确定。
 
 当前 Dioxus 会话在一次 `Signal::with_mut` 中调用 reducer，释放状态借用后才安排命令。配置导入回执中的全局设置交给主题控制器，页面卸载后的回执交给订阅页已有的离页规则。宿主持有任务、锁和计时器。[订阅命令契约](./frontend-command-reference.md#订阅相关)
 
