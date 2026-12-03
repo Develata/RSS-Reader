@@ -272,6 +272,8 @@ readiness 日志 `rssr-web-readiness.log` 和断言日志
 为兼容不支持 Unicode 文件名参数的 Windows curl，断言先解析调用者 PATH
 中的 curl，再在日志目录内传入 ASCII 相对 headers/cookie 文件名；日志仍保存
 在用户指定的中文/空格路径，MSYS 的 next= 排除保持。
+黑盒验收把调用者的 curl 单独放在测试目录中，以相对 PATH 验证查找行为。
+模拟服务使用独立的绝对工具路径，便于在进程退出后核对整棵进程树和端口。
 
 这只是阶段 1a：仍依赖 Bash/curl/grep，兼容构建入口仍依赖 Python 读取
 Cargo JSON。后续 HTTP 迁移应在成本与语义验证后移除这一单份 adapter，
