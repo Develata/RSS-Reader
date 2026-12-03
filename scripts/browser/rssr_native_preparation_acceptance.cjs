@@ -132,6 +132,34 @@ const action = name => `[data-action="${name}"]`;
         await save(); await stored({ ...target, entries_page_size: 80 }); await expect.poll(hints).toBe(0);
       });
 
+      await record('font-overflow-keeps-previous-edit-and-retires-file-' + width, async () => {
+        await remount();
+        const before = await settings();
+        const font = page.locator(field('reader-font-scale'));
+        const hint = page.locator('[data-slot="settings-form-grid-item"]').filter({ has: font }).locator('[data-state="invalid"]');
+        const sent = report.patches.length;
+        await font.fill('1.25');
+        await page.locator('[data-layout="theme-advanced"] summary').click();
+        await page.evaluate(() => { window.__fileProbe.hold = true; });
+        await pick('/* superseded by numeric input */');
+        await page.waitForFunction(() => window.__fileProbe.pending.length === 1);
+        await font.fill('1e100');
+        await expect(hint).toBeVisible();
+        await page.evaluate(async () => {
+          window.__fileProbe.hold = false;
+          await Promise.all(window.__fileProbe.pending.splice(0).map(resume => resume()));
+        });
+        await settle();
+        await expect(page.locator(field('custom-css'))).toHaveValue(before.custom_css);
+        await stored(before);
+        assert.equal(report.patches.length, sent);
+        await save();
+        assert.deepEqual(report.patches.slice(sent), [{ reader_font_scale: 1.25 }]);
+        await stored({ ...before, reader_font_scale: 1.25 });
+        await expect(font).toHaveValue('1.25');
+        await expect(hint).toHaveCount(0);
+      });
+
       await record('theme-utf8-bom-export-and-stale-file-' + width, async () => {
         await remount();
         const before = await settings();
