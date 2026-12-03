@@ -290,12 +290,13 @@ impl EntriesPageFacade {
         self.session.dispatch(EntriesPageIntent::SetShowArchived(value));
     }
 
-    pub(crate) fn set_read_filter(&self, value: ReadFilter) {
-        self.session.dispatch(EntriesPageIntent::SetReadFilter(value));
+    pub(crate) fn toggle_read_filter(&self, option: ReadFilter) {
+        self.session.dispatch(EntriesPageIntent::toggle_read_filter(self.read_filter(), option));
     }
 
-    pub(crate) fn set_starred_filter(&self, value: StarredFilter) {
-        self.session.dispatch(EntriesPageIntent::SetStarredFilter(value));
+    pub(crate) fn toggle_starred_filter(&self, option: StarredFilter) {
+        self.session
+            .dispatch(EntriesPageIntent::toggle_starred_filter(self.starred_filter(), option));
     }
 
     pub(crate) fn set_selected_feed_urls(&self, value: Vec<String>) {

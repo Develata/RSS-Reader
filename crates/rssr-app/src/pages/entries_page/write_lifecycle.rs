@@ -87,8 +87,8 @@ impl BulkWrite {
 
 #[cfg(test)]
 mod tests {
+    use super::super::reducer::reduce_entries_page_intent as reduce;
     use super::*;
-    use crate::pages::entries_page::reducer::reduce_entries_page_intent as reduce;
     use rssr_domain::{EntrySummary, ReadFilter};
 
     fn state() -> EntriesPageState {
@@ -210,7 +210,7 @@ mod tests {
         reduce(&mut state, EntriesPageIntent::ToggleSelected(1));
         reduce(&mut state, EntriesPageIntent::ToggleSelected(3));
         let request = BulkWrite::selection(&state, EntryBatchAction::Archive).unwrap();
-        reduce(&mut state, EntriesPageIntent::ClearSelection);
+        reduce(&mut state, EntriesPageIntent::SearchScopeChanged);
         reduce(&mut state, EntriesPageIntent::ToggleSelected(2));
         assert_eq!(request.entry_ids, [1, 3]);
         assert_eq!(request.action, EntryBatchAction::Archive);

@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | Rust 规则与 Dioxus 接线 | cargo test --workspace --locked | 保留 main 全部用例，补写入规则、编辑状态、文件归属、逐字段数值提示；不证明 OS 控件 |
 | 文章列表规则独立性 | `python3 scripts/check_rule_boundary.py entries` | 卡片在最新快照中的身份、偏好保存与回执。仅显式链接 `rssr_domain` |
+| 文章列表状态与读取回执 | `python3 scripts/check_rule_boundary.py entries_state` | 实际页面状态、勾选、筛选、分页和查询代次一起编译，使用 domain 模型、API 错误及 time 类型 |
 | 订阅及设置规则独立性 | `python3 scripts/check_rule_boundary.py feeds settings` | 各自编译一个测试程序，共用 API 构建。订阅覆盖页面状态转换、任务归属、离页回执，设置覆盖草稿、数值输入、异步回填和保存 |
 | Reader 规则独立性 | `python3 scripts/check_rule_boundary.py reader` | 链接现有 API/domain/infra/serde/url，正文选择调用真实清洗 |
 | 返回与退出提示 | cargo test -p rssr-app --locked use_mobile_back_navigation | 普通 Rust 事件序列、Dioxus 提示投影、捕获完成/失败/超时/取消/路由变化与旧监听清理；不证明实际 Android 返回 |
@@ -23,7 +24,7 @@
 | Android 主题文件导入 | rssr_theme_import_android.mjs | 实际 DocumentsUI + ContentResolver + JNI；测试包专属提供器控制文件、读取错误和延迟；与真实云端提供器、正式包权限验收区分 |
 | Android 编译 | cargo check -p rssr-app --target aarch64-linux-android --locked 及 PR android-smoke | 仅编译/CI smoke，不能替代上行真机检查；选择器、IME 和辅助技术另验 |
 
-独立编译入口可在新检出中运行。一次核对四组用 `python3 scripts/check_rule_boundary.py entries feeds settings reader --target-dir target/rule-check`。运行器按组构建所需的 Cargo 依赖，检查其中的 Dioxus、web-sys、Wry 和 Tao，并用 rustc 直接编译生产源码。每组通过后在指定目录写入 `<组名>-rule-boundary.json`，记录实际依赖、编译参数与测试结果。原有 Reader、Settings 单组脚本仍可使用。页面任务作用域和实际交互分别由应用测试及宿主验收覆盖。
+独立编译入口可在新检出中运行。一次核对全部规则用 `python3 scripts/check_rule_boundary.py entries entries_state feeds settings reader --target-dir target/rule-check`。运行器按组构建所需的 Cargo 依赖，检查其中的 Dioxus、web-sys、Wry 和 Tao，并用 rustc 直接编译生产源码。每组通过后在指定目录写入 `<组名>-rule-boundary.json`，记录实际依赖、编译参数与测试结果。原有 Reader、Settings 单组脚本仍可使用。页面任务作用域和实际交互分别由应用测试及宿主验收覆盖。
 
 Web 脚本复用 directory_fixture.cjs 的真实同源服务器与隔离 library.sqlite3，须同时准备本次源码的 rssr-web、browser_fixture_library 和 Web 包。用 RSSR_WEB_BIN、RSSR_FIXTURE_BIN、PUBLIC_DIR 指定产物，ARTIFACT_DIR 指定证据；Playwright 使用 CHROME_BIN 或 Chrome channel。运行器控制 HTTP 响应和 FileReader 的完成时机，不能把这些延迟注入宣称为真实网络故障。
 

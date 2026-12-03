@@ -9,6 +9,7 @@ use super::{
         build_group_nav_items, build_month_nav_items, find_active_source_anchors,
         find_active_time_anchors, group_entries_by_source_tree, group_entries_by_time_tree,
     },
+    pagination::{clamp_page, page_count, page_range},
     state::{EntriesPageState, EntryGroupingMode},
 };
 
@@ -97,7 +98,7 @@ pub(crate) struct EntriesPresenterInput {
     entries: GroupingEntries,
     archived_count: usize,
     truncated: bool,
-    entries_page_size: u32,
+    page_size: usize,
     current_page: u32,
     feeds: Arc<Vec<FeedSummary>>,
     grouping_mode: EntryGroupingMode,
@@ -112,17 +113,13 @@ impl EntriesPresenterInput {
             entries: GroupingEntries::new(&state.entries),
             archived_count: state.archived_count,
             truncated: state.entries_truncated,
-            entries_page_size: state.entries_page_size,
+            page_size: state.page_size(),
             current_page: state.current_page,
             // 订阅列表只在 bootstrap 时变化；参与比较是为了让来源筛选项跟着更新。
             feeds: state.feeds.clone(),
             grouping_mode: state.grouping_mode,
             feed_id,
         }
-    }
-
-    fn page_size(&self) -> usize {
-        self.entries_page_size.max(1) as usize
     }
 }
 
@@ -161,19 +158,12 @@ impl EntriesPagePresenter {
         let archived_count = input.archived_count;
 
         let visible_entries_len = input.entries.len();
-        let page_size = input.page_size();
-        let total_pages = if visible_entries_len == 0 {
-            0
-        } else {
-            ((visible_entries_len - 1) / page_size) as u32 + 1
-        };
-        let current_page =
-            if total_pages == 0 { 1 } else { input.current_page.min(total_pages).max(1) };
-        let page_start_index =
-            if total_pages == 0 { 0 } else { ((current_page - 1) as usize) * page_size };
-        let page_end_index = visible_entries_len.min(page_start_index.saturating_add(page_size));
-        let page_start = if visible_entries_len == 0 { 0 } else { page_start_index + 1 };
-        let page_end = if visible_entries_len == 0 { 0 } else { page_end_index };
+        let page_size = input.page_size;
+        let total_pages = page_count(visible_entries_len, page_size);
+        let current_page = clamp_page(input.current_page, total_pages);
+        let range = page_range(current_page, page_size, visible_entries_len);
+        let page_start = if range.is_empty() { 0 } else { range.start + 1 };
+        let page_end = range.end;
         // 按订阅浏览时没有来源筛选项——这条不变量在使用点强制执行。
         let source_filter_options = if input.feed_id.is_some() {
             Vec::new()
@@ -187,11 +177,8 @@ impl EntriesPagePresenter {
 
         // 分组只需要键。渲染树的键是全量键的**子切片**，因此两棵树共用同一套绝对下标，
         // 不存在「相对下标」这种会让卡片解析错条目的表示。
-        //
-        // 前置条件：`current_page <= total_pages` ⇒ `page_start_index < visible_entries_len`
-        // （`visible_entries_len > 0` 时），因此下面的切片区间总是合法的。
         let grouping_keys = input.entries.grouping_keys();
-        let paged_keys = &grouping_keys[page_start_index..page_end_index];
+        let paged_keys = &grouping_keys[range];
 
         let grouping = match input.grouping_mode {
             EntryGroupingMode::Time => {

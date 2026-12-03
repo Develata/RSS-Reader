@@ -1,28 +1,21 @@
 use std::sync::Arc;
 
-use dioxus::prelude::*;
 use rssr_domain::{ReadFilter, StarredFilter};
 
 use super::{
-    intent::EntriesPageIntent, state::EntriesPageState, state::FIRST_PAGE_NUMBER,
-    state::PreferencesLoadState, state::entry_grouping_mode_from_preference,
+    intent::EntriesPageIntent,
+    pagination::{FIRST_PAGE_NUMBER, clamp_page, page_count},
+    state::{EntriesPageState, PreferencesLoadState, entry_grouping_mode_from_preference},
 };
-
-pub(crate) fn dispatch_entries_page_intent(
-    mut state: Signal<EntriesPageState>,
-    intent: EntriesPageIntent,
-) {
-    state.with_mut(|state| reduce_entries_page_intent(state, intent));
-}
 
 pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: EntriesPageIntent) {
     let previous_page = state.current_page;
     if matches!(&intent, EntriesPageIntent::SetGroupingMode(mode) if *mode == state.grouping_mode) {
         return;
     }
-    if matches!(
+    let resets_selection = matches!(
         &intent,
-        EntriesPageIntent::ClearSelection
+        EntriesPageIntent::SearchScopeChanged
             | EntriesPageIntent::ClearFilters
             | EntriesPageIntent::SetGroupingMode(_)
             | EntriesPageIntent::SetShowArchived(_)
@@ -30,9 +23,7 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
             | EntriesPageIntent::SetStarredFilter(_)
             | EntriesPageIntent::SetSelectedFeedUrls(_)
             | EntriesPageIntent::ApplyLoadedWorkspaceState(_)
-    ) {
-        Arc::make_mut(&mut state.selected_entry_ids).clear();
-    }
+    );
     match intent {
         EntriesPageIntent::EntryWriteStarted(id) => {
             Arc::make_mut(&mut state.pending_entry_writes).insert(id);
@@ -43,7 +34,7 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
         EntriesPageIntent::ReloadEntries => {
             state.reload_revision = state.reload_revision.wrapping_add(1);
         }
-        EntriesPageIntent::ClearSelection => {}
+        EntriesPageIntent::SearchScopeChanged => state.current_page = FIRST_PAGE_NUMBER,
         EntriesPageIntent::ToggleSelected(id) => {
             if !state.bulk_busy && state.current_page_entries().iter().any(|entry| entry.id == id) {
                 let selected = Arc::make_mut(&mut state.selected_entry_ids);
@@ -246,7 +237,7 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
             state.current_page = FIRST_PAGE_NUMBER;
         }
         EntriesPageIntent::SetCurrentPage(page) => {
-            state.current_page = page.max(FIRST_PAGE_NUMBER);
+            state.current_page = page;
             clamp_current_page(state);
         }
         EntriesPageIntent::GoToNextPage => {
@@ -257,14 +248,14 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
             state.current_page = state.current_page.saturating_sub(1).max(FIRST_PAGE_NUMBER);
         }
     }
-    if previous_page != state.current_page {
+    if state.selected_entry_ids.is_empty() {
+        return;
+    }
+    if resets_selection || previous_page != state.current_page {
         Arc::make_mut(&mut state.selected_entry_ids).clear();
-    } else if !state.selected_entry_ids.is_empty() {
+    } else {
         // Refresh/flag updates may remove rows. Never leave invisible articles selected.
-        let start = ((state.current_page.saturating_sub(1) as usize) * state.page_size())
-            .min(state.entries.len());
-        let end = (start + state.page_size()).min(state.entries.len());
-        let entries = &state.entries[start..end];
+        let entries = &state.entries[state.current_page_range()];
         Arc::make_mut(&mut state.selected_entry_ids)
             .retain(|id| entries.iter().any(|entry| entry.id == *id));
     }
@@ -367,14 +358,8 @@ fn matches_current_filters(
 }
 
 fn clamp_current_page(state: &mut EntriesPageState) {
-    let page_size = state.page_size().max(1);
-    let total_entries = state.entries.len();
-    let total_pages = if total_entries == 0 {
-        FIRST_PAGE_NUMBER
-    } else {
-        ((total_entries - 1) / page_size) as u32 + 1
-    };
-    state.current_page = state.current_page.clamp(FIRST_PAGE_NUMBER, total_pages);
+    let pages = page_count(state.entries.len(), state.page_size());
+    state.current_page = clamp_page(state.current_page, pages);
 }
 
 #[cfg(test)]
@@ -383,11 +368,12 @@ mod tests {
 
     use rssr_domain::{EntrySummary, ReadFilter, StarredFilter};
 
-    use super::reduce_entries_page_intent;
-    use crate::pages::entries_page::{
+    use super::super::{
         intent::EntriesPageIntent,
-        state::{EntriesPageState, EntryGroupingMode, FIRST_PAGE_NUMBER},
+        pagination::FIRST_PAGE_NUMBER,
+        state::{EntriesPageState, EntryGroupingMode},
     };
+    use super::reduce_entries_page_intent;
 
     fn entry(id: i64, is_read: bool) -> EntrySummary {
         EntrySummary {
@@ -433,6 +419,59 @@ mod tests {
             EntriesPageIntent::SetReadFilter(ReadFilter::UnreadOnly),
         );
         assert!(state.selected_entry_ids.is_empty());
+    }
+
+    #[test]
+    fn each_filter_button_toggles_its_own_group() {
+        use ReadFilter::{ReadOnly, UnreadOnly};
+        use StarredFilter::{StarredOnly, UnstarredOnly};
+
+        let mut state = EntriesPageState::new();
+        state.starred_filter = StarredOnly;
+        for (option, expected) in [
+            (ReadOnly, ReadOnly),
+            (UnreadOnly, UnreadOnly),
+            (UnreadOnly, ReadFilter::All),
+            (ReadOnly, ReadOnly),
+            (ReadOnly, ReadFilter::All),
+        ] {
+            let intent = EntriesPageIntent::toggle_read_filter(state.read_filter, option);
+            reduce_entries_page_intent(&mut state, intent);
+            assert_eq!((state.read_filter, state.starred_filter), (expected, StarredOnly));
+        }
+        state.read_filter = UnreadOnly;
+        for (option, expected) in [
+            (UnstarredOnly, UnstarredOnly),
+            (UnstarredOnly, StarredFilter::All),
+            (StarredOnly, StarredOnly),
+            (StarredOnly, StarredFilter::All),
+        ] {
+            let intent = EntriesPageIntent::toggle_starred_filter(state.starred_filter, option);
+            reduce_entries_page_intent(&mut state, intent);
+            assert_eq!((state.read_filter, state.starred_filter), (UnreadOnly, expected));
+        }
+    }
+
+    #[test]
+    fn search_scope_change_clears_the_selection_also_when_already_on_page_one() {
+        let mut state = EntriesPageState::new();
+        state.entries_page_size = 2;
+        state.read_filter = ReadFilter::UnreadOnly;
+        state.selected_feed_urls = vec!["https://example.org/feed".into()];
+        state.entries = (1..=3).map(|id| Arc::new(entry(id, false))).collect::<Vec<_>>().into();
+        let preferences = state.workspace();
+
+        for page in [1, 2] {
+            reduce_entries_page_intent(&mut state, EntriesPageIntent::SetCurrentPage(page));
+            reduce_entries_page_intent(&mut state, EntriesPageIntent::TogglePageSelection);
+            assert_eq!(state.current_page, page);
+            assert!(!state.selected_entry_ids.is_empty());
+
+            reduce_entries_page_intent(&mut state, EntriesPageIntent::SearchScopeChanged);
+            assert_eq!(state.current_page, FIRST_PAGE_NUMBER);
+            assert!(state.selected_entry_ids.is_empty());
+            assert_eq!(state.workspace(), preferences);
+        }
     }
 
     #[test]

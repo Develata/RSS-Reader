@@ -30,6 +30,16 @@
 
 独立编译按功能使用各自的依赖。列表卡片解析和偏好保存只显式链接 domain。订阅页使用真实状态、命令、错误及回执类型，与设置页共用 API 构建产物。Reader 的正文清洗沿用 infra。每组都直接编译相应生产模块及测试，具体命令见[原生控件前置验收](../testing/native-control-acceptance.md#当前入口)。
 
+## 文章列表的勾选、筛选与分页
+
+文章列表的 reducer 同步接收 `EntriesPageIntent` 并更新唯一的 `EntriesPageState`。单选和整页勾选只作用于当前页；实际换页、应用筛选、切换分组或改变搜索范围会清空勾选。同页目录跳转、重复选择当前分组保留勾选。刷新使行离开当前页时，保留下来的勾选仍按文章 ID 匹配。
+
+已读与收藏两组筛选分别生效。控件上报点击的选项，Rust 按控件当前展示的筛选生成设置意图。点击已启用项恢复该组的全部状态，点击同组另一项直接切换。存储回填继续使用其绝对值。
+
+状态更新和渲染投影共用列表内的分页计算。空列表的当前页为 1，总页数为 0，显示范围为 0–0。非空列表先约束请求页码，再使用相同的半开区间取卡片和分组键。目录用文章在完整结果中的下标计算目标页。
+
+当前宿主负责观察订阅和搜索词，首次挂载沿用恢复的页码，范围确实改变时才派发一次重置。会话持有信号、读取代次和副作用；只有获准的查询回执能替换文章，返回页码在列表装入后才按新行数约束。规则编译使用同一份生产状态、回执和测试。[阅读工作区命令](./frontend-command-reference.md#阅读工作区2026-10-24) · [会话归属](../../crates/rssr-app/src/pages/entries_page/session/README.md)
+
 ## Reader 规则与装配边界（2026-10-30）
 
 - `state.rs`、`intent.rs`、`reducer.rs`、`result_lifecycle.rs` 和 `image_viewer_state.rs` 不依赖 Dioxus。导航值直接复用 domain 的 `EntryNavigation`，不再经平台 bootstrap 引入；错误仍复用普通 Rust `UiFailure`，没有复制状态或类型。`Signal` dispatch 归 session；图片状态 hook 与组件归 `image_viewer.rs`，当前宿主桥接归 `webview/`。

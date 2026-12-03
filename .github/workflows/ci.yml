@@ -257,7 +257,7 @@ jobs:
             case "$package" in
               # Compile the UI rules against each suite's actual dependency graph.
               rssr-domain) python3 scripts/check_rule_boundary.py entries --target-dir target ;;
-              rssr-api) python3 scripts/check_rule_boundary.py feeds settings --target-dir target ;;
+              rssr-api) python3 scripts/check_rule_boundary.py entries_state feeds settings --target-dir target ;;
               rssr-infra) python3 scripts/check_rule_boundary.py reader --target-dir target ;;
               rssr-cli) cargo run --locked -p rssr-cli -- --help ;;
             esac

@@ -36,8 +36,8 @@ pub(super) fn render_entry_controls(
                 source_filter_open,
                 read_filter: facade.read_filter(), starred_filter: facade.starred_filter(),
                 available_sources: facade.source_filter_options().to_vec(), selected_feed_urls: facade.selected_feed_urls().to_vec(),
-                on_change_read_filter: move |value| read.set_read_filter(value),
-                on_change_starred_filter: move |value| starred.set_starred_filter(value),
+                on_toggle_read_filter: move |option| read.toggle_read_filter(option),
+                on_toggle_starred_filter: move |option| starred.toggle_starred_filter(option),
                 on_change_selected_feed_urls: move |value| sources.set_selected_feed_urls(value),
             }
             div { class: "entry-group-toggle", role: "group", aria_label: "文章分组方式",

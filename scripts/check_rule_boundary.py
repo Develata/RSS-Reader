@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Each key names the corresponding rssr-app/tests/<name>_rules.rs harness.
 SUITES = {
     "entries": ("rssr-domain", ("rssr_domain",)),
+    "entries_state": ("rssr-api", ("rssr_api", "rssr_domain", "time")),
     "feeds": ("rssr-api", ("rssr_api", "rssr_application", "rssr_domain", "url")),
     "settings": ("rssr-api", ("rssr_api", "rssr_application", "rssr_domain")),
     "reader": ("rssr-infra", ("rssr_api", "rssr_domain", "rssr_infra", "serde", "url")),

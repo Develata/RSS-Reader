@@ -13,8 +13,8 @@ pub fn EntryFilters(
     starred_filter: StarredFilter,
     available_sources: Vec<(i64, String, String, u64)>,
     selected_feed_urls: Vec<String>,
-    on_change_read_filter: EventHandler<ReadFilter>,
-    on_change_starred_filter: EventHandler<StarredFilter>,
+    on_toggle_read_filter: EventHandler<ReadFilter>,
+    on_toggle_starred_filter: EventHandler<StarredFilter>,
     on_change_selected_feed_urls: EventHandler<Vec<String>>,
 ) -> Element {
     rsx! {
@@ -24,13 +24,13 @@ pub fn EntryFilters(
             }
             div { class: "entry-status-filters", role: "group", aria_label: "文章状态筛选",
                 FilterButton { icon: "check", label: "仅已读", active: read_filter == ReadFilter::ReadOnly,
-                    onclick: move |_| on_change_read_filter.call(if read_filter == ReadFilter::ReadOnly { ReadFilter::All } else { ReadFilter::ReadOnly }) }
+                    onclick: move |_| on_toggle_read_filter.call(ReadFilter::ReadOnly) }
                 FilterButton { icon: "circle", label: "仅未读", active: read_filter == ReadFilter::UnreadOnly,
-                    onclick: move |_| on_change_read_filter.call(if read_filter == ReadFilter::UnreadOnly { ReadFilter::All } else { ReadFilter::UnreadOnly }) }
+                    onclick: move |_| on_toggle_read_filter.call(ReadFilter::UnreadOnly) }
                 FilterButton { icon: "star", label: "仅未收藏", active: starred_filter == StarredFilter::UnstarredOnly,
-                    onclick: move |_| on_change_starred_filter.call(if starred_filter == StarredFilter::UnstarredOnly { StarredFilter::All } else { StarredFilter::UnstarredOnly }) }
+                    onclick: move |_| on_toggle_starred_filter.call(StarredFilter::UnstarredOnly) }
                 FilterButton { icon: "star", filled: true, label: "仅收藏", active: starred_filter == StarredFilter::StarredOnly,
-                    onclick: move |_| on_change_starred_filter.call(if starred_filter == StarredFilter::StarredOnly { StarredFilter::All } else { StarredFilter::StarredOnly }) }
+                    onclick: move |_| on_toggle_starred_filter.call(StarredFilter::StarredOnly) }
             }
         }
     }

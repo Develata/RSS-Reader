@@ -5,8 +5,8 @@ use std::{cell::Cell, rc::Rc, sync::Arc};
 use dioxus::prelude::*;
 
 use super::{
-    groups::EntryCardRef, intent::EntriesPageIntent, presenter::EntriesPagePresenter,
-    session::EntriesPageSession,
+    groups::EntryCardRef, intent::EntriesPageIntent, pagination::page_for_index,
+    presenter::EntriesPagePresenter, session::EntriesPageSession,
 };
 use crate::ui::use_reactive_side_effect;
 
@@ -56,10 +56,7 @@ impl DirectoryModel {
     /// A stale index must never render or navigate to a different article.
     fn resolve_article(&self, card: &EntryCardRef) -> Option<ResolvedDirectoryArticle<'_>> {
         let entry = self.entries.get(card.index).filter(|entry| entry.id == card.id)?;
-        Some(ResolvedDirectoryArticle {
-            entry,
-            page: (card.index / self.page_size.max(1)) as u32 + 1,
-        })
+        Some(ResolvedDirectoryArticle { entry, page: page_for_index(card.index, self.page_size) })
     }
 
     fn article_cards(&self, anchor: &str) -> &[EntryCardRef] {

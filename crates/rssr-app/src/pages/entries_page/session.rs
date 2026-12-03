@@ -10,7 +10,7 @@ use dioxus::prelude::*;
 
 use self::workspace::WorkspaceSaveQueue;
 use super::{
-    intent::EntriesPageIntent, reducer::dispatch_entries_page_intent,
+    intent::EntriesPageIntent, reducer::reduce_entries_page_intent,
     request_lifecycle::EntriesRequestLifecycle, state::EntriesPageState,
 };
 
@@ -76,7 +76,7 @@ impl EntriesPageSession {
             intent,
             EntriesPageIntent::WorkspaceSaved(_) | EntriesPageIntent::WorkspaceSaveUnknown
         ) && self.state.peek().bootstrap_in_flight;
-        dispatch_entries_page_intent(self.state, intent);
+        self.state.with_mut(|state| reduce_entries_page_intent(state, intent));
         if supersedes_query {
             // 写入成功时还在途的查询可能读的是写入前的存储：丢弃它的结果，由 reducer 递增的
             // requery_revision 触发的新查询接替（审计 A3）。

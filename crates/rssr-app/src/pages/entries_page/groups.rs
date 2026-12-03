@@ -4,6 +4,7 @@ pub(crate) use card_ref::EntryCardRef;
 use std::collections::BTreeMap;
 use time::OffsetDateTime;
 
+use super::pagination::page_for_index;
 use crate::datetime::format_date;
 
 /// 分组键：条目在**完整可见列表**中的下标，加上分组真正依赖的那几个字段。
@@ -476,10 +477,6 @@ fn group_source_months(
     }
 
     months
-}
-
-fn page_for_index(index: usize, page_size: usize) -> u32 {
-    (index / page_size.max(1)) as u32 + 1
 }
 
 #[cfg(test)]

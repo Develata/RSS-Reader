@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright');
+const { expect } = require('playwright/test');
 const fixture = require('./directory_fixture.cjs');
 const workspace = require('./rssr_workspace_acceptance.cjs');
 
@@ -11,12 +12,46 @@ const rows = '[data-layout="entry-card"]';
 const action = name => `[data-action="${name}"]`;
 const ready = page => page.locator('[data-page="entries"][data-position-ready="true"]').waitFor();
 
+async function statusFilterButtons(page) {
+  await workspace.seed(page, fixture.origin);
+  const group = page.getByRole('group', { name: '文章状态筛选' });
+  const button = name => group.getByRole('button', { name, exact: true });
+  for (const [clicked, active] of [
+    ['仅已读', ['仅已读']],
+    ['仅收藏', ['仅已读', '仅收藏']],
+    ['仅未读', ['仅未读', '仅收藏']],
+    ['仅未收藏', ['仅未读', '仅未收藏']],
+    ['仅未读', ['仅未收藏']],
+    ['仅未收藏', []],
+  ]) {
+    await button(clicked).click();
+    await expect(group.locator('button[aria-pressed="true"]')).toHaveCount(active.length);
+    for (const label of active) await expect(button(label)).toHaveAttribute('aria-pressed', 'true');
+  }
+}
+
 async function searchRefreshReturn(page, width) {
   await page.setViewportSize({ width, height: 844 });
   await workspace.seed(page, fixture.origin);
   const title = await page.locator(`${rows} [data-slot="entry-card-title"]`).first().innerText();
+  const firstCheckbox = page.locator(`${rows} ${action('select-entry')}`).first();
+  const selected = page.locator(`${rows}[data-selected="true"]`);
+  await page.locator(action('entry-page-next')).click();
+  await page.waitForFunction(() => document.querySelector('[data-page="entries"]').dataset.positionPage === '2');
+  await firstCheckbox.check();
   await page.locator(action('toggle-search')).click();
   const search = page.locator('[data-field="entry-search"]');
+  // Every fixture title contains Directory. Returning to page one must be due to
+  // the changed search scope, even when all pages are still available.
+  await search.fill('Directory');
+  await page.waitForFunction(() => document.querySelector('[data-page="entries"]').dataset.positionPage === '1');
+  assert.equal(await page.locator(action('entry-page-next')).isEnabled(), true);
+  assert.equal(await selected.count(), 0);
+  await firstCheckbox.check();
+  await search.fill(title);
+  await page.waitForFunction(() => document.querySelectorAll('[data-layout="entry-card"]').length === 1);
+  assert.equal(await page.locator(`${rows} [data-slot="entry-card-title"]`).innerText(), title);
+  assert.equal(await selected.count(), 0, 'a changed search clears the selection even when the row stays on the same page');
   await search.fill('no matching lifecycle article');
   await page.waitForFunction(() => document.querySelectorAll('[data-layout="entry-card"]').length === 0);
   await search.fill(title);
@@ -94,6 +129,7 @@ async function searchRefreshReturn(page, width) {
     for (const name of ['selection', 'sources', 'queryStability', 'pendingWrites', 'preferenceOrdering', 'sourceIdentity']) {
       await scenario(name, () => workspace[name](page));
     }
+    await scenario('status-filter-buttons', () => statusFilterButtons(page));
     for (const width of [1536, 390]) {
       await scenario('search-refresh-return-' + width, () => searchRefreshReturn(page, width));
     }

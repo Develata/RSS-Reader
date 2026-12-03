@@ -9,6 +9,7 @@ mod directory;
 mod facade;
 mod groups;
 pub(crate) mod intent;
+mod pagination;
 mod preferences_policy;
 mod presenter;
 mod pull_refresh;
@@ -315,8 +316,7 @@ fn use_entries_page_workspace(feed_id: Option<i64>, ui: AppShellState) -> Entrie
         // 首次挂载不是筛选切换；异步加载可能先完成，不能随后把恢复页码重置为 1。
         if *previous_search.peek() != next {
             previous_search.set(next);
-            session.dispatch(intent::EntriesPageIntent::ClearSelection);
-            session.dispatch(intent::EntriesPageIntent::SetCurrentPage(state::FIRST_PAGE_NUMBER));
+            session.dispatch(intent::EntriesPageIntent::SearchScopeChanged);
         }
     });
 
