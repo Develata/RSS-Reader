@@ -15,7 +15,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { clickSelector, connect, evaluate, navigate, newPage, selectorExists, sleep, waitFor } from './cdp_session.mjs';
+import { clickSelector, connect, evaluate, navigate, newPage, selectorExists, sleep, submitLoginForm, waitFor } from './cdp_session.mjs';
 import { ApiInterceptor, ApiTraffic, request } from './api_traffic.mjs';
 import { startHarness, waitUntil } from './server_harness.mjs';
 import { ServerPage, VISIBLE, capturePage, fillField, pointerClick, textShown } from './server_page.mjs';
@@ -500,6 +500,10 @@ define('page-gone-stops-polling', {}, async (s) => {
 
 /// After the triggers: no write, each read at most once, the page's own read done.
 async function checkReread(s, page, label, mark, reads) {
+  await waitUntil(`${label}: expected reread requests`, 10000, () => {
+    const observed = page.traffic.since(mark);
+    return reads.every(path => observed.some(r => r.method === 'GET' && r.path === path));
+  });
   await page.traffic.settled();
   const since = page.traffic.since(mark);
   s.check(`${label}: no write`, page.traffic.writes(mark).length === 0, page.traffic.log(mark));
@@ -834,10 +838,7 @@ define('restored-draft-then-sign-in', {}, async (s) => {
   await triggerFocus(main);
   await waitUntil('the sign-in page', 20000, async () => (await location(main).catch(() => '')) === '/login');
   s.check('the restored draft is kept for after signing in', JSON.parse(await draft(main) ?? 'null')?.edits?.theme === 'dark', await draft(main));
-  await evaluate(main.client, `(() => { const form = document.querySelector('form[action="/login"]');
-    form.querySelector('[name="username"]').value = ${JSON.stringify(serverOptions.username)};
-    form.querySelector('[name="password"]').value = ${JSON.stringify(serverOptions.password)};
-    form.submit(); })()`);
+  await submitLoginForm(main.client, serverOptions.username, serverOptions.password);
   await selectorExists(main.client, SETTINGS, 30000);
   await textShown(main.client, RESTORED);
   s.check('signed in again, the draft is restored', (await fieldValue(main, 'theme-mode')) === 'dark');
@@ -940,10 +941,7 @@ define('slow-departure-lands-late', { long: true }, async (s) => {
   await sleep(Math.max(0, left + 35000 - Date.now()));
   await navigation.release();
   await waitUntil('the sign-in page', 20000, async () => (await location(main).catch(() => '')) === '/login');
-  await evaluate(main.client, `(() => { const form = document.querySelector('form[action="/login"]');
-    form.querySelector('[name="username"]').value = ${JSON.stringify(serverOptions.username)};
-    form.querySelector('[name="password"]').value = ${JSON.stringify(serverOptions.password)};
-    form.submit(); })()`);
+  await submitLoginForm(main.client, serverOptions.username, serverOptions.password);
   await selectorExists(main.client, SETTINGS, 30000);
   await textShown(main.client, RESTORED);
   s.check('the late navigation restores the latest edits after signing in',

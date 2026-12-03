@@ -17,7 +17,7 @@ import {
   waitFor,
 } from './cdp_session.mjs';
 import { publishEntriesYesterday, startHarness, waitUntil } from './server_harness.mjs';
-import { ServerPage, VISIBLE, capturePage, fillField, key, pointerClick, textShown } from './server_page.mjs';
+import { ServerPage, VISIBLE, capturePage, editShortcut, fillField, key, pointerClick, textShown } from './server_page.mjs';
 
 function parseOptions(argv) {
   const options = new Map();
@@ -1032,13 +1032,13 @@ async function checkReaderImagesAndSelection(client) {
   const selected = await evaluate(client, 'getSelection().toString()');
   assertThat('reader body supports native mouse drag selection', selected.length > 5, {selected});
   await client.send('Browser.grantPermissions', {origin: base, permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
-  await key(client, 'c', 'KeyC', 2);
+  await editShortcut(client, 'copy');
   const clipboard = await evaluate(client, 'navigator.clipboard.readText()');
-  assertThat('Ctrl+C copies native selection', clipboard === selected, {selected, clipboard});
+  assertThat('native copy shortcut copies the reader selection', clipboard === selected, {selected, clipboard});
   const route = await evaluate(client, 'location.pathname');
-  await key(client, 'a', 'KeyA', 2);
+  await editShortcut(client, 'selectAll');
   const selection = await evaluate(client, `({text:getSelection().toString(), path:location.pathname})`);
-  assertThat('Ctrl+A is not swallowed by application shortcuts', selection.text.includes('阅读位置 24') && selection.path === route, {length:selection.text.length, path:selection.path});
+  assertThat('native select-all selects the article and keeps its route', selection.text.includes('阅读位置 24') && selection.path === route, {length:selection.text.length, path:selection.path});
   await evaluate(client, 'getSelection().removeAllRanges(); window.scrollTo(0, 0)');
   await captureArtifact(client, 'reader-desktop');
   await setViewport(client, width, height, true, deviceScaleFactor);
@@ -1129,7 +1129,7 @@ async function checkReadingPreferencesAndFeedInput(client) {
   await clickSelector(client, '[data-nav="settings"]');
   await selectorExists(client, '[data-field="reader-font-scale"]');
   await evaluate(client, `document.querySelector('[data-field="reader-font-scale"]').focus()`);
-  await key(client, 'a', 'KeyA', 2);
+  await editShortcut(client, 'selectAll');
   await client.send('Input.insertText', {text:'1.25'});
   await clickSelector(client, '[data-action="save-settings"]');
   await waitUntil('the font scale stored by the server', 10000, async () =>
@@ -1178,7 +1178,7 @@ async function checkReadingPreferencesAndFeedInput(client) {
     assertThat('pending subscription exposes busy feedback while the input stays editable',
       await evaluate(client, `document.querySelector('[data-action="add-feed"]').getAttribute('aria-busy') === 'true' && !document.querySelector('[data-field="feed-url-input"]').disabled`));
     await evaluate(client, `document.querySelector('[data-layout="feed-form"]').requestSubmit()`);
-    await key(client, 'a', 'KeyA', 2);
+    await editShortcut(client, 'selectAll');
     await client.send('Input.insertText', {text:nextDraftUrl});
     await evaluate(client, `document.querySelector('[data-layout="feed-form"]').requestSubmit()`);
     await sleep(300);
@@ -1194,7 +1194,7 @@ async function checkReadingPreferencesAndFeedInput(client) {
     held.release();
   }
   await evaluate(client, `document.querySelector('[data-field="feed-url-input"]').focus()`);
-  await key(client, 'a', 'KeyA', 2);
+  await editShortcut(client, 'selectAll');
   await client.send('Input.insertText', {text:'https://example.com/should-not-submit.xml'});
   await clickSelector(client, '[data-action="refresh-all"]');
   await waitFor(client, `document.querySelector('[data-action="activate-home"]').dataset.refreshState === 'finished'`);
@@ -1645,9 +1645,10 @@ async function checkReaderMetadataAndTime(client) {
     await pointerClick(client, '[data-action="mark-read"]');
     await selectorExists(client, '[data-action="mark-read"][data-state="read"]');
     await pointerClick(client, '[data-action="activate-home"]');
-    await selectorExists(client, '[data-page="entries"]');
     const openSources = async () => {
-      await pointerClick(client, '[data-action="open-source-filter"]');
+      const trigger = '[data-action="open-source-filter"]';
+      await selectorExists(client, trigger);
+      await pointerClick(client, trigger);
       await selectorExists(client, '#source-filter-dialog');
     };
     const closeSources = async () => {

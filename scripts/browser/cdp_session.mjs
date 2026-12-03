@@ -217,6 +217,7 @@ export async function navigate(client, url, slowMs = defaultSlowMs) {
 // server's own origin, so the browser sends the Origin header the server checks; the server then
 // redirects to the form's `next`.
 export async function submitLoginForm(client, username, password, timeoutMs = 30000) {
+  await selectorExists(client, 'form[action="/login"] [name="password"]', timeoutMs);
   const loaded = client.waitForEvent('Page.loadEventFired', timeoutMs).catch(() => null);
   const submitted = await evaluate(
     client,

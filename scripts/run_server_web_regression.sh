@@ -226,6 +226,12 @@ trap stop_chrome EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+chrome_startup=(about:blank)
+if [[ "$OSTYPE" == darwin* && "$suite" == regression ]]; then
+  # The drag test needs a physical scrollbar gutter. Cocoa reads this process-only
+  # preference from argv. CDP opens the test page after Chrome starts.
+  chrome_startup=(--no-startup-window -AppleShowScrollBars Always)
+fi
 "$chrome_bin" \
   --headless=new \
   --disable-gpu \
@@ -237,7 +243,7 @@ trap 'exit 143' TERM
   --remote-allow-origins='*' \
   --remote-debugging-port="$cdp_port" \
   --user-data-dir="$chrome_profile_arg" \
-  about:blank >"$chrome_log" 2>&1 &
+  "${chrome_startup[@]}" >"$chrome_log" 2>&1 &
 chrome_pid=$!
 
 cdp_ready="false"
