@@ -14,9 +14,26 @@ pub(super) struct EntryWrite {
     entry_id: i64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum EntryWriteAvailability {
+    Ready,
+    Pending,
+    BlockedByBatch,
+}
+
 impl EntryWrite {
+    pub(super) fn availability(state: &EntriesPageState, entry_id: i64) -> EntryWriteAvailability {
+        if state.pending_entry_writes.contains(&entry_id) {
+            EntryWriteAvailability::Pending
+        } else if state.bulk_busy {
+            EntryWriteAvailability::BlockedByBatch
+        } else {
+            EntryWriteAvailability::Ready
+        }
+    }
+
     pub(super) fn prepare(state: &EntriesPageState, entry_id: i64) -> Option<Self> {
-        (!state.bulk_busy && !state.pending_entry_writes.contains(&entry_id))
+        (Self::availability(state, entry_id) == EntryWriteAvailability::Ready)
             .then_some(Self { entry_id })
     }
 
@@ -51,18 +68,21 @@ pub(super) struct BulkWrite {
 }
 
 impl BulkWrite {
-    pub(super) fn selection(
+    pub(super) fn can_start(state: &EntriesPageState) -> bool {
+        !state.selected_entry_ids.is_empty()
+            && !state.bulk_busy
+            && state.pending_entry_writes.is_empty()
+    }
+
+    /// Check the live state before copying the explicit article IDs into a request.
+    pub(super) fn prepare_selection(
         state: &EntriesPageState,
         action: EntryBatchAction,
     ) -> Option<EntryBatchRequest> {
-        (!state.selected_entry_ids.is_empty()).then(|| EntryBatchRequest {
+        Self::can_start(state).then(|| EntryBatchRequest {
             entry_ids: state.selected_entry_ids.iter().copied().collect(),
             action,
         })
-    }
-
-    pub(super) fn can_start(state: &EntriesPageState) -> bool {
-        !state.bulk_busy && state.pending_entry_writes.is_empty()
     }
 
     /// Capture after the existing BeginBulk reducer has assigned the generation.
@@ -134,9 +154,17 @@ mod tests {
 
     #[test]
     fn separate_rows_can_write_while_duplicates_and_batches_wait() {
+        use EntryWriteAvailability::{BlockedByBatch, Pending, Ready};
+
         let mut state = state();
+        assert!(!BulkWrite::can_start(&state));
+        reduce(&mut state, EntriesPageIntent::ToggleSelected(1));
+        assert!(BulkWrite::can_start(&state));
+        assert_eq!(EntryWrite::availability(&state, 1), Ready);
         let first = EntryWrite::prepare(&state, 1).unwrap();
         reduce(&mut state, first.started());
+        assert_eq!(EntryWrite::availability(&state, 1), Pending);
+        assert_eq!(EntryWrite::availability(&state, 2), Ready);
         assert!(EntryWrite::prepare(&state, 1).is_none());
         assert!(!BulkWrite::can_start(&state));
         let second = EntryWrite::prepare(&state, 2).unwrap();
@@ -148,6 +176,7 @@ mod tests {
         apply(&mut state, second.complete([]));
         assert!(BulkWrite::can_start(&state));
         let _batch = start_bulk(&mut state, true);
+        assert_eq!(EntryWrite::availability(&state, 3), BlockedByBatch);
         assert!(EntryWrite::prepare(&state, 3).is_none());
         assert!(!BulkWrite::can_start(&state));
     }
@@ -206,14 +235,35 @@ mod tests {
     #[test]
     fn batch_selection_is_an_owned_snapshot_of_only_the_selected_ids() {
         let mut state = state();
-        assert!(BulkWrite::selection(&state, EntryBatchAction::Archive).is_none());
+        assert!(BulkWrite::prepare_selection(&state, EntryBatchAction::Archive).is_none());
         reduce(&mut state, EntriesPageIntent::ToggleSelected(1));
         reduce(&mut state, EntriesPageIntent::ToggleSelected(3));
-        let request = BulkWrite::selection(&state, EntryBatchAction::Archive).unwrap();
+        let request = BulkWrite::prepare_selection(&state, EntryBatchAction::Archive).unwrap();
         reduce(&mut state, EntriesPageIntent::SearchScopeChanged);
         reduce(&mut state, EntriesPageIntent::ToggleSelected(2));
         assert_eq!(request.entry_ids, [1, 3]);
         assert_eq!(request.action, EntryBatchAction::Archive);
+    }
+
+    #[test]
+    fn a_rendered_selection_cannot_start_an_overlapping_write() {
+        let mut state = state();
+        reduce(&mut state, EntriesPageIntent::ToggleSelected(3));
+        let rendered = state.clone();
+        let row = EntryWrite::prepare(&state, 1).unwrap();
+        reduce(&mut state, row.started());
+
+        let action = EntryBatchAction::Archive;
+        assert!(BulkWrite::can_start(&rendered));
+        assert!(
+            BulkWrite::prepare_selection(&state, action).is_none(),
+            "a different row is writing"
+        );
+        apply(&mut state, row.complete([]));
+        assert_eq!(BulkWrite::prepare_selection(&state, action).unwrap().entry_ids, [3]);
+
+        let _batch = start_bulk(&mut state, true);
+        assert!(BulkWrite::prepare_selection(&state, action).is_none(), "a batch is writing");
     }
 
     #[test]
@@ -243,6 +293,7 @@ mod tests {
     fn retired_batch_success_and_failure_cannot_unlock_a_later_batch() {
         for failed in [false, true] {
             let mut state = state();
+            reduce(&mut state, EntriesPageIntent::ToggleSelected(1));
             let old = start_bulk(&mut state, false);
             reduce(&mut state, EntriesPageIntent::CancelBulk);
             let _current = start_bulk(&mut state, true);
@@ -280,6 +331,7 @@ mod tests {
     #[test]
     fn batch_success_refreshes_after_publication_before_following_intents() {
         let mut state = state();
+        reduce(&mut state, EntriesPageIntent::ToggleSelected(1));
         let request = start_bulk(&mut state, true);
         let effects = request
             .complete(
@@ -307,6 +359,7 @@ mod tests {
     #[test]
     fn rejected_batch_does_not_traverse_its_payload() {
         let mut state = state();
+        reduce(&mut state, EntriesPageIntent::ToggleSelected(1));
         let request = start_bulk(&mut state, false);
         reduce(&mut state, EntriesPageIntent::CancelBulk);
         let never_read = std::iter::from_fn(|| panic!("obsolete batch payload was read"));

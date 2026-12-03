@@ -9,6 +9,7 @@ use super::{
     presenter::EntriesPagePresenter,
     session::EntriesPageSession,
     state::{EntriesPageState, EntryGroupingMode},
+    write_lifecycle::{BulkWrite, EntryWrite, EntryWriteAvailability},
 };
 
 // snapshot/presenter 以 Arc 持有：facade 克隆必须保持 O(1)，防止再次出现
@@ -48,11 +49,11 @@ impl EntriesPageFacade {
     pub(crate) fn bulk_busy(&self) -> bool {
         self.snapshot.bulk_busy
     }
-    pub(crate) fn entry_write_pending(&self, id: i64) -> bool {
-        self.snapshot.pending_entry_writes.contains(&id)
+    pub(super) fn entry_write_availability(&self, id: i64) -> EntryWriteAvailability {
+        EntryWrite::availability(&self.snapshot, id)
     }
-    pub(crate) fn has_pending_entry_writes(&self) -> bool {
-        !self.snapshot.pending_entry_writes.is_empty()
+    pub(super) fn can_apply_selection(&self) -> bool {
+        BulkWrite::can_start(&self.snapshot)
     }
     /// presenter 由调用方通过 `use_memo` 缓存后传入：它是 state 的纯函数，没必要每次重绘
     /// 都重建一遍分组树。

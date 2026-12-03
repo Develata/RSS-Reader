@@ -5,7 +5,10 @@ use rssr_domain::EntrySummary;
 
 use crate::{components::icon::Icon, datetime::format_date, router::AppRoute};
 
-use super::{facade::EntriesPageFacade, groups::EntryCardRef, session::EntriesPageSession};
+use super::{
+    facade::EntriesPageFacade, groups::EntryCardRef, session::EntriesPageSession,
+    write_lifecycle::EntryWriteAvailability,
+};
 
 /// 按分组树里的引用渲染一张卡片。
 ///
@@ -23,14 +26,14 @@ pub(super) fn render_entry_card_at(
     };
 
     let selected = facade.is_selected(entry.id);
-    let write_pending = facade.entry_write_pending(entry.id);
+    let availability = facade.entry_write_availability(entry.id);
     render_entry_card(
         entry,
         facade.session(),
         list_edge_state(position, total),
         selected,
         facade.bulk_busy(),
-        write_pending,
+        availability,
     )
 }
 
@@ -39,15 +42,14 @@ fn render_entry_card(
     session: EntriesPageSession,
     list_edge: &'static str,
     selected: bool,
-    busy: bool,
-    write_pending: bool,
+    bulk_busy: bool,
+    availability: EntryWriteAvailability,
 ) -> Element {
-    let read_title = entry.title.clone();
-    let starred_title = entry.title.clone();
     let read_entry = Arc::clone(&entry);
     let starred_entry = Arc::clone(&entry);
     let id = entry.id;
     let read_icon = if entry.is_read { "check" } else { "circle" };
+    let write_disabled = availability != EntryWriteAvailability::Ready;
 
     rsx! {
         li {
@@ -61,7 +63,7 @@ fn render_entry_card(
             "data-read": entry.is_read,
             label { class: "entry-select-hit", title: "选择文章",
                 input { r#type: "checkbox", class: "entry-select-box", aria_label: "选择文章：{entry.title}",
-                    "data-action": "select-entry", checked: selected, disabled: busy,
+                    "data-action": "select-entry", checked: selected, disabled: bulk_busy,
                     onchange: move |_| session.dispatch(super::intent::EntriesPageIntent::ToggleSelected(id)),
                 }
             }
@@ -76,7 +78,7 @@ fn render_entry_card(
                 if let Some(date) = format_date(entry.published_at) { " · {date}" }
               }
             }
-            div { "data-layout": "entry-card-actions", aria_busy: write_pending,
+            div { "data-layout": "entry-card-actions", aria_busy: availability == EntryWriteAvailability::Pending,
                 button {
                     class: "workspace-icon-button",
                     "data-variant": "secondary",
@@ -85,9 +87,9 @@ fn render_entry_card(
                     aria_label: if entry.is_read { "标为未读" } else { "标为已读" },
                     title: if entry.is_read { "标为未读" } else { "标为已读" },
                     aria_pressed: entry.is_read,
-                    disabled: busy || write_pending,
+                    disabled: write_disabled,
                     onclick: move |_| {
-                        session.toggle_read(read_entry.id, read_title.clone(), read_entry.is_read);
+                        session.toggle_read(id, read_entry.title.clone(), read_entry.is_read);
                     },
                     Icon { name: read_icon }
                 }
@@ -99,11 +101,11 @@ fn render_entry_card(
                     aria_label: if entry.is_starred { "取消收藏" } else { "收藏文章" },
                     title: if entry.is_starred { "取消收藏" } else { "收藏文章" },
                     aria_pressed: entry.is_starred,
-                    disabled: busy || write_pending,
+                    disabled: write_disabled,
                     onclick: move |_| {
                         session.toggle_starred(
-                            starred_entry.id,
-                            starred_title.clone(),
+                            id,
+                            starred_entry.title.clone(),
                             starred_entry.is_starred,
                         );
                     },

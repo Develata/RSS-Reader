@@ -141,7 +141,8 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 - 查询完成先校验查询身份，再比较 `flags_revision`。旧身份直接丢弃；当前身份若遇到已完成写入，则在尚无新 `reload_revision` 时请求重查，否则仅丢弃。单独增加 reload revision 不等于使查询身份失效。
 - 接纳后按原顺序输出 intent，仅在 `SetEntries` 后插入捕获的返回页码，由现有 reducer 对新结果集约束页码。失败结果、被拒绝结果都不能恢复页码；被拒绝的结果载荷不遍历、不复制。
 - Dioxus 适配器以非订阅读取获取当前事实，先同步取得请求身份，再启动原页面作用域的任务。查询完成时的借用在发布前释放；页面销毁继续取消未完成任务。初始化和查询状态不进入 presenter 输入，也不新增自动查询循环。
-- 单条/批量写入准入、偏好写入编排分别在 `session/articles.rs` 与 `session/workspace.rs`。偏好会话同步登记选择，持有可随 App 任务跨页存活的等待队列，在同一排序锁内执行连续写入。原页面仍在时按序发布回执，离页后由 Shell 报告失败并在队列结束时重读。具体维护入口见[会话模块说明](../../crates/rssr-app/src/pages/entries_page/session/README.md)。
+- 列表卡片与批量工具栏从渲染快照读取 `write_lifecycle.rs` 的写入规则。单篇区分可写、该行正在写入、批量操作占用三种情况。批量请求仅在勾选非空且没有冲突写入时生成。`session/articles.rs` 在点击时用最新页面状态重验并发起 App 写入。[阅读工作区命令](./frontend-command-reference.md#阅读工作区2026-10-24)
+- 偏好会话 `session/workspace.rs` 同步登记选择，持有可随 App 任务跨页存活的等待队列，在同一排序锁内执行连续写入。原页面仍在时按序发布回执，离页后由 Shell 报告失败并在队列结束时重读。[会话模块说明](../../crates/rssr-app/src/pages/entries_page/session/README.md)
 
 ## 目录控制器的使用约束
 

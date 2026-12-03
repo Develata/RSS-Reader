@@ -11,9 +11,7 @@ use std::future::Future;
 
 impl EntriesPageSession {
     pub(crate) fn apply_selection(self, action: rssr_domain::EntryBatchAction) {
-        let request = self.state.with_peek(|state| {
-            BulkWrite::can_start(state).then(|| BulkWrite::selection(state, action)).flatten()
-        });
+        let request = self.state.with_peek(|state| BulkWrite::prepare_selection(state, action));
         let Some(request) = request else { return };
         let command = EntriesCommand::ApplySelection { request };
         self.dispatch(EntriesPageIntent::BeginBulk { writing: true });
