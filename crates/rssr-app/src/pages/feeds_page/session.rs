@@ -528,6 +528,31 @@ mod tests {
         (dom, probe, shell, session, scope)
     }
 
+    #[test]
+    fn leaving_the_page_cancels_its_snapshot_while_the_app_stays_open() {
+        let (mut dom, mut probe, shell, session, scope) = app_with_jobs();
+        let (sender, receiver) = oneshot::channel();
+        let mut receiver = Some(receiver);
+        dom.in_scope(scope, || {
+            session.dispatch_intent_with(FeedsPageIntent::LoadRequested, |command| {
+                assert!(matches!(command, UiCommand::Feeds(FeedsCommand::LoadSnapshot)));
+                let result = receiver.take().expect("one snapshot requested");
+                async move { result.await.expect("snapshot result") }
+            });
+        });
+        dom.render_immediate_to_vec();
+        assert!(!sender.is_closed());
+
+        dom.in_scope(ScopeId::APP, || probe.show_page.set(false));
+        dom.render_immediate_to_vec();
+        assert!(session.state.try_peek().is_err());
+        assert!(sender.is_closed(), "unmount drops the snapshot wait");
+        dom.in_scope(ScopeId::APP, || {
+            assert_eq!(shell.library_revision(), 0);
+            assert!(shell.job_notice().is_none());
+        });
+    }
+
     /// A job started on the page goes on when the page is left (the wait is the app's): its end
     /// re-reads every page, and its result is the shell's notice, not the gone page's
     /// (C4b item 3).
