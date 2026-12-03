@@ -230,7 +230,7 @@ jobs:
         timeout-minutes: 10
         uses: ./.github/actions/install-apt-packages
         with:
-          packages: pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libxdo-dev
+          packages: pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libssl-dev libxdo-dev
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
