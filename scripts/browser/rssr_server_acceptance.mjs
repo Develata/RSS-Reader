@@ -447,6 +447,43 @@ define('job-ends-after-the-page-was-left', {}, async (s) => {
   s.check('the new add ends with its own result', !done.disabled && done.label === '添加订阅', done);
 });
 
+define('feed-discovery-after-reopening', {}, async (s) => {
+  await seedDemo('/feeds', FEEDS);
+  const path = '/discover/two-feeds.html';
+  const site = harness.feeds.base + path;
+  const draft = harness.feeds.base + '/new/another-feed.xml';
+  const input = '[data-field="feed-url-input"]';
+  const add = '[data-action="add-feed"]';
+  const candidates = '[data-slot="feed-candidate-url"]';
+  const notice = '[data-slot="app-notice"][data-notice="job"] [data-layout="status-banner"]';
+  const held = harness.feeds.hold((pathname) => pathname === path);
+  s.onCleanup(() => held.release());
+  await fillField(main.client, input, site);
+  await clickSelector(main.client, add);
+  await waitUntil('the discovery request is held', 15000, async () => held.waiting() === 1);
+  await clickSelector(main.client, '[data-action="activate-home"]');
+  await selectorExists(main.client, ENTRIES);
+  await clickSelector(main.client, '[data-nav="feeds"]');
+  await selectorExists(main.client, FEEDS);
+  await fillField(main.client, input, draft);
+  held.release();
+  await waitBanner(main, notice, 'info', '请回到订阅页重新添加并选择');
+  const form = await evaluate(main.client, `({
+    address: document.querySelector('${input}').value,
+    busy: document.querySelector('${add}').disabled,
+    candidates: document.querySelectorAll('${candidates}').length
+  })`);
+  s.check('late candidates leave the new draft and form untouched',
+    (await shown(main, notice)) && form.address === draft && !form.busy && form.candidates === 0, form);
+
+  await fillField(main.client, input, site);
+  await clickSelector(main.client, add);
+  await selectorExists(main.client, candidates);
+  const urls = await evaluate(main.client, `Array.from(document.querySelectorAll('${candidates}'), el => el.textContent.trim())`);
+  s.check('submitting from the current page offers both discovered feeds',
+    urls.length === 2 && ['news', 'reviews'].every(name => urls.includes(`${harness.feeds.base}/new/${name}.xml`)), urls);
+});
+
 define('page-gone-stops-polling', {}, async (s) => {
   await seedDemo('/feeds', FEEDS);
   await main.faults.add({ match: request('GET', LONG_POLL), action: 'fail' });

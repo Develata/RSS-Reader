@@ -4,13 +4,14 @@ use dioxus::prelude::*;
 
 use super::{
     intent::FeedsPageIntent,
+    off_page,
     reducer::dispatch_feeds_page_intent,
     request_policy::{FeedsRequestPlan, RefreshFeedback},
     state::FeedsPageState,
 };
 use crate::{
     theme::ThemeController,
-    ui::{AppShellState, FeedsCommand, UiCommand, UiIntent, run_ui_command},
+    ui::{AppShellState, UiCommand, UiIntent, run_ui_command},
 };
 
 #[derive(Clone, Copy, PartialEq)]
@@ -97,24 +98,8 @@ impl FeedsPageSession {
             if let Some(generation) = plan.query_generation() {
                 self.query_generation.set(generation);
             }
-            // Jobs (refreshing one subscription, adding one) are the app's: leaving the page does
-            // not stop the wait, and their end re-reads every page (C4b item 3).
-            let job = matches!(
-                command,
-                UiCommand::Feeds(FeedsCommand::RefreshFeed { .. } | FeedsCommand::AddFeed { .. })
-            );
-            // 配置导入可能替换全局设置：任务交给 App 作用域，离开订阅页不会把它取消在
-            // “已提交、未回执”的中途，新外观照样生效（审计 E1）。
-            let shell_owned = job
-                || matches!(
-                    command,
-                    UiCommand::Feeds(
-                        FeedsCommand::ImportConfig { .. } | FeedsCommand::SaveEdit { .. }
-                    )
-                );
-            let workspace_order =
-                matches!(command, UiCommand::Feeds(FeedsCommand::SaveEdit { .. }))
-                    .then(|| self.shell.workspace_write_order());
+            let workspace_order = (plan == FeedsRequestPlan::OrderedWorkspaceWrite)
+                .then(|| self.shell.workspace_write_order());
             let task = execute(command);
             let completion = async move {
                 let _workspace_order = match workspace_order {
@@ -122,51 +107,17 @@ impl FeedsPageSession {
                     None => None,
                 };
                 let intents = task.await;
-                // Every page re-reads what the job or the import may have changed, including a
-                // settings page opened meanwhile (review C4B-B-03).
-                if shell_owned {
+                if plan.outlives_page() {
                     self.shell.reread_now();
                 }
-                if plan.query_generation().is_some() && !plan.accepts(*self.query_generation.peek())
-                {
+                if !plan.accepts(|| *self.query_generation.peek()) {
                     return;
                 }
-                let intents: Vec<_> =
-                    intents.into_iter().filter_map(UiIntent::into_feeds_page_intent).collect();
-                // The results reach only the page that started the operation, this instance
-                // (its state); a page opened since has its own (R2-02). When it was left, only
-                // what concerns the whole app applies: the replaced settings, and the job's
-                // result as the shell's notice.
+                let intents = intents.into_iter().filter_map(UiIntent::into_feeds_page_intent);
                 if self.state.try_peek().is_err() {
-                    let mut notice = None;
-                    for intent in intents {
-                        match intent {
-                            FeedsPageIntent::SettingsReplaced(settings) => {
-                                self.theme.store(settings)
-                            }
-                            FeedsPageIntent::SetStatus { message, tone } => {
-                                notice = Some((message, tone))
-                            }
-                            FeedsPageIntent::Failed(failure) => {
-                                notice = Some((failure.message(), failure.tone().to_string()))
-                            }
-                            FeedsPageIntent::EditSaved { result, .. } => {
-                                notice = Some(match result {
-                                    Ok(()) => ("来源已保存。".to_owned(), "info".to_owned()),
-                                    Err(failure) => (failure.message(), failure.tone().to_owned()),
-                                });
-                            }
-                            FeedsPageIntent::FeedCandidates { .. } => {
-                                notice = Some((
-                                    "添加订阅：网页上有多个订阅地址，请回到订阅页重新添加并选择。"
-                                        .to_string(),
-                                    "info".to_string(),
-                                ))
-                            }
-                            _ => {}
-                        }
-                    }
-                    if let Some((message, tone)) = notice {
+                    if let Some((message, tone)) =
+                        off_page::finish(intents, |settings| self.theme.store(settings))
+                    {
                         self.shell.report_job(message, tone);
                     }
                     return;
@@ -188,7 +139,7 @@ impl FeedsPageSession {
                     }
                 }
             };
-            if shell_owned {
+            if plan.outlives_page() {
                 self.shell.spawn_in_shell(completion);
             } else {
                 spawn(completion);
@@ -240,7 +191,10 @@ impl FeedsPageSession {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{pages::feeds_page::intent::FeedsPageSnapshot, ui::use_app_shell_state};
+    use crate::{
+        pages::feeds_page::intent::FeedsPageSnapshot,
+        ui::{FeedsCommand, use_app_shell_state},
+    };
     use rssr_domain::UserSettings;
     use tokio::sync::oneshot;
 
@@ -375,8 +329,15 @@ mod tests {
             .expect("deliver import result");
         dom.render_immediate_to_vec();
 
-        let theme = dom.in_scope(ScopeId::APP, consume_context::<ThemeController>);
-        assert_eq!(*theme.settings.peek(), replaced);
+        dom.in_scope(ScopeId::APP, || {
+            let theme = consume_context::<ThemeController>();
+            let shell = consume_context::<AppShellState>();
+            assert_eq!(*theme.settings.peek(), replaced);
+            assert_eq!(shell.library_revision(), 1);
+            let notice = shell.job_notice().expect("import result reaches the app");
+            assert_eq!(notice.message, "配置包已导入");
+            assert_eq!(notice.tone, "info");
+        });
     }
 
     /// 导入配置包后外观立即生效，不依赖设置页是否挂载（审计 E1）。
