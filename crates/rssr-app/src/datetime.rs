@@ -1,14 +1,12 @@
 //! UI display only. List timestamps are localized once when loading the UI snapshot;
 //! cards and all grouping levels consume that same value. Storage retains its original instant.
+mod date;
+
+pub(crate) use date::format_date;
 use time::{OffsetDateTime, UtcOffset, macros::format_description};
 
 pub(crate) fn local_timestamp(value: OffsetDateTime) -> OffsetDateTime {
     crate::bootstrap::local_time::at(value)
-}
-
-/// Expects an already localized list timestamp; also used by date bucket labels.
-pub(crate) fn format_date(value: Option<OffsetDateTime>) -> Option<String> {
-    value.and_then(|at| at.format(format_description!("[year]-[month]-[day]")).ok())
 }
 
 pub(crate) fn format_datetime(value: Option<OffsetDateTime>) -> Option<String> {

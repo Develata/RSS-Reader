@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Rust 规则与 Dioxus 接线 | cargo test --workspace --locked | 保留 main 全部用例，补写入规则、编辑状态、文件归属、逐字段数值提示；不证明 OS 控件 |
 | 文章列表规则独立性 | `python3 scripts/check_rule_boundary.py entries` | 卡片在最新快照中的身份、偏好保存与回执。仅显式链接 `rssr_domain` |
-| 文章列表状态与读取回执 | `python3 scripts/check_rule_boundary.py entries_state` | 实际页面状态、勾选、查询范围与筛选提示、分页和查询代次一起编译，使用 domain 模型、API 错误及 time 类型 |
+| 文章列表状态、分组与目录 | `python3 scripts/check_rule_boundary.py entries_state` | 编译生产状态、查询回执、筛选、分页、分组和列表投影。现有用例核对跨页阅读顺序与跳转页码、同名订阅身份；相邻两篇跨本地午夜的文章同时核对卡片与目录日期。依赖为 domain 模型、API 错误及 time 类型。 |
 | 订阅及设置规则独立性 | `python3 scripts/check_rule_boundary.py feeds settings` | 各自编译一个测试程序，共用 API 构建。订阅覆盖页面状态转换、任务归属、离页回执，设置覆盖草稿、数值输入、异步回填和保存 |
 | Reader 规则独立性 | `python3 scripts/check_rule_boundary.py reader` | 链接现有 API/domain/infra/serde/url，正文选择调用真实清洗 |
 | 返回与退出提示 | cargo test -p rssr-app --locked use_mobile_back_navigation | 普通 Rust 事件序列、Dioxus 提示投影、捕获完成/失败/超时/取消/路由变化与旧监听清理；不证明实际 Android 返回 |

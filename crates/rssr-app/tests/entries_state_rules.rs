@@ -1,25 +1,26 @@
-//! Exercise the production list state, reducer and request lifecycles without a UI framework.
+//! Compile the production list state, request lifecycles and grouped projections together.
 #![allow(dead_code)] // Some accessors and intents are only used by the host.
 
-#[path = "../src/ui/failure.rs"]
-pub(crate) mod failure;
+#[path = "../src/datetime/date.rs"]
+mod datetime;
+
+#[path = "../src/ui"]
 mod ui {
-    pub(crate) use crate::failure;
+    pub(crate) mod failure;
 }
 
-#[path = "../src/pages/entries_page/filter_feedback.rs"]
-mod filter_feedback;
-#[path = "../src/pages/entries_page/intent.rs"]
-mod intent;
-#[path = "../src/pages/entries_page/pagination.rs"]
-mod pagination;
-#[path = "../src/pages/entries_page/reducer.rs"]
-mod reducer;
-#[path = "../src/pages/entries_page/request_lifecycle.rs"]
-mod request_lifecycle;
-#[path = "../src/pages/entries_page/state.rs"]
-mod state;
-#[path = "../src/pages/entries_page/write_feedback.rs"]
-mod write_feedback;
-#[path = "../src/pages/entries_page/write_lifecycle.rs"]
-mod write_lifecycle;
+#[path = "../src/pages"]
+mod pages {
+    pub(crate) mod entries_page {
+        pub(crate) mod filter_feedback;
+        pub(crate) mod groups;
+        pub(crate) mod intent;
+        pub(crate) mod pagination;
+        pub(crate) mod presenter;
+        pub(crate) mod reducer;
+        pub(crate) mod request_lifecycle;
+        pub(crate) mod state;
+        pub(crate) mod write_feedback;
+        pub(crate) mod write_lifecycle;
+    }
+}

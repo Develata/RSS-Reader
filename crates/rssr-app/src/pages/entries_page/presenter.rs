@@ -808,6 +808,44 @@ mod tests {
     }
 
     #[test]
+    fn cards_and_directory_use_the_local_month_and_day_across_midnight() {
+        let mut state = EntriesPageState::new();
+        state.entries_page_size = 1;
+        // These adjacent instants share a UTC date and fall in different local months.
+        state.entries = vec![
+            entry(12, 1, "Alpha", "2026-03-01T00:00:00+08:00"),
+            entry(11, 1, "Alpha", "2026-02-28T23:59:59+08:00"),
+        ]
+        .into();
+        state.grouping_mode = EntryGroupingMode::Time;
+        for (page, id, month, date) in
+            [(1, 12, "2026 年 03 月", "2026-03-01"), (2, 11, "2026 年 02 月", "2026-02-28")]
+        {
+            state.current_page = page;
+            let presenter =
+                EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
+            assert_eq!(presenter.directory_months.len(), 2);
+            let directory = &presenter.directory_months[(page - 1) as usize];
+            assert_eq!((directory.title.as_str(), directory.target_page), (month, page));
+            let day = &directory.dates[0];
+            assert_eq!((day.title.as_str(), day.target_page), (date, page));
+            let cards = leaf_cards(&presenter);
+            assert_eq!(cards.len(), 1);
+            assert_eq!(day.entry_cards, cards);
+            let entry = cards[0].resolve(&state.entries).unwrap();
+            assert_eq!(entry.id, id);
+            assert_eq!(crate::datetime::format_date(entry.published_at).as_deref(), Some(date));
+        }
+
+        state.grouping_mode = EntryGroupingMode::Source;
+        let presenter =
+            EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
+        let months = &presenter.directory_sources[0].months;
+        let jumps: Vec<_> = months.iter().map(|m| (m.title.as_str(), m.target_page)).collect();
+        assert_eq!(jumps, [("2026 年 03 月", 1), ("2026 年 02 月", 2)]);
+    }
+
+    #[test]
     fn every_directory_branch_is_the_concatenation_of_its_pages_reading_order() {
         use std::collections::BTreeMap;
 
