@@ -48,6 +48,7 @@
 
 | 日期 | 记录 |
 | --- | --- |
+| 2026-12-03 | [订阅页任务归属与离页回执](./2026-12-03-feeds-task-ownership.md) |
 | 2026-12-03 | [文章列表浏览偏好的共享保存规则](./2026-12-03-workspace-preference-save-rules.md) |
 | 2026-12-03 | [多端共用规则的下一批候选](./2026-12-03-next-shared-rules-assessment.md) |
 | 2026-12-03 | [多端共享的主题预览、Reader 回执与卡片解析](./2026-12-03-shared-native-rules.md) |
