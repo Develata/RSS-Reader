@@ -15,6 +15,8 @@ mod draft_edits;
 mod draft_projection;
 #[path = "../src/pages/settings_page/intent.rs"]
 mod intent;
+#[path = "../src/pages/settings_page/numeric_input.rs"]
+mod numeric_input;
 #[path = "../src/pages/settings_page/request_lifecycle.rs"]
 mod request_lifecycle;
 #[path = "../src/pages/settings_page/save_policy.rs"]
@@ -25,11 +27,33 @@ mod theme_preview;
 use draft_edits::Edits;
 use draft_projection::{ProjectionSource, project_stored};
 use intent::SettingsPageIntent;
+use numeric_input::{NumericFeedback, NumericField};
 use request_lifecycle::{LoadProjection, SettingsRequestLifecycle};
 use rssr_api::{BackendError, ErrorCode};
 use rssr_application::SettingsPatch;
 use rssr_domain::{DEFAULT_ENTRIES_PAGE_SIZE, ThemeMode, UserSettings};
 use save_policy::{SaveCompletion, normalize_submission, saved_status_message, validate_patch};
+
+#[test]
+fn stored_projection_retires_only_hints_for_fields_it_supplies() {
+    let stored = UserSettings::default();
+    let revisions = [11, 22, 33, 44];
+    for edited in NumericField::ALL {
+        let mut feedback = NumericFeedback::default();
+        let mut edits = Edits::default();
+        edits.record(feedback.input(edited, "2", revisions).unwrap());
+        for field in NumericField::ALL {
+            assert!(feedback.input(field, "", revisions).is_none());
+        }
+
+        let projection = project_stored(&edits, &stored, "", revisions, ProjectionSource::Stored);
+        for field in NumericField::ALL {
+            assert_eq!(feedback.shows_hint(field, projection.numeric_revisions), field == edited);
+        }
+        assert!(feedback.input(edited, "2", projection.numeric_revisions).is_some());
+        assert!(!feedback.shows_hint(edited, projection.numeric_revisions));
+    }
+}
 
 #[test]
 fn save_receipt_keeps_later_fields_and_retires_the_held_read() {

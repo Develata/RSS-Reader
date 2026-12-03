@@ -9,6 +9,7 @@ use super::{
         build_group_nav_items, build_month_nav_items, find_active_source_anchors,
         find_active_time_anchors, group_entries_by_source_tree, group_entries_by_time_tree,
     },
+    pagination::{clamp_page, page_count, page_range},
     state::{EntriesPageState, EntryGroupingMode},
 };
 
@@ -97,7 +98,7 @@ pub(crate) struct EntriesPresenterInput {
     entries: GroupingEntries,
     archived_count: usize,
     truncated: bool,
-    entries_page_size: u32,
+    page_size: usize,
     current_page: u32,
     feeds: Arc<Vec<FeedSummary>>,
     grouping_mode: EntryGroupingMode,
@@ -112,17 +113,13 @@ impl EntriesPresenterInput {
             entries: GroupingEntries::new(&state.entries),
             archived_count: state.archived_count,
             truncated: state.entries_truncated,
-            entries_page_size: state.entries_page_size,
+            page_size: state.page_size(),
             current_page: state.current_page,
             // 订阅列表只在 bootstrap 时变化；参与比较是为了让来源筛选项跟着更新。
             feeds: state.feeds.clone(),
             grouping_mode: state.grouping_mode,
             feed_id,
         }
-    }
-
-    fn page_size(&self) -> usize {
-        self.entries_page_size.max(1) as usize
     }
 }
 
@@ -161,19 +158,12 @@ impl EntriesPagePresenter {
         let archived_count = input.archived_count;
 
         let visible_entries_len = input.entries.len();
-        let page_size = input.page_size();
-        let total_pages = if visible_entries_len == 0 {
-            0
-        } else {
-            ((visible_entries_len - 1) / page_size) as u32 + 1
-        };
-        let current_page =
-            if total_pages == 0 { 1 } else { input.current_page.min(total_pages).max(1) };
-        let page_start_index =
-            if total_pages == 0 { 0 } else { ((current_page - 1) as usize) * page_size };
-        let page_end_index = visible_entries_len.min(page_start_index.saturating_add(page_size));
-        let page_start = if visible_entries_len == 0 { 0 } else { page_start_index + 1 };
-        let page_end = if visible_entries_len == 0 { 0 } else { page_end_index };
+        let page_size = input.page_size;
+        let total_pages = page_count(visible_entries_len, page_size);
+        let current_page = clamp_page(input.current_page, total_pages);
+        let range = page_range(current_page, page_size, visible_entries_len);
+        let page_start = if range.is_empty() { 0 } else { range.start + 1 };
+        let page_end = range.end;
         // 按订阅浏览时没有来源筛选项——这条不变量在使用点强制执行。
         let source_filter_options = if input.feed_id.is_some() {
             Vec::new()
@@ -187,11 +177,8 @@ impl EntriesPagePresenter {
 
         // 分组只需要键。渲染树的键是全量键的**子切片**，因此两棵树共用同一套绝对下标，
         // 不存在「相对下标」这种会让卡片解析错条目的表示。
-        //
-        // 前置条件：`current_page <= total_pages` ⇒ `page_start_index < visible_entries_len`
-        // （`visible_entries_len > 0` 时），因此下面的切片区间总是合法的。
         let grouping_keys = input.entries.grouping_keys();
-        let paged_keys = &grouping_keys[page_start_index..page_end_index];
+        let paged_keys = &grouping_keys[range];
 
         let grouping = match input.grouping_mode {
             EntryGroupingMode::Time => {
@@ -818,6 +805,44 @@ mod tests {
         assert_eq!(date.entry_cards[0].id, 11);
         assert_eq!(date.entry_cards[1].id, 12);
         assert_eq!(date.entry_cards[1].index, 1);
+    }
+
+    #[test]
+    fn cards_and_directory_use_the_local_month_and_day_across_midnight() {
+        let mut state = EntriesPageState::new();
+        state.entries_page_size = 1;
+        // These adjacent instants share a UTC date and fall in different local months.
+        state.entries = vec![
+            entry(12, 1, "Alpha", "2026-03-01T00:00:00+08:00"),
+            entry(11, 1, "Alpha", "2026-02-28T23:59:59+08:00"),
+        ]
+        .into();
+        state.grouping_mode = EntryGroupingMode::Time;
+        for (page, id, month, date) in
+            [(1, 12, "2026 年 03 月", "2026-03-01"), (2, 11, "2026 年 02 月", "2026-02-28")]
+        {
+            state.current_page = page;
+            let presenter =
+                EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
+            assert_eq!(presenter.directory_months.len(), 2);
+            let directory = &presenter.directory_months[(page - 1) as usize];
+            assert_eq!((directory.title.as_str(), directory.target_page), (month, page));
+            let day = &directory.dates[0];
+            assert_eq!((day.title.as_str(), day.target_page), (date, page));
+            let cards = leaf_cards(&presenter);
+            assert_eq!(cards.len(), 1);
+            assert_eq!(day.entry_cards, cards);
+            let entry = cards[0].resolve(&state.entries).unwrap();
+            assert_eq!(entry.id, id);
+            assert_eq!(crate::datetime::format_date(entry.published_at).as_deref(), Some(date));
+        }
+
+        state.grouping_mode = EntryGroupingMode::Source;
+        let presenter =
+            EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
+        let months = &presenter.directory_sources[0].months;
+        let jumps: Vec<_> = months.iter().map(|m| (m.title.as_str(), m.target_page)).collect();
+        assert_eq!(jumps, [("2026 年 03 月", 1), ("2026 年 02 月", 2)]);
     }
 
     #[test]

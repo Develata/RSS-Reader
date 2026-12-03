@@ -7,7 +7,7 @@ ENV CARGO_HOME=/usr/local/cargo
 ENV RUSTUP_HOME=/usr/local/rustup
 ENV PATH=/usr/local/cargo/bin:${PATH}
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get -o Acquire::Retries=2 update && apt-get -o Acquire::Retries=2 install -y --no-install-recommends \
     bash \
     build-essential \
     ca-certificates \
@@ -30,6 +30,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libnss3 \
     libpango-1.0-0 \
     libsoup-3.0-dev \
+    libssl-dev \
     libwebkit2gtk-4.1-dev \
     libx11-6 \
     libx11-xcb1 \
@@ -49,7 +50,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     zip \
     && rm -rf /var/lib/apt/lists/*
 
-RUN curl https://sh.rustup.rs -sSf | bash -s -- -y --profile minimal --default-toolchain stable \
+RUN curl https://sh.rustup.rs -sSf | bash -s -- -y --profile minimal --default-toolchain stable --component clippy,rustfmt \
     && rustup target add wasm32-unknown-unknown
 
 RUN cargo install wasm-bindgen-cli --version 0.2.128 --locked

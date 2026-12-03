@@ -47,7 +47,7 @@ export async function keyPress(client, name) {
   const key = name === 'Enter' ? 'Enter' : ' ';
   const virtualKey = name === 'Enter' ? 13 : 32;
   for (const type of ['keyDown', 'keyUp']) {
-    await client.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: virtualKey, nativeVirtualKeyCode: virtualKey,
+    await client.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: virtualKey,
       ...(name === 'Enter' && type === 'keyDown' ? {text:'\r',unmodifiedText:'\r'} : {}) });
   }
 }
@@ -443,7 +443,7 @@ export async function checkDirectoryContracts(client, env) {
       check(`${mode}: real nested scroll retains manual state`, (await snapshot(client)).mode==='manual', await snapshot(client));
       await evaluate(client, `(() => { document.getElementById('directory-test-nested').remove(); const main=document.querySelector('[data-layout="entries-main"]');main.tabIndex=-1; main.focus({preventScroll:true}); })()`);
       const y = (await snapshot(client)).y;
-      for (const type of ['keyDown','keyUp']) await client.send('Input.dispatchKeyEvent',{type,key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40,nativeVirtualKeyCode:40});
+      for (const type of ['keyDown','keyUp']) await client.send('Input.dispatchKeyEvent',{type,key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
       await settle(client, `scrollY > ${y+1}`, 'main keyboard scroll must move content');
       await expectOnlyOpen(client,c.group);
       check(`${mode}: main keyboard scroll resumes within the current group`, true, await snapshot(client));

@@ -40,10 +40,18 @@ export async function pointerClick(client, selector) {
 }
 
 /// A key press (down and up) on the focused element.
-export async function key(client, key, code, modifiers = 0) {
+export async function key(client, key, code, modifiers = 0, commands) {
   const windowsVirtualKeyCode = ({Escape:27, Enter:13, Tab:9, Backspace:8, PageDown:34, ArrowLeft:37, ArrowRight:39})[key] ?? key.toUpperCase().charCodeAt(0);
-  await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, modifiers, windowsVirtualKeyCode, ...(key === 'Enter' ? {text:'\r', unmodifiedText:'\r'} : {}) });
+  await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, modifiers, commands, windowsVirtualKeyCode, ...(key === 'Enter' ? {text:'\r', unmodifiedText:'\r'} : {}) });
   await client.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, modifiers, windowsVirtualKeyCode });
+}
+
+/// macOS CDP key events need the editing command normally supplied by the native menu.
+export async function editShortcut(client, command) {
+  const letter = {copy: 'c', selectAll: 'a'}[command];
+  const { userAgent } = await client.send('Browser.getVersion');
+  const isMac = userAgent.includes('Macintosh');
+  await key(client, letter, 'Key' + letter.toUpperCase(), isMac ? 4 : 2, isMac ? [command] : undefined);
 }
 
 /// Replaces a text field's value as typing does (select all, then insert or delete).

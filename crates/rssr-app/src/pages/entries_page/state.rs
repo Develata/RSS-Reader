@@ -1,11 +1,11 @@
-use std::{collections::BTreeSet, sync::Arc};
+use std::{collections::BTreeSet, ops::Range, sync::Arc};
 
 use rssr_domain::{
     ArchiveFilter, EntriesWorkspaceState, EntryGroupingPreference, EntryQuery, EntrySummary,
     FeedSummary, ReadFilter, StarredFilter, UserSettings,
 };
 
-pub(crate) const FIRST_PAGE_NUMBER: u32 = 1;
+use super::pagination::{FIRST_PAGE_NUMBER, page_range};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum EntryGroupingMode {
@@ -212,12 +212,12 @@ impl EntriesPageState {
         self.entries_page_size.max(1) as usize
     }
 
+    pub(super) fn current_page_range(&self) -> Range<usize> {
+        page_range(self.current_page, self.page_size(), self.entries.len())
+    }
+
     pub(crate) fn current_page_entries(&self) -> &[Arc<EntrySummary>] {
-        let start = ((self.current_page.saturating_sub(1) as usize)
-            .saturating_mul(self.page_size()))
-        .min(self.entries.len());
-        let end = start.saturating_add(self.page_size()).min(self.entries.len());
-        &self.entries[start..end]
+        &self.entries[self.current_page_range()]
     }
 
     pub(crate) fn position_key(&self, feed_id: Option<i64>, search: Option<&str>) -> String {
@@ -251,14 +251,7 @@ pub(crate) fn grouping_mode_preference(mode: EntryGroupingMode) -> EntryGrouping
     }
 }
 
-pub(crate) fn map_selected_feed_urls_to_ids(
-    feeds: &[FeedSummary],
-    selected_feed_urls: &[String],
-) -> Vec<i64> {
-    if selected_feed_urls.is_empty() {
-        return Vec::new();
-    }
-
+fn map_selected_feed_urls_to_ids(feeds: &[FeedSummary], selected_feed_urls: &[String]) -> Vec<i64> {
     let selected = selected_feed_urls.iter().map(String::as_str).collect::<BTreeSet<_>>();
     feeds
         .iter()

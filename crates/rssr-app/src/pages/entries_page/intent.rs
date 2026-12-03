@@ -9,7 +9,8 @@ use crate::ui::failure::UiFailure;
 pub(crate) enum EntriesPageIntent {
     ToggleSelected(i64),
     TogglePageSelection,
-    ClearSelection,
+    /// The host observed a change to the opened subscription or search text after mounting.
+    SearchScopeChanged,
     ReloadEntries,
     EntryWriteStarted(i64),
     EntryWriteFinished(i64),
@@ -87,6 +88,14 @@ pub(crate) enum EntriesPageIntent {
 }
 
 impl EntriesPageIntent {
+    pub(super) fn toggle_read_filter(displayed: ReadFilter, option: ReadFilter) -> Self {
+        Self::SetReadFilter(if option == displayed { ReadFilter::All } else { option })
+    }
+
+    pub(super) fn toggle_starred_filter(displayed: StarredFilter, option: StarredFilter) -> Self {
+        Self::SetStarredFilter(if option == displayed { StarredFilter::All } else { option })
+    }
+
     /// The backend failure this intent carries.
     pub(crate) fn failure(&self) -> Option<&UiFailure> {
         match self {

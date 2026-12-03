@@ -48,6 +48,16 @@
 
 | 日期 | 记录 |
 | --- | --- |
+| 2026-12-03 | [文章分组与目录的独立验证、macOS 筛选往返](./2026-12-03-entries-grouped-directory.md) |
+| 2026-12-03 | [多端共享规则分支的本地 PR 预检](./2026-12-03-local-pr-ci.md) |
+| 2026-12-03 | [文章查询、筛选摘要与空结果提示共用范围](./2026-12-03-entries-filter-feedback.md) |
+| 2026-12-03 | [文章卡片与批量操作共用写入条件](./2026-12-03-entries-write-admission.md) |
+| 2026-12-03 | [文章列表勾选、筛选与分页的共享 Rust 规则](./2026-12-03-entries-state-boundary.md) |
+| 2026-12-03 | [订阅页状态转换独立编译与四组共享规则验证](./2026-12-03-feeds-reducer-boundary.md) |
+| 2026-12-03 | [设置页共享数值输入规则与字号溢出修复](./2026-12-03-settings-numeric-input.md) |
+| 2026-12-03 | [订阅页任务归属与离页回执](./2026-12-03-feeds-task-ownership.md) |
+| 2026-12-03 | [文章列表浏览偏好的共享保存规则](./2026-12-03-workspace-preference-save-rules.md) |
+| 2026-12-03 | [多端共用规则的下一批候选](./2026-12-03-next-shared-rules-assessment.md) |
 | 2026-12-03 | [多端共享的主题预览、Reader 回执与卡片解析](./2026-12-03-shared-native-rules.md) |
 | 2026-11-13 | [v0.2.4 发布与附件核对](./2026-11-13-v0.2.4-release.md) |
 | 2026-11-12 | [WebDAV 自动同步](./2026-11-12-webdav-auto-sync.md) |

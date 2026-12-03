@@ -119,6 +119,14 @@ export class FeedFixtureServer {
       response.writeHead(200, headers).end('invalid RSS fixture');
       return;
     }
+    if (pathname === '/discover/two-feeds.html') {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+        .end('<!doctype html><html><head><title>Two feeds</title>'
+          + '<link rel="alternate" type="application/rss+xml" href="/new/news.xml">'
+          + '<link rel="alternate" type="application/rss+xml" href="/new/reviews.xml">'
+          + '</head><body></body></html>');
+      return;
+    }
     if (pathname.startsWith('/original/')) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
         .end('<!doctype html><meta charset="utf-8"><title>original</title><p>original fixture page</p>');

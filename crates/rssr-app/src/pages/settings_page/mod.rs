@@ -4,6 +4,7 @@ mod draft_edits;
 mod draft_projection;
 mod facade;
 pub(crate) mod intent;
+mod numeric_input;
 mod preferences;
 mod request_lifecycle;
 mod save;

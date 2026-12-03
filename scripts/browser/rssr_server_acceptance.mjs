@@ -15,7 +15,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { clickSelector, connect, evaluate, navigate, newPage, selectorExists, sleep, waitFor } from './cdp_session.mjs';
+import { clickSelector, connect, evaluate, navigate, newPage, selectorExists, sleep, submitLoginForm, waitFor } from './cdp_session.mjs';
 import { ApiInterceptor, ApiTraffic, request } from './api_traffic.mjs';
 import { startHarness, waitUntil } from './server_harness.mjs';
 import { ServerPage, VISIBLE, capturePage, fillField, pointerClick, textShown } from './server_page.mjs';
@@ -447,6 +447,43 @@ define('job-ends-after-the-page-was-left', {}, async (s) => {
   s.check('the new add ends with its own result', !done.disabled && done.label === '添加订阅', done);
 });
 
+define('feed-discovery-after-reopening', {}, async (s) => {
+  await seedDemo('/feeds', FEEDS);
+  const path = '/discover/two-feeds.html';
+  const site = harness.feeds.base + path;
+  const draft = harness.feeds.base + '/new/another-feed.xml';
+  const input = '[data-field="feed-url-input"]';
+  const add = '[data-action="add-feed"]';
+  const candidates = '[data-slot="feed-candidate-url"]';
+  const notice = '[data-slot="app-notice"][data-notice="job"] [data-layout="status-banner"]';
+  const held = harness.feeds.hold((pathname) => pathname === path);
+  s.onCleanup(() => held.release());
+  await fillField(main.client, input, site);
+  await clickSelector(main.client, add);
+  await waitUntil('the discovery request is held', 15000, async () => held.waiting() === 1);
+  await clickSelector(main.client, '[data-action="activate-home"]');
+  await selectorExists(main.client, ENTRIES);
+  await clickSelector(main.client, '[data-nav="feeds"]');
+  await selectorExists(main.client, FEEDS);
+  await fillField(main.client, input, draft);
+  held.release();
+  await waitBanner(main, notice, 'info', '请回到订阅页重新添加并选择');
+  const form = await evaluate(main.client, `({
+    address: document.querySelector('${input}').value,
+    busy: document.querySelector('${add}').disabled,
+    candidates: document.querySelectorAll('${candidates}').length
+  })`);
+  s.check('late candidates leave the new draft and form untouched',
+    (await shown(main, notice)) && form.address === draft && !form.busy && form.candidates === 0, form);
+
+  await fillField(main.client, input, site);
+  await clickSelector(main.client, add);
+  await selectorExists(main.client, candidates);
+  const urls = await evaluate(main.client, `Array.from(document.querySelectorAll('${candidates}'), el => el.textContent.trim())`);
+  s.check('submitting from the current page offers both discovered feeds',
+    urls.length === 2 && ['news', 'reviews'].every(name => urls.includes(`${harness.feeds.base}/new/${name}.xml`)), urls);
+});
+
 define('page-gone-stops-polling', {}, async (s) => {
   await seedDemo('/feeds', FEEDS);
   await main.faults.add({ match: request('GET', LONG_POLL), action: 'fail' });
@@ -463,6 +500,10 @@ define('page-gone-stops-polling', {}, async (s) => {
 
 /// After the triggers: no write, each read at most once, the page's own read done.
 async function checkReread(s, page, label, mark, reads) {
+  await waitUntil(`${label}: expected reread requests`, 10000, () => {
+    const observed = page.traffic.since(mark);
+    return reads.every(path => observed.some(r => r.method === 'GET' && r.path === path));
+  });
   await page.traffic.settled();
   const since = page.traffic.since(mark);
   s.check(`${label}: no write`, page.traffic.writes(mark).length === 0, page.traffic.log(mark));
@@ -797,10 +838,7 @@ define('restored-draft-then-sign-in', {}, async (s) => {
   await triggerFocus(main);
   await waitUntil('the sign-in page', 20000, async () => (await location(main).catch(() => '')) === '/login');
   s.check('the restored draft is kept for after signing in', JSON.parse(await draft(main) ?? 'null')?.edits?.theme === 'dark', await draft(main));
-  await evaluate(main.client, `(() => { const form = document.querySelector('form[action="/login"]');
-    form.querySelector('[name="username"]').value = ${JSON.stringify(serverOptions.username)};
-    form.querySelector('[name="password"]').value = ${JSON.stringify(serverOptions.password)};
-    form.submit(); })()`);
+  await submitLoginForm(main.client, serverOptions.username, serverOptions.password);
   await selectorExists(main.client, SETTINGS, 30000);
   await textShown(main.client, RESTORED);
   s.check('signed in again, the draft is restored', (await fieldValue(main, 'theme-mode')) === 'dark');
@@ -903,10 +941,7 @@ define('slow-departure-lands-late', { long: true }, async (s) => {
   await sleep(Math.max(0, left + 35000 - Date.now()));
   await navigation.release();
   await waitUntil('the sign-in page', 20000, async () => (await location(main).catch(() => '')) === '/login');
-  await evaluate(main.client, `(() => { const form = document.querySelector('form[action="/login"]');
-    form.querySelector('[name="username"]').value = ${JSON.stringify(serverOptions.username)};
-    form.querySelector('[name="password"]').value = ${JSON.stringify(serverOptions.password)};
-    form.submit(); })()`);
+  await submitLoginForm(main.client, serverOptions.username, serverOptions.password);
   await selectorExists(main.client, SETTINGS, 30000);
   await textShown(main.client, RESTORED);
   s.check('the late navigation restores the latest edits after signing in',

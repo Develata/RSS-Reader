@@ -352,49 +352,68 @@ async function sourceIdentity(page) {
   assert.deepEqual(await page.locator(rows).evaluateAll(items => items.map(item => Number(item.dataset.positionEntry))), [71, 65, 59, 53, 47, 41, 35, 29], 'the second source remains independently selectable');
 }
 
-async function holdWrites(page, interaction) {
-  let release, seen = false;
+async function holdWrites(page, interaction, pattern = '**/api/v1/**') {
+  let release, firstWrite;
   const gate = new Promise(resolve => { release = resolve; });
   // Start the bounded wait when the interaction asks for it, after its click.
   // A raw Promise here is unaffected by page.setDefaultTimeout().
-  const captured = () => expect.poll(() => seen, {
-    message: 'the interaction must issue an intercepted API write', timeout: 15000,
-  }).toBe(true);
+  const captured = async () => {
+    await expect.poll(() => Boolean(firstWrite), {
+      message: 'the interaction must issue an intercepted API write', timeout: 15000,
+    }).toBe(true);
+    return firstWrite;
+  };
   const pending = [];
   const handler = async route => {
     if (route.request().method() === 'GET') return route.continue();
-    seen = true;
+    firstWrite ??= route.request();
     const continued = gate.then(() => route.continue());
     pending.push(continued);
     await continued;
   };
-  await page.route('**/api/v1/**', handler);
+  await page.route(pattern, handler);
   try { await interaction(captured, release); }
-  finally { release(); await Promise.all(pending); await page.unroute('**/api/v1/**', handler); }
+  finally { release(); await Promise.all(pending); await page.unroute(pattern, handler); }
 }
 
 async function pendingWrites(page) {
   await seed(page, new URL(page.url()).origin);
   const first = page.locator(`${rows}[data-position-entry="72"]`);
+  const other = page.locator(`${rows}[data-position-entry="71"]`);
+  const rowActions = '[data-layout="entry-card-actions"]';
+  const batch = page.getByRole('group', { name: '所选文章操作' });
   await first.locator(action('select-entry')).check();
   await holdWrites(page, async captured => {
     await first.locator(action('mark-read')).click();
-    await captured();
+    assert.equal((await captured()).method(), 'PUT');
+    await expect(first.locator(rowActions)).toHaveAttribute('aria-busy', 'true');
+    await expect(other.locator(rowActions)).toHaveAttribute('aria-busy', 'false');
+    await expect(batch).toHaveAttribute('aria-busy', 'false');
+    await first.locator(action('select-entry')).uncheck();
+    await first.locator(action('select-entry')).check();
     assert.equal(await first.locator(action('mark-read')).isDisabled(), true, 'the pending row rejects repeated writes');
     assert.equal(await first.locator(action('toggle-starred')).isDisabled(), true);
-    assert.equal(await page.locator(`${rows}[data-position-entry="71"] ${action('mark-read')}`).isDisabled(), false, 'other rows remain usable');
+    assert.equal(await other.locator(action('mark-read')).isDisabled(), false, 'other rows remain usable');
     assert.equal(await page.locator(action('mark-selected-read')).isDisabled(), true, 'batch waits for outstanding row writes');
     assert.equal(await page.locator(action('archive-selected')).isDisabled(), true);
-  });
+  }, '**/api/v1/entries/72/read');
   await page.waitForFunction(() => document.querySelector('[data-position-entry="72"]').dataset.read === 'true' && !document.querySelector('[data-action="mark-selected-read"]').disabled);
   await first.locator(action('mark-read')).click();
   await page.waitForFunction(() => document.querySelector('[data-position-entry="72"]').dataset.read === 'false' && !document.querySelector('[data-position-entry="72"] [data-action="mark-read"]').disabled);
-  await page.locator(`${rows}[data-position-entry="71"] ${action('select-entry')}`).check();
+  await other.locator(action('select-entry')).check();
   await holdWrites(page, async captured => {
     await page.locator(action('archive-selected')).click();
-    await captured();
+    const request = await captured();
+    assert.equal(request.method(), 'POST');
+    const { action: operation, entry_ids: ids } = request.postDataJSON();
+    assert.equal(operation, 'Archive');
+    assert.deepEqual(ids.sort((a, b) => a - b), [71, 72]);
+    await expect(batch).toHaveAttribute('aria-busy', 'true');
+    await expect(first.locator(rowActions)).toHaveAttribute('aria-busy', 'false');
+    await expect(first.locator(action('select-entry'))).toBeDisabled();
+    await expect(page.locator(action('select-current-page'))).toBeDisabled();
     assert.equal(await page.locator(`${rows} [data-layout="entry-card-actions"] button`).evaluateAll(buttons => buttons.every(button => button.disabled)), true, 'batch writes block overlapping per-row actions');
-  });
+  }, '**/api/v1/entries/batch');
   await page.waitForFunction(() => !document.querySelector('[data-position-entry="72"]') && !document.querySelector('[data-position-entry="71"]'));
   await seed(page, new URL(page.url()).origin);
   const refuse = route => route.fulfill({status:503, contentType:'application/json',

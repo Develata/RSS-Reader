@@ -5,20 +5,17 @@ use rssr_domain::{
     validation::{MAX_READER_FONT_SCALE, MIN_READER_FONT_SCALE},
 };
 
-use super::facade::SettingsPageFacade;
+use super::{facade::SettingsPageFacade, numeric_input::NumericField};
 
 #[component]
 pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
     let draft = facade.draft();
     let theme_facade = facade.clone();
     let startup_facade = facade.clone();
-    let refresh_facade = facade.clone();
-    let archive_facade = facade.clone();
-    let entries_page_size_facade = facade.clone();
-    let font_scale_facade = facade.clone();
-    let mut invalid = use_signal(InvalidNumericFields::default);
-    let [refresh_revision, archive_revision, page_size_revision, font_scale_revision] =
-        facade.numeric_revisions();
+    let numeric_facade = facade.clone();
+    let edit_numeric = use_callback(move |(field, text): (NumericField, String)| {
+        numeric_facade.edit_numeric(field, &text)
+    });
 
     rsx! {
         div { "data-layout": "settings-card-section", "data-section": "reading-preferences",
@@ -73,24 +70,9 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         step: "1",
                         "data-field": "refresh-interval",
                         value: "{draft.refresh_interval_minutes}",
-                        oninput: move |event| {
-                            match event.value().parse::<u32>() {
-                                Ok(minutes) => {
-                                    invalid.write().refresh_interval = None;
-                                    refresh_facade
-                                        .update_draft(|next| {
-                                            next.refresh_interval_minutes = minutes;
-                                        });
-                                }
-                                Err(_) => {
-                                    refresh_facade.note_draft_edit();
-                                    invalid.write().refresh_interval =
-                                        Some(refresh_facade.numeric_revisions()[0]);
-                                }
-                            }
-                        }
+                        oninput: move |event| edit_numeric.call((NumericField::RefreshInterval, event.value())),
                     }
-                    if invalid().refresh_interval == Some(refresh_revision) {
+                    if facade.shows_numeric_hint(NumericField::RefreshInterval) {
                         p { "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
                     }
                 }
@@ -106,24 +88,9 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         step: "1",
                         "data-field": "archive-after-months",
                         value: "{draft.archive_after_months}",
-                        oninput: move |event| {
-                            match event.value().parse::<u32>() {
-                                Ok(months) => {
-                                    invalid.write().archive_after_months = None;
-                                    archive_facade
-                                        .update_draft(|next| {
-                                            next.archive_after_months = months;
-                                        });
-                                }
-                                Err(_) => {
-                                    archive_facade.note_draft_edit();
-                                    invalid.write().archive_after_months =
-                                        Some(archive_facade.numeric_revisions()[1]);
-                                }
-                            }
-                        }
+                        oninput: move |event| edit_numeric.call((NumericField::ArchiveAfterMonths, event.value())),
                     }
-                    if invalid().archive_after_months == Some(archive_revision) {
+                    if facade.shows_numeric_hint(NumericField::ArchiveAfterMonths) {
                         p { "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
                     }
                 }
@@ -139,24 +106,9 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         step: "1",
                         "data-field": "entries-page-size",
                         value: "{draft.entries_page_size}",
-                        oninput: move |event| {
-                            match event.value().parse::<u32>() {
-                                Ok(size) => {
-                                    invalid.write().entries_page_size = None;
-                                    entries_page_size_facade
-                                        .update_draft(|next| {
-                                            next.entries_page_size = size;
-                                        });
-                                }
-                                Err(_) => {
-                                    entries_page_size_facade.note_draft_edit();
-                                    invalid.write().entries_page_size =
-                                        Some(entries_page_size_facade.numeric_revisions()[2]);
-                                }
-                            }
-                        }
+                        oninput: move |event| edit_numeric.call((NumericField::EntriesPageSize, event.value())),
                     }
-                    if invalid().entries_page_size == Some(page_size_revision) {
+                    if facade.shows_numeric_hint(NumericField::EntriesPageSize) {
                         p { "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
                     }
                     p { "data-slot": "page-intro",
@@ -175,43 +127,15 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         step: "0.05",
                         "data-field": "reader-font-scale",
                         value: format!("{}", draft.reader_font_scale),
-                        oninput: move |event| {
-                            match event.value().parse::<f32>() {
-                                Ok(scale) => {
-                                    invalid.write().reader_font_scale = None;
-                                    font_scale_facade
-                                        .update_draft(|next| {
-                                            next.reader_font_scale = scale;
-                                        });
-                                }
-                                Err(_) => {
-                                    font_scale_facade.note_draft_edit();
-                                    invalid.write().reader_font_scale =
-                                        Some(font_scale_facade.numeric_revisions()[3]);
-                                }
-                            }
-                        }
+                        oninput: move |event| edit_numeric.call((NumericField::ReaderFontScale, event.value())),
                     }
-                    if invalid().reader_font_scale == Some(font_scale_revision) {
+                    if facade.shows_numeric_hint(NumericField::ReaderFontScale) {
                         p { "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
                     }
                 }
             }
         }
     }
-}
-
-/// Each parse error belongs to a field's projection. Stored settings retire it
-/// only when that field has no pending/submitted edit, even for equal values.
-/// An A -> B -> A projection cannot revive it. Parse failures retain the last
-/// parsed value and do not create a SettingsPatch, matching the main form contract.
-/// Rendering only compares revisions; it neither writes signals nor emits input.
-#[derive(Clone, Copy, PartialEq, Eq, Default)]
-struct InvalidNumericFields {
-    refresh_interval: Option<u64>,
-    archive_after_months: Option<u64>,
-    entries_page_size: Option<u64>,
-    reader_font_scale: Option<u64>,
 }
 
 /// 只在输入无法解析时出现，复用 `page-intro` 槽位，不引入新的样式面。

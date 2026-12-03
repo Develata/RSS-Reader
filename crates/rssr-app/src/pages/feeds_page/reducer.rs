@@ -1,18 +1,7 @@
-use dioxus::prelude::*;
-
 use super::{
     intent::FeedsPageIntent, request_policy::refresh_status_matches, state::FeedsPageState,
 };
 use crate::ui::{FeedsCommand, ShellCommand, UiCommand};
-
-pub(crate) fn dispatch_feeds_page_intent(
-    mut state: Signal<FeedsPageState>,
-    intent: FeedsPageIntent,
-) -> Vec<UiCommand> {
-    let mut effects = Vec::new();
-    state.with_mut(|state| effects = reduce_feeds_page_intent(state, intent));
-    effects
-}
 
 pub(crate) fn reduce_feeds_page_intent(
     state: &mut FeedsPageState,
@@ -296,6 +285,7 @@ fn clear_pending_confirmations(state: &mut FeedsPageState) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::intent::FeedsPageSnapshot;
     use super::*;
 
     fn edit_details() -> rssr_domain::FeedEditDetails {
@@ -309,16 +299,20 @@ mod tests {
 
     #[test]
     fn editing_clears_previous_destructive_confirmations() {
-        let mut state = FeedsPageState::new();
-        for confirmation in [
-            FeedsPageIntent::RemoveFeedRequested { feed_id: 42, feed_title: "Original".into() },
-            FeedsPageIntent::ImportConfigRequested,
+        let mut state = loaded_state();
+        for (confirmation, pending) in [
+            (
+                FeedsPageIntent::RemoveFeedRequested { feed_id: 42, feed_title: "Original".into() },
+                (Some(42), false),
+            ),
+            (FeedsPageIntent::ImportConfigRequested, (None, true)),
         ] {
-            reduce_feeds_page_intent(&mut state, confirmation);
+            assert!(reduce_feeds_page_intent(&mut state, confirmation).is_empty());
+            assert_eq!((state.pending_delete_feed, state.pending_config_import), pending);
             reduce_feeds_page_intent(&mut state, FeedsPageIntent::EditRequested(42));
-            reduce_feeds_page_intent(&mut state, FeedsPageIntent::EditClosed);
             assert_eq!(state.pending_delete_feed, None);
             assert!(!state.pending_config_import);
+            reduce_feeds_page_intent(&mut state, FeedsPageIntent::EditClosed);
         }
         assert!(
             reduce_feeds_page_intent(
@@ -653,7 +647,7 @@ mod tests {
             custom_title: Some(title),
             folder: None,
         };
-        FeedsPageIntent::SnapshotLoaded(Ok(crate::pages::feeds_page::intent::FeedsPageSnapshot {
+        FeedsPageIntent::SnapshotLoaded(Ok(FeedsPageSnapshot {
             unread_count: 0,
             archived_count: 0,
             feeds: Vec::new(),

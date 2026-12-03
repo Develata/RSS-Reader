@@ -1,6 +1,7 @@
 use super::{
     draft_edits::Edits,
     draft_projection::{DraftProjection, ProjectionSource, project_stored},
+    numeric_input::{NumericFeedback, NumericField},
     request_lifecycle::{
         LoadProjection, LoadedSettings, SettingsLoadRequest, SettingsRequestLifecycle,
     },
@@ -22,8 +23,8 @@ use crate::{
 
 /// The settings page shows the stored settings with the user's edits on top (B2-D4).
 ///
-/// Edits are tracked, not inferred: every field the form sets through [`Self::edit`] is an edit
-/// with its latest value until a save stores it, even when it is set back to the value it had.
+/// Each changed field recorded by [`Self::record_draft`] keeps its latest value until a save
+/// stores it, even when the user sets it back to its earlier value.
 /// A save sends exactly these fields; a reply carrying stored settings replaces the rest. The
 /// stored settings are the page's own: the app-wide [`ThemeController`] signal, which startup
 /// and other pages also set whenever their replies arrive, only renders the settings.
@@ -32,6 +33,7 @@ pub(crate) struct SettingsPageSession {
     theme: ThemeController,
     theme_import_revision: Signal<u64>,
     numeric_revisions: Signal<[u64; 4]>,
+    numeric_feedback: Signal<NumericFeedback>,
     preview_owner: u64,
     /// Explicit CSS preview, or the current stored CSS when none was requested on this page.
     /// Typing and restoring an editor draft never implicitly apply that draft.
@@ -85,8 +87,12 @@ impl SettingsPageSession {
         self.preset_choice.set(value.into());
     }
 
-    pub(crate) fn numeric_revisions(self) -> [u64; 4] {
+    fn numeric_revisions(self) -> [u64; 4] {
         (self.numeric_revisions)()
+    }
+
+    pub(super) fn shows_numeric_hint(self, field: NumericField) -> bool {
+        self.numeric_feedback.read().shows_hint(field, self.numeric_revisions())
     }
 
     /// A draft kept before a reload or a sign-in becomes the pending edits, over the settings the
@@ -100,6 +106,7 @@ impl SettingsPageSession {
         let requests = use_signal(SettingsRequestLifecycle::default);
         let theme_import_revision = use_signal(|| 0);
         let numeric_revisions = use_signal(|| [0; 4]);
+        let numeric_feedback = use_signal(NumericFeedback::default);
         let preview_owner = use_hook(move || theme.begin_preview());
         let preview_css = use_signal(|| None);
         use_drop(move || theme.end_preview(preview_owner));
@@ -132,6 +139,7 @@ impl SettingsPageSession {
             shell,
             theme_import_revision,
             numeric_revisions,
+            numeric_feedback,
         };
         // The shell now owns any restored edits. Also consume a legacy draft whose only
         // field was retired; it must not stay in storage just because no edits remain.
@@ -155,11 +163,24 @@ impl SettingsPageSession {
         (self.draft)()
     }
 
-    /// The one way the form changes the draft: the fields `change` sets become edits.
-    pub(crate) fn edit(mut self, change: impl FnOnce(&mut UserSettings)) {
+    pub(crate) fn edit(self, change: impl FnOnce(&mut UserSettings)) {
         self.invalidate_theme_import();
         let mut next = self.draft.peek().clone();
         change(&mut next);
+        self.record_draft(next);
+    }
+
+    pub(super) fn edit_numeric(mut self, field: NumericField, text: &str) {
+        self.invalidate_theme_import();
+        let revisions = *self.numeric_revisions.peek();
+        let patch = self.numeric_feedback.write().input(field, text, revisions);
+        if let Some(patch) = patch {
+            let next = patch.applied(&self.draft.peek());
+            self.record_draft(next);
+        }
+    }
+
+    fn record_draft(mut self, next: UserSettings) {
         let changed = SettingsPatch::between(&self.draft.peek(), &next);
         if changed.is_empty() {
             return;
@@ -420,6 +441,23 @@ mod tests {
         dom.rebuild_in_place();
         let page = dom.in_scope(ScopeId::APP, consume_context);
         (dom, page)
+    }
+
+    #[test]
+    fn invalid_and_equal_numeric_inputs_supersede_older_imports_without_dirtying_the_draft() {
+        let (dom, page) = setup();
+        dom.in_scope(ScopeId::APP, || {
+            let initial = page.draft();
+            let current = initial.refresh_interval_minutes.to_string();
+            for (text, invalid) in [("", true), (current.as_str(), false)] {
+                let import = page.begin_theme_import();
+                page.edit_numeric(NumericField::RefreshInterval, text);
+                assert!(!page.is_theme_import_current(import));
+                assert_eq!(page.shows_numeric_hint(NumericField::RefreshInterval), invalid);
+                assert_eq!(page.draft(), initial);
+                assert!(page.pending_edits().is_empty());
+            }
+        });
     }
 
     #[test]

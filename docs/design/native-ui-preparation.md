@@ -22,6 +22,30 @@
 
 验证包括同一份生产规则的直接测试与现有页面装配回归。这三个提取的范围仅涉及已有界面背后的决定和数据投影。
 
+## 订阅页的状态更新与命令执行
+
+订阅页的 reducer 接收现有的 `FeedsPageState` 和一个 `FeedsPageIntent`，同步更新状态并返回有序的 `UiCommand`。添加订阅时的在途地址与操作编号、来源编辑的代次、删除和配置导入的确认都由这份状态持有。其他 Rust 宿主可编译这组生产模块，再按请求归属规则执行返回的命令。Kotlin 和 Swift 的调用接口留到各自宿主接入时确定。
+
+当前 Dioxus 会话在一次 `Signal::with_mut` 中调用 reducer，释放状态借用后才安排命令。配置导入回执中的全局设置交给主题控制器，页面卸载后的回执交给订阅页已有的离页规则。宿主持有任务、锁和计时器。[订阅命令契约](./frontend-command-reference.md#订阅相关)
+
+独立编译按功能使用各自的依赖。列表卡片解析和偏好保存只显式链接 domain。订阅页使用真实状态、命令、错误及回执类型，与设置页共用 API 构建产物。Reader 的正文清洗沿用 infra。每组都直接编译相应生产模块及测试，具体命令见[原生控件前置验收](../testing/native-control-acceptance.md#当前入口)。
+
+## 文章列表的勾选、筛选与分页
+
+文章列表的 reducer 同步接收 `EntriesPageIntent` 并更新唯一的 `EntriesPageState`。单选和整页勾选只作用于当前页；实际换页、应用筛选、切换分组或改变搜索范围会清空勾选。同页目录跳转、重复选择当前分组保留勾选。刷新使行离开当前页时，保留下来的勾选仍按文章 ID 匹配。
+
+已读与收藏两组筛选分别生效。控件上报点击的选项，Rust 按控件当前展示的筛选生成设置意图。点击已启用项恢复该组的全部状态，点击同组另一项直接切换。存储回填继续使用其绝对值。
+
+筛选摘要、空结果提示及提示中的清除按钮共用本次文章查询的范围。全局列表没有保存来源时查询全部订阅。有保存来源时只查询仍能解析的订阅 ID，全部失效时匹配零篇。单订阅页面直接使用路由的订阅 ID，全局保存的来源在返回全部文章时重新生效。摘要按标题、已读、收藏、来源排序。仅选一个现存来源时显示其名称，其他来源选择显示原选数量，包括已删除的来源。
+
+首次列表读取完成后，若当前展示的结果为空，先提示所选来源均已删除，其次提示当前筛选没有匹配文章。这两种情况都提供清除筛选入口。其余情况依次根据被隐藏的归档文章、单订阅范围、订阅列表是否为空给出提示。显示归档文章和打开单订阅自身都不会产生可清除的筛选。
+
+状态更新和渲染投影共用列表内的分页计算。空列表的当前页为 1，总页数为 0，显示范围为 0–0。非空列表先约束请求页码，再使用相同的半开区间取卡片和分组键。目录用文章在完整结果中的下标计算目标页。
+
+时间和来源两种分组共用文章在完整结果中的下标与 ID。列表取当前页，目录覆盖全部页；一个分组跨页时，逐页读到的卡片顺序与目录内该分组的顺序一致。来源按订阅 ID 区分，同名仍可分别定位。快照装入时按每篇文章的发布时刻换算本地时间，卡片日期、目录日期和月份都使用这个带偏移量的值。[分组规则](../../crates/rssr-app/src/pages/entries_page/groups.rs) · [列表与目录投影](../../crates/rssr-app/src/pages/entries_page/presenter.rs)
+
+当前宿主负责观察订阅和搜索词，首次挂载沿用恢复的页码，范围确实改变时才派发一次重置。会话持有信号、读取代次和副作用；只有获准的查询回执能替换文章，返回页码在列表装入后才按新行数约束。规则编译使用同一份生产状态、回执和测试。[阅读工作区命令](./frontend-command-reference.md#阅读工作区2026-10-24) · [会话归属](../../crates/rssr-app/src/pages/entries_page/session/README.md)
+
 ## Reader 规则与装配边界（2026-10-30）
 
 - `state.rs`、`intent.rs`、`reducer.rs`、`result_lifecycle.rs` 和 `image_viewer_state.rs` 不依赖 Dioxus。导航值直接复用 domain 的 `EntryNavigation`，不再经平台 bootstrap 引入；错误仍复用普通 Rust `UiFailure`，没有复制状态或类型。`Signal` dispatch 归 session；图片状态 hook 与组件归 `image_viewer.rs`，当前宿主桥接归 `webview/`。
@@ -87,6 +111,8 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 | `pages/entries_page/directory/controller.rs` | 上下文重置、活动路径、展开集合、跟随/手动、消息校验、回复和导航请求 | presenter 身份、Dioxus signal、事件桥接、渲染确认、滚动执行 |
 | `pages/entries_page/directory/window.rs` | 可变行高缓存、可见范围、占位高度、测量变化时的锚点补偿、未挂载目标与焦点保留 | 当前挂载行与视口测量、同步键盘默认动作、提交确认后的滚动/聚焦 |
 | `ui/reader_shortcuts/policy.rs` | 阅读快捷键、修饰键/输入法排除 | 将平台键盘输入映射为普通 Rust 值，由 Reader 私有装配执行导航和 session 命令 |
+| `pages/feeds_page/request_policy.rs`、`off_page.rs` | 订阅请求归属、来源保存的排序要求、快照代次、离页后要应用的设置和最后一条全局提示 | 持有页面和 App 的任务作用域、工作区锁及计时器，应用设置并显示提示。[订阅命令契约](./frontend-command-reference.md#订阅相关) |
+| `pages/settings_page/numeric_input.rs` | 根据字段和输入文本解析数值，按字段投影代次决定提示 | 控件提供输入、焦点和输入法交互。会话更新草稿、发布预览并使旧的 CSS 文件导入失效。[输入和回填契约](./native-control-adapter-contracts.md#输入和回填) |
 | `hooks/use_mobile_back_navigation/policy.rs` | history/fallback 选择、系统返回决策、首页提示及代次、超时和恢复前台 | 页面 dismiss 事实、路由事实、signal 投影、计时器、位置采集和 Android 退后台 |
 | `ui/shell/settings_read_lifecycle.rs` | App 设置启动/只读读取、在途请求合并、页面读取归属、旧回执与错误归属 | App 任务作用域、命令执行、ThemeController 存储与响应式状态发布 |
 | `pages/settings_page/{draft_edits,draft_projection,request_lifecycle,save_policy}.rs` | 逐字段编辑/保存/恢复、回填来源、预览保留及字段提示代次 | 页面 Signal、ThemeController、预设识别、文件导入、命令和任务作用域 |
@@ -117,11 +143,12 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 
 - `EntriesRequestLifecycle` 只持有初始化与查询两种代次，二者互不失效。页面状态、写入 revision 和完整文章投影继续由既有 `EntriesPageState` 持有；每次请求只捕获少量标量，不克隆列表。
 - 初始化开始时根据当前偏好状态决定是否加载偏好：Pending / Unavailable 加载，Loaded 保留。旧初始化的成功和失败都被拒绝；所有来源摘要仍按原命令加载。
-- Pending 不准入文章查询，不轮询 Future；Unavailable 允许读取文章，保留既有错误提示和禁止保存回退偏好的规则。偏好写入策略和待保存队列在 `session/workspace.rs`，不属于查询代次模型。
+- Pending 不准入文章查询，不轮询 Future；Unavailable 允许读取文章，保留既有错误提示和禁止保存回退偏好的规则。偏好保存由独立的 `preferences_policy.rs` 根据就绪状态、回填、已知存储值及等待中的选择作决定。它接收写入回执中的已确认值和结果是否未知，判断下一笔是否需要发送。
 - 查询完成先校验查询身份，再比较 `flags_revision`。旧身份直接丢弃；当前身份若遇到已完成写入，则在尚无新 `reload_revision` 时请求重查，否则仅丢弃。单独增加 reload revision 不等于使查询身份失效。
 - 接纳后按原顺序输出 intent，仅在 `SetEntries` 后插入捕获的返回页码，由现有 reducer 对新结果集约束页码。失败结果、被拒绝结果都不能恢复页码；被拒绝的结果载荷不遍历、不复制。
 - Dioxus 适配器以非订阅读取获取当前事实，先同步取得请求身份，再启动原页面作用域的任务。查询完成时的借用在发布前释放；页面销毁继续取消未完成任务。初始化和查询状态不进入 presenter 输入，也不新增自动查询循环。
-- 单条/批量写入准入、偏好写入编排分别收拢在 `session/articles.rs` 与 `session/workspace.rs`，归档时钟和页面查询 effect 保持原位置。保留 facade/session 和 `UiCommand` 边界，不建立通用页面运行时。具体维护入口见[会话模块说明](../../crates/rssr-app/src/pages/entries_page/session/README.md)。
+- 列表卡片与批量工具栏从渲染快照读取 `write_lifecycle.rs` 的写入规则。单篇区分可写、该行正在写入、批量操作占用三种情况。批量请求仅在勾选非空且没有冲突写入时生成。`session/articles.rs` 在点击时用最新页面状态重验并发起 App 写入。[阅读工作区命令](./frontend-command-reference.md#阅读工作区2026-10-24)
+- 偏好会话 `session/workspace.rs` 同步登记选择，持有可随 App 任务跨页存活的等待队列，在同一排序锁内执行连续写入。原页面仍在时按序发布回执，离页后由 Shell 报告失败并在队列结束时重读。[会话模块说明](../../crates/rssr-app/src/pages/entries_page/session/README.md)
 
 ## 目录控制器的使用约束
 

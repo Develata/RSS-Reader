@@ -1,26 +1,26 @@
 //! App-owned preference writer: coalesces choices and orders them with URL edits.
-use super::super::intent::EntriesPageIntent;
+use super::super::{
+    intent::EntriesPageIntent,
+    preferences_policy::{self, SaveAction},
+};
 use super::EntriesPageSession;
 use crate::ui::{EntriesCommand, UiCommand, UiIntent, run_ui_command};
 use dioxus::prelude::*;
 use rssr_domain::EntriesWorkspaceState;
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::Cell, rc::Rc};
 
 /// Only the latest waiting choice survives. Cloning retains this mailbox after
 /// the page is gone without retaining its signals or article snapshots.
 #[derive(Clone, Default)]
-pub(super) struct WorkspaceSaveQueue(Rc<RefCell<Option<EntriesWorkspaceState>>>);
+pub(super) struct WorkspaceSaveQueue(Rc<Cell<Option<EntriesWorkspaceState>>>);
 
 impl WorkspaceSaveQueue {
     fn replace(&self, next: EntriesWorkspaceState) {
-        *self.0.borrow_mut() = Some(next);
+        self.0.set(Some(next));
     }
 
-    fn take_changed(
-        &self,
-        stored: &Option<EntriesWorkspaceState>,
-    ) -> Option<EntriesWorkspaceState> {
-        self.0.borrow_mut().take().filter(|wanted| Some(wanted) != stored.as_ref())
+    fn take(&self) -> Option<EntriesWorkspaceState> {
+        self.0.take()
     }
 }
 
@@ -49,40 +49,29 @@ impl EntriesPageSession {
         if !self.can_save_browsing_preferences(preferences_loaded) {
             return;
         }
-        // Record the choice synchronously. The serialized writer owns the only
-        // async boundary, so a later read cannot overtake an unregistered edit.
-        self.save_workspace(next);
+        let plan = self.state.with_peek(|state| {
+            preferences_policy::plan_choice(
+                &next,
+                state.workspace_saving,
+                state.stored_workspace.as_ref(),
+                state.recovered_edits.as_ref(),
+            )
+        });
+        if plan.consume_recovered {
+            self.dispatch(EntriesPageIntent::RecoveredEditsHandled);
+        }
+        match plan.action {
+            SaveAction::Skip => {}
+            SaveAction::ReplacePending => {
+                self.workspace_saves.peek().replace(next.clone());
+                self.dispatch(EntriesPageIntent::WorkspaceWanted(next));
+            }
+            SaveAction::Start => self.start_workspace_save(next),
+        }
     }
 
-    /// Saves the browsing preferences the user chose, one save at a time. Only what differs from
-    /// the stored ones is sent: preferences that were read (at start or again) are the library's
-    /// already, and a read never writes (C4b item 2). A choice made while a save is on its way
-    /// waits for it, then is saved if it still differs, so the last choice is the one kept
-    /// (review C4B-B-05).
-    fn save_workspace(self, next: rssr_domain::EntriesWorkspaceState) {
-        let state = self.state.peek();
-        if state.workspace_saving {
-            drop(state);
-            self.workspace_saves.peek().replace(next.clone());
-            self.dispatch(EntriesPageIntent::WorkspaceWanted(next));
-            return;
-        }
-        // The filters a read recovered: the effect fires for them once, when the page becomes
-        // ready, and that is not the user's change; only that firing is skipped (reviews
-        // C4B-B-R2-06, C4B-B-R3-01).
-        if let Some(recovered) = state.recovered_edits.clone() {
-            drop(state);
-            self.dispatch(EntriesPageIntent::RecoveredEditsHandled);
-            if recovered == next {
-                return;
-            }
-            return self.save_workspace(next);
-        }
-        if state.stored_workspace.as_ref() == Some(&next) {
-            return;
-        }
-        let mut stored = state.stored_workspace.clone();
-        drop(state);
+    fn start_workspace_save(self, next: EntriesWorkspaceState) {
+        let mut stored = self.state.peek().stored_workspace.clone();
         self.dispatch(EntriesPageIntent::WorkspaceSaveStarted);
         let pending = self.workspace_saves.peek().clone();
         let order = self.shell.workspace_write_order();
@@ -95,19 +84,18 @@ impl EntriesPageSession {
                 let command =
                     UiCommand::Entries(EntriesCommand::SaveBrowsingPreferences { workspace: next });
                 let intents = run_ui_command(command).await;
-                let failure = intents.iter().find_map(UiIntent::failure).cloned();
-                let unknown =
-                    failure.as_ref().is_some_and(crate::ui::failure::UiFailure::is_unknown);
-                for intent in &intents {
-                    if let UiIntent::EntriesPage(EntriesPageIntent::WorkspaceSaved(saved)) = intent
-                    {
-                        stored = Some(saved.clone());
-                    }
-                }
-                if unknown {
-                    stored = None;
-                }
-                let wanted = pending.take_changed(&stored);
+                let failure = intents.iter().find_map(UiIntent::failure);
+                let unknown = failure.is_some_and(crate::ui::failure::UiFailure::is_unknown);
+                let confirmed = intents.iter().rev().find_map(|intent| match intent {
+                    UiIntent::EntriesPage(EntriesPageIntent::WorkspaceSaved(saved)) => Some(saved),
+                    _ => None,
+                });
+                let wanted = preferences_policy::next_after_save(
+                    &mut stored,
+                    confirmed,
+                    unknown,
+                    pending.take(),
+                );
                 if self.state.try_peek().is_ok() {
                     // Follow-up reads still belong to this page, not the writer's
                     // root scope. Never deliver a receipt to a replacement page.
@@ -142,6 +130,9 @@ impl EntriesPageSession {
     pub(super) fn can_save_browsing_preferences(self, preferences_loaded: bool) -> bool {
         // The captured flag also matters: an effect queued before bootstrap
         // finished still contains default values, even if the live state is ready.
-        super::super::preferences_policy::can_schedule_save(&self.state.peek(), preferences_loaded)
+        preferences_policy::can_schedule_save(
+            preferences_loaded,
+            self.state.peek().preferences_load.is_loaded(),
+        )
     }
 }

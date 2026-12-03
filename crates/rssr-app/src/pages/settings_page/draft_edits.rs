@@ -2,6 +2,8 @@
 use rssr_application::SettingsPatch;
 use rssr_domain::UserSettings;
 
+use super::numeric_input::NumericField;
+
 /// The user's edits that are not stored yet.
 #[derive(Clone, Default, PartialEq)]
 pub(super) struct Edits {
@@ -56,17 +58,12 @@ impl Edits {
     }
 
     pub(super) fn numeric_edits(&self) -> [bool; 4] {
-        let fields = |patch: &SettingsPatch| {
-            [
-                patch.refresh_interval_minutes.is_some(),
-                patch.archive_after_months.is_some(),
-                patch.entries_page_size.is_some(),
-                patch.reader_font_scale.is_some(),
-            ]
-        };
-        let pending = fields(&self.pending);
-        let submitted = self.submitted.as_ref().map(fields).unwrap_or([false; 4]);
-        std::array::from_fn(|i| pending[i] || submitted[i])
+        let mut edited = [false; 4];
+        for field in NumericField::ALL {
+            edited[field as usize] = field.is_set_in(&self.pending)
+                || self.submitted.as_ref().is_some_and(|patch| field.is_set_in(patch));
+        }
+        edited
     }
 
     pub(super) fn edit_custom_css(&self) -> bool {

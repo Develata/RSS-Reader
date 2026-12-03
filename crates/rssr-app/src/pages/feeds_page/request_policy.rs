@@ -1,5 +1,5 @@
-//! Page-local request ownership and refresh feedback rules. The session owns the
-//! generation signal and tasks; the reducer remains the only page-state writer.
+//! Subscription request lifetimes, snapshot generations and refresh feedback.
+//! The host owns task scopes, the workspace lock and the feedback timer.
 use std::time::Duration;
 
 use super::intent::FeedsPageIntent;
@@ -9,19 +9,40 @@ use crate::ui::{FeedsCommand, ShellCommand, UiCommand};
 pub(super) enum FeedsRequestPlan {
     ManualRefresh,
     Snapshot { generation: u64 },
+    PageTask,
+    AppTask,
     SingleRefresh,
-    Other,
+    OrderedWorkspaceWrite,
 }
 
 impl FeedsRequestPlan {
     pub(super) fn for_command(command: &UiCommand, current_generation: u64) -> Self {
         match command {
             UiCommand::Shell(ShellCommand::ManualRefresh) => Self::ManualRefresh,
-            UiCommand::Feeds(FeedsCommand::LoadSnapshot) => {
-                Self::Snapshot { generation: current_generation.wrapping_add(1) }
-            }
-            UiCommand::Feeds(FeedsCommand::RefreshFeed { .. }) => Self::SingleRefresh,
-            _ => Self::Other,
+            UiCommand::Feeds(command) => match command {
+                FeedsCommand::LoadSnapshot => {
+                    Self::Snapshot { generation: current_generation.wrapping_add(1) }
+                }
+                FeedsCommand::RefreshFeed { .. } => Self::SingleRefresh,
+                FeedsCommand::AddFeed { .. } | FeedsCommand::ImportConfig { .. } => Self::AppTask,
+                FeedsCommand::SaveEdit { .. } => Self::OrderedWorkspaceWrite,
+                FeedsCommand::LoadEdit { .. }
+                | FeedsCommand::RemoveFeed { .. }
+                | FeedsCommand::ExportConfig
+                | FeedsCommand::ExportOpml
+                | FeedsCommand::ImportOpml { .. } => Self::PageTask,
+            },
+            _ => Self::PageTask,
+        }
+    }
+
+    pub(super) fn outlives_page(self) -> bool {
+        match self {
+            Self::ManualRefresh
+            | Self::AppTask
+            | Self::SingleRefresh
+            | Self::OrderedWorkspaceWrite => true,
+            Self::Snapshot { .. } | Self::PageTask => false,
         }
     }
 
@@ -32,8 +53,9 @@ impl FeedsRequestPlan {
         }
     }
 
-    pub(super) fn accepts(self, current_generation: u64) -> bool {
-        self.query_generation().is_none_or(|generation| generation == current_generation)
+    /// An app task can finish after the signal holding the page's generation has been dropped.
+    pub(super) fn accepts(self, current_generation: impl FnOnce() -> u64) -> bool {
+        self.query_generation().is_none_or(|generation| generation == current_generation())
     }
 }
 
@@ -70,47 +92,74 @@ mod tests {
     use crate::ui::SettingsCommand;
 
     #[test]
-    fn only_snapshot_reads_allocate_a_new_query_generation() {
-        let commands = [
-            UiCommand::Feeds(FeedsCommand::AddFeed {
-                raw_url: "feed".into(),
-                token: 1,
-                fallback_site_url: None,
-            }),
-            UiCommand::Feeds(FeedsCommand::LoadEdit { feed_id: 1, generation: 4 }),
-            UiCommand::Feeds(FeedsCommand::SaveEdit {
-                generation: 4,
-                edit: rssr_domain::FeedEditRequest {
-                    feed_id: 1,
-                    url: "feed".into(),
-                    custom_title: None,
+    fn subscription_commands_select_their_scope_and_ordering() {
+        use FeedsRequestPlan::{AppTask, OrderedWorkspaceWrite, PageTask, SingleRefresh};
+
+        let cases = [
+            (
+                FeedsCommand::AddFeed { raw_url: "feed".into(), token: 1, fallback_site_url: None },
+                AppTask,
+                true,
+            ),
+            (
+                FeedsCommand::RefreshFeed { feed_id: 1, feed_title: "feed".into() },
+                SingleRefresh,
+                true,
+            ),
+            (FeedsCommand::LoadEdit { feed_id: 1, generation: 4 }, PageTask, false),
+            (
+                FeedsCommand::SaveEdit {
+                    generation: 4,
+                    edit: rssr_domain::FeedEditRequest {
+                        feed_id: 1,
+                        url: "feed".into(),
+                        custom_title: None,
+                    },
                 },
-            }),
-            UiCommand::Feeds(FeedsCommand::RemoveFeed { feed_id: 1, feed_title: "feed".into() }),
-            UiCommand::Feeds(FeedsCommand::ExportConfig),
-            UiCommand::Feeds(FeedsCommand::ImportConfig {
-                raw: "config".into(),
-                expected: rssr_domain::ConfigFingerprint::compute(
-                    vec![],
-                    &rssr_domain::UserSettings::default(),
-                ),
-            }),
-            UiCommand::Feeds(FeedsCommand::ExportOpml),
-            UiCommand::Feeds(FeedsCommand::ImportOpml { raw: "opml".into() }),
-            UiCommand::Settings(SettingsCommand::Load),
+                OrderedWorkspaceWrite,
+                true,
+            ),
+            (FeedsCommand::RemoveFeed { feed_id: 1, feed_title: "feed".into() }, PageTask, false),
+            (FeedsCommand::ExportConfig, PageTask, false),
+            (
+                FeedsCommand::ImportConfig {
+                    raw: "config".into(),
+                    expected: rssr_domain::ConfigFingerprint::compute(
+                        vec![],
+                        &rssr_domain::UserSettings::default(),
+                    ),
+                },
+                AppTask,
+                true,
+            ),
+            (FeedsCommand::ExportOpml, PageTask, false),
+            (FeedsCommand::ImportOpml { raw: "opml".into() }, PageTask, false),
         ];
-        for command in commands {
+        for (command, expected, outlives_page) in cases {
+            let command = UiCommand::Feeds(command);
             let plan = FeedsRequestPlan::for_command(&command, 7);
-            assert_eq!(plan, FeedsRequestPlan::Other, "{command:?}");
+            assert_eq!(plan, expected, "{command:?}");
+            assert_eq!(plan.outlives_page(), outlives_page, "{command:?}");
             assert_eq!(plan.query_generation(), None);
-            assert!(plan.accepts(8), "new snapshots must not discard command completion");
+            assert!(
+                plan.accepts(|| panic!("only snapshots read the originating page's generation"))
+            );
         }
+        assert_eq!(
+            FeedsRequestPlan::for_command(&UiCommand::Settings(SettingsCommand::Load), 7),
+            PageTask
+        );
+    }
+
+    #[test]
+    fn only_snapshots_depend_on_the_current_page_generation() {
         let snapshot =
             FeedsRequestPlan::for_command(&UiCommand::Feeds(FeedsCommand::LoadSnapshot), 7);
+        assert!(!snapshot.outlives_page());
         assert_eq!(snapshot.query_generation(), Some(8));
-        assert!(!snapshot.accepts(7));
-        assert!(snapshot.accepts(8));
-        assert!(!snapshot.accepts(9));
+        assert!(!snapshot.accepts(|| 7));
+        assert!(snapshot.accepts(|| 8));
+        assert!(!snapshot.accepts(|| 9));
     }
 
     #[test]
@@ -118,23 +167,17 @@ mod tests {
         let plan =
             FeedsRequestPlan::for_command(&UiCommand::Feeds(FeedsCommand::LoadSnapshot), u64::MAX);
         assert_eq!(plan.query_generation(), Some(0));
-        assert!(plan.accepts(0));
-        assert!(!plan.accepts(u64::MAX));
+        assert!(plan.accepts(|| 0));
+        assert!(!plan.accepts(|| u64::MAX));
     }
 
     #[test]
-    fn shell_and_single_refresh_have_different_owners_without_query_tokens() {
+    fn refresh_all_uses_the_shell_manual_refresh_entry() {
         let manual =
             FeedsRequestPlan::for_command(&UiCommand::Shell(ShellCommand::ManualRefresh), 5);
-        let single = FeedsRequestPlan::for_command(
-            &UiCommand::Feeds(FeedsCommand::RefreshFeed { feed_id: 42, feed_title: "feed".into() }),
-            5,
-        );
         assert_eq!(manual, FeedsRequestPlan::ManualRefresh);
-        assert_eq!(single, FeedsRequestPlan::SingleRefresh);
+        assert!(manual.outlives_page());
         assert_eq!(manual.query_generation(), None);
-        assert_eq!(single.query_generation(), None);
-        assert!(single.accepts(6));
     }
 
     #[test]

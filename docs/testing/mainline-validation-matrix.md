@@ -19,6 +19,8 @@
 
 ## 自动化基础口
 
+本地可用仓库的 Ubuntu 容器跑 Linux 检查。例如，执行 `bash scripts/run_ci_local_container.sh --no-host-network --cmd 'cargo clippy --locked -p rssr-app --all-targets -- -D warnings'` 检查桌面模块。首次使用会构建镜像，已有旧镜像时加 `--rebuild`。镜像提供 Clippy、rustfmt、GTK、WebKitGTK 和 OpenSSL 开发文件，下载 Ubuntu 依赖时允许两次重试。
+
 - `cargo test --workspace`
 - `cargo check -p rssr-app --target wasm32-unknown-unknown`
 - `cargo check -p rssr-app --target aarch64-linux-android`

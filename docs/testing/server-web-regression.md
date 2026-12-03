@@ -38,6 +38,13 @@ bash scripts/run_server_web_regression.sh --suite acceptance --long --debug --sk
 
 HTTP 默认端口 8091，CDP 为该端口加 10000；预先拒绝端口占用，不借用已有服务。用 `--port`、`--chrome-bin` / `CHROME_BIN`、`NODE_BIN`、`--log-dir` 指定本机环境。默认 regression 视口 360×800 @ DPR 3，部分检查切到桌面；acceptance 固定 1280×800 @ DPR 1。`--preset`、`--directory-only` 仅用于 regression，`--long` 仅用于 acceptance。
 
+正文复制与全选按被测 Chrome 的平台发送编辑快捷键。macOS 使用 Command 并向 CDP 提供对应的编辑命令，Windows 与 Linux 使用 Ctrl。复制验收比较剪贴板与鼠标拖选的原文，全选验收同时核对选区和当前文章地址。
+目录的 Enter、空格和方向键使用 CDP 的标准键名和虚拟键码。Chrome 在各平台自行映射原生键码，测试持续在文章页核对焦点、展开状态与滚动结果。
+macOS 的 `regression` 套件为本次 Chrome 进程启用常显滚动条，让目录用例能实际按住滑块拖动。该偏好随测试进程退出，系统设置保持原值。
+
+核对阅读后的来源未读数时，驱动等待列表的来源筛选按钮挂载，再打开选择器读取计数。列表外壳会早于按钮出现。
+重读验收先等到本轮预期的 GET 出现，再等待网络平静并检查请求数、写入数与响应。登录验收在表单字段出现后才提交凭据，覆盖地址已切到登录页、表单仍在加载的时序。
+
 ## 结果与覆盖边界
 
 每次保留 `assertions.json`、`summary.md`、构建/服务器/feed/Chrome 日志及 HTML/PNG。验收失败还保留场景请求记录。报告中写明被测 commit/tree、工作树是否干净、构建标识、命令退出码、检查/场景数量，以及意外控制台错误和被忽略条目的原因；任何运行初始化或收尾错误都不是通过。

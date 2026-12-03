@@ -7,8 +7,10 @@ mod clock;
 mod controls;
 mod directory;
 mod facade;
+mod filter_feedback;
 mod groups;
 pub(crate) mod intent;
+mod pagination;
 mod preferences_policy;
 mod presenter;
 mod pull_refresh;
@@ -26,6 +28,7 @@ use self::clock::{current_time_utc, use_sampled_clock};
 use self::controls::{render_entry_controls, render_entry_pagination_controls};
 use self::{
     facade::EntriesPageFacade,
+    filter_feedback::{EmptyEntriesReason, FilterFeedback},
     presenter::{EntriesPagePresenter, EntriesPresenterInput},
     session::use_entries_page_session,
 };
@@ -66,7 +69,7 @@ pub fn FeedEntriesPage(feed_id: i64) -> Element {
 
 fn entries_page_content(feed_id: Option<i64>) -> Element {
     let ui = use_context::<AppShellState>();
-    let facade = use_entries_page_workspace(feed_id, ui);
+    let (facade, filters) = use_entries_page_workspace(feed_id, ui);
     let directory_state = use_signal(directory::DirectoryState::default);
     let mut directory_collapsed = use_signal(|| false);
     let mut mobile_directory_open = use_signal(|| false);
@@ -103,6 +106,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
     use_context_provider(|| directory::DirectoryStore(directory_state));
     let controls = render_entry_controls(
         &facade,
+        filters.summary.as_deref(),
         source_filter_open,
         mobile_directory_open(),
         EventHandler::new(move |_| {
@@ -153,10 +157,10 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                         if facade.entries_loaded() {
                             div { "data-layout": "entries-page-state", "data-state": "empty",
                                 StatusBanner {
-                                    message: facade.empty_entries_message(),
+                                    message: filters.empty_reason.message().to_string(),
                                     tone: "info".to_string()
                                 }
-                                if facade.has_active_filters() {
+                                if filters.summary.is_some() {
                                     button {
                                         class: "button", "data-variant": "secondary",
                                         "data-action": "clear-entry-filters", r#type: "button",
@@ -175,7 +179,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                     } else if facade.visible_entries_is_empty() {
                         div { "data-layout": "entries-page-state", "data-state": "archived",
                             StatusBanner {
-                                message: facade.archived_entries_state_message().to_string(),
+                                message: EmptyEntriesReason::Archived.message().to_string(),
                                 tone: "info".to_string()
                             }
                         }
@@ -262,7 +266,10 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
     }
 }
 
-fn use_entries_page_workspace(feed_id: Option<i64>, ui: AppShellState) -> EntriesPageFacade {
+fn use_entries_page_workspace(
+    feed_id: Option<i64>,
+    ui: AppShellState,
+) -> (EntriesPageFacade, FilterFeedback) {
     let session = use_entries_page_session(feed_id);
     let state_snapshot = Arc::new(session.snapshot());
     // memo 链：先把状态收窄成 presenter 真正依赖的投影，再由它推导 presenter。
@@ -293,9 +300,9 @@ fn use_entries_page_workspace(feed_id: Option<i64>, ui: AppShellState) -> Entrie
         state_snapshot.query_clock_trigger(feed_id, query_search.clone(), library_revision),
         current_time_utc,
     );
-    let facade =
-        EntriesPageFacade::new(ui, session, Arc::clone(&state_snapshot), presenter.cloned());
     let entry_query = state_snapshot.entry_query(feed_id, query_search.clone(), query_now);
+    let filters = FilterFeedback::from_query(&entry_query, &state_snapshot);
+    let facade = EntriesPageFacade::new(ui, session, state_snapshot, presenter.cloned());
 
     use_reactive_side_effect(
         (
@@ -311,12 +318,11 @@ fn use_entries_page_workspace(feed_id: Option<i64>, ui: AppShellState) -> Entrie
         },
     );
     let mut previous_search = use_signal(|| (feed_id, query_search.clone()));
-    use_reactive_side_effect((feed_id, query_search.clone()), move |next| {
+    use_reactive_side_effect((feed_id, query_search), move |next| {
         // 首次挂载不是筛选切换；异步加载可能先完成，不能随后把恢复页码重置为 1。
         if *previous_search.peek() != next {
             previous_search.set(next);
-            session.dispatch(intent::EntriesPageIntent::ClearSelection);
-            session.dispatch(intent::EntriesPageIntent::SetCurrentPage(state::FIRST_PAGE_NUMBER));
+            session.dispatch(intent::EntriesPageIntent::SearchScopeChanged);
         }
     });
 
@@ -329,14 +335,7 @@ fn use_entries_page_workspace(feed_id: Option<i64>, ui: AppShellState) -> Entrie
     });
 
     use_reactive_task(
-        (
-            feed_id,
-            entries_ready,
-            entry_query.clone(),
-            library_revision,
-            reload_revision,
-            requery_revision,
-        ),
+        (feed_id, entries_ready, entry_query, library_revision, reload_revision, requery_revision),
         move |(_, entries_ready, entry_query, _, _, _)| {
             if entries_ready {
                 session.load_entries_query(entry_query);
@@ -348,5 +347,5 @@ fn use_entries_page_workspace(feed_id: Option<i64>, ui: AppShellState) -> Entrie
         session.save_browsing_preferences(loaded, workspace);
     });
 
-    facade
+    (facade, filters)
 }

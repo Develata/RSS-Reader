@@ -230,7 +230,7 @@ jobs:
         timeout-minutes: 10
         uses: ./.github/actions/install-apt-packages
         with:
-          packages: pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libxdo-dev
+          packages: pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libssl-dev libxdo-dev
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -255,9 +255,10 @@ jobs:
             cargo clippy --locked -p "$package" --all-targets -- -D warnings || return
             cargo test --locked -p "$package" || return
             case "$package" in
-              # Reader / Settings rules compile without a UI framework.
-              rssr-infra) python3 scripts/check_reader_rule_boundary.py --target-dir target ;;
-              rssr-api) python3 scripts/check_settings_rule_boundary.py --target-dir target ;;
+              # Compile the UI rules against each suite's actual dependency graph.
+              rssr-domain) python3 scripts/check_rule_boundary.py entries --target-dir target ;;
+              rssr-api) python3 scripts/check_rule_boundary.py entries_state feeds settings --target-dir target ;;
+              rssr-infra) python3 scripts/check_rule_boundary.py reader --target-dir target ;;
               rssr-cli) cargo run --locked -p rssr-cli -- --help ;;
             esac
           }

@@ -1,6 +1,7 @@
 use super::themes::{detect_preset_key, preset_css, preset_display_name};
 
 use super::{
+    numeric_input::NumericField,
     save::{SettingsPageSaveSession, SettingsPageSaveState},
     session::{SettingsPageSession, ThemeImportRequest},
     sync::{SettingsPageSyncSession, SettingsPageSyncState},
@@ -35,12 +36,12 @@ impl SettingsPageFacade {
         self.page.edit(update);
     }
 
-    pub(crate) fn note_draft_edit(&self) {
-        self.page.invalidate_theme_import();
+    pub(super) fn edit_numeric(&self, field: NumericField, text: &str) {
+        self.page.edit_numeric(field, text);
     }
 
-    pub(crate) fn numeric_revisions(&self) -> [u64; 4] {
-        self.page.numeric_revisions()
+    pub(super) fn shows_numeric_hint(&self, field: NumericField) -> bool {
+        self.page.shows_numeric_hint(field)
     }
 
     pub(crate) fn begin_theme_import(&self) -> ThemeImportRequest {

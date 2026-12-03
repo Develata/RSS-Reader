@@ -118,10 +118,8 @@ impl QueryCompletion {
 
 #[cfg(test)]
 mod tests {
+    use super::super::{reducer::reduce_entries_page_intent, state::PreferencesLoadState};
     use super::*;
-    use crate::pages::entries_page::{
-        reducer::reduce_entries_page_intent, state::PreferencesLoadState,
-    };
     use rssr_domain::{EntryBatchAction, EntrySummary, ReadFilter};
 
     fn loaded(ids: &[i64]) -> EntriesPageIntent {

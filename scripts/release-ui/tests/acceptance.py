@@ -593,16 +593,20 @@ class Acceptance(unittest.TestCase):
         port = self.auth_fixture()
         real_curl = shutil.which("curl")
         self.assertIsNotNone(real_curl)
-        shutil.copy2(FIXTURE, self.root / "tools" / ("curl" + SUFFIX))
+        # Exercise a relative curl path while keeping the mock cargo service on its absolute PATH.
+        caller_dir = "tools/caller"
+        curl_tools = self.root / caller_dir
+        curl_tools.mkdir()
+        shutil.copy2(FIXTURE, curl_tools / ("curl" + SUFFIX))
         trace = self.root / "curl-calls.txt"
-        caller_tools = str(self.root / "tools") if WINDOWS else "tools"
+        caller_tools = str(curl_tools) if WINDOWS else caller_dir
         self.env.update(FIXTURE_REAL_CURL=real_curl, FIXTURE_CURL_TRACE=str(trace),
-                        PATH=caller_tools + os.pathsep + os.environ["PATH"])
+                        PATH=caller_tools + os.pathsep + self.env["PATH"])
         if WINDOWS:
             # As in the existing caller-tools test, seed Bash's own PATH after
             # MSYS imports/prepends native paths. The nested Bash must preserve it.
             startup = self.root / "caller-bash-env"
-            startup.write_text('unset BASH_ENV\nexport PATH="tools:$PATH"\n', encoding="utf-8")
+            startup.write_text(f'unset BASH_ENV\nexport PATH="{caller_dir}:$PATH"\n', encoding="utf-8")
             self.env["BASH_ENV"] = startup.as_posix()
         self.run_cli("--web-auth-only", "--web-port", str(port))
         calls = trace.read_text(encoding="utf-8").splitlines()
