@@ -75,14 +75,9 @@ pub(super) async fn execute(command: EntriesCommand) -> Vec<UiIntent> {
                 async { backend().await?.set_entry_starred(entry_id, starred).await }.await;
             entry_flag_intents(Flag::Starred, entry_id, &entry_title, result)
         }
-        EntriesCommand::SaveBrowsingPreferences { workspace } => {
-            let saved = workspace.clone();
-            match async { backend().await?.save_entries_workspace_if_changed(workspace).await }
-                .await
-            {
-                Ok(true) | Ok(false) => {
-                    entries_intents(vec![EntriesPageIntent::WorkspaceSaved(saved)])
-                }
+        EntriesCommand::SaveBrowsingPreferences { patch } => {
+            match async { backend().await?.patch_entries_workspace(patch).await }.await {
+                Ok(saved) => entries_intents(vec![EntriesPageIntent::WorkspaceSaved(saved)]),
                 Err(error) => entries_failed("保存文章页偏好", error),
             }
         }

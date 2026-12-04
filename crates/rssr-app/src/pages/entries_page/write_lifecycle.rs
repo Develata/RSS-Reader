@@ -271,7 +271,7 @@ mod tests {
         let mut state = state();
         reduce(&mut state, EntriesPageIntent::ToggleSelected(1));
         let request = start_bulk(&mut state, true);
-        reduce(&mut state, EntriesPageIntent::SetReadFilter(ReadFilter::UnreadOnly));
+        reduce(&mut state, EntriesPageIntent::set_read_filter(ReadFilter::UnreadOnly));
         reduce(&mut state, EntriesPageIntent::CancelBulk);
         assert!(state.bulk_busy);
         let effects = request.complete(

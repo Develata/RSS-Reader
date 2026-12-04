@@ -62,14 +62,20 @@ impl EntriesWorkspaceService {
         &self,
         next: EntriesWorkspaceState,
     ) -> anyhow::Result<SaveEntriesWorkspaceOutcome> {
-        let current =
-            self.app_state_service.load_entries_workspace().await.context("读取文章页偏好失败")?;
-        if current == next {
-            return Ok(SaveEntriesWorkspaceOutcome { changed: false });
-        }
+        let update = self.app_state_service.patch_entries_workspace(next.into()).await?;
+        Ok(SaveEntriesWorkspaceOutcome { changed: update.changed })
+    }
 
-        self.app_state_service.save_entries_workspace(next).await.context("保存文章页偏好失败")?;
-        Ok(SaveEntriesWorkspaceOutcome { changed: true })
+    pub async fn patch_workspace(
+        &self,
+        patch: rssr_domain::EntriesWorkspacePatch,
+    ) -> anyhow::Result<EntriesWorkspaceState> {
+        let update = self
+            .app_state_service
+            .patch_entries_workspace(patch)
+            .await
+            .context("保存文章页偏好失败")?;
+        Ok(update.snapshot.entries_workspace)
     }
 }
 
@@ -111,12 +117,17 @@ mod tests {
             Ok(self.state.lock().expect("lock app state").clone())
         }
 
-        async fn update(&self, mutate: rssr_domain::AppStateMutation) -> rssr_domain::Result<()> {
-            if self.fail_save {
+        async fn update(
+            &self,
+            mutate: rssr_domain::AppStateMutation,
+        ) -> rssr_domain::Result<rssr_domain::AppStateUpdate> {
+            let mut state = self.state.lock().expect("lock app state");
+            let update = state.updated(mutate);
+            if self.fail_save && update.changed {
                 return Err(rssr_domain::DomainError::Persistence("save failed".to_string()));
             }
-            mutate(&mut self.state.lock().expect("lock app state"));
-            Ok(())
+            *state = update.snapshot.clone();
+            Ok(update)
         }
     }
 

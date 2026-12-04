@@ -138,16 +138,15 @@ impl LibraryAppState {
     async fn update_with(
         &self,
         mutate: impl FnOnce(&mut AppStateSnapshot) + Send + 'static,
-    ) -> StoreResult<()> {
+    ) -> StoreResult<rssr_domain::AppStateUpdate> {
         self.store
             .write(move |tx| {
                 let before: AppStateSnapshot = load(tx, APP_STATE_KEY)?;
-                let mut state = before.clone();
-                mutate(&mut state);
-                if state != before {
-                    save(tx, APP_STATE_KEY, &state, &now())?;
+                let result = before.updated(mutate);
+                if result.changed {
+                    save(tx, APP_STATE_KEY, &result.snapshot, &now())?;
                 }
-                Ok(())
+                Ok(result)
             })
             .await
     }
@@ -159,7 +158,7 @@ impl AppStateRepository for LibraryAppState {
         Ok(self.store.read(|conn| load(conn, APP_STATE_KEY)).await?)
     }
 
-    async fn update(&self, mutate: AppStateMutation) -> DomainResult<()> {
+    async fn update(&self, mutate: AppStateMutation) -> DomainResult<rssr_domain::AppStateUpdate> {
         Ok(self.update_with(mutate).await?)
     }
 }
@@ -167,13 +166,13 @@ impl AppStateRepository for LibraryAppState {
 #[async_trait::async_trait]
 impl AppStatePort for LibraryAppState {
     async fn clear_last_opened_feed_if_matches(&self, feed_id: i64) -> Result<()> {
-        Ok(self
-            .update_with(move |state| {
-                if state.last_opened_feed_id == Some(feed_id) {
-                    state.last_opened_feed_id = None;
-                }
-            })
-            .await
-            .map_err(DomainError::from)?)
+        self.update_with(move |state| {
+            if state.last_opened_feed_id == Some(feed_id) {
+                state.last_opened_feed_id = None;
+            }
+        })
+        .await
+        .map_err(DomainError::from)?;
+        Ok(())
     }
 }

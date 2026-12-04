@@ -289,7 +289,6 @@ fn use_entries_page_workspace(
     let library_revision = ui.library_revision();
     let entry_search = ui.entry_search();
     let query_search = (!entry_search.trim().is_empty()).then_some(entry_search);
-    let preferences_loaded = state_snapshot.preferences_load.is_loaded();
     let entries_ready = state_snapshot.preferences_load.can_load_entries();
     let reload_revision = state_snapshot.reload_revision;
     let requery_revision = state_snapshot.requery_revision;
@@ -342,10 +341,6 @@ fn use_entries_page_workspace(
             }
         },
     );
-
-    use_reactive_side_effect((preferences_loaded, workspace), move |(loaded, workspace)| {
-        session.save_browsing_preferences(loaded, workspace);
-    });
 
     (facade, filters)
 }

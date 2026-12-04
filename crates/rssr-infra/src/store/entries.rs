@@ -443,6 +443,12 @@ pub(crate) fn set_flag(
     if exists { Ok(false) } else { Err(StoreError::NotFound) }
 }
 
+pub(super) fn has_entries_for_feed(conn: &Connection, feed_id: i64) -> StoreResult<bool> {
+    Ok(conn
+        .prepare_cached("SELECT EXISTS(SELECT 1 FROM entries WHERE feed_id = ?1)")?
+        .query_row([feed_id], |row| row.get(0))?)
+}
+
 /// Deletes a subscription's entries; their bodies go with them (foreign-key cascade).
 pub(crate) fn delete_for_feed(conn: &Connection, feed_id: i64) -> StoreResult<()> {
     conn.prepare_cached("DELETE FROM entries WHERE feed_id = ?1")?.execute([feed_id])?;

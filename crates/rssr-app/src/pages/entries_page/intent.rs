@@ -1,8 +1,8 @@
 use rssr_domain::{
-    EntriesWorkspaceState, EntrySummary, FeedSummary, ReadFilter, StarredFilter, UserSettings,
+    EntriesWorkspacePatch, EntriesWorkspaceState, EntrySummary, FeedSummary, ReadFilter,
+    StarredFilter, UserSettings,
 };
 
-use super::state::EntryGroupingMode;
 use crate::ui::failure::UiFailure;
 
 #[derive(Debug, Clone)]
@@ -42,14 +42,9 @@ pub(crate) enum EntriesPageIntent {
     /// A save of the browsing preferences was sent / ended (saved or not).
     WorkspaceSaveStarted,
     WorkspaceSaveEnded,
-    /// The user chose these preferences while a save was on its way.
-    WorkspaceWanted(EntriesWorkspaceState),
     /// A save of the preferences ended with an unknown outcome: what the library holds is not
     /// known until a read tells again.
     WorkspaceSaveUnknown,
-    /// The save effect fired once since a read recovered the user's filters: the recovery's
-    /// firing is handled (review C4B-B-R3-01).
-    RecoveredEditsHandled,
     /// A read of the preferences and subscriptions was issued / the latest one answered.
     BootstrapStarted,
     BootstrapFinished,
@@ -76,24 +71,33 @@ pub(crate) enum EntriesPageIntent {
     Failed(UiFailure),
     /// A read failed (the list, the subscriptions): the next read replaces it.
     ReadFailed(UiFailure),
-    SetGroupingMode(EntryGroupingMode),
-    SetShowArchived(bool),
-    SetReadFilter(ReadFilter),
-    SetStarredFilter(StarredFilter),
-    SetSelectedFeedUrls(Vec<String>),
-    ClearFilters,
+    EditWorkspace(EntriesWorkspacePatch),
     SetCurrentPage(u32),
     GoToNextPage,
     GoToPreviousPage,
 }
 
 impl EntriesPageIntent {
+    pub(super) fn set_read_filter(value: ReadFilter) -> Self {
+        Self::EditWorkspace(EntriesWorkspacePatch {
+            read_filter: Some(value),
+            ..Default::default()
+        })
+    }
+
+    pub(super) fn set_starred_filter(value: StarredFilter) -> Self {
+        Self::EditWorkspace(EntriesWorkspacePatch {
+            starred_filter: Some(value),
+            ..Default::default()
+        })
+    }
+
     pub(super) fn toggle_read_filter(displayed: ReadFilter, option: ReadFilter) -> Self {
-        Self::SetReadFilter(if option == displayed { ReadFilter::All } else { option })
+        Self::set_read_filter(if option == displayed { ReadFilter::All } else { option })
     }
 
     pub(super) fn toggle_starred_filter(displayed: StarredFilter, option: StarredFilter) -> Self {
-        Self::SetStarredFilter(if option == displayed { StarredFilter::All } else { option })
+        Self::set_starred_filter(if option == displayed { StarredFilter::All } else { option })
     }
 
     /// The backend failure this intent carries.

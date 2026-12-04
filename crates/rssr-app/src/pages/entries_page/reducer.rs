@@ -1,27 +1,24 @@
 use std::sync::Arc;
 
-use rssr_domain::{ReadFilter, StarredFilter};
+use rssr_domain::{EntriesWorkspacePatch, ReadFilter, StarredFilter};
 
 use super::{
     intent::EntriesPageIntent,
     pagination::{FIRST_PAGE_NUMBER, clamp_page, page_count},
-    state::{EntriesPageState, PreferencesLoadState, entry_grouping_mode_from_preference},
+    state::{EntriesPageState, PreferencesLoadState, grouping_mode_preference},
 };
 
 pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: EntriesPageIntent) {
     let previous_page = state.current_page;
-    if matches!(&intent, EntriesPageIntent::SetGroupingMode(mode) if *mode == state.grouping_mode) {
+    if matches!(&intent, EntriesPageIntent::EditWorkspace(patch) if *patch == (EntriesWorkspacePatch {
+        grouping_mode: Some(grouping_mode_preference(state.grouping_mode)), ..Default::default()
+    })) {
         return;
     }
     let resets_selection = matches!(
         &intent,
         EntriesPageIntent::SearchScopeChanged
-            | EntriesPageIntent::ClearFilters
-            | EntriesPageIntent::SetGroupingMode(_)
-            | EntriesPageIntent::SetShowArchived(_)
-            | EntriesPageIntent::SetReadFilter(_)
-            | EntriesPageIntent::SetStarredFilter(_)
-            | EntriesPageIntent::SetSelectedFeedUrls(_)
+            | EntriesPageIntent::EditWorkspace(_)
             | EntriesPageIntent::ApplyLoadedWorkspaceState(_)
     );
     match intent {
@@ -105,13 +102,9 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
             clamp_current_page(state);
         }
         EntriesPageIntent::ApplyLoadedWorkspaceState(workspace) => {
-            state.read_filter = workspace.read_filter;
-            state.starred_filter = workspace.starred_filter;
-            state.selected_feed_urls = workspace.selected_feed_urls.clone();
-            state.show_archived = workspace.show_archived;
-            state.grouping_mode = entry_grouping_mode_from_preference(workspace.grouping_mode);
+            state.workspace_edits = Default::default();
+            state.accept_workspace(workspace);
             state.current_page = FIRST_PAGE_NUMBER;
-            state.stored_workspace = Some(workspace);
         }
         EntriesPageIntent::PreferencesReread { settings, workspace } => {
             reread_preferences(state, settings, workspace);
@@ -125,19 +118,13 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
             };
             reduce_entries_page_intent(state, intent);
         }
-        EntriesPageIntent::WorkspaceSaved(workspace) => state.stored_workspace = Some(workspace),
-        EntriesPageIntent::WorkspaceSaveStarted => {
-            state.workspace_saving = true;
-            state.workspace_wanted = None;
-            state.recovered_edits = None;
+        EntriesPageIntent::WorkspaceSaved(workspace) => {
+            state.accept_workspace(workspace);
+            clamp_current_page(state);
         }
+        EntriesPageIntent::WorkspaceSaveStarted => state.workspace_saving = true,
+        EntriesPageIntent::WorkspaceSaveEnded => state.workspace_saving = false,
         EntriesPageIntent::WorkspaceSaveUnknown => state.stored_workspace = None,
-        EntriesPageIntent::RecoveredEditsHandled => state.recovered_edits = None,
-        EntriesPageIntent::WorkspaceSaveEnded => {
-            state.workspace_saving = false;
-            state.workspace_wanted = None;
-        }
-        EntriesPageIntent::WorkspaceWanted(workspace) => state.workspace_wanted = Some(workspace),
         EntriesPageIntent::BootstrapStarted => state.bootstrap_in_flight = true,
         EntriesPageIntent::BootstrapFinished => state.bootstrap_in_flight = false,
         EntriesPageIntent::PreferencesLoaded => {
@@ -210,30 +197,12 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
             state.status_tone = failure.tone().to_string();
             state.status_kept = false;
         }
-        EntriesPageIntent::SetGroupingMode(grouping_mode) => {
-            state.grouping_mode = grouping_mode;
-            state.current_page = FIRST_PAGE_NUMBER;
-        }
-        EntriesPageIntent::SetShowArchived(show_archived) => {
-            state.show_archived = show_archived;
-            state.current_page = FIRST_PAGE_NUMBER;
-        }
-        EntriesPageIntent::SetReadFilter(read_filter) => {
-            state.read_filter = read_filter;
-            state.current_page = FIRST_PAGE_NUMBER;
-        }
-        EntriesPageIntent::SetStarredFilter(starred_filter) => {
-            state.starred_filter = starred_filter;
-            state.current_page = FIRST_PAGE_NUMBER;
-        }
-        EntriesPageIntent::SetSelectedFeedUrls(selected_feed_urls) => {
-            state.selected_feed_urls = selected_feed_urls;
-            state.current_page = FIRST_PAGE_NUMBER;
-        }
-        EntriesPageIntent::ClearFilters => {
-            state.read_filter = ReadFilter::All;
-            state.starred_filter = StarredFilter::All;
-            state.selected_feed_urls.clear();
+        EntriesPageIntent::EditWorkspace(patch) => {
+            state.workspace_edits =
+                std::mem::take(&mut state.workspace_edits).followed_by(patch.clone());
+            let mut shown = state.workspace();
+            patch.apply_to(&mut shown);
+            state.show_workspace(shown);
             state.current_page = FIRST_PAGE_NUMBER;
         }
         EntriesPageIntent::SetCurrentPage(page) => {
@@ -261,57 +230,21 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
     }
 }
 
-/// The read-only refresh's preferences (C4b item 2). The settings (page size, archive months)
-/// always apply. The browsing preferences apply only where the page shows what the library held
-/// and the user has nothing pending (no save on its way, no choice waiting for one, no recovered
-/// filters; review C4B-B-R2-03), without going back to the first page; the page then saves
-/// nothing, since they are the stored ones. A read that replaced the start's, or one after the
-/// start's failed while the page still shows the fallback, counts as the start's read. One after
-/// the start's failed while the user chose filters makes the page ready, keeps those filters and
-/// does not save them by itself (review C4B-B-R2-06). One after a save's unknown outcome learns
-/// what the library holds, without applying it (review C4B-B-R2-04).
+/// A re-read updates page size and archive age immediately. While a save is in flight,
+/// its receipt owns the preference baseline. Otherwise, adopt the stored fields and
+/// retain any outstanding local choices, including edits made during start-up recovery.
 fn reread_preferences(
     state: &mut EntriesPageState,
     settings: rssr_domain::UserSettings,
     workspace: rssr_domain::EntriesWorkspaceState,
 ) {
-    let first = match &state.preferences_load {
-        PreferencesLoadState::Pending => true,
-        PreferencesLoadState::Unavailable { .. } => {
-            state.workspace() == rssr_domain::EntriesWorkspaceState::default()
-        }
-        PreferencesLoadState::Loaded => false,
-    };
     reduce_entries_page_intent(state, EntriesPageIntent::ApplyLoadedSettings(settings));
-    if first {
-        reduce_entries_page_intent(state, EntriesPageIntent::ApplyLoadedWorkspaceState(workspace));
-        reduce_entries_page_intent(state, EntriesPageIntent::PreferencesLoaded);
-        return;
+    if !state.workspace_saving {
+        state.accept_workspace(workspace);
+        clamp_current_page(state);
     }
     if !state.preferences_load.is_loaded() {
-        state.recovered_edits = Some(state.workspace());
-        state.stored_workspace = Some(workspace);
         reduce_entries_page_intent(state, EntriesPageIntent::PreferencesLoaded);
-        return;
-    }
-    let pending = state.workspace_saving
-        || state.workspace_wanted.is_some()
-        || state.recovered_edits.is_some();
-    if state.stored_workspace.is_none() {
-        if !pending {
-            state.stored_workspace = Some(workspace);
-        }
-        return;
-    }
-    let unsaved = pending || state.stored_workspace.as_ref() != Some(&state.workspace());
-    if !unsaved {
-        state.read_filter = workspace.read_filter;
-        state.starred_filter = workspace.starred_filter;
-        state.selected_feed_urls = workspace.selected_feed_urls.clone();
-        state.show_archived = workspace.show_archived;
-        state.grouping_mode = entry_grouping_mode_from_preference(workspace.grouping_mode);
-        state.stored_workspace = Some(workspace);
-        clamp_current_page(state);
     }
 }
 
@@ -416,7 +349,7 @@ mod tests {
         assert_eq!(state.selected_entry_ids.iter().copied().collect::<Vec<_>>(), vec![3, 4]);
         reduce_entries_page_intent(
             &mut state,
-            EntriesPageIntent::SetReadFilter(ReadFilter::UnreadOnly),
+            EntriesPageIntent::set_read_filter(ReadFilter::UnreadOnly),
         );
         assert!(state.selected_entry_ids.is_empty());
     }
@@ -540,7 +473,7 @@ mod tests {
 
         reduce_entries_page_intent(
             &mut state,
-            EntriesPageIntent::SetStarredFilter(rssr_domain::StarredFilter::StarredOnly),
+            EntriesPageIntent::set_starred_filter(rssr_domain::StarredFilter::StarredOnly),
         );
 
         assert_eq!(state.current_page, FIRST_PAGE_NUMBER);
@@ -557,7 +490,10 @@ mod tests {
         state.show_archived = true;
         state.grouping_mode = EntryGroupingMode::Time;
 
-        reduce_entries_page_intent(&mut state, EntriesPageIntent::ClearFilters);
+        reduce_entries_page_intent(
+            &mut state,
+            EntriesPageIntent::EditWorkspace(rssr_domain::EntriesWorkspacePatch::clear_filters()),
+        );
 
         assert_eq!(state.read_filter, ReadFilter::All);
         assert_eq!(state.starred_filter, StarredFilter::All);
@@ -724,11 +660,11 @@ mod tests {
         let mut state = loaded_page(ReadFilter::All);
         reduce_entries_page_intent(
             &mut state,
-            EntriesPageIntent::SetReadFilter(ReadFilter::ReadOnly),
+            EntriesPageIntent::set_read_filter(ReadFilter::ReadOnly),
         );
         reread(&mut state, ReadFilter::UnreadOnly, 3);
         assert_eq!(state.read_filter, ReadFilter::ReadOnly);
-        assert_eq!(state.stored_workspace, Some(workspace(ReadFilter::All)));
+        assert_eq!(state.stored_workspace, Some(workspace(ReadFilter::UnreadOnly)));
         assert_eq!(state.entries_page_size, 3);
     }
 
@@ -758,13 +694,17 @@ mod tests {
         unavailable(&mut chosen);
         reduce_entries_page_intent(
             &mut chosen,
-            EntriesPageIntent::SetReadFilter(ReadFilter::ReadOnly),
+            EntriesPageIntent::set_read_filter(ReadFilter::ReadOnly),
         );
         reread(&mut chosen, ReadFilter::UnreadOnly, 3);
         assert!(chosen.preferences_load.is_loaded(), "ready again (review C4B-B-R2-06)");
         assert_eq!(chosen.read_filter, ReadFilter::ReadOnly, "the user's filters stay");
         assert_eq!(chosen.stored_workspace, Some(workspace(ReadFilter::UnreadOnly)));
-        assert_eq!(chosen.recovered_edits, Some(chosen.workspace()), "not saved by the read");
+        assert_eq!(
+            chosen.workspace_edits.read_filter,
+            Some(ReadFilter::ReadOnly),
+            "not saved by the read"
+        );
         assert_eq!(chosen.entries_page_size, 3);
     }
 

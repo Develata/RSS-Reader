@@ -71,17 +71,11 @@ fn target_from(row: FeedRow, has_entries: bool) -> RefreshTarget {
     }
 }
 
-fn has_entries(conn: &Connection, feed_id: i64) -> StoreResult<bool> {
-    Ok(conn
-        .prepare_cached("SELECT EXISTS(SELECT 1 FROM entries WHERE feed_id = ?1)")?
-        .query_row([feed_id], |row| row.get(0))?)
-}
-
 fn list_targets(conn: &Connection) -> StoreResult<Vec<RefreshTarget>> {
     let feeds = feeds::list_active(conn)?;
     let mut targets = Vec::with_capacity(feeds.len());
     for row in feeds {
-        let has_entries = has_entries(conn, row.feed.id)?;
+        let has_entries = super::entries::has_entries_for_feed(conn, row.feed.id)?;
         targets.push(target_from(row, has_entries));
     }
     Ok(targets)
@@ -138,7 +132,7 @@ fn begin_refresh(
         return Ok(None);
     }
     let ticket = issue_ticket(conn, feed_id)?;
-    let has_entries = has_entries(conn, feed_id)?;
+    let has_entries = super::entries::has_entries_for_feed(conn, feed_id)?;
     Ok(Some(RefreshTarget { ticket, ..target_from(row, has_entries) }))
 }
 

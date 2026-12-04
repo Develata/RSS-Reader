@@ -101,5 +101,5 @@ pub trait AppStateRepository: Send + Sync {
     /// 并发调用必须串行化：任何一方都不能用自己读到的旧快照覆盖另一方的改动。状态里的
     /// 各字段由不同页面分别更新（文章页偏好、最后打开的订阅），整份读改写若不原子就会
     /// 互相吞掉修改。故意不提供整份写入的 `save`，避免调用方重新拼出“先读后写”。
-    async fn update(&self, mutate: AppStateMutation) -> crate::Result<()>;
+    async fn update(&self, mutate: AppStateMutation) -> crate::Result<crate::AppStateUpdate>;
 }

@@ -22,7 +22,8 @@ use time::OffsetDateTime;
 use self::rules::{import_field, validate_config_package};
 use crate::library_queries::{ConfigSnapshot, LibraryQueryPort};
 use crate::persistence_mutation::{
-    ConfigReplacementFeed, ConfigReplacementPlan, ConfigReplacementPort,
+    ArticleRemoval, ConfigReplacement, ConfigReplacementFeed, ConfigReplacementPlan,
+    ConfigReplacementPort,
 };
 
 #[derive(Clone)]
@@ -212,6 +213,26 @@ impl ImportExportService {
         package: &ConfigPackage,
         expected: &ConfigFingerprint,
     ) -> Result<(ConfigImportOutcome, ConfigFingerprint)> {
+        let ConfigReplacement::Applied(outcome) =
+            self.replace_package(package, expected, ArticleRemoval::Confirmed).await?
+        else {
+            anyhow::bail!("已确认的配置替换仍要求确认");
+        };
+        let imported = ConfigImportOutcome {
+            imported_feed_count: package.feeds.len() as u64,
+            removed_feed_count: outcome.removed_feed_count as u64,
+            settings_updated: outcome.settings_updated,
+            settings: outcome.settings,
+        };
+        Ok((imported, outcome.fingerprint))
+    }
+
+    async fn replace_package(
+        &self,
+        package: &ConfigPackage,
+        expected: &ConfigFingerprint,
+        article_removal: ArticleRemoval,
+    ) -> Result<ConfigReplacement> {
         validate_config_package(package)?;
 
         // Parse the complete desired state before any write. Production mutation ports derive the
@@ -229,21 +250,14 @@ impl ImportExportService {
             })
             .collect::<Result<Vec<_>>>()?;
 
-        let outcome = self
-            .config_replacement
+        self.config_replacement
             .replace_config(ConfigReplacementPlan {
+                article_removal,
                 feeds: desired_feeds,
                 settings: package.settings.clone(),
                 expected: expected.clone(),
             })
-            .await?;
-        let imported = ConfigImportOutcome {
-            imported_feed_count: package.feeds.len() as u64,
-            removed_feed_count: outcome.removed_feed_count as u64,
-            settings_updated: outcome.settings_updated,
-            settings: outcome.settings,
-        };
-        Ok((imported, outcome.fingerprint))
+            .await
     }
 
     pub async fn export_config_json(&self) -> Result<String> {

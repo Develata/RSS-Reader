@@ -83,6 +83,11 @@ pub trait Backend {
     ) -> Result<EntriesBootstrapOutcome>;
     /// Remembers the subscription the user opened, for the startup view.
     async fn remember_opened_feed(&self, feed_id: i64) -> Result<()>;
+    /// Applies explicit browsing choices and returns the workspace from that transaction.
+    async fn patch_entries_workspace(
+        &self,
+        patch: rssr_domain::EntriesWorkspacePatch,
+    ) -> Result<EntriesWorkspaceState>;
     /// Saves the entry-list preferences; `true` when they changed.
     async fn save_entries_workspace_if_changed(
         &self,

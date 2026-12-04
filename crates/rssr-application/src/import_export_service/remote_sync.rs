@@ -129,6 +129,8 @@ pub enum RemoteSyncOutcome {
     },
     /// No base yet and the two configurations differ: the user picks the direction once.
     NeedsChoice,
+    /// The remote replacement would delete locally stored articles. The base is retained.
+    NeedsArticleRemovalConfirmation,
     /// Both sides changed since the base, or one changed during the transfer: nothing was
     /// transferred; the user picks the direction.
     Conflict,
@@ -431,14 +433,17 @@ impl ImportExportService {
         expected: &ConfigFingerprint,
         content: RemoteContentHash,
     ) -> Result<RemoteSyncStep> {
-        match self.replace_with_package(package, expected).await {
-            Ok((imported, fingerprint)) => Ok(RemoteSyncStep::new(
+        match self.replace_package(package, expected, crate::ArticleRemoval::Preserve).await {
+            Ok(crate::ConfigReplacement::Applied(outcome)) => Ok(RemoteSyncStep::new(
                 RemoteSyncOutcome::Pulled {
-                    imported_feed_count: imported.imported_feed_count,
-                    removed_feed_count: imported.removed_feed_count,
+                    imported_feed_count: package.feeds.len() as u64,
+                    removed_feed_count: outcome.removed_feed_count as u64,
                 },
-                Some(RemoteSyncBase { local: fingerprint, remote: content }),
+                Some(RemoteSyncBase { local: outcome.fingerprint, remote: content }),
             )),
+            Ok(crate::ConfigReplacement::NeedsArticleRemovalConfirmation) => {
+                Ok(RemoteSyncStep::new(RemoteSyncOutcome::NeedsArticleRemovalConfirmation, None))
+            }
             Err(error) if is_conflict(&error) => {
                 Ok(RemoteSyncStep::new(RemoteSyncOutcome::Conflict, None))
             }

@@ -234,6 +234,7 @@ async fn config_replacement_failure_rolls_back_every_library_change() {
 
     let changed_settings = UserSettings { refresh_interval_minutes: 99, ..UserSettings::default() };
     let plan = ConfigReplacementPlan {
+        article_removal: rssr_application::ArticleRemoval::Confirmed,
         feeds: vec![
             ConfigReplacementFeed {
                 url: Url::parse("https://example.com/new.xml").unwrap(),
@@ -286,6 +287,7 @@ async fn config_replacement_removes_bodies_with_entries_or_changes_nothing() {
     library
         .mutations
         .replace_config(ConfigReplacementPlan {
+            article_removal: rssr_application::ArticleRemoval::Confirmed,
             feeds: Vec::new(),
             settings: changed_settings.clone(),
             expected: library.queries.config_fingerprint().await.unwrap(),
@@ -298,15 +300,19 @@ async fn config_replacement_removes_bodies_with_entries_or_changes_nothing() {
     assert_eq!(library.settings.load().await.unwrap(), original_settings);
 
     library.exec("DROP TRIGGER fail_content_delete").await;
-    let outcome = library
+    let rssr_application::ConfigReplacement::Applied(outcome) = library
         .mutations
         .replace_config(ConfigReplacementPlan {
+            article_removal: rssr_application::ArticleRemoval::Confirmed,
             feeds: Vec::new(),
             settings: changed_settings.clone(),
             expected: library.queries.config_fingerprint().await.unwrap(),
         })
         .await
-        .unwrap();
+        .unwrap()
+    else {
+        panic!("explicit removal was confirmed")
+    };
     assert_eq!(outcome.removed_feed_count, 1);
     assert!(library.feeds.get_feed(feed.id).await.unwrap().is_none());
     assert_eq!(entry_count(&library).await, 0);
@@ -321,9 +327,10 @@ async fn config_replacement_derives_removals_from_locked_current_state() {
     let retained = add_feed(&library, "https://example.com/retained.xml").await;
     let late = add_feed(&library, "https://example.com/late.xml").await;
 
-    let outcome = library
+    let rssr_application::ConfigReplacement::Applied(outcome) = library
         .mutations
         .replace_config(ConfigReplacementPlan {
+            article_removal: rssr_application::ArticleRemoval::Confirmed,
             feeds: vec![ConfigReplacementFeed {
                 url: retained.url.clone(),
                 title: None,
@@ -333,7 +340,10 @@ async fn config_replacement_derives_removals_from_locked_current_state() {
             expected: library.queries.config_fingerprint().await.unwrap(),
         })
         .await
-        .unwrap();
+        .unwrap()
+    else {
+        panic!("explicit removal was confirmed")
+    };
 
     assert_eq!(outcome.removed_feed_count, 1);
     assert!(!outcome.settings_updated);
@@ -492,4 +502,30 @@ async fn an_unstorable_entry_time_fails_the_whole_commit() {
     assert_eq!(stored.source_title, None, "feed metadata rolled back too");
     assert_eq!(stored.last_success_at, last_success);
     assert!(stored.fetch_error.is_some(), "the failure is recorded");
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+async fn guarded_replacement_checks_for_articles_added_after_the_plan_was_prepared() {
+    let library = Library::memory().await;
+    let old = library.add_feed("https://example.com/old").await;
+    let before = library.queries.config_fingerprint().await.unwrap();
+    let plan = ConfigReplacementPlan {
+        article_removal: rssr_application::ArticleRemoval::Preserve,
+        expected: before.clone(),
+        feeds: vec![ConfigReplacementFeed {
+            url: Url::parse("https://example.com/new").unwrap(),
+            title: None,
+            folder: None,
+        }],
+        settings: UserSettings { refresh_interval_minutes: 47, ..Default::default() },
+    };
+    library.seed(old.id, vec![entry("arrived-after-preview")]).await;
+    assert_eq!(
+        library.mutations.replace_config(plan).await.unwrap(),
+        rssr_application::ConfigReplacement::NeedsArticleRemovalConfirmation
+    );
+    assert_eq!(library.queries.config_fingerprint().await.unwrap(), before);
+    assert_eq!(entry_count(&library).await, 1);
+    assert_eq!(body_count(&library).await, 1);
 }

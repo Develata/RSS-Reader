@@ -53,8 +53,9 @@ pub use library_queries::{
     StartupState,
 };
 pub use persistence_mutation::{
-    ActivatedSubscription, ConfigReplacementFeed, ConfigReplacementOutcome, ConfigReplacementPlan,
-    ConfigReplacementPort, SettingsUpdatePort, SubscriptionActivationPort, SubscriptionRemovalPort,
+    ActivatedSubscription, ArticleRemoval, ConfigReplacement, ConfigReplacementFeed,
+    ConfigReplacementOutcome, ConfigReplacementPlan, ConfigReplacementPort, SettingsUpdatePort,
+    SubscriptionActivationPort, SubscriptionRemovalPort,
 };
 pub use reader_service::{ReaderEntry, ReaderEntrySnapshot, ReaderService};
 pub use refresh_service::{

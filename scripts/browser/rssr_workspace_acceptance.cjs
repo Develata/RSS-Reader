@@ -431,9 +431,127 @@ async function pendingWrites(page) {
   await page.waitForFunction(() => document.querySelector('[data-position-entry="72"]').dataset.read === 'true');
 }
 
+async function storedWorkspace(page) {
+  return page.evaluate(async () => {
+    const input = encodeURIComponent(JSON.stringify({load_preferences: true, load_feeds: false}));
+    const response = await fetch('/api/v1/entries/bootstrap?input=' + input);
+    if (!response.ok) throw new Error('Workspace read failed: ' + response.status);
+    return (await response.json()).workspace;
+  });
+}
+
+// Observe the actual user assignment. A freshly loaded page and the database
+// must agree even when the two open pages started with the same older values.
+async function saveWorkspaceChoice(page, expected, act) {
+  const [response] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === '/api/v1/workspace' && r.request().method() === 'PATCH'),
+    act(),
+  ]);
+  assert.equal(response.ok(), true);
+  assert.deepEqual(response.request().postDataJSON(), expected);
+}
+
+async function archiveOption(page) {
+  const options = page.locator('.entries-view-options');
+  if (!await options.evaluate(el => el.open)) await options.locator('summary').click();
+  return options.getByRole('checkbox', { name: '显示已归档文章' });
+}
+
+async function twoPagesSaveDifferentFields(page) {
+  for (const readFirst of [true, false]) {
+    await seed(page, fixture.origin);
+    const other = await page.context().newPage();
+    try {
+      await other.goto(fixture.origin + '/entries');
+      await ready(other);
+      const unread = page.getByRole('button', { name: '仅未读', exact: true });
+      const archive = await archiveOption(other);
+      const read = () => saveWorkspaceChoice(page, { read_filter: 'unread_only' }, () => unread.click());
+      const show = () => saveWorkspaceChoice(other, { show_archived: true }, () => archive.check());
+      if (readFirst) { await read(); await show(); } else { await show(); await read(); }
+      const stored = await storedWorkspace(page);
+      assert.equal(stored.read_filter, 'unread_only');
+      assert.equal(stored.show_archived, true);
+      await page.reload();
+      await ready(page);
+      await expect(unread).toHaveAttribute('aria-pressed', 'true');
+      await expect(await archiveOption(page)).toBeChecked();
+    } finally { await other.close(); }
+  }
+}
+
+async function stalePageSaveAfterSourceEdit(page) {
+  await seed(page, fixture.origin);
+  await page.locator(action('open-source-filter')).click();
+  const chooser = page.locator('#source-filter-dialog');
+  await chooser.getByRole('checkbox', { name: '全部来源', exact: true }).uncheck();
+  await chooser.getByRole('checkbox', { name: 'Alpha', exact: true }).check();
+  await page.locator(action('apply-source-filter')).click();
+  await expect(page.locator('.entries-count')).toHaveText('12 篇');
+  await expect.poll(async () => (await storedWorkspace(page)).selected_feed_urls.length).toBe(1);
+  const [original] = (await storedWorkspace(page)).selected_feed_urls;
+  const changed = original + '?renamed=1';
+  const other = await page.context().newPage();
+  try {
+    await other.goto(fixture.origin + '/feeds');
+    const feed = other.locator('[data-feed-id="1"]');
+    await feed.locator(action('edit-feed')).click();
+    await other.locator('#feed-edit-url').fill(changed);
+    await other.locator(action('save-feed-edit')).click();
+    await expect(feed).toHaveAttribute('data-feed-url', changed);
+    assert.deepEqual((await storedWorkspace(page)).selected_feed_urls, [changed]);
+    const archive = await archiveOption(page);
+    await saveWorkspaceChoice(page, { show_archived: true }, () => archive.check());
+    const stored = await storedWorkspace(page);
+    assert.deepEqual(stored.selected_feed_urls, [changed]);
+    assert.equal(stored.show_archived, true);
+    await expect(page.locator('.entries-count')).toHaveText('12 篇');
+    await expect(page.locator(rows).first()).toContainText('Alpha');
+    await page.reload();
+    await expect(page.locator('.entries-count')).toHaveText('12 篇');
+    await expect(await archiveOption(page)).toBeChecked();
+  } finally { await other.close(); }
+}
+
+async function clearFiltersFromStalePage(page) {
+  await seed(page, fixture.origin);
+  const other = await page.context().newPage();
+  try {
+    await other.goto(fixture.origin + '/entries');
+    await ready(other);
+    const archive = await archiveOption(other);
+    await saveWorkspaceChoice(other, { show_archived: true }, () => archive.check());
+    await saveWorkspaceChoice(other, { grouping_mode: 'source' }, () => other.locator(action('group-by-source')).click());
+    await saveWorkspaceChoice(other, { read_filter: 'unread_only' }, () => other.getByRole('button', { name: '仅未读', exact: true }).click());
+    await saveWorkspaceChoice(other, { starred_filter: 'starred_only' }, () => other.getByRole('button', { name: '仅收藏', exact: true }).click());
+    await other.locator(action('open-source-filter')).click();
+    const chooser = other.locator('#source-filter-dialog');
+    await chooser.getByRole('checkbox', { name: '全部来源', exact: true }).uncheck();
+    await chooser.getByRole('checkbox', { name: 'Alpha', exact: true }).check();
+    await other.locator(action('apply-source-filter')).click();
+    await expect.poll(async () => (await storedWorkspace(page)).selected_feed_urls.length).toBe(1);
+    await page.locator(action('toggle-search')).click();
+    const search = page.getByRole('searchbox', { name: '搜索文章标题' });
+    await search.fill('Alpha');
+    await expect(page.locator('.entries-count')).toHaveText('12 篇');
+    await page.locator(action('entry-page-next')).click();
+    await expect(page.locator('[data-page="entries"]')).toHaveAttribute('data-position-page', '2');
+    await archiveOption(page);
+    const cleared = { read_filter: 'all', starred_filter: 'all', selected_feed_urls: [] };
+    await saveWorkspaceChoice(page, cleared, () => page.locator('.entries-view-options').locator(action('clear-entry-filters')).click());
+    assert.deepEqual(await storedWorkspace(page), { ...cleared, grouping_mode: 'source', show_archived: true });
+    await expect(search).toHaveValue('');
+    await expect(page.locator('[data-page="entries"]')).toHaveAttribute('data-position-page', '1');
+    await expect(page.locator(action('group-by-source'))).toHaveAttribute('aria-pressed', 'true');
+    await expect(await archiveOption(page)).toBeChecked();
+  } finally { await other.close(); }
+}
+
 async function preferenceOrdering(page) {
   await seed(page, new URL(page.url()).origin);
   for (const labels of [['仅未读', '仅未读'], ['来源', '时间']]) {
+    const initial = await storedWorkspace(page);
+    const field = labels[0] === '仅未读' ? 'read_filter' : 'grouping_mode';
     await page.evaluate(installWorkspaceResponseProbe);
     const before = await page.getByRole('button', { name: '仅未读', exact: true }).getAttribute('aria-pressed');
     console.log(`preferenceOrdering: ${labels.join(' -> ')} start`);
@@ -448,17 +566,17 @@ async function preferenceOrdering(page) {
       return requestIds.get(request);
     };
     const record = (event, request, detail = {}) => {
-      if (request.method() !== 'PUT' || new URL(request.url()).pathname !== '/api/v1/workspace') return;
+      if (request.method() !== 'PATCH' || new URL(request.url()).pathname !== '/api/v1/workspace') return;
       events.push({ event, id: requestId(request), elapsedMs: Date.now() - started,
         workspace: request.postDataJSON(), ...detail });
     };
     const observeRequest = request => record('request', request);
     const observeSave = response => {
       const request = response.request();
-      if (request.method() !== 'PUT' || new URL(request.url()).pathname !== '/api/v1/workspace') return;
+      if (request.method() !== 'PATCH' || new URL(request.url()).pathname !== '/api/v1/workspace') return;
       record('response', request, { status: response.status() });
       const workspace = request.postDataJSON();
-      if (workspace.read_filter === 'all' && workspace.grouping_mode === 'time') finalSave = response;
+      if (workspace[field] === initial[field]) finalSave = response;
     };
     const observeFinished = request => {
       record('finished', request);
@@ -488,15 +606,15 @@ async function preferenceOrdering(page) {
         assert.equal(initial.grouping_mode, 'time');
         assert.equal(finalSave, undefined, 'no final save can complete while writes are held');
       });
-      // Continuing the held route only sends it. Wait for the exact final PUT's
-      // successful bool to reach the app's reader before unloading the document.
+      // Continuing the held route only sends it. Wait for the final patch's
+      // committed workspace to reach the app's reader before unloading the document.
       // reqwest aborts after EOF on drop; DevTools can then report ERR_ABORTED
       // instead of requestfinished even though the app has consumed the body.
       await expect.poll(() => Boolean(finalSave), { message: 'the final workspace save must respond', timeout: 15000 }).toBe(true);
       assert.ok(finalSave.ok(), `the final workspace save failed: ${finalSave.status()}`);
       const finalRequestBody = finalSave.request().postData();
       await expect.poll(async () => workspaceResponseCompleted(
-        await page.evaluate(() => window.__workspaceResponseProbe.records), finalRequestBody), {
+        await page.evaluate(() => window.__workspaceResponseProbe.records), finalRequestBody, initial), {
         message: 'the app must consume the complete final workspace response', timeout: 15000,
       }).toBe(true);
       console.log('preferenceOrdering: final save finished');
@@ -616,7 +734,7 @@ async function reopeningDuringSourceEdit(page) {
   const chooser = page.locator('#source-filter-dialog');
   await chooser.getByRole('checkbox', { name: '全部来源', exact: true }).uncheck();
   await chooser.getByRole('checkbox', { name: 'Alpha', exact: true }).check();
-  const selectedSource = page.waitForResponse(response => response.url().endsWith('/api/v1/workspace') && response.request().method() === 'PUT');
+  const selectedSource = page.waitForResponse(response => response.url().endsWith('/api/v1/workspace') && response.request().method() === 'PATCH');
   await page.locator(action('apply-source-filter')).click();
   assert.equal((await selectedSource).ok(), true);
   await page.locator('[data-nav="feeds"]').first().click();
@@ -636,7 +754,7 @@ async function reopeningDuringSourceEdit(page) {
     await ready(page);
   });
   await expect(page.locator('.entries-count')).toHaveText('12 篇');
-  const savedFilter = page.waitForResponse(response => response.url().endsWith('/api/v1/workspace') && response.request().method() === 'PUT');
+  const savedFilter = page.waitForResponse(response => response.url().endsWith('/api/v1/workspace') && response.request().method() === 'PATCH');
   await page.getByRole('button', { name: '仅未读', exact: true }).click();
   assert.equal((await savedFilter).ok(), true);
   const stored = await page.evaluate(async () => {
@@ -798,17 +916,19 @@ async function dialogComposition(page) {
   }
 }
 
-module.exports = { seed, selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes };
+module.exports = { seed, selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes };
 if (require.main === module) (async () => {
   const { chromium } = require('playwright');
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN });
   try {
-    const page = await browser.newPage({ viewport: { width: 1536, height: 864 } });
-    const errors = []; page.on('pageerror', error => errors.push(error.message));
+    const context = await browser.newContext({ viewport: { width: 1536, height: 864 } });
+    const errors = [];
+    context.on('page', opened => opened.on('pageerror', error => errors.push(error.message)));
+    const page = await context.newPage();
     page.setDefaultTimeout(15000);
-    await fixture.install(page.context(), require('node:path').resolve(__dirname,'../..'));
+    await fixture.install(context, require('node:path').resolve(__dirname,'../..'));
     await seed(page, fixture.origin);
-    for (const [name, run] of Object.entries({ selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes })) {
+    for (const [name, run] of Object.entries({ selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes })) {
       try { console.log(`START ${name}`); await run(page); console.log(`PASS ${name}`); }
       catch (error) {
         const fs = require('node:fs/promises'), path = require('node:path');

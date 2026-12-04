@@ -9,7 +9,7 @@ use url::Url;
 
 use crate::library_queries::test_support::RepositoryQueries;
 use crate::persistence_mutation::{
-    ConfigReplacementOutcome, ConfigReplacementPlan, ConfigReplacementPort,
+    ConfigReplacement, ConfigReplacementOutcome, ConfigReplacementPlan, ConfigReplacementPort,
 };
 
 use super::{ClockPort, ImportExportService, OpmlCodecPort, RemoteConfigStore};
@@ -25,10 +25,10 @@ impl ConfigReplacementPort for RecordingConfigReplacement {
     async fn replace_config(
         &self,
         plan: ConfigReplacementPlan,
-    ) -> anyhow::Result<ConfigReplacementOutcome> {
+    ) -> anyhow::Result<ConfigReplacement> {
         let settings = plan.settings.clone();
         self.plans.lock().expect("lock plans").push(plan);
-        Ok(ConfigReplacementOutcome {
+        Ok(ConfigReplacement::Applied(ConfigReplacementOutcome {
             removed_feed_count: 1,
             settings_updated: true,
             settings,
@@ -36,7 +36,7 @@ impl ConfigReplacementPort for RecordingConfigReplacement {
                 Vec::new(),
                 &UserSettings::default(),
             ),
-        })
+        }))
     }
 }
 

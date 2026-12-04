@@ -142,3 +142,15 @@ test('ignores unrelated reads and does not overwrite another observer during cle
   assert.equal(f.Stream.prototype.cancel, replacement);
   assert.equal(f.window.__workspaceResponseProbe, undefined);
 });
+
+test('a patch receipt must contain the entire committed workspace', () => {
+  const committed = { grouping_mode: 'time', read_filter: 'all', starred_filter: 'all',
+    show_archived: false, selected_feed_urls: ['https://example.com/新'] };
+  const body = JSON.stringify({ show_archived: false });
+  const observed = value => [{ method: 'PATCH', requestBody: body, status: 200, done: true,
+    chunks: [{ text: JSON.stringify(value) }] }];
+  assert.equal(workspaceResponseCompleted(observed(committed), body, committed), true);
+  for (const wrong of [true, { show_archived: false }, { ...committed, selected_feed_urls: [] }]) {
+    assert.equal(workspaceResponseCompleted(observed(wrong), body, committed), false);
+  }
+});

@@ -72,10 +72,7 @@ pub(crate) struct EntriesPageState {
     pub(crate) query_in_flight: bool,
     /// 在途查询被写入作废时递增，页面据此重新发出列表查询（审计 A3）。
     pub(crate) requery_revision: u64,
-    /// The browsing preferences the library holds, as far as the page knows: read at start, or
-    /// saved by it. The page saves only what differs from them, so a read (at start or again)
-    /// never writes (C4b item 2). `None` before the first read, and after a save whose outcome is
-    /// unknown until a read tells again (review C4B-B-R2-04).
+    /// Last committed snapshot observed by a read or write. Unknown after a lost receipt.
     pub(crate) stored_workspace: Option<EntriesWorkspaceState>,
     /// The status is a write's failure or unknown outcome: a list read does not replace it
     /// (C4b item 2: what is read again only updates what is shown).
@@ -84,14 +81,8 @@ pub(crate) struct EntriesPageState {
     pub(crate) bootstrap_in_flight: bool,
     /// A save of the browsing preferences is on its way: saves go one at a time.
     pub(crate) workspace_saving: bool,
-    /// The user's latest choice made while a save was on its way, saved after it (review
-    /// C4B-B-05). Reads never set it.
-    pub(crate) workspace_wanted: Option<EntriesWorkspaceState>,
-    /// Filters the user chose while the preferences could not be read, kept shown when a later
-    /// read recovers them. That read does not save them by itself: the save effect's next firing
-    /// (the page becoming ready) skips them once; the user's changes after it are saved (reviews
-    /// C4B-B-R2-06, C4B-B-R3-01).
-    pub(crate) recovered_edits: Option<EntriesWorkspaceState>,
+    /// Explicit local choices not yet confirmed by a library snapshot.
+    pub(crate) workspace_edits: rssr_domain::EntriesWorkspacePatch,
 }
 
 /// 见 [`EntriesPageState::query_clock_trigger`]。
@@ -143,8 +134,7 @@ impl EntriesPageState {
             status_kept: false,
             bootstrap_in_flight: false,
             workspace_saving: false,
-            workspace_wanted: None,
-            recovered_edits: None,
+            workspace_edits: Default::default(),
         }
     }
 
@@ -157,6 +147,20 @@ impl EntriesPageState {
             starred_filter: self.starred_filter,
             selected_feed_urls: self.selected_feed_urls.clone(),
         }
+    }
+
+    pub(super) fn show_workspace(&mut self, workspace: EntriesWorkspaceState) {
+        self.grouping_mode = entry_grouping_mode_from_preference(workspace.grouping_mode);
+        self.show_archived = workspace.show_archived;
+        self.read_filter = workspace.read_filter;
+        self.starred_filter = workspace.starred_filter;
+        self.selected_feed_urls = workspace.selected_feed_urls;
+    }
+
+    pub(super) fn accept_workspace(&mut self, workspace: EntriesWorkspaceState) {
+        let shown = super::preferences_policy::reconcile(&workspace, &mut self.workspace_edits);
+        self.show_workspace(shown);
+        self.stored_workspace = Some(workspace);
     }
 
     /// 构造不依赖时钟的查询范围。归档分界由页面 memo 在范围或刷新代次
