@@ -49,7 +49,7 @@ impl rssr_application::SubscriptionProbePort for UnusedRefreshSource {
 impl FeedRefreshSourcePort for UnusedRefreshSource {
     async fn refresh(
         &self,
-        _target: &rssr_application::RefreshTarget,
+        _target: &rssr_application::RefreshRequest,
     ) -> Result<FeedRefreshSourceOutput> {
         bail!("refresh source should not be used in subscription harness")
     }
@@ -59,17 +59,21 @@ struct UnusedRefreshStore;
 
 #[async_trait::async_trait]
 impl RefreshStorePort for UnusedRefreshStore {
-    async fn list_targets(&self) -> Result<Vec<rssr_application::RefreshTarget>> {
+    async fn list_candidates(&self) -> Result<Vec<rssr_application::RefreshCandidate>> {
         bail!("refresh store should not be used in subscription harness")
     }
 
-    async fn get_target(&self, _feed_id: i64) -> Result<Option<rssr_application::RefreshTarget>> {
+    async fn begin_refresh(
+        &self,
+        _feed_id: i64,
+        _expected_generation: Option<i64>,
+    ) -> Result<Option<rssr_application::RefreshRequest>> {
         bail!("refresh store should not be used in subscription harness")
     }
 
     async fn commit(
         &self,
-        _target: &rssr_application::RefreshTarget,
+        _target: &rssr_application::RefreshRequest,
         _commit: RefreshCommit,
     ) -> Result<rssr_application::RefreshCommitOutcome> {
         bail!("refresh store should not be used in subscription harness")

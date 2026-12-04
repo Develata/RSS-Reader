@@ -108,7 +108,7 @@ pub async fn verify_custom_titles(ports: &Ports<'_>) {
     assert_eq!((named.title.clone(), named.source_title.clone()), pair("工作资讯", "Probe Title"));
 
     // 刷新只更新源标题；订阅列表和文章列表仍显示指定名称。
-    let target = ports.refresh.get_target(named.id).await.unwrap().unwrap();
+    let target = ports.refresh.begin_refresh(named.id, None).await.unwrap().unwrap();
     ports.refresh.commit(&target, source_update("Example News")).await.unwrap();
     assert_eq!(names(ports, named.id).await, pair("工作资讯", "Example News"));
     assert_eq!(listed(ports, named.id).await, ("工作资讯".into(), Some("工作资讯".into())));
@@ -149,7 +149,7 @@ pub async fn verify_custom_titles(ports: &Ports<'_>) {
 
     // 配置指纹只看指定名称：只有源标题变化不算配置变化，先前读到的指纹仍然有效。
     let before_refresh = fingerprint(ports).await;
-    let target = ports.refresh.get_target(named.id).await.unwrap().unwrap();
+    let target = ports.refresh.begin_refresh(named.id, None).await.unwrap().unwrap();
     ports.refresh.commit(&target, source_update("Renamed Upstream")).await.unwrap();
     assert_eq!(names(ports, named.id).await, pair("配置名", "Renamed Upstream"));
     assert_eq!(fingerprint(ports).await, before_refresh, "only the source title changed");

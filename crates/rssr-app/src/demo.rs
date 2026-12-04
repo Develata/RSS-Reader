@@ -54,7 +54,7 @@ pub(crate) async fn open_library() -> anyhow::Result<rssr_infra::store::LibraryS
             })
             .await?;
         let target = refresh
-            .get_target(subscription.id)
+            .begin_refresh(subscription.id, None)
             .await?
             .ok_or_else(|| anyhow::anyhow!("演示订阅未建立"))?;
         refresh

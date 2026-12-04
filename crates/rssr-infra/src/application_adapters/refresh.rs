@@ -1,7 +1,7 @@
 use anyhow::Result;
 use rssr_application::{
     FeedRefreshSourceOutput, FeedRefreshSourcePort, FeedRefreshUpdate, RefreshFailure,
-    RefreshHttpMetadata, RefreshTarget,
+    RefreshHttpMetadata, RefreshRequest,
 };
 
 use crate::{
@@ -24,13 +24,13 @@ impl InfraFeedRefreshSource {
 #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
 #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
 impl FeedRefreshSourcePort for InfraFeedRefreshSource {
-    async fn refresh(&self, target: &RefreshTarget) -> Result<FeedRefreshSourceOutput> {
+    async fn refresh(&self, request: &RefreshRequest) -> Result<FeedRefreshSourceOutput> {
         let response = match self
             .fetch_client
             .fetch(&FetchRequest {
-                url: target.url.to_string(),
-                etag: target.etag.clone(),
-                last_modified: target.last_modified.clone(),
+                url: request.candidate.url.to_string(),
+                etag: request.validators.etag.clone(),
+                last_modified: request.validators.last_modified.clone(),
             })
             .await
         {

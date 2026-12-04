@@ -16,7 +16,7 @@ use library::Library;
 use rssr_application::{
     FeedRefreshSourceOutput, FeedRefreshSourcePort, FeedRefreshUpdate, ParsedEntryData,
     ParsedFeedUpdate, RefreshAllInput, RefreshCommit, RefreshFeedResult, RefreshHttpMetadata,
-    RefreshService, RefreshStorePort, RefreshTarget, SubscriptionRemovalPort,
+    RefreshRequest, RefreshService, RefreshStorePort, SubscriptionRemovalPort,
 };
 use rssr_domain::{
     EntryContentRepository, EntryIndexRepository, EntryQuery, FeedRepository, NewFeedSubscription,
@@ -40,7 +40,7 @@ async fn library_refresh_store_persists_updated_feed_metadata_entries_and_fetch_
         .await
         .expect("create feed");
 
-    let target = library.refresh.get_target(feed.id).await.unwrap().unwrap();
+    let target = library.refresh.begin_refresh(feed.id, None).await.unwrap().unwrap();
     library
         .refresh
         .commit(
@@ -128,7 +128,7 @@ async fn library_refresh_store_forces_full_fetch_when_feed_has_no_entries() {
 
     // Persist validators the way a successful response does (v0.1.x wrote them with
     // `update_fetch_state`; the library only changes fetch state through a refresh commit).
-    let target = library.refresh.get_target(feed.id).await.unwrap().unwrap();
+    let target = library.refresh.begin_refresh(feed.id, None).await.unwrap().unwrap();
     library
         .refresh
         .commit(
@@ -147,20 +147,20 @@ async fn library_refresh_store_forces_full_fetch_when_feed_has_no_entries() {
 
     let target = library
         .refresh
-        .get_target(feed.id)
+        .begin_refresh(feed.id, None)
         .await
         .expect("load refresh target")
         .expect("target exists");
     assert_eq!(
         target,
-        RefreshTarget {
-            feed_id: feed.id,
-            generation: 0,
-            url: Url::parse("https://example.com/feed.xml").expect("valid url"),
-            etag: None,
-            last_modified: None,
-            // Every handed-out target is a new ticketed request.
-            ticket: rssr_application::RefreshTicket { issued: 2, baseline: 1 },
+        RefreshRequest {
+            candidate: rssr_application::RefreshCandidate {
+                feed_id: feed.id,
+                generation: 0,
+                url: Url::parse("https://example.com/feed.xml").expect("valid url"),
+            },
+            validators: RefreshHttpMetadata::default(),
+            ticket: rssr_application::RefreshTicket::from_counters(2, 1).unwrap(),
         }
     );
 }
@@ -172,11 +172,11 @@ struct ConditionalSource {
 #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
 #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
 impl FeedRefreshSourcePort for ConditionalSource {
-    async fn refresh(&self, target: &RefreshTarget) -> anyhow::Result<FeedRefreshSourceOutput> {
+    async fn refresh(&self, target: &RefreshRequest) -> anyhow::Result<FeedRefreshSourceOutput> {
         // Model a server that correctly returns 304 for either matching validator. Recovery
         // requires the store to stop sending validators for a response it failed to persist.
-        if target.etag == self.update.metadata.etag
-            || target.last_modified == self.update.metadata.last_modified
+        if target.validators.etag == self.update.metadata.etag
+            || target.validators.last_modified == self.update.metadata.last_modified
         {
             Ok(FeedRefreshSourceOutput::NotModified(self.update.metadata.clone()))
         } else {
@@ -220,7 +220,7 @@ async fn check_retry_after_failed_write(table: &str) {
     let library = Library::memory().await;
     let feed = library.add_feed("https://example.com/recovery.xml").await;
     let store = Arc::new(library.refresh.clone());
-    let target = store.get_target(feed.id).await.unwrap().unwrap();
+    let target = store.begin_refresh(feed.id, None).await.unwrap().unwrap();
     store
         .commit(&target, RefreshCommit::Updated { update: recovery_update("old") })
         .await
@@ -266,12 +266,12 @@ async fn check_retry_after_failed_write(table: &str) {
     let entries = library.entries.list_entries(&EntryQuery::default()).await.unwrap();
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].title, "Entry old");
-    let retry_target = store.get_target(feed.id).await.unwrap().unwrap();
-    assert_eq!(retry_target.etag, None);
-    assert_eq!(retry_target.last_modified, None);
+    let retry_target = store.begin_refresh(feed.id, None).await.unwrap().unwrap();
+    assert_eq!(retry_target.validators.etag, None);
+    assert_eq!(retry_target.validators.last_modified, None);
 
     library.exec("DROP TRIGGER fail_refresh_write").await;
-    // Exercise list_targets (refresh all) after get_target (refresh one) failed.
+    // Exercise refresh-all recovery after refreshing one feed failed.
     let recovered = service
         .refresh_all(RefreshAllInput::default())
         .await
@@ -288,9 +288,9 @@ async fn check_retry_after_failed_write(table: &str) {
     let recovered_feed = library.feeds.get_feed(feed.id).await.unwrap().unwrap();
     assert!(recovered_feed.fetch_error.is_none());
     assert!(recovered_feed.last_success_at >= last_success);
-    let target = store.get_target(feed.id).await.unwrap().unwrap();
-    assert_eq!(target.etag.as_deref(), Some("etag-new"));
-    assert_eq!(target.last_modified.as_deref(), Some("modified-new"));
+    let target = store.begin_refresh(feed.id, None).await.unwrap().unwrap();
+    assert_eq!(target.validators.etag.as_deref(), Some("etag-new"));
+    assert_eq!(target.validators.last_modified.as_deref(), Some("modified-new"));
     assert!(matches!(
         service.refresh_feed(feed.id).await.expect("next conditional refresh").result,
         RefreshFeedResult::NotModified
@@ -326,8 +326,8 @@ async fn old_library_refresh_generation_cannot_commit_after_delete_and_same_url_
         })
         .await
         .unwrap();
-    let stale_target = store.get_target(feed.id).await.unwrap().unwrap();
-    assert_eq!(stale_target.generation, 0);
+    let stale_target = store.begin_refresh(feed.id, None).await.unwrap().unwrap();
+    assert_eq!(stale_target.candidate.generation, 0);
     store
         .commit(
             &stale_target,
@@ -353,10 +353,10 @@ async fn old_library_refresh_generation_cannot_commit_after_delete_and_same_url_
         .await
         .unwrap();
 
-    let fresh_target = store.get_target(feed.id).await.unwrap().unwrap();
-    assert_eq!(fresh_target.generation, 1);
-    assert_eq!(fresh_target.etag, None);
-    assert_eq!(fresh_target.last_modified, None);
+    let fresh_target = store.begin_refresh(feed.id, None).await.unwrap().unwrap();
+    assert_eq!(fresh_target.candidate.generation, 1);
+    assert_eq!(fresh_target.validators.etag, None);
+    assert_eq!(fresh_target.validators.last_modified, None);
 
     let stale = store
         .commit(&stale_target, RefreshCommit::Updated { update: recovery_update("stale") })

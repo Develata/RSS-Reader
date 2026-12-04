@@ -52,11 +52,12 @@ pub(crate) fn feed_from_row(row: &Row<'_>) -> StoreResult<FeedRow> {
 }
 
 /// Active subscriptions ordered by display name.
+pub(super) const ACTIVE_IN_DISPLAY_ORDER: &str =
+    "FROM feeds WHERE is_deleted = 0 ORDER BY COALESCE(custom_title, title, url) ASC";
+
 pub(crate) fn list_active(conn: &Connection) -> StoreResult<Vec<FeedRow>> {
-    let mut statement = conn.prepare_cached(&format!(
-        "SELECT {FEED_COLUMNS} FROM feeds WHERE is_deleted = 0 \
-         ORDER BY COALESCE(custom_title, title, url) ASC"
-    ))?;
+    let mut statement =
+        conn.prepare_cached(&format!("SELECT {FEED_COLUMNS} {ACTIVE_IN_DISPLAY_ORDER}"))?;
     let mut rows = statement.query([])?;
     let mut feeds = Vec::new();
     while let Some(row) = rows.next()? {

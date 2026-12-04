@@ -117,7 +117,7 @@ impl rssr_application::SubscriptionProbePort for NetworkDisabled {
 impl rssr_application::FeedRefreshSourcePort for NetworkDisabled {
     async fn refresh(
         &self,
-        _target: &rssr_application::RefreshTarget,
+        _target: &rssr_application::RefreshRequest,
     ) -> anyhow::Result<rssr_application::FeedRefreshSourceOutput> {
         Err(network_disabled())
     }

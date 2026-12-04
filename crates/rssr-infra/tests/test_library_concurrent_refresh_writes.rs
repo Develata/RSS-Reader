@@ -89,7 +89,7 @@ async fn concurrent_feed_writes_do_not_hit_sqlite_busy() {
         tasks.spawn(async move {
             let entries =
                 (0..ENTRIES_PER_FEED).map(|index| entry(feed_index, index)).collect::<Vec<_>>();
-            let target = refresh.get_target(feed_id).await?.expect("active feed");
+            let target = refresh.begin_refresh(feed_id, None).await?.expect("active feed");
             refresh.commit(&target, library::updated(entries)).await
         });
     }

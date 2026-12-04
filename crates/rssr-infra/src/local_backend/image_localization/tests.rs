@@ -39,10 +39,12 @@ impl Library {
 
     async fn commit(&self, entries: Vec<ParsedEntryData>) -> Vec<RefreshLocalizationCandidate> {
         let refresh = LibraryRefreshStore::new(self.store.clone());
-        let target = refresh.get_target(self.feed_id).await.unwrap().unwrap();
+        let target = refresh.begin_refresh(self.feed_id, None).await.unwrap().unwrap();
         let candidates = entries
             .iter()
-            .filter_map(|entry| RefreshLocalizationCandidate::from_entry(entry, target.generation))
+            .filter_map(|entry| {
+                RefreshLocalizationCandidate::from_entry(entry, target.candidate.generation)
+            })
             .collect();
         refresh
             .commit(

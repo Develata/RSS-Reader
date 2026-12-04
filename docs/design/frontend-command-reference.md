@@ -595,4 +595,4 @@ CLI 保留按筛选全范围的预览／确认用例，存储锁或事务内重�
 
 ## 刷新实际新增计数
 
-`RefreshStorePort.commit` 返回实际新增计数。刷新响应的校验、文章索引、正文和抓取诊断在共用 SQL 事务中提交；失败回滚，迟到响应按 generation 和刷新票据拒绝。正式 Web 使用服务器资料库，Pages 使用同一 SQL 的私有内存库；浏览器不保存文章分片或跨标签页提交记录。网络请求不占用数据库事务。当前边界以 `v0.2-architecture.md` 与 `crates/rssr-infra/src/store/AGENTS.md` 为准。
+`RefreshStorePort.commit` 接收已签发的刷新请求及其结果，返回实际新增计数。共享用例负责将待刷新订阅转换为请求，界面继续消费每个订阅的刷新报告。刷新响应的校验、文章索引、正文和抓取诊断在共用 SQL 事务中提交；失败回滚，迟到响应按 generation 和刷新票据判定。正式 Web 使用服务器资料库，Pages 使用同一 SQL 的私有内存库；浏览器不保存文章分片或跨标签页提交记录。网络请求不占用数据库事务。当前边界以 `v0.2-architecture.md` 与 `crates/rssr-infra/src/store/AGENTS.md` 为准。

@@ -174,7 +174,7 @@ async fn reactivation_after_purge_starts_without_old_entries_or_bodies() {
     let library = Library::memory().await;
     let feed = add_feed(&library, "https://example.com/reactivated-orphan.xml").await;
     library.seed(feed.id, vec![entry("one")]).await;
-    let stale_target = library.refresh.get_target(feed.id).await.unwrap().unwrap();
+    let stale_target = library.refresh.begin_refresh(feed.id, None).await.unwrap().unwrap();
 
     library.mutations.remove_subscription(feed.id, true).await.unwrap();
     assert_eq!(orphan_body_count(&library).await, 0);
@@ -361,7 +361,7 @@ async fn config_replacement_derives_removals_from_locked_current_state() {
 async fn deleted_feed_rejects_late_metadata_update() {
     let library = Library::memory().await;
     let feed = add_feed(&library, "https://example.com/metadata-race.xml").await;
-    let target = library.refresh.get_target(feed.id).await.unwrap().unwrap();
+    let target = library.refresh.begin_refresh(feed.id, None).await.unwrap().unwrap();
     library.mutations.remove_subscription(feed.id, false).await.unwrap();
 
     let error = library
@@ -402,7 +402,7 @@ async fn deleted_feed_rejects_late_metadata_update() {
 async fn deleted_feed_rejects_late_index_upsert() {
     let library = Library::memory().await;
     let feed = add_feed(&library, "https://example.com/race.xml").await;
-    let target = library.refresh.get_target(feed.id).await.unwrap().unwrap();
+    let target = library.refresh.begin_refresh(feed.id, None).await.unwrap().unwrap();
     library.mutations.remove_subscription(feed.id, true).await.unwrap();
 
     let error = library
@@ -472,7 +472,7 @@ async fn an_unstorable_entry_time_fails_the_whole_commit() {
     let library = Library::memory().await;
     let feed = add_feed(&library, "https://example.com/time.xml").await;
     library.seed(feed.id, vec![entry("before")]).await;
-    let target = library.refresh.get_target(feed.id).await.unwrap().unwrap();
+    let target = library.refresh.begin_refresh(feed.id, None).await.unwrap().unwrap();
     let last_success = library.feeds.get_feed(feed.id).await.unwrap().unwrap().last_success_at;
 
     let year_minus_one = PrimitiveDateTime::new(

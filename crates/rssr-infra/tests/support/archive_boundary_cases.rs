@@ -48,7 +48,8 @@ pub async fn verify_fractional_published_times(
 ) {
     let cutoff = OffsetDateTime::from_unix_timestamp(1_772_359_200).expect("a whole second");
     let half = Duration::milliseconds(500);
-    let target = store.get_target(feed_id).await.expect("target").expect("active subscription");
+    let target =
+        store.begin_refresh(feed_id, None).await.expect("target").expect("active subscription");
     store
         .commit(
             &target,

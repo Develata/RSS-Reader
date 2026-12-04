@@ -61,10 +61,10 @@ pub use reader_service::{ReaderEntry, ReaderEntrySnapshot, ReaderService};
 pub use refresh_service::{
     DEFAULT_REFRESH_CONCURRENCY, FeedRefreshSourceOutput, FeedRefreshSourcePort, FeedRefreshUpdate,
     ParsedEntryData, ParsedFeedUpdate, RefreshAllExecutionOutcome, RefreshAllInput,
-    RefreshAllOutcome, RefreshAllSummary, RefreshCommit, RefreshCommitOutcome, RefreshFailure,
-    RefreshFailureItem, RefreshFeedExecutionOutcome, RefreshFeedOutcome, RefreshFeedResult,
-    RefreshHttpMetadata, RefreshLocalizationCandidate, RefreshService, RefreshStorePort,
-    RefreshTarget, RefreshTicket, SERIAL_REFRESH_CONCURRENCY,
+    RefreshAllOutcome, RefreshAllSummary, RefreshCandidate, RefreshCommit, RefreshCommitOutcome,
+    RefreshFailure, RefreshFailureItem, RefreshFeedExecutionOutcome, RefreshFeedOutcome,
+    RefreshFeedResult, RefreshHttpMetadata, RefreshLocalizationCandidate, RefreshRequest,
+    RefreshService, RefreshStorePort, RefreshTicket, SERIAL_REFRESH_CONCURRENCY,
 };
 pub use result_bounds::{
     MAX_DISCOVERY_CANDIDATES, MAX_LISTED_FAILURES, MAX_MESSAGE_BYTES, MAX_NAME_BYTES,

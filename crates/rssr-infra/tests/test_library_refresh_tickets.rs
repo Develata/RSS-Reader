@@ -21,7 +21,7 @@ use library::Library;
 use rssr_application::{
     FeedRefreshSourceOutput, FeedRefreshSourcePort, FeedRefreshUpdate, ParsedEntryData,
     ParsedFeedUpdate, RefreshCommit, RefreshFailure, RefreshFeedResult, RefreshHttpMetadata,
-    RefreshService, RefreshStorePort, RefreshTarget, RefreshTicket, SubscriptionActivationPort,
+    RefreshRequest, RefreshService, RefreshStorePort, RefreshTicket, SubscriptionActivationPort,
 };
 use rssr_domain::{EntryIndexRepository, EntryQuery, Feed, FeedRepository};
 use rssr_infra::store::LibraryRefreshStore;
@@ -91,11 +91,11 @@ fn failed(message: &str) -> RefreshCommit {
     RefreshCommit::Failed { failure: RefreshFailure::fetch(message, None) }
 }
 
-async fn begin(library: &Library, feed_id: i64) -> RefreshTarget {
+async fn begin(library: &Library, feed_id: i64) -> RefreshRequest {
     library.refresh.begin_refresh(feed_id, None).await.unwrap().expect("active subscription")
 }
 
-async fn superseded(library: &Library, target: &RefreshTarget, commit: RefreshCommit) -> bool {
+async fn superseded(library: &Library, target: &RefreshRequest, commit: RefreshCommit) -> bool {
     library.refresh.commit(target, commit).await.unwrap().superseded
 }
 
@@ -130,11 +130,11 @@ async fn tickets_are_issued_in_fetch_start_order_with_the_published_baseline() {
     let (_dir, a, b, feed) = two_processes("order").await;
     let first = begin(&a, feed.id).await;
     let second = begin(&b, feed.id).await;
-    assert_eq!(first.ticket, RefreshTicket { issued: 1, baseline: 0 });
-    assert_eq!(second.ticket, RefreshTicket { issued: 2, baseline: 0 });
+    assert_eq!(first.ticket, RefreshTicket::from_counters(1, 0).unwrap());
+    assert_eq!(second.ticket, RefreshTicket::from_counters(2, 0).unwrap());
     assert!(!superseded(&b, &second, fetched("B", "etag-b", &["b"])).await);
     let third = begin(&a, feed.id).await;
-    assert_eq!(third.ticket, RefreshTicket { issued: 3, baseline: 2 });
+    assert_eq!(third.ticket, RefreshTicket::from_counters(3, 2).unwrap());
     assert_eq!(tickets(&a, feed.id).await, (3, 2, 2));
 }
 
@@ -165,7 +165,7 @@ async fn a_304_for_an_older_version_is_discarded() {
     assert!(!superseded(&a, &initial, fetched("V1", "etag-1", &["v1"])).await);
 
     let conditional = begin(&a, feed.id).await;
-    assert_eq!(conditional.etag.as_deref(), Some("etag-1"));
+    assert_eq!(conditional.validators.etag.as_deref(), Some("etag-1"));
     let newer = begin(&b, feed.id).await;
     assert!(!superseded(&b, &newer, fetched("V2", "etag-2", &["v2"])).await);
     let not_modified = RefreshCommit::NotModified { metadata: metadata("etag-1") };
@@ -240,28 +240,25 @@ async fn committing_one_ticket_twice_is_superseded_the_second_time() {
     assert_eq!(entry_titles(&a).await, ["one"]);
 }
 
-/// A commit must answer a ticketed request: one without a ticket (a target from `list_targets`)
-/// is refused and writes nothing, and `get_target` hands out ticketed targets.
+/// Listing and rejecting a stale candidate both leave all persisted counters untouched.
 #[cfg_attr(not(target_arch = "wasm32"), tokio::test(flavor = "multi_thread"))]
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
-async fn a_commit_without_a_ticket_is_refused() {
-    let (_dir, a, _b, feed) = two_processes("untracked").await;
-    let listed = a.refresh.list_targets().await.unwrap().remove(0);
-    assert_eq!(listed.ticket, RefreshTicket::UNISSUED);
-    for commit in [
-        fetched("Untracked", "etag-u", &["u"]),
-        RefreshCommit::NotModified { metadata: metadata("etag-u") },
-        failed("untracked"),
-    ] {
-        assert!(a.refresh.commit(&listed, commit).await.is_err());
-    }
+async fn only_starting_a_current_candidate_issues_a_ticket() {
+    let (_dir, a, _b, feed) = two_processes("candidate").await;
+    let candidates = a.refresh.list_candidates().await.unwrap();
+    assert_eq!(a.refresh.list_candidates().await.unwrap(), candidates);
+    let [candidate] = candidates.as_slice() else { panic!("expected one active feed") };
+    assert_eq!((candidate.feed_id, &candidate.url), (feed.id, &feed.url));
+    assert!(
+        a.refresh.begin_refresh(feed.id, Some(candidate.generation + 1)).await.unwrap().is_none()
+    );
     assert_eq!(tickets(&a, feed.id).await, (0, 0, 0));
-    assert!(entry_titles(&a).await.is_empty());
-    let stored = a.feeds.get_feed(feed.id).await.unwrap().unwrap();
-    assert_eq!((stored.etag, stored.fetch_error), (None, None));
 
-    let handed_out = a.refresh.get_target(feed.id).await.unwrap().unwrap();
-    assert_eq!(handed_out.ticket, RefreshTicket { issued: 1, baseline: 0 });
+    let request =
+        a.refresh.begin_refresh(feed.id, Some(candidate.generation)).await.unwrap().unwrap();
+    assert_eq!(&request.candidate, candidate);
+    assert_eq!(request.ticket, RefreshTicket::from_counters(1, 0).unwrap());
+    assert_eq!(tickets(&a, feed.id).await, (1, 0, 0));
 }
 
 /// A failure that stored its response's validators does not let a later 304 (which omits them)
@@ -276,7 +273,7 @@ async fn a_304_after_a_failure_keeps_the_validators_of_the_published_version() {
 
     let failing = begin(&a, feed.id).await;
     let conditional = begin(&b, feed.id).await;
-    assert_eq!(conditional.etag.as_deref(), Some("etag-a"));
+    assert_eq!(conditional.validators.etag.as_deref(), Some("etag-a"));
     let failure = RefreshCommit::Failed {
         failure: RefreshFailure::fetch("write failed", Some(metadata("etag-b"))),
     };
@@ -294,7 +291,7 @@ async fn a_304_after_a_failure_keeps_the_validators_of_the_published_version() {
     assert_eq!(stored.fetch_error, None);
     let next = begin(&a, feed.id).await;
     assert_eq!(
-        next.etag.as_deref(),
+        next.validators.etag.as_deref(),
         Some("etag-a"),
         "the next request asks about the stored content"
     );
@@ -360,14 +357,7 @@ async fn a_prepared_fetch_survives_a_failed_refresh_in_the_same_process() {
     assert!(service.refresh_feed(activated.feed.id).await.is_err());
     library.exec("DROP TRIGGER fail_background").await;
 
-    let prepared = RefreshTarget {
-        feed_id: activated.feed.id,
-        generation: activated.generation,
-        url: activated.feed.url.clone(),
-        etag: None,
-        last_modified: None,
-        ticket: activated.ticket,
-    };
+    let prepared = activated.prepared_request();
     let FeedRefreshSourceOutput::Updated(update) = service_update("prepared") else {
         unreachable!()
     };
@@ -392,14 +382,7 @@ async fn a_prepared_response_cannot_overwrite_a_commit_whose_caller_was_cancelle
         .activate_subscription(library::subscription("https://example.com/lost-ack"))
         .await
         .unwrap();
-    let prepared = RefreshTarget {
-        feed_id: activated.feed.id,
-        generation: activated.generation,
-        url: activated.feed.url.clone(),
-        etag: None,
-        last_modified: None,
-        ticket: activated.ticket,
-    };
+    let prepared = activated.prepared_request();
     let later = begin(&library, activated.feed.id).await;
     let committed = tokio::sync::Notify::new();
     let caller = async {
@@ -455,15 +438,8 @@ async fn the_prepared_fetch_at_activation_loses_to_a_later_refresh() {
         .activate_subscription(library::subscription("https://example.com/new.xml"))
         .await
         .unwrap();
-    assert_eq!(activated.ticket, RefreshTicket { issued: 1, baseline: 0 });
-    let prepared = RefreshTarget {
-        feed_id: activated.feed.id,
-        generation: activated.generation,
-        url: activated.feed.url.clone(),
-        etag: None,
-        last_modified: None,
-        ticket: activated.ticket,
-    };
+    assert_eq!(activated.ticket, RefreshTicket::from_counters(1, 0).unwrap());
+    let prepared = activated.prepared_request();
     let later = begin(&b, activated.feed.id).await;
     assert!(!superseded(&b, &later, fetched("Later", "etag-l", &["later"])).await);
     assert!(superseded(&a, &prepared, fetched("Prepared", "etag-p", &["prepared"])).await);
@@ -493,7 +469,7 @@ struct RacingSource {
 #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
 #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
 impl FeedRefreshSourcePort for RacingSource {
-    async fn refresh(&self, _target: &RefreshTarget) -> Result<FeedRefreshSourceOutput> {
+    async fn refresh(&self, _target: &RefreshRequest) -> Result<FeedRefreshSourceOutput> {
         if self.race {
             let newer = begin(&self.other, self.feed_id).await;
             assert!(!superseded(&self.other, &newer, fetched("Other", "etag-o", &["other"])).await);
@@ -599,7 +575,7 @@ async fn a_304_after_a_failure_keeps_the_last_modified_of_the_published_version(
 
     let failing = begin(&a, feed.id).await;
     let conditional = begin(&b, feed.id).await;
-    assert_eq!(conditional.last_modified.as_deref(), Some("lm-a"));
+    assert_eq!(conditional.validators.last_modified.as_deref(), Some("lm-a"));
     let failure = RefreshCommit::Failed {
         failure: RefreshFailure::fetch(
             "write failed",
@@ -612,7 +588,7 @@ async fn a_304_after_a_failure_keeps_the_last_modified_of_the_published_version(
 
     let stored = a.feeds.get_feed(feed.id).await.unwrap().unwrap();
     assert_eq!(stored.last_modified.as_deref(), Some("lm-a"));
-    assert_eq!(begin(&a, feed.id).await.last_modified.as_deref(), Some("lm-a"));
+    assert_eq!(begin(&a, feed.id).await.validators.last_modified.as_deref(), Some("lm-a"));
 }
 
 /// A 304 or a failure committed twice with one ticket is recorded once.
@@ -679,7 +655,7 @@ async fn concurrent_refreshes_get_distinct_tickets() {
     let mut tasks = Vec::new();
     for index in 0..40 {
         let library = Arc::clone(if index % 2 == 0 { &a } else { &b });
-        tasks.push(async move { begin(&library, feed.id).await.ticket.issued });
+        tasks.push(async move { begin(&library, feed.id).await.ticket.issued() });
     }
     let mut issued = futures_util::future::join_all(tasks).await;
     issued.sort_unstable();

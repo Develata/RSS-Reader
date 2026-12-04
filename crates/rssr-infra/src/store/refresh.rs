@@ -22,10 +22,8 @@
 //! older success arriving after a newer failure) leaves them as they are. A commit that is not
 //! applied writes nothing and reports itself superseded.
 //!
-//! Every commit carries the ticket of the request it answers: from `begin_refresh` (which
-//! `get_target` also goes through) or from the activation of a new subscription. A commit without
-//! one is refused: issuing a ticket only at commit time would put an earlier request after later
-//! ones and give an old 304 a baseline it never had. Targets from `list_targets` only enumerate.
+//! Enumeration only reads active subscription identities. A commit takes the request issued by
+//! `begin_refresh` or subscription activation, including its original ticket and validators.
 //!
 //! A 304 completes the validators it omits from the ones the request sent (they belong to the
 //! version P was when the ticket was issued), never from the stored row: a failure since then may
@@ -33,23 +31,22 @@
 
 use anyhow::{Context, Result};
 use rssr_application::{
-    FeedRefreshUpdate, ParsedEntryData, RefreshCommit, RefreshCommitOutcome, RefreshFailure,
-    RefreshHttpMetadata, RefreshStorePort, RefreshTarget, RefreshTicket,
+    FeedRefreshUpdate, ParsedEntryData, RefreshCandidate, RefreshCommit, RefreshCommitOutcome,
+    RefreshFailure, RefreshHttpMetadata, RefreshRequest, RefreshStorePort, RefreshTicket,
 };
 use rssr_domain::DomainError;
 use rusqlite::{Connection, OptionalExtension, params};
 use url::Url;
 
-use super::codec::{format_optional_time, now};
+use super::codec::{format_optional_time, now, parse_url};
 use super::error::{StoreError, StoreResult};
 use super::executor::LibraryStore;
 use super::feeds::{self, FeedRow, active_generation};
 use crate::feed_normalization::hash_content;
 
-/// The refresh target for a subscription. Conditional-request validators are sent only when the
-/// last refresh succeeded and entries are cached: a failure's validators describe a response that
-/// was never stored, and resending them could answer 304 forever.
-fn target_from(row: FeedRow, has_entries: bool) -> RefreshTarget {
+/// Send conditional headers only after a successful refresh with cached entries.
+/// Validators from a failed response could return 304 indefinitely for content never stored.
+fn issued_request(row: FeedRow, has_entries: bool, ticket: RefreshTicket) -> RefreshRequest {
     let FeedRow { feed, generation } = row;
     let (etag, last_modified) = if has_entries && feed.fetch_error.is_none() {
         (feed.etag, feed.last_modified)
@@ -61,31 +58,35 @@ fn target_from(row: FeedRow, has_entries: bool) -> RefreshTarget {
         );
         (None, None)
     };
-    RefreshTarget {
-        feed_id: feed.id,
-        generation,
-        url: feed.url,
-        etag,
-        last_modified,
-        ticket: Default::default(),
+    RefreshRequest {
+        candidate: RefreshCandidate { feed_id: feed.id, generation, url: feed.url },
+        validators: RefreshHttpMetadata { etag, last_modified },
+        ticket,
     }
 }
 
-fn list_targets(conn: &Connection) -> StoreResult<Vec<RefreshTarget>> {
-    let feeds = feeds::list_active(conn)?;
-    let mut targets = Vec::with_capacity(feeds.len());
-    for row in feeds {
-        let has_entries = super::entries::has_entries_for_feed(conn, row.feed.id)?;
-        targets.push(target_from(row, has_entries));
+fn list_candidates(conn: &Connection) -> StoreResult<Vec<RefreshCandidate>> {
+    let mut statement = conn.prepare_cached(&format!(
+        "SELECT id, generation, url {}",
+        feeds::ACTIVE_IN_DISPLAY_ORDER
+    ))?;
+    let mut rows = statement.query([])?;
+    let mut candidates = Vec::new();
+    while let Some(row) = rows.next()? {
+        candidates.push(RefreshCandidate {
+            feed_id: row.get(0)?,
+            generation: row.get(1)?,
+            url: parse_url(&row.get::<_, String>(2)?)?,
+        });
     }
-    Ok(targets)
+    Ok(candidates)
 }
 
-/// Fails with `NotFound` unless the subscription is active in the target's generation: a
+/// Fails with `NotFound` unless the subscription is active in the request's generation: a
 /// refresh never writes into a subscription that was removed, or removed and added again.
-fn ensure_generation(conn: &Connection, target: &RefreshTarget) -> StoreResult<()> {
-    match active_generation(conn, target.feed_id)? {
-        Some(generation) if generation == target.generation => Ok(()),
+fn ensure_generation(conn: &Connection, request: &RefreshRequest) -> StoreResult<()> {
+    match active_generation(conn, request.candidate.feed_id)? {
+        Some(generation) if generation == request.candidate.generation => Ok(()),
         _ => Err(StoreError::NotFound),
     }
 }
@@ -93,25 +94,18 @@ fn ensure_generation(conn: &Connection, target: &RefreshTarget) -> StoreResult<(
 /// Issues the next ticket of an active subscription; its baseline is the ticket of the version
 /// published at this moment.
 pub(crate) fn issue_ticket(conn: &Connection, feed_id: i64) -> StoreResult<RefreshTicket> {
-    conn.prepare_cached(
-        "UPDATE feeds SET refresh_issued = refresh_issued + 1
+    let (issued, baseline) = conn
+        .prepare_cached(
+            "UPDATE feeds SET refresh_issued = refresh_issued + 1
          WHERE id = ?1 AND is_deleted = 0
          RETURNING refresh_issued, refresh_published",
-    )?
-    .query_row([feed_id], |row| Ok(RefreshTicket { issued: row.get(0)?, baseline: row.get(1)? }))
-    .optional()?
-    .ok_or(StoreError::NotFound)
-}
-
-/// The commit's ticket; a commit without one is refused (see the module documentation).
-fn commit_ticket(target: &RefreshTarget) -> StoreResult<RefreshTicket> {
-    if target.ticket == RefreshTicket::UNISSUED {
-        return Err(DomainError::InvalidInput(
-            "刷新提交缺少序号：目标必须来自 begin_refresh 或订阅激活".to_owned(),
-        )
-        .into());
-    }
-    Ok(target.ticket)
+        )?
+        .query_row([feed_id], |row| Ok((row.get(0)?, row.get(1)?)))
+        .optional()?
+        .ok_or(StoreError::NotFound)?;
+    RefreshTicket::from_counters(issued, baseline).ok_or_else(|| {
+        DomainError::Persistence(format!("刷新序号 {issued} 与已发布序号 {baseline} 不一致")).into()
+    })
 }
 
 /// Published (P) and diagnosed (D) tickets.
@@ -121,19 +115,19 @@ fn published_and_diagnosed(conn: &Connection, feed_id: i64) -> StoreResult<(i64,
         .query_row([feed_id], |row| Ok((row.get(0)?, row.get(1)?)))?)
 }
 
-/// Starts a refresh: issues a ticket and reads the target in the same write transaction.
+/// Starts a refresh: issues a ticket and reads the request in the same write transaction.
 fn begin_refresh(
     conn: &Connection,
     feed_id: i64,
     expected_generation: Option<i64>,
-) -> StoreResult<Option<RefreshTarget>> {
+) -> StoreResult<Option<RefreshRequest>> {
     let Some(row) = feeds::get_active(conn, feed_id)? else { return Ok(None) };
     if expected_generation.is_some_and(|generation| generation != row.generation) {
         return Ok(None);
     }
     let ticket = issue_ticket(conn, feed_id)?;
     let has_entries = super::entries::has_entries_for_feed(conn, feed_id)?;
-    Ok(Some(RefreshTarget { ticket, ..target_from(row, has_entries) }))
+    Ok(Some(issued_request(row, has_entries, ticket)))
 }
 
 /// Records the version published by ticket `ticket` with `validators`. Validators and the last
@@ -141,7 +135,7 @@ fn begin_refresh(
 /// diagnosis, so they change only when `ticket >= D`.
 fn record_publication(
     conn: &Connection,
-    target: &RefreshTarget,
+    request: &RefreshRequest,
     ticket: i64,
     validators: &RefreshHttpMetadata,
     now: &str,
@@ -163,8 +157,8 @@ fn record_publication(
              WHERE id = ?1 AND generation = ?2 AND is_deleted = 0",
         )?
         .execute(params![
-            target.feed_id,
-            target.generation,
+            request.candidate.feed_id,
+            request.candidate.generation,
             validators.etag.as_deref(),
             validators.last_modified.as_deref(),
             now,
@@ -180,21 +174,24 @@ fn record_publication(
 /// it omit validators; those come from the request, which sent the published version's.
 fn record_not_modified(
     conn: &Connection,
-    target: &RefreshTarget,
+    request: &RefreshRequest,
     metadata: &RefreshHttpMetadata,
     now: &str,
 ) -> StoreResult<bool> {
-    ensure_generation(conn, target)?;
-    let ticket = commit_ticket(target)?;
-    let (published, _) = published_and_diagnosed(conn, target.feed_id)?;
-    if ticket.baseline != published {
+    ensure_generation(conn, request)?;
+    let ticket = request.ticket;
+    let (published, _) = published_and_diagnosed(conn, request.candidate.feed_id)?;
+    if ticket.baseline() != published {
         return Ok(false);
     }
     let validators = RefreshHttpMetadata {
-        etag: metadata.etag.clone().or_else(|| target.etag.clone()),
-        last_modified: metadata.last_modified.clone().or_else(|| target.last_modified.clone()),
+        etag: metadata.etag.clone().or_else(|| request.validators.etag.clone()),
+        last_modified: metadata
+            .last_modified
+            .clone()
+            .or_else(|| request.validators.last_modified.clone()),
     };
-    record_publication(conn, target, ticket.issued, &validators, now)?;
+    record_publication(conn, request, ticket.issued(), &validators, now)?;
     Ok(true)
 }
 
@@ -202,14 +199,14 @@ fn record_not_modified(
 /// response's validators, if any; targets send none while the error stands.
 fn record_failure(
     conn: &Connection,
-    target: &RefreshTarget,
+    request: &RefreshRequest,
     failure: &RefreshFailure,
     now: &str,
 ) -> StoreResult<bool> {
-    ensure_generation(conn, target)?;
-    let ticket = commit_ticket(target)?;
-    let (_, diagnosed) = published_and_diagnosed(conn, target.feed_id)?;
-    if ticket.issued <= diagnosed {
+    ensure_generation(conn, request)?;
+    let ticket = request.ticket;
+    let (_, diagnosed) = published_and_diagnosed(conn, request.candidate.feed_id)?;
+    if ticket.issued() <= diagnosed {
         return Ok(false);
     }
     let metadata = failure.metadata.as_ref();
@@ -220,12 +217,12 @@ fn record_failure(
          WHERE id = ?1",
     )?
     .execute(params![
-        target.feed_id,
+        request.candidate.feed_id,
         metadata.and_then(|metadata| metadata.etag.as_deref()),
         metadata.and_then(|metadata| metadata.last_modified.as_deref()),
         now,
         failure.message,
-        ticket.issued,
+        ticket.issued(),
         failure.kind.as_str(),
     ])?;
     Ok(true)
@@ -354,14 +351,14 @@ fn entry_count(conn: &Connection, feed_id: i64) -> StoreResult<u64> {
 /// entries, or `None` when a newer refresh already published.
 fn commit_update(
     conn: &Connection,
-    target: &RefreshTarget,
+    request: &RefreshRequest,
     update: &FeedRefreshUpdate,
     now: &str,
 ) -> StoreResult<Option<u64>> {
-    ensure_generation(conn, target)?;
-    let ticket = commit_ticket(target)?;
-    let (published, _) = published_and_diagnosed(conn, target.feed_id)?;
-    if ticket.issued <= published {
+    ensure_generation(conn, request)?;
+    let ticket = request.ticket;
+    let (published, _) = published_and_diagnosed(conn, request.candidate.feed_id)?;
+    if ticket.issued() <= published {
         return Ok(None);
     }
     let feed = &update.feed;
@@ -372,7 +369,7 @@ fn commit_update(
          WHERE id = ?1",
     )?
     .execute(params![
-        target.feed_id,
+        request.candidate.feed_id,
         feed.title,
         feed.site_url.as_ref().map(Url::as_str),
         feed.description,
@@ -380,12 +377,12 @@ fn commit_update(
     ])?;
     // The difference in rows counts only real insertions: updates and keys repeated within the
     // batch do not count.
-    let before = entry_count(conn, target.feed_id)?;
+    let before = entry_count(conn, request.candidate.feed_id)?;
     for entry in &feed.entries {
-        upsert_entry(conn, target.feed_id, entry, now)?;
+        upsert_entry(conn, request.candidate.feed_id, entry, now)?;
     }
-    let inserted_count = entry_count(conn, target.feed_id)? - before;
-    record_publication(conn, target, ticket.issued, &update.metadata, now)?;
+    let inserted_count = entry_count(conn, request.candidate.feed_id)? - before;
+    record_publication(conn, request, ticket.issued(), &update.metadata, now)?;
     Ok(Some(inserted_count))
 }
 
@@ -403,12 +400,12 @@ impl LibraryRefreshStore {
     /// Whether the failure was recorded (not superseded by a newer diagnosis).
     async fn record_failure(
         &self,
-        target: &RefreshTarget,
+        request: &RefreshRequest,
         failure: RefreshFailure,
     ) -> Result<bool> {
-        let target = target.clone();
+        let request = request.clone();
         self.store
-            .write(move |tx| record_failure(tx, &target, &failure, &now()))
+            .write(move |tx| record_failure(tx, &request, &failure, &now()))
             .await
             .map_err(DomainError::from)
             .context("更新订阅抓取状态失败")
@@ -417,21 +414,15 @@ impl LibraryRefreshStore {
 
 #[async_trait::async_trait]
 impl RefreshStorePort for LibraryRefreshStore {
-    async fn list_targets(&self) -> Result<Vec<RefreshTarget>> {
-        Ok(self.store.read(list_targets).await.map_err(DomainError::from)?)
-    }
-
-    /// Hands out the target with a new ticket, as `begin_refresh` does: a target that can be
-    /// committed is always a ticketed request.
-    async fn get_target(&self, feed_id: i64) -> Result<Option<RefreshTarget>> {
-        self.begin_refresh(feed_id, None).await
+    async fn list_candidates(&self) -> Result<Vec<RefreshCandidate>> {
+        Ok(self.store.read(list_candidates).await.map_err(DomainError::from)?)
     }
 
     async fn begin_refresh(
         &self,
         feed_id: i64,
         expected_generation: Option<i64>,
-    ) -> Result<Option<RefreshTarget>> {
+    ) -> Result<Option<RefreshRequest>> {
         Ok(self
             .store
             .write(move |tx| begin_refresh(tx, feed_id, expected_generation))
@@ -441,15 +432,15 @@ impl RefreshStorePort for LibraryRefreshStore {
 
     async fn commit(
         &self,
-        target: &RefreshTarget,
+        request: &RefreshRequest,
         commit: RefreshCommit,
     ) -> Result<RefreshCommitOutcome> {
         match commit {
             RefreshCommit::NotModified { metadata } => {
-                let target = target.clone();
+                let request = request.clone();
                 let applied = self
                     .store
-                    .write(move |tx| record_not_modified(tx, &target, &metadata, &now()))
+                    .write(move |tx| record_not_modified(tx, &request, &metadata, &now()))
                     .await
                     .map_err(DomainError::from)
                     .context("更新订阅抓取状态失败")?;
@@ -457,10 +448,10 @@ impl RefreshStorePort for LibraryRefreshStore {
             }
             RefreshCommit::Updated { update } => {
                 let metadata = update.metadata.clone();
-                let owned_target = target.clone();
+                let owned_request = request.clone();
                 let written = self
                     .store
-                    .write(move |tx| commit_update(tx, &owned_target, &update, &now()))
+                    .write(move |tx| commit_update(tx, &owned_request, &update, &now()))
                     .await;
                 match written {
                     Ok(Some(inserted_count)) => {
@@ -472,14 +463,14 @@ impl RefreshStorePort for LibraryRefreshStore {
                             format!("写入订阅内容失败: {error}"),
                             Some(metadata),
                         );
-                        let _ = self.record_failure(target, failure).await;
+                        let _ = self.record_failure(request, failure).await;
                         Err(anyhow::Error::new(DomainError::from(error))
                             .context("写入订阅内容失败"))
                     }
                 }
             }
             RefreshCommit::Failed { failure } => {
-                let recorded = self.record_failure(target, failure).await?;
+                let recorded = self.record_failure(request, failure).await?;
                 Ok(RefreshCommitOutcome { inserted_count: 0, superseded: !recorded })
             }
         }

@@ -491,7 +491,7 @@ async fn feed_edit_keeps_identity_and_refuses_duplicate_or_partially_saved_chang
     let mut state = AppStateSnapshot::default();
     state.entries_workspace.selected_feed_urls = vec![feed.url.to_string()];
     library.app_state.update(Box::new(move |stored| *stored = state)).await.unwrap();
-    let old_target = library.refresh.get_target(feed.id).await.unwrap().unwrap();
+    let old_target = library.refresh.begin_refresh(feed.id, None).await.unwrap().unwrap();
     let service = FeedEditService::new(Arc::new(LibraryWorkspaceEdits::new(library.store.clone())));
     let changed = FeedEditRequest {
         feed_id: feed.id,

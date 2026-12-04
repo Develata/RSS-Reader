@@ -14,16 +14,30 @@ use url::Url;
 #[cfg(not(target_arch = "wasm32"))]
 use tokio::task::JoinSet;
 
+/// An active subscription observed before the per-feed refresh lock is acquired.
+/// Its URL identifies the subscription in the report even if it disappears before the fetch.
+///
+/// Only a request issued by the store can submit a response.
+///
+/// ```compile_fail,E0308
+/// use rssr_application::{RefreshCandidate, RefreshCommit, RefreshStorePort};
+/// async fn submit(store: &dyn RefreshStorePort, candidate: RefreshCandidate, result: RefreshCommit) {
+///     store.commit(&candidate, result).await.unwrap();
+/// }
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RefreshTarget {
+pub struct RefreshCandidate {
     pub feed_id: i64,
-    /// Monotonic subscription generation. Incremented only when a soft-deleted feed is reactivated.
-    /// A refresh may commit only to the generation from which it was started.
+    /// Changes when the subscription is reactivated or its URL is edited.
     pub generation: i64,
     pub url: Url,
-    pub etag: Option<String>,
-    pub last_modified: Option<String>,
-    /// A store-issued ticket, or [`RefreshTicket::UNISSUED`] in a target list before fetching.
+}
+
+/// The subscription, conditional headers and ticket captured together for one refresh.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RefreshRequest {
+    pub candidate: RefreshCandidate,
+    pub validators: RefreshHttpMetadata,
     pub ticket: RefreshTicket,
 }
 
@@ -39,16 +53,25 @@ pub struct RefreshTarget {
 /// - a failure is recorded only if `issued > D`.
 ///
 /// Otherwise the commit is superseded and writes nothing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RefreshTicket {
-    pub issued: i64,
-    pub baseline: i64,
+    issued: i64,
+    baseline: i64,
 }
 
 impl RefreshTicket {
-    /// A listed target before a refresh starts. Stores refuse commits carrying this value;
-    /// activation and `begin_refresh` issue a ticket in their write transaction.
-    pub const UNISSUED: Self = Self { issued: 0, baseline: 0 };
+    /// Construct a ticket from the issuance transaction's new serial and published version.
+    pub fn from_counters(issued: i64, baseline: i64) -> Option<Self> {
+        (baseline >= 0 && issued > baseline).then_some(Self { issued, baseline })
+    }
+
+    pub fn issued(self) -> i64 {
+        self.issued
+    }
+
+    pub fn baseline(self) -> i64 {
+        self.baseline
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -404,7 +427,7 @@ impl RefreshAllSummary {
 #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
 #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
 pub trait FeedRefreshSourcePort: Send + Sync {
-    async fn refresh(&self, target: &RefreshTarget) -> Result<FeedRefreshSourceOutput>;
+    async fn refresh(&self, request: &RefreshRequest) -> Result<FeedRefreshSourceOutput>;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -417,29 +440,21 @@ pub struct RefreshCommitOutcome {
 
 #[async_trait::async_trait]
 pub trait RefreshStorePort: Send + Sync {
-    async fn list_targets(&self) -> Result<Vec<RefreshTarget>>;
-    async fn get_target(&self, feed_id: i64) -> Result<Option<RefreshTarget>>;
+    /// List active subscriptions in display order without issuing tickets.
+    async fn list_candidates(&self) -> Result<Vec<RefreshCandidate>>;
 
-    /// Starts a refresh: the current target with a newly issued [`RefreshTicket`], or `None`
-    /// when the subscription is gone or no longer in `expected_generation`. Called right before
-    /// the fetch, so ticket order is fetch-start order.
-    ///
-    /// The default delegates to a store whose `get_target` already issues tickets. Stores
-    /// with a separate read-only lookup override it to issue here. A production target returned
-    /// from either path must carry an issued ticket.
+    /// In one transaction, check the active generation, issue the ticket and select the
+    /// validators for this fetch. A missing or mismatched subscription consumes no ticket.
     async fn begin_refresh(
         &self,
         feed_id: i64,
         expected_generation: Option<i64>,
-    ) -> Result<Option<RefreshTarget>> {
-        Ok(self.get_target(feed_id).await?.filter(|target| {
-            expected_generation.is_none_or(|generation| generation == target.generation)
-        }))
-    }
+    ) -> Result<Option<RefreshRequest>>;
+
     /// 返回真实新增索引数；批次内的计数需等 end_batch 成功后才可发布。
     async fn commit(
         &self,
-        target: &RefreshTarget,
+        request: &RefreshRequest,
         commit: RefreshCommit,
     ) -> Result<crate::RefreshCommitOutcome>;
 
@@ -533,14 +548,14 @@ impl RefreshService {
     /// then: a failed write is this refresh's failure, not the add's (B2-D5).
     pub async fn apply_prepared_update(
         &self,
-        target: RefreshTarget,
+        request: RefreshRequest,
         update: FeedRefreshUpdate,
     ) -> RefreshFeedOutcome {
-        let lock = self.feed_locks.lock_for(target.feed_id);
+        let lock = self.feed_locks.lock_for(request.candidate.feed_id);
         let _serialized = lock.lock().await;
         // Activation already issued this prepared response's ticket in the same transaction.
-        let (feed_id, url) = (target.feed_id, target.url.to_string());
-        match self.apply_source_output(target, FeedRefreshSourceOutput::Updated(update)).await {
+        let (feed_id, url) = (request.candidate.feed_id, request.candidate.url.to_string());
+        match self.apply_source_output(request, FeedRefreshSourceOutput::Updated(update)).await {
             Ok(outcome) => outcome,
             Err(error) => {
                 RefreshFeedOutcome { feed_id, url, result: RefreshFeedResult::failed(&error) }
@@ -552,12 +567,12 @@ impl RefreshService {
         let lock = self.feed_locks.lock_for(feed_id);
         let _serialized = lock.lock().await;
         // 在锁内读取目标：排在前一次刷新之后的请求要带上它刚写入的校验器。
-        let target = self
+        let request = self
             .store
             .begin_refresh(feed_id, None)
             .await?
             .ok_or(rssr_domain::DomainError::NotFound)?;
-        self.fetch_and_apply(target).await
+        self.fetch_and_apply(request).await
     }
 
     /// 刷新全部订阅。
@@ -570,7 +585,7 @@ impl RefreshService {
     /// 直接返回，`JoinSet` 析构会 abort 那些任务——它们可能正停在写事务里，而且整轮结果连同
     /// 已经成功的订阅一起被丢掉（既不做图片本地化，也给不出 per-feed 失败报告）。
     pub async fn refresh_all(&self, input: RefreshAllInput) -> Result<RefreshAllOutcome> {
-        let targets = self.store.list_targets().await.context("读取订阅列表失败")?;
+        let candidates = self.store.list_candidates().await.context("读取订阅列表失败")?;
 
         // 整轮刷新算一个写入批次。
         //
@@ -582,7 +597,7 @@ impl RefreshService {
         let _batch = RefreshBatchGuard { store: self.store.as_ref() };
         begun.context("打开刷新写入批次失败")?;
 
-        let mut outcomes = self.refresh_targets(targets, input).await;
+        let mut outcomes = self.refresh_candidates(candidates, input).await;
         self.end_batch_or_mark_failed(&mut outcomes).await;
 
         Ok(RefreshAllOutcome { feeds: outcomes })
@@ -610,39 +625,39 @@ impl RefreshService {
     ///
     /// 平台差异只在「串行还是并发」这一点上：wasm 没有可用的多线程运行时，走串行；
     /// 原生端按 `max_concurrency` 走 `JoinSet`。两边产出的语义完全一致。
-    async fn refresh_targets(
+    async fn refresh_candidates(
         &self,
-        targets: Vec<RefreshTarget>,
+        candidates: Vec<RefreshCandidate>,
         input: RefreshAllInput,
     ) -> Vec<RefreshFeedOutcome> {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let max_concurrency = input.max_concurrency.max(1);
             if max_concurrency > 1 {
-                return self.refresh_targets_concurrent(targets, max_concurrency).await;
+                return self.refresh_candidates_concurrent(candidates, max_concurrency).await;
             }
         }
         #[cfg(target_arch = "wasm32")]
         let _ = input;
 
         // 串行路径：wasm 始终走这里，原生端在 `max_concurrency == 1` 时走这里。
-        let mut outcomes = Vec::with_capacity(targets.len());
-        for target in targets {
-            outcomes.push(self.refresh_target_reporting(target).await);
+        let mut outcomes = Vec::with_capacity(candidates.len());
+        for candidate in candidates {
+            outcomes.push(self.refresh_candidate_reporting(candidate).await);
         }
         outcomes
     }
 
     /// 原生端的并发分支：最多 `max_concurrency` 个订阅同时在飞。
     #[cfg(not(target_arch = "wasm32"))]
-    async fn refresh_targets_concurrent(
+    async fn refresh_candidates_concurrent(
         &self,
-        targets: Vec<RefreshTarget>,
+        candidates: Vec<RefreshCandidate>,
         max_concurrency: usize,
     ) -> Vec<RefreshFeedOutcome> {
         {
-            let mut outcomes = Vec::with_capacity(targets.len());
-            let mut target_iter = targets.into_iter();
+            let mut outcomes = Vec::with_capacity(candidates.len());
+            let mut candidate_iter = candidates.into_iter();
             let mut in_flight = JoinSet::new();
             // 任务 id -> 订阅身份：任务 panic 时 join 不回任何结果，靠这张表把它记成该订阅的失败，
             // 而不是让一个 bug 把整轮刷新变成一条笼统错误。
@@ -651,13 +666,13 @@ impl RefreshService {
 
             loop {
                 while in_flight.len() < max_concurrency {
-                    let Some(target) = target_iter.next() else {
+                    let Some(candidate) = candidate_iter.next() else {
                         break;
                     };
-                    let identity = (target.feed_id, target.url.to_string());
+                    let identity = (candidate.feed_id, candidate.url.to_string());
                     let service = self.clone();
                     let handle = in_flight
-                        .spawn(async move { service.refresh_target_reporting(target).await });
+                        .spawn(async move { service.refresh_candidate_reporting(candidate).await });
                     pending.insert(handle.id(), identity);
                 }
 
@@ -691,11 +706,11 @@ impl RefreshService {
     }
 
     /// 把「这一个订阅刷新失败」收敛成该订阅的 `Failed` 结果。
-    async fn refresh_target_reporting(&self, target: RefreshTarget) -> RefreshFeedOutcome {
-        let feed_id = target.feed_id;
-        let url = target.url.to_string();
+    async fn refresh_candidate_reporting(&self, candidate: RefreshCandidate) -> RefreshFeedOutcome {
+        let feed_id = candidate.feed_id;
+        let url = candidate.url.to_string();
 
-        match self.refresh_target(target).await {
+        match self.refresh_candidate(candidate).await {
             Ok(outcome) => outcome,
             Err(error) => {
                 RefreshFeedOutcome { feed_id, url, result: RefreshFeedResult::failed(&error) }
@@ -703,67 +718,65 @@ impl RefreshService {
         }
     }
 
-    async fn refresh_target(&self, listed: RefreshTarget) -> Result<RefreshFeedOutcome> {
+    async fn refresh_candidate(&self, listed: RefreshCandidate) -> Result<RefreshFeedOutcome> {
         let lock = self.feed_locks.lock_for(listed.feed_id);
         let _serialized = lock.lock().await;
         // 订阅列表是锁外取的快照。排在别的刷新之后时，要带上它刚写入的校验器：拿旧校验器
         // 换来的 304 只确认旧表示，会把旧 ETag 与新正文配在一起（RFC 9110 §13.1.2）。
         // 期间被删除或重新订阅的不在这一轮刷新。
-        let target = match self.store.begin_refresh(listed.feed_id, Some(listed.generation)).await?
-        {
-            Some(current) => current,
-            None => {
-                return Err(DomainError::Conflict("订阅已删除或已重新订阅".to_string()).into());
-            }
-        };
-        self.fetch_and_apply(target).await
+        let request =
+            match self.store.begin_refresh(listed.feed_id, Some(listed.generation)).await? {
+                Some(current) => current,
+                None => {
+                    return Err(DomainError::Conflict("订阅已删除或已重新订阅".to_string()).into());
+                }
+            };
+        self.fetch_and_apply(request).await
     }
 
     /// 调用方必须持有该订阅的刷新锁。
-    async fn fetch_and_apply(&self, target: RefreshTarget) -> Result<RefreshFeedOutcome> {
-        let source_output = match self.source.refresh(&target).await {
+    async fn fetch_and_apply(&self, request: RefreshRequest) -> Result<RefreshFeedOutcome> {
+        let source_output = match self.source.refresh(&request).await {
             Ok(output) => output,
             Err(error) => {
                 FeedRefreshSourceOutput::Failed(RefreshFailure::fetch(error.to_string(), None))
             }
         };
-        self.apply_source_output(target, source_output).await
+        self.apply_source_output(request, source_output).await
     }
 
     async fn apply_source_output(
         &self,
-        target: RefreshTarget,
+        request: RefreshRequest,
         source_output: FeedRefreshSourceOutput,
     ) -> Result<RefreshFeedOutcome> {
         match source_output {
             FeedRefreshSourceOutput::NotModified(metadata) => {
-                self.store
-                    .commit(&target, RefreshCommit::NotModified { metadata: metadata.clone() })
-                    .await?;
+                self.store.commit(&request, RefreshCommit::NotModified { metadata }).await?;
                 // A superseded 304 changed nothing either; both read as "not modified".
                 Ok(RefreshFeedOutcome {
-                    feed_id: target.feed_id,
-                    url: target.url.to_string(),
+                    feed_id: request.candidate.feed_id,
+                    url: request.candidate.url.to_string(),
                     result: RefreshFeedResult::NotModified,
                 })
             }
             FeedRefreshSourceOutput::Updated(update) => {
                 let entry_count = update.feed.entries.len();
                 let localization_entries =
-                    build_localization_entries(&update.feed.entries, target.generation);
+                    build_localization_entries(&update.feed.entries, request.candidate.generation);
                 let committed =
-                    self.store.commit(&target, RefreshCommit::Updated { update }).await?;
+                    self.store.commit(&request, RefreshCommit::Updated { update }).await?;
                 if committed.superseded {
                     // A newer refresh already published; this response is not the stored one.
                     return Ok(RefreshFeedOutcome {
-                        feed_id: target.feed_id,
-                        url: target.url.to_string(),
+                        feed_id: request.candidate.feed_id,
+                        url: request.candidate.url.to_string(),
                         result: RefreshFeedResult::NotModified,
                     });
                 }
                 Ok(RefreshFeedOutcome {
-                    feed_id: target.feed_id,
-                    url: target.url.to_string(),
+                    feed_id: request.candidate.feed_id,
+                    url: request.candidate.url.to_string(),
                     result: RefreshFeedResult::Updated {
                         entry_count,
                         inserted_count: committed.inserted_count,
@@ -774,19 +787,19 @@ impl RefreshService {
             FeedRefreshSourceOutput::Failed(failure) => {
                 let committed = self
                     .store
-                    .commit(&target, RefreshCommit::Failed { failure: failure.clone() })
+                    .commit(&request, RefreshCommit::Failed { failure: failure.clone() })
                     .await?;
                 if committed.superseded {
                     // A newer refresh already succeeded or was diagnosed; this failure is stale.
                     return Ok(RefreshFeedOutcome {
-                        feed_id: target.feed_id,
-                        url: target.url.to_string(),
+                        feed_id: request.candidate.feed_id,
+                        url: request.candidate.url.to_string(),
                         result: RefreshFeedResult::NotModified,
                     });
                 }
                 Ok(RefreshFeedOutcome {
-                    feed_id: target.feed_id,
-                    url: target.url.to_string(),
+                    feed_id: request.candidate.feed_id,
+                    url: request.candidate.url.to_string(),
                     result: RefreshFeedResult::source_failed(&failure),
                 })
             }
@@ -813,8 +826,8 @@ mod tests {
 
     use super::{
         FeedRefreshSourceOutput, FeedRefreshSourcePort, FeedRefreshUpdate, ParsedEntryData,
-        ParsedFeedUpdate, RefreshAllInput, RefreshCommit, RefreshFailure, RefreshHttpMetadata,
-        RefreshService, RefreshStorePort, RefreshTarget,
+        ParsedFeedUpdate, RefreshAllInput, RefreshCandidate, RefreshCommit, RefreshFailure,
+        RefreshHttpMetadata, RefreshRequest, RefreshService, RefreshStorePort, RefreshTicket,
     };
 
     struct SourceStub {
@@ -824,45 +837,76 @@ mod tests {
     #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
     #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
     impl FeedRefreshSourcePort for SourceStub {
-        async fn refresh(&self, _target: &RefreshTarget) -> Result<FeedRefreshSourceOutput> {
+        async fn refresh(&self, _target: &RefreshRequest) -> Result<FeedRefreshSourceOutput> {
             Ok(self.outputs.lock().expect("lock outputs").remove(0))
         }
     }
 
     struct StoreStub {
-        targets: Vec<RefreshTarget>,
+        targets: Vec<RefreshRequest>,
         commits: Mutex<Vec<(i64, RefreshCommit)>>,
     }
 
     #[async_trait::async_trait]
     impl RefreshStorePort for StoreStub {
-        async fn list_targets(&self) -> Result<Vec<RefreshTarget>> {
-            Ok(self.targets.clone())
+        async fn list_candidates(&self) -> Result<Vec<RefreshCandidate>> {
+            Ok(self.targets.iter().map(|request| request.candidate.clone()).collect())
         }
 
-        async fn get_target(&self, feed_id: i64) -> Result<Option<RefreshTarget>> {
-            Ok(self.targets.iter().find(|target| target.feed_id == feed_id).cloned())
+        async fn begin_refresh(
+            &self,
+            feed_id: i64,
+            expected_generation: Option<i64>,
+        ) -> Result<Option<RefreshRequest>> {
+            Ok(find_request(&self.targets, feed_id, expected_generation))
         }
 
         async fn commit(
             &self,
-            target: &RefreshTarget,
+            target: &RefreshRequest,
             commit: RefreshCommit,
         ) -> Result<crate::RefreshCommitOutcome> {
-            self.commits.lock().expect("lock commits").push((target.feed_id, commit));
+            self.commits.lock().expect("lock commits").push((target.candidate.feed_id, commit));
             Ok(Default::default())
         }
     }
 
-    fn sample_target(feed_id: i64, url: &str) -> RefreshTarget {
-        RefreshTarget {
-            feed_id,
-            generation: 0,
-            url: Url::parse(url).expect("valid url"),
-            etag: Some("etag".to_string()),
-            last_modified: Some("last-modified".to_string()),
-            ticket: Default::default(),
+    fn find_request(
+        requests: &[RefreshRequest],
+        feed_id: i64,
+        generation: Option<i64>,
+    ) -> Option<RefreshRequest> {
+        requests
+            .iter()
+            .find(|request| {
+                request.candidate.feed_id == feed_id
+                    && generation.is_none_or(|expected| expected == request.candidate.generation)
+            })
+            .cloned()
+    }
+
+    fn sample_request(feed_id: i64, url: &str) -> RefreshRequest {
+        RefreshRequest {
+            candidate: RefreshCandidate {
+                feed_id,
+                generation: 0,
+                url: Url::parse(url).expect("valid url"),
+            },
+            validators: RefreshHttpMetadata {
+                etag: Some("etag".to_string()),
+                last_modified: Some("last-modified".to_string()),
+            },
+            ticket: RefreshTicket::from_counters(1, 0).unwrap(),
         }
+    }
+
+    #[test]
+    fn issued_ticket_requires_a_nonnegative_older_publication() {
+        for (issued, baseline) in [(0, 0), (1, -1), (2, 2), (2, 3)] {
+            assert_eq!(RefreshTicket::from_counters(issued, baseline), None);
+        }
+        let ticket = RefreshTicket::from_counters(3, 2).unwrap();
+        assert_eq!((ticket.issued(), ticket.baseline()), (3, 2));
     }
 
     fn sample_entry() -> ParsedEntryData {
@@ -1033,7 +1077,7 @@ mod tests {
                 })]),
             }),
             Arc::new(StoreStub {
-                targets: vec![sample_target(1, "https://example.com/feed.xml")],
+                targets: vec![sample_request(1, "https://example.com/feed.xml")],
                 commits: Mutex::new(Vec::new()),
             }),
         );
@@ -1058,7 +1102,7 @@ mod tests {
                 })]),
             }),
             Arc::new(StoreStub {
-                targets: vec![sample_target(4, "https://example.com/feed.xml")],
+                targets: vec![sample_request(4, "https://example.com/feed.xml")],
                 commits: Mutex::new(Vec::new()),
             }),
         );
@@ -1082,7 +1126,7 @@ mod tests {
     #[tokio::test]
     async fn refresh_feed_commits_failures_without_hiding_them() {
         let store = Arc::new(StoreStub {
-            targets: vec![sample_target(2, "https://example.com/feed.xml")],
+            targets: vec![sample_request(2, "https://example.com/feed.xml")],
             commits: Mutex::new(Vec::new()),
         });
         let service = RefreshService::new(
@@ -1107,7 +1151,7 @@ mod tests {
     #[tokio::test]
     async fn refresh_feed_handles_not_modified_without_rewriting_entries() {
         let store = Arc::new(StoreStub {
-            targets: vec![sample_target(3, "https://example.com/feed.xml")],
+            targets: vec![sample_request(3, "https://example.com/feed.xml")],
             commits: Mutex::new(Vec::new()),
         });
         let service = RefreshService::new(
@@ -1137,33 +1181,37 @@ mod tests {
     #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
     #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
     impl FeedRefreshSourcePort for KeyedSourceStub {
-        async fn refresh(&self, _target: &RefreshTarget) -> Result<FeedRefreshSourceOutput> {
+        async fn refresh(&self, _target: &RefreshRequest) -> Result<FeedRefreshSourceOutput> {
             Ok(FeedRefreshSourceOutput::NotModified(RefreshHttpMetadata::default()))
         }
     }
 
     /// 对某一个 feed 的 commit 报错，用来验证单个订阅失败不会带走整轮。
     struct FailingCommitStore {
-        targets: Vec<RefreshTarget>,
+        targets: Vec<RefreshRequest>,
         failing_feed_id: i64,
     }
 
     #[async_trait::async_trait]
     impl RefreshStorePort for FailingCommitStore {
-        async fn list_targets(&self) -> Result<Vec<RefreshTarget>> {
-            Ok(self.targets.clone())
+        async fn list_candidates(&self) -> Result<Vec<RefreshCandidate>> {
+            Ok(self.targets.iter().map(|request| request.candidate.clone()).collect())
         }
 
-        async fn get_target(&self, feed_id: i64) -> Result<Option<RefreshTarget>> {
-            Ok(self.targets.iter().find(|target| target.feed_id == feed_id).cloned())
+        async fn begin_refresh(
+            &self,
+            feed_id: i64,
+            expected_generation: Option<i64>,
+        ) -> Result<Option<RefreshRequest>> {
+            Ok(find_request(&self.targets, feed_id, expected_generation))
         }
 
         async fn commit(
             &self,
-            target: &RefreshTarget,
+            target: &RefreshRequest,
             _commit: RefreshCommit,
         ) -> Result<crate::RefreshCommitOutcome> {
-            if target.feed_id == self.failing_feed_id {
+            if target.candidate.feed_id == self.failing_feed_id {
                 anyhow::bail!("提交失败");
             }
             Ok(Default::default())
@@ -1172,13 +1220,13 @@ mod tests {
 
     /// 按调用次序记录端口调用，用来验证批次确实是整轮的外壳而不是每个订阅各开一个。
     struct BatchRecordingStore {
-        targets: Vec<RefreshTarget>,
+        targets: Vec<RefreshRequest>,
         calls: Mutex<Vec<String>>,
         end_batch_error: Option<String>,
     }
 
     impl BatchRecordingStore {
-        fn new(targets: Vec<RefreshTarget>, end_batch_error: Option<&str>) -> Self {
+        fn new(targets: Vec<RefreshRequest>, end_batch_error: Option<&str>) -> Self {
             Self {
                 targets,
                 calls: Mutex::new(Vec::new()),
@@ -1197,20 +1245,24 @@ mod tests {
 
     #[async_trait::async_trait]
     impl RefreshStorePort for BatchRecordingStore {
-        async fn list_targets(&self) -> Result<Vec<RefreshTarget>> {
-            Ok(self.targets.clone())
+        async fn list_candidates(&self) -> Result<Vec<RefreshCandidate>> {
+            Ok(self.targets.iter().map(|request| request.candidate.clone()).collect())
         }
 
-        async fn get_target(&self, feed_id: i64) -> Result<Option<RefreshTarget>> {
-            Ok(self.targets.iter().find(|target| target.feed_id == feed_id).cloned())
+        async fn begin_refresh(
+            &self,
+            feed_id: i64,
+            expected_generation: Option<i64>,
+        ) -> Result<Option<RefreshRequest>> {
+            Ok(find_request(&self.targets, feed_id, expected_generation))
         }
 
         async fn commit(
             &self,
-            target: &RefreshTarget,
+            target: &RefreshRequest,
             _commit: RefreshCommit,
         ) -> Result<crate::RefreshCommitOutcome> {
-            self.record(&format!("commit:{}", target.feed_id));
+            self.record(&format!("commit:{}", target.candidate.feed_id));
             Ok(crate::RefreshCommitOutcome {
                 inserted_count: u64::from(matches!(_commit, RefreshCommit::Updated { .. })),
                 superseded: false,
@@ -1244,7 +1296,7 @@ mod tests {
     #[tokio::test]
     async fn refresh_all_wraps_the_whole_round_in_a_single_write_batch() {
         let targets = (1..=3)
-            .map(|feed_id| sample_target(feed_id, &format!("https://example.com/{feed_id}.xml")))
+            .map(|feed_id| sample_request(feed_id, &format!("https://example.com/{feed_id}.xml")))
             .collect::<Vec<_>>();
         let store = Arc::new(BatchRecordingStore::new(targets, None));
 
@@ -1275,12 +1327,12 @@ mod tests {
         #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
         #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
         impl FeedRefreshSourcePort for HangingSourceStub {
-            async fn refresh(&self, _target: &RefreshTarget) -> Result<FeedRefreshSourceOutput> {
+            async fn refresh(&self, _target: &RefreshRequest) -> Result<FeedRefreshSourceOutput> {
                 std::future::pending().await
             }
         }
 
-        let targets = vec![sample_target(1, "https://example.com/1.xml")];
+        let targets = vec![sample_request(1, "https://example.com/1.xml")];
         let store = Arc::new(BatchRecordingStore::new(targets, None));
         let service = RefreshService::new(Arc::new(HangingSourceStub), store.clone());
 
@@ -1305,7 +1357,7 @@ mod tests {
     #[tokio::test]
     async fn a_failed_batch_write_turns_the_whole_round_into_failures() {
         let targets = (1..=2)
-            .map(|feed_id| sample_target(feed_id, &format!("https://example.com/{feed_id}.xml")))
+            .map(|feed_id| sample_request(feed_id, &format!("https://example.com/{feed_id}.xml")))
             .collect::<Vec<_>>();
         let store = Arc::new(BatchRecordingStore::new(targets, Some("存储配额已满")));
 
@@ -1332,7 +1384,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn concurrent_refresh_reports_one_feed_failure_without_dropping_the_round() {
         let targets = (1..=6)
-            .map(|feed_id| sample_target(feed_id, &format!("https://example.com/{feed_id}.xml")))
+            .map(|feed_id| sample_request(feed_id, &format!("https://example.com/{feed_id}.xml")))
             .collect::<Vec<_>>();
         let service = RefreshService::new(
             Arc::new(KeyedSourceStub),
@@ -1369,8 +1421,8 @@ mod tests {
             }),
             Arc::new(StoreStub {
                 targets: vec![
-                    sample_target(1, "https://example.com/one.xml"),
-                    sample_target(2, "https://example.com/two.xml"),
+                    sample_request(1, "https://example.com/one.xml"),
+                    sample_request(2, "https://example.com/two.xml"),
                 ],
                 commits: Mutex::new(Vec::new()),
             }),
@@ -1403,10 +1455,10 @@ mod tests {
 
         #[async_trait::async_trait]
         impl FeedRefreshSourcePort for GatedSource {
-            async fn refresh(&self, target: &RefreshTarget) -> Result<FeedRefreshSourceOutput> {
+            async fn refresh(&self, target: &RefreshRequest) -> Result<FeedRefreshSourceOutput> {
                 let first = {
                     let mut calls = self.calls.lock().expect("lock calls");
-                    calls.push(target.feed_id);
+                    calls.push(target.candidate.feed_id);
                     calls.len() == 1
                 };
                 if first {
@@ -1424,8 +1476,8 @@ mod tests {
         });
         let store = Arc::new(StoreStub {
             targets: vec![
-                sample_target(1, "https://example.com/1.xml"),
-                sample_target(2, "https://example.com/2.xml"),
+                sample_request(1, "https://example.com/1.xml"),
+                sample_request(2, "https://example.com/2.xml"),
             ],
             commits: Mutex::new(Vec::new()),
         });
@@ -1468,23 +1520,27 @@ mod tests {
     #[tokio::test]
     async fn refresh_all_requests_with_the_validators_stored_when_it_gets_the_lock() {
         struct MovingStore {
-            listed: Vec<RefreshTarget>,
-            current: Vec<RefreshTarget>,
+            listed: Vec<RefreshCandidate>,
+            current: Vec<RefreshRequest>,
         }
 
         #[async_trait::async_trait]
         impl RefreshStorePort for MovingStore {
-            async fn list_targets(&self) -> Result<Vec<RefreshTarget>> {
+            async fn list_candidates(&self) -> Result<Vec<RefreshCandidate>> {
                 Ok(self.listed.clone())
             }
 
-            async fn get_target(&self, feed_id: i64) -> Result<Option<RefreshTarget>> {
-                Ok(self.current.iter().find(|target| target.feed_id == feed_id).cloned())
+            async fn begin_refresh(
+                &self,
+                feed_id: i64,
+                expected_generation: Option<i64>,
+            ) -> Result<Option<RefreshRequest>> {
+                Ok(find_request(&self.current, feed_id, expected_generation))
             }
 
             async fn commit(
                 &self,
-                _target: &RefreshTarget,
+                _target: &RefreshRequest,
                 _commit: RefreshCommit,
             ) -> Result<crate::RefreshCommitOutcome> {
                 Ok(Default::default())
@@ -1495,20 +1551,24 @@ mod tests {
 
         #[async_trait::async_trait]
         impl FeedRefreshSourcePort for RecordingSource {
-            async fn refresh(&self, target: &RefreshTarget) -> Result<FeedRefreshSourceOutput> {
-                self.0.lock().expect("lock").push((target.feed_id, target.etag.clone()));
+            async fn refresh(&self, target: &RefreshRequest) -> Result<FeedRefreshSourceOutput> {
+                self.0
+                    .lock()
+                    .expect("lock")
+                    .push((target.candidate.feed_id, target.validators.etag.clone()));
                 Ok(FeedRefreshSourceOutput::NotModified(RefreshHttpMetadata::default()))
             }
         }
 
-        let listed = vec![
-            sample_target(1, "https://example.com/1.xml"),
-            sample_target(2, "https://example.com/2.xml"),
-            sample_target(3, "https://example.com/3.xml"),
+        let mut current = vec![
+            sample_request(1, "https://example.com/1.xml"),
+            sample_request(2, "https://example.com/2.xml"),
+            sample_request(3, "https://example.com/3.xml"),
         ];
-        let mut current = listed.clone();
-        current[0].etag = Some("stored-after-listing".into());
-        current[1].generation += 1;
+        let listed = current.iter().map(|request| request.candidate.clone()).collect();
+        current[0].validators.etag = Some("stored-after-listing".into());
+        current[1].candidate.generation += 1;
+        current[1].candidate.url = Url::parse("https://example.com/moved.xml").unwrap();
         current.remove(2);
         let source = Arc::new(RecordingSource(Mutex::new(Vec::new())));
         let outcome =
@@ -1521,6 +1581,12 @@ mod tests {
             *source.0.lock().expect("lock"),
             [(1, Some("stored-after-listing".to_string()))]
         );
-        assert_eq!(outcome.failures().len(), 2);
+        let failures = outcome.failures();
+        let identities: Vec<_> =
+            failures.iter().map(|feed| (feed.feed_id, feed.url.as_str())).collect();
+        assert_eq!(
+            identities,
+            [(2, "https://example.com/2.xml"), (3, "https://example.com/3.xml")]
+        );
     }
 }
