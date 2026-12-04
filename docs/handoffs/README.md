@@ -48,6 +48,7 @@
 
 | 日期 | 记录 |
 | --- | --- |
+| 2026-12-05 | [PR #80 复审合并与文章目录翻页测量](./2026-12-05-directory-pagination-timing.md) |
 | 2026-12-05 | [PR #79 复审合并、刷新候选与已签发请求拆分](./2026-12-05-refresh-request-tickets.md) |
 | 2026-12-05 | [浏览偏好按字段写入与自动同步的文章删除确认](./2026-12-05-workspace-field-writes.md) |
 | 2026-12-03 | [文章分组与目录的独立验证、macOS 筛选往返](./2026-12-03-entries-grouped-directory.md) |
