@@ -1176,7 +1176,7 @@ fn page_with_preferences(
     })
 }
 
-/// What the page's save effect does for `workspace` (the filters it shows).
+/// Choose the fixture's read filter through the same intent as the toolbar.
 fn choose(dom: &mut VirtualDom, session: EntriesPageSession, workspace: &EntriesWorkspaceState) {
     dom.in_scope(ScopeId::APP, || {
         session.dispatch(EntriesPageIntent::set_read_filter(workspace.read_filter))
@@ -1349,9 +1349,8 @@ async fn a_recovering_read_keeps_the_users_filters_without_saving_them() {
     });
 }
 
-/// Only the save effect's firing for the recovered filters is skipped: going back to the
-/// stored filters and then to the recovered ones again saves the last choice (review
-/// C4B-B-R3-01).
+/// A re-read preserves the local choice. Choosing that value again after a different
+/// explicit edit must still persist it (review C4B-B-R3-01).
 #[tokio::test(flavor = "current_thread")]
 async fn a_recovered_choice_made_again_later_is_saved() {
     let backend = Scripted::over_new_library();

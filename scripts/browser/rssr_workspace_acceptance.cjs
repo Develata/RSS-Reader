@@ -530,8 +530,12 @@ async function clearFiltersFromStalePage(page) {
     await chooser.getByRole('checkbox', { name: 'Alpha', exact: true }).check();
     await other.locator(action('apply-source-filter')).click();
     await expect.poll(async () => (await storedWorkspace(page)).selected_feed_urls.length).toBe(1);
-    const search = page.locator('[data-field="entry-search"]').first();
-    await search.fill('no-match-to-clear');
+    await page.locator(action('toggle-search')).click();
+    const search = page.getByRole('searchbox', { name: '搜索文章标题' });
+    await search.fill('Alpha');
+    await expect(page.locator('.entries-count')).toHaveText('12 篇');
+    await page.locator(action('entry-page-next')).click();
+    await expect(page.locator('[data-page="entries"]')).toHaveAttribute('data-position-page', '2');
     await archiveOption(page);
     const cleared = { read_filter: 'all', starred_filter: 'all', selected_feed_urls: [] };
     await saveWorkspaceChoice(page, cleared, () => page.locator('.entries-view-options').locator(action('clear-entry-filters')).click());
@@ -917,10 +921,12 @@ if (require.main === module) (async () => {
   const { chromium } = require('playwright');
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN });
   try {
-    const page = await browser.newPage({ viewport: { width: 1536, height: 864 } });
-    const errors = []; page.on('pageerror', error => errors.push(error.message));
+    const context = await browser.newContext({ viewport: { width: 1536, height: 864 } });
+    const errors = [];
+    context.on('page', opened => opened.on('pageerror', error => errors.push(error.message)));
+    const page = await context.newPage();
     page.setDefaultTimeout(15000);
-    await fixture.install(page.context(), require('node:path').resolve(__dirname,'../..'));
+    await fixture.install(context, require('node:path').resolve(__dirname,'../..'));
     await seed(page, fixture.origin);
     for (const [name, run] of Object.entries({ selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes })) {
       try { console.log(`START ${name}`); await run(page); console.log(`PASS ${name}`); }

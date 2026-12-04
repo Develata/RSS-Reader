@@ -230,15 +230,9 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
     }
 }
 
-/// The read-only refresh's preferences (C4b item 2). The settings (page size, archive months)
-/// always apply. The browsing preferences apply only where the page shows what the library held
-/// and the user has nothing pending (no save on its way, no choice waiting for one, no recovered
-/// filters; review C4B-B-R2-03), without going back to the first page; the page then saves
-/// nothing, since they are the stored ones. A read that replaced the start's, or one after the
-/// start's failed while the page still shows the fallback, counts as the start's read. One after
-/// the start's failed while the user chose filters makes the page ready, keeps those filters and
-/// does not save them by itself (review C4B-B-R2-06). One after a save's unknown outcome learns
-/// what the library holds, without applying it (review C4B-B-R2-04).
+/// A re-read updates page size and archive age immediately. While a save is in flight,
+/// its receipt owns the preference baseline. Otherwise, adopt the stored fields and
+/// retain any outstanding local choices, including edits made during start-up recovery.
 fn reread_preferences(
     state: &mut EntriesPageState,
     settings: rssr_domain::UserSettings,
