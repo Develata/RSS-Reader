@@ -23,7 +23,7 @@ use anyhow::Result;
 use library::Library;
 use rssr_application::{
     FeedRefreshSourceOutput, FeedRefreshSourcePort, FeedRefreshUpdate, ParsedEntryData,
-    ParsedFeedUpdate, RefreshAllInput, RefreshHttpMetadata, RefreshService, RefreshTarget,
+    ParsedFeedUpdate, RefreshAllInput, RefreshHttpMetadata, RefreshRequest, RefreshService,
 };
 use rssr_domain::{EntryContentRepository, EntryIndexRepository, EntryQuery, FeedRepository};
 use rssr_infra::store::LocalizedBody;
@@ -64,7 +64,7 @@ struct RepeatSource(FeedRefreshUpdate);
 
 #[async_trait::async_trait]
 impl FeedRefreshSourcePort for RepeatSource {
-    async fn refresh(&self, _target: &RefreshTarget) -> Result<FeedRefreshSourceOutput> {
+    async fn refresh(&self, _target: &RefreshRequest) -> Result<FeedRefreshSourceOutput> {
         Ok(FeedRefreshSourceOutput::Updated(self.0.clone()))
     }
 }
@@ -243,7 +243,7 @@ struct OrderedSource {
 
 #[async_trait::async_trait]
 impl FeedRefreshSourcePort for OrderedSource {
-    async fn refresh(&self, _target: &RefreshTarget) -> Result<FeedRefreshSourceOutput> {
+    async fn refresh(&self, _target: &RefreshRequest) -> Result<FeedRefreshSourceOutput> {
         if self.calls.fetch_add(1, Ordering::SeqCst) == 0 {
             self.first_started.notify_one();
             self.release_first.notified().await;

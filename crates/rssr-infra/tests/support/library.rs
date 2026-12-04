@@ -48,7 +48,8 @@ impl Library {
 
     /// Writes entries the way a refresh does (one commit through the refresh port).
     pub async fn seed(&self, feed_id: i64, entries: Vec<ParsedEntryData>) -> u64 {
-        let target = self.refresh.get_target(feed_id).await.expect("target").expect("active feed");
+        let target =
+            self.refresh.begin_refresh(feed_id, None).await.expect("target").expect("active feed");
         self.refresh.commit(&target, updated(entries)).await.expect("seed entries").inserted_count
     }
 

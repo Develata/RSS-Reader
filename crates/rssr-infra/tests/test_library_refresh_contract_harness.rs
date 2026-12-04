@@ -15,8 +15,8 @@ use anyhow::Result;
 use library::Library;
 use rssr_application::{
     FeedRefreshSourceOutput, FeedRefreshSourcePort, FeedRefreshUpdate, ParsedEntryData,
-    ParsedFeedUpdate, RefreshAllInput, RefreshFailure, RefreshHttpMetadata, RefreshService,
-    RefreshTarget,
+    ParsedFeedUpdate, RefreshAllInput, RefreshFailure, RefreshHttpMetadata, RefreshRequest,
+    RefreshService,
 };
 use rssr_domain::{EntryIndexRepository, EntryQuery, FeedRepository};
 use time::OffsetDateTime;
@@ -26,16 +26,45 @@ use url::Url;
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 async fn refresh_targets_include_only_active_normalized_feeds() {
     use rssr_application::RefreshStorePort;
+    use rusqlite::hooks::{AuthAction, AuthContext, Authorization};
     let library = Library::memory().await;
     let active = library.add_feed("https://example.com:443/feed.xml#fragment").await;
+    let mut named = library::subscription("https://example.com/z");
+    named.title = Some("B".into());
+    named.source_title = Some("A".into());
+    let named = library.feeds.upsert_subscription(&named).await.unwrap();
+    let mut by_source = library::subscription("https://example.com/y");
+    by_source.source_title = Some("A".into());
+    let by_source = library.feeds.upsert_subscription(&by_source).await.unwrap();
     let removed = library.add_feed("https://example.com/removed.xml").await;
     library.feeds.set_deleted(removed.id, true).await.unwrap();
-    let targets = library.refresh.list_targets().await.unwrap();
-    assert_eq!(targets.len(), 1);
-    assert_eq!(targets[0].feed_id, active.id);
-    assert_eq!(targets[0].url.as_str(), "https://example.com/feed.xml");
-    assert!(library.refresh.get_target(removed.id).await.unwrap().is_none());
-    assert!(library.refresh.get_target(999).await.unwrap().is_none());
+    assert!(library.refresh.begin_refresh(removed.id, None).await.unwrap().is_none());
+    assert!(library.refresh.begin_refresh(999, None).await.unwrap().is_none());
+
+    // The private in-memory library has one connection. Limit candidate enumeration to
+    // identity, active status and display order, even for subscriptions without cached articles.
+    library
+        .store
+        .read(|conn| {
+            conn.authorizer(Some(|context: AuthContext<'_>| match context.action {
+                AuthAction::Read {
+                    table_name: "feeds",
+                    column_name:
+                        "id" | "url" | "generation" | "is_deleted" | "custom_title" | "title",
+                } => Authorization::Allow,
+                AuthAction::Read { .. } => Authorization::Deny,
+                _ => Authorization::Allow,
+            }))?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let candidates = library.refresh.list_candidates().await.unwrap();
+    assert_eq!(
+        candidates.iter().map(|c| c.feed_id).collect::<Vec<_>>(),
+        [by_source.id, named.id, active.id]
+    );
+    assert_eq!(candidates[2].url.as_str(), "https://example.com/feed.xml");
 }
 
 #[derive(Clone)]
@@ -46,7 +75,7 @@ struct ScriptedSource {
 #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
 #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
 impl FeedRefreshSourcePort for ScriptedSource {
-    async fn refresh(&self, _target: &RefreshTarget) -> Result<FeedRefreshSourceOutput> {
+    async fn refresh(&self, _target: &RefreshRequest) -> Result<FeedRefreshSourceOutput> {
         let mut outputs = self.outputs.lock().expect("lock outputs");
         if outputs.is_empty() {
             anyhow::bail!("no scripted source output left");

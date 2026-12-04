@@ -134,7 +134,7 @@ async fn metadata_only_refreshes_do_not_rewrite_flags_or_bodies() {
         },
         RefreshCommit::Failed { failure: RefreshFailure::fetch("offline", None) },
     ] {
-        let target = library.refresh.get_target(feed.id).await.unwrap().unwrap();
+        let target = library.refresh.begin_refresh(feed.id, None).await.unwrap().unwrap();
         library.refresh.commit(&target, commit).await.unwrap();
     }
     let entry = library.entries.get_entry(1).await.unwrap().unwrap();
@@ -191,7 +191,7 @@ async fn refresh_rewrites_only_changed_bodies() {
              BEGIN SELECT RAISE(FAIL, 'redundant content write'); END",
         )
         .await;
-    let target = rssr_application::RefreshStorePort::get_target(&library.refresh, feed.id)
+    let target = rssr_application::RefreshStorePort::begin_refresh(&library.refresh, feed.id, None)
         .await
         .unwrap()
         .unwrap();

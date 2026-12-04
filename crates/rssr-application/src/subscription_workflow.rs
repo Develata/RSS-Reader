@@ -4,8 +4,7 @@ use anyhow::Result;
 use rssr_domain::Feed;
 
 use crate::{
-    AddSubscriptionInput, FeedService, RefreshFeedOutcome, RefreshService, RefreshTarget,
-    RemoveSubscriptionInput,
+    AddSubscriptionInput, FeedService, RefreshFeedOutcome, RefreshService, RemoveSubscriptionInput,
 };
 
 #[async_trait::async_trait]
@@ -129,16 +128,12 @@ impl SubscriptionWorkflow {
                 prepared.update.feed.title.clone(),
             )
             .await?;
-        let target = RefreshTarget {
-            feed_id: activated.feed.id,
-            generation: activated.generation,
-            url: activated.feed.url.clone(),
-            etag: activated.feed.etag.clone(),
-            last_modified: activated.feed.last_modified.clone(),
-            ticket: activated.ticket,
-        };
         let first_refresh = if input.refresh_after_add {
-            Some(self.refresh_service.apply_prepared_update(target, prepared.update).await)
+            Some(
+                self.refresh_service
+                    .apply_prepared_update(activated.prepared_request(), prepared.update)
+                    .await,
+            )
         } else {
             None
         };
@@ -161,8 +156,8 @@ mod tests {
 
     use crate::{
         ActivatedSubscription, FeedRefreshSourceOutput, FeedRefreshUpdate, ParsedFeedUpdate,
-        RefreshHttpMetadata, RefreshStorePort, RefreshTarget, SubscriptionActivationPort,
-        SubscriptionRemovalPort,
+        RefreshCandidate, RefreshHttpMetadata, RefreshRequest, RefreshStorePort,
+        SubscriptionActivationPort, SubscriptionRemovalPort,
     };
 
     use super::{
@@ -274,7 +269,7 @@ mod tests {
                     updated_at: OffsetDateTime::UNIX_EPOCH,
                 },
                 generation: self.generation,
-                ticket: Default::default(),
+                ticket: crate::RefreshTicket::from_counters(1, 0).unwrap(),
             })
         }
     }
@@ -316,66 +311,51 @@ mod tests {
 
     #[async_trait::async_trait]
     impl crate::FeedRefreshSourcePort for SourceStub {
-        async fn refresh(&self, _target: &RefreshTarget) -> Result<FeedRefreshSourceOutput> {
-            Ok(FeedRefreshSourceOutput::Updated(FeedRefreshUpdate {
-                metadata: RefreshHttpMetadata::default(),
-                feed: ParsedFeedUpdate {
-                    title: Some("Example".to_string()),
-                    site_url: None,
-                    description: None,
-                    entries: Vec::new(),
-                },
-            }))
+        async fn refresh(&self, _target: &RefreshRequest) -> Result<FeedRefreshSourceOutput> {
+            unreachable!("adding a prepared subscription must reuse the probe response")
         }
     }
 
+    #[derive(Default)]
     struct StoreStub {
-        targets: Vec<RefreshTarget>,
-        /// Fails every content write, as a full disk would.
         fail_commits: bool,
+        committed_generations: Mutex<Vec<i64>>,
     }
 
     #[async_trait::async_trait]
     impl RefreshStorePort for StoreStub {
-        async fn list_targets(&self) -> Result<Vec<RefreshTarget>> {
-            Ok(self.targets.clone())
+        async fn list_candidates(&self) -> Result<Vec<RefreshCandidate>> {
+            unreachable!("adding a subscription does not enumerate candidates")
         }
 
-        async fn get_target(&self, feed_id: i64) -> Result<Option<RefreshTarget>> {
-            Ok(self.targets.iter().find(|target| target.feed_id == feed_id).cloned())
+        async fn begin_refresh(
+            &self,
+            _feed_id: i64,
+            _expected_generation: Option<i64>,
+        ) -> Result<Option<RefreshRequest>> {
+            unreachable!("activation already issued the prepared request")
         }
 
         async fn commit(
             &self,
-            _target: &RefreshTarget,
+            request: &RefreshRequest,
             _commit: crate::RefreshCommit,
         ) -> Result<crate::RefreshCommitOutcome> {
             if self.fail_commits {
                 return Err(rssr_domain::DomainError::Persistence("disk full".into()).into());
             }
+            self.committed_generations.lock().unwrap().push(request.candidate.generation);
             Ok(Default::default())
         }
     }
 
-    fn workflow(
-        next_id: i64,
-        targets: Vec<RefreshTarget>,
-        removal: Arc<RemovalStub>,
-    ) -> SubscriptionWorkflow {
-        workflow_with_activation(Arc::new(ActivationStub::new(next_id)), targets, removal)
-    }
-
-    fn workflow_with_activation(
-        activation: Arc<ActivationStub>,
-        targets: Vec<RefreshTarget>,
-        removal: Arc<RemovalStub>,
-    ) -> SubscriptionWorkflow {
-        workflow_over(activation, StoreStub { targets, fail_commits: false }, removal)
+    fn workflow(next_id: i64, removal: Arc<RemovalStub>) -> SubscriptionWorkflow {
+        workflow_over(Arc::new(ActivationStub::new(next_id)), Arc::default(), removal)
     }
 
     fn workflow_over(
         activation: Arc<ActivationStub>,
-        store: StoreStub,
+        store: Arc<StoreStub>,
         removal: Arc<RemovalStub>,
     ) -> SubscriptionWorkflow {
         let next_id = *activation.next_id.lock().expect("lock activation id");
@@ -385,25 +365,14 @@ mod tests {
                 activation,
                 removal,
             ),
-            crate::RefreshService::new(Arc::new(SourceStub), Arc::new(store)),
+            crate::RefreshService::new(Arc::new(SourceStub), store),
             Arc::new(SourceStub),
         )
     }
 
     #[tokio::test]
     async fn add_and_refresh_combines_feed_and_refresh_use_cases() {
-        let workflow = workflow(
-            1,
-            vec![RefreshTarget {
-                feed_id: 1,
-                generation: 0,
-                url: Url::parse("https://example.com/feed.xml").expect("valid url"),
-                etag: None,
-                last_modified: None,
-                ticket: Default::default(),
-            }],
-            Arc::new(RemovalStub::default()),
-        );
+        let workflow = workflow(1, Arc::new(RemovalStub::default()));
 
         let outcome: AddSubscriptionAndRefreshOutcome = workflow
             .add_subscription_and_refresh(&crate::AddSubscriptionInput {
@@ -420,7 +389,7 @@ mod tests {
 
     #[tokio::test]
     async fn add_lifecycle_can_skip_first_refresh() {
-        let workflow = workflow(7, Vec::new(), Arc::new(RemovalStub::default()));
+        let workflow = workflow(7, Arc::new(RemovalStub::default()));
 
         let outcome = workflow
             .add_subscription_lifecycle(AddSubscriptionLifecycleInput {
@@ -443,11 +412,8 @@ mod tests {
     async fn add_keeps_the_probed_title_apart_from_the_chosen_name() {
         for chosen in [None, Some("我的名称")] {
             let activation = Arc::new(ActivationStub::new(7));
-            let workflow = workflow_with_activation(
-                activation.clone(),
-                Vec::new(),
-                Arc::new(RemovalStub::default()),
-            );
+            let workflow =
+                workflow_over(activation.clone(), Arc::default(), Arc::new(RemovalStub::default()));
             workflow
                 .add_subscription_lifecycle(AddSubscriptionLifecycleInput {
                     subscription: crate::AddSubscriptionInput {
@@ -473,7 +439,7 @@ mod tests {
     async fn a_failed_first_write_keeps_the_saved_subscription() {
         let workflow = workflow_over(
             Arc::new(ActivationStub::new(4)),
-            StoreStub { targets: Vec::new(), fail_commits: true },
+            Arc::new(StoreStub { fail_commits: true, ..Default::default() }),
             Arc::new(RemovalStub::default()),
         );
 
@@ -503,18 +469,7 @@ mod tests {
 
     #[tokio::test]
     async fn add_lifecycle_can_run_first_refresh() {
-        let workflow = workflow(
-            3,
-            vec![RefreshTarget {
-                feed_id: 3,
-                generation: 0,
-                url: Url::parse("https://example.com/feed.xml").expect("valid url"),
-                etag: None,
-                last_modified: None,
-                ticket: Default::default(),
-            }],
-            Arc::new(RemovalStub::default()),
-        );
+        let workflow = workflow(3, Arc::new(RemovalStub::default()));
 
         let outcome = workflow
             .add_subscription_lifecycle(AddSubscriptionLifecycleInput {
@@ -533,59 +488,13 @@ mod tests {
         assert!(matches!(refresh.result, crate::RefreshFeedResult::Updated { .. }));
     }
 
-    struct RecordingStore {
-        misleading_current_target: RefreshTarget,
-        committed_generations: Arc<Mutex<Vec<i64>>>,
-    }
-
-    #[async_trait::async_trait]
-    impl RefreshStorePort for RecordingStore {
-        async fn list_targets(&self) -> Result<Vec<RefreshTarget>> {
-            Ok(vec![self.misleading_current_target.clone()])
-        }
-
-        async fn get_target(&self, _feed_id: i64) -> Result<Option<RefreshTarget>> {
-            Ok(Some(self.misleading_current_target.clone()))
-        }
-
-        async fn commit(
-            &self,
-            target: &RefreshTarget,
-            _commit: crate::RefreshCommit,
-        ) -> Result<crate::RefreshCommitOutcome> {
-            self.committed_generations
-                .lock()
-                .expect("lock committed generations")
-                .push(target.generation);
-            Ok(Default::default())
-        }
-    }
-
     #[tokio::test]
     async fn prepared_refresh_uses_generation_returned_by_activation() {
-        let committed_generations = Arc::new(Mutex::new(Vec::new()));
-        let misleading_current_target = RefreshTarget {
-            feed_id: 5,
-            generation: 99,
-            url: Url::parse("https://example.com/prepared.xml").unwrap(),
-            etag: None,
-            last_modified: None,
-            ticket: Default::default(),
-        };
-        let workflow = SubscriptionWorkflow::new(
-            crate::FeedService::new(
-                Arc::new(FeedRepositoryStub { next_id: Mutex::new(5) }),
-                Arc::new(ActivationStub { generation: 7, ..ActivationStub::new(5) }),
-                Arc::new(RemovalStub::default()),
-            ),
-            crate::RefreshService::new(
-                Arc::new(SourceStub),
-                Arc::new(RecordingStore {
-                    misleading_current_target,
-                    committed_generations: committed_generations.clone(),
-                }),
-            ),
-            Arc::new(SourceStub),
+        let store = Arc::new(StoreStub::default());
+        let workflow = workflow_over(
+            Arc::new(ActivationStub { generation: 7, ..ActivationStub::new(5) }),
+            store.clone(),
+            Arc::new(RemovalStub::default()),
         );
 
         let outcome = workflow
@@ -616,7 +525,7 @@ mod tests {
 
         assert_eq!(outcome.feed.id, 5);
         assert_eq!(
-            committed_generations.lock().expect("lock committed generations").as_slice(),
+            store.committed_generations.lock().expect("lock committed generations").as_slice(),
             &[7],
             "prepared response must stay bound to the generation returned by activation"
         );
@@ -625,7 +534,7 @@ mod tests {
     #[tokio::test]
     async fn remove_subscription_delegates_exactly_once() {
         let removal = Arc::new(RemovalStub::default());
-        let workflow = workflow(1, Vec::new(), removal.clone());
+        let workflow = workflow(1, removal.clone());
 
         workflow
             .remove_subscription(crate::RemoveSubscriptionInput { feed_id: 9, purge_entries: true })

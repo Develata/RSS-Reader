@@ -51,6 +51,22 @@ pub struct ActivatedSubscription {
     pub ticket: crate::RefreshTicket,
 }
 
+impl ActivatedSubscription {
+    /// Use the identity and ticket from activation when committing the pre-fetched feed.
+    pub fn prepared_request(&self) -> crate::RefreshRequest {
+        crate::RefreshRequest {
+            candidate: crate::RefreshCandidate {
+                feed_id: self.feed.id,
+                generation: self.generation,
+                url: self.feed.url.clone(),
+            },
+            // The subscription probe fetches the full feed before the activation transaction.
+            validators: crate::RefreshHttpMetadata::default(),
+            ticket: self.ticket,
+        }
+    }
+}
+
 #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
 #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
 pub trait SubscriptionActivationPort: Send + Sync {

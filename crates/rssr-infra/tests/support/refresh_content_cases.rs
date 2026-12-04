@@ -38,7 +38,7 @@ async fn commit_fresh(
     feed_id: i64,
     commit: RefreshCommit,
 ) -> anyhow::Result<rssr_application::RefreshCommitOutcome> {
-    let target = store.get_target(feed_id).await?.expect("active subscription");
+    let target = store.begin_refresh(feed_id, None).await?.expect("active subscription");
     store.commit(&target, commit).await
 }
 

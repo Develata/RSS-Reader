@@ -1048,7 +1048,7 @@ async fn writes_on_a_full_disk_roll_back_and_resume() {
     assert_eq!(library.seed(feed.id, entries(0, 4)).await, 4);
 
     // A refresh under way when the disk fills: its commit fails.
-    let target = library.refresh.get_target(feed.id).await.unwrap().unwrap();
+    let target = library.refresh.begin_refresh(feed.id, None).await.unwrap().unwrap();
     let filler = disk_full::fill(&root, 0);
     let error = library
         .refresh
@@ -1057,7 +1057,7 @@ async fn writes_on_a_full_disk_roll_back_and_resume() {
         .expect_err("the disk is full");
     assert_eq!(classify(&error).kind, ErrorKind::Storage, "{error:#}");
     // A new refresh cannot start either: taking its ticket is a write.
-    let error = library.refresh.get_target(feed.id).await.expect_err("the disk is full");
+    let error = library.refresh.begin_refresh(feed.id, None).await.expect_err("the disk is full");
     assert_eq!(classify(&error).kind, ErrorKind::Storage, "{error:#}");
     assert_eq!(library.scalar(count).await, 4, "the failed refresh left nothing");
     assert_eq!(library.text(integrity).await.as_deref(), Some("ok"));

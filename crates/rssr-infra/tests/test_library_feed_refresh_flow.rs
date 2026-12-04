@@ -104,7 +104,7 @@ async fn refresh_flow_stores_feed_and_deduplicated_entries() {
 
     let parsed = parser.parse(SAMPLE_FEED).expect("parse sample feed");
     // Entries and feed metadata are one commit in the library (v0.1.x: two repository calls).
-    let target = library.refresh.get_target(feed.id).await.unwrap().unwrap();
+    let target = library.refresh.begin_refresh(feed.id, None).await.unwrap().unwrap();
     let outcome = library
         .refresh
         .commit(
