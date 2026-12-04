@@ -9,8 +9,22 @@ pub struct ConfigReplacementFeed {
     pub folder: Option<String>,
 }
 
+/// Whether the caller has authorized deleting articles belonging to removed subscriptions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArticleRemoval {
+    Preserve,
+    Confirmed,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ConfigReplacement {
+    Applied(ConfigReplacementOutcome),
+    NeedsArticleRemovalConfirmation,
+}
+
 #[derive(Debug, Clone)]
 pub struct ConfigReplacementPlan {
+    pub article_removal: ArticleRemoval,
     pub feeds: Vec<ConfigReplacementFeed>,
     pub settings: UserSettings,
     /// The configuration the caller read; the store refuses with
@@ -71,6 +85,5 @@ pub trait ConfigReplacementPort: Send + Sync {
     /// Replace the persisted configuration from desired state. Implementations must compare
     /// `plan.expected` and derive the removal diff only after acquiring their backend write
     /// lock/transaction.
-    async fn replace_config(&self, plan: ConfigReplacementPlan)
-    -> Result<ConfigReplacementOutcome>;
+    async fn replace_config(&self, plan: ConfigReplacementPlan) -> Result<ConfigReplacement>;
 }

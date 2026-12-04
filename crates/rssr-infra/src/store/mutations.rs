@@ -6,8 +6,9 @@ use std::collections::HashSet;
 
 use anyhow::{Context, Result};
 use rssr_application::{
-    ActivatedSubscription, ConfigReplacementFeed, ConfigReplacementOutcome, ConfigReplacementPlan,
-    ConfigReplacementPort, SubscriptionActivationPort, SubscriptionRemovalPort,
+    ActivatedSubscription, ArticleRemoval, ConfigReplacement, ConfigReplacementFeed,
+    ConfigReplacementOutcome, ConfigReplacementPlan, ConfigReplacementPort,
+    SubscriptionActivationPort, SubscriptionRemovalPort,
 };
 use rssr_domain::{DomainError, NewFeedSubscription, UserSettings};
 use rusqlite::{Connection, params};
@@ -87,7 +88,7 @@ fn replace_config(
     conn: &Connection,
     plan: &ConfigReplacementPlan,
     now: &str,
-) -> StoreResult<ConfigReplacementOutcome> {
+) -> StoreResult<ConfigReplacement> {
     // One read of the current configuration serves the conflict check and the removal diff.
     let current = feeds::config_rows(conn)?;
     let current_settings: UserSettings = documents::load(conn, USER_SETTINGS_KEY)?;
@@ -100,6 +101,13 @@ fn replace_config(
         .filter(|row| !desired.contains(row.url.as_str()))
         .map(|row| row.id)
         .collect();
+    if plan.article_removal == ArticleRemoval::Preserve {
+        for &feed_id in &removed_feed_ids {
+            if entries::has_entries_for_feed(conn, feed_id)? {
+                return Ok(ConfigReplacement::NeedsArticleRemovalConfirmation);
+            }
+        }
+    }
     let settings_updated = current_settings != plan.settings;
 
     for feed in &plan.feeds {
@@ -111,12 +119,12 @@ fn replace_config(
     }
     documents::save(conn, USER_SETTINGS_KEY, &plan.settings, now)?;
     documents::clear_last_opened_if_removed(conn, &removed_feed_ids, now)?;
-    Ok(ConfigReplacementOutcome {
+    Ok(ConfigReplacement::Applied(ConfigReplacementOutcome {
         removed_feed_count: removed_feed_ids.len(),
         settings_updated,
         settings: plan.settings.clone(),
         fingerprint: feeds::config_fingerprint(conn)?,
-    })
+    }))
 }
 
 /// Activation, removal and configuration replacement over the library.
@@ -168,10 +176,7 @@ impl SubscriptionRemovalPort for LibraryMutations {
 #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
 #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
 impl ConfigReplacementPort for LibraryMutations {
-    async fn replace_config(
-        &self,
-        plan: ConfigReplacementPlan,
-    ) -> Result<ConfigReplacementOutcome> {
+    async fn replace_config(&self, plan: ConfigReplacementPlan) -> Result<ConfigReplacement> {
         // As a domain error, so a conflict is recognizable through the context.
         self.store
             .write(move |tx| replace_config(tx, &plan, &now()))

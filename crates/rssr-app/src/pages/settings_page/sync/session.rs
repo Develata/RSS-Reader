@@ -110,7 +110,7 @@ impl SettingsPageSyncSession {
             set_status_info(
                 self.page.status_signal(),
                 self.page.status_tone_signal(),
-                "从 WebDAV 下载配置会覆盖当前订阅集合，并清理缺失订阅的本地文章；再次点击才会执行。",
+                crate::ui::remote_sync_text::DOWNLOAD_CONFIRMATION,
             );
             return;
         }

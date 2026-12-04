@@ -3,6 +3,9 @@
 
 use rssr_application::{RemoteSyncOutcome, RemoteSyncReport, RemoteSyncTrigger};
 
+pub(crate) const DOWNLOAD_CONFIRMATION: &str =
+    "从 WebDAV 下载配置会覆盖当前订阅集合，并清理缺失订阅的本地文章；再次点击才会执行。";
+
 /// What a synchronization did, as one sentence.
 pub(crate) fn outcome_text(outcome: &RemoteSyncOutcome) -> String {
     match outcome {
@@ -22,6 +25,7 @@ pub(crate) fn outcome_text(outcome: &RemoteSyncOutcome) -> String {
         RemoteSyncOutcome::NeedsChoice => {
             "首次同步时本机与远端配置不同，请手动上传或下载一次。".to_string()
         }
+        RemoteSyncOutcome::NeedsArticleRemovalConfirmation => DOWNLOAD_CONFIRMATION.to_string(),
         RemoteSyncOutcome::Conflict => {
             "本机和远端都改过配置，未自动同步；请手动选择上传或下载。".to_string()
         }
@@ -34,6 +38,7 @@ pub(crate) fn needs_attention(outcome: &RemoteSyncOutcome) -> bool {
     matches!(
         outcome,
         RemoteSyncOutcome::NeedsChoice
+            | RemoteSyncOutcome::NeedsArticleRemovalConfirmation
             | RemoteSyncOutcome::Conflict
             | RemoteSyncOutcome::Failed { .. }
     )

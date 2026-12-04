@@ -387,3 +387,96 @@ async fn an_invalid_remote_document_fails_without_changing_anything() {
     assert_eq!(device.feed_urls().await, ["https://a.example/feed.xml"]);
     assert_eq!(remote.requests().1, 0, "nothing uploaded over it");
 }
+
+#[tokio::test]
+async fn automatic_rename_preserves_the_whole_library_until_an_explicit_download() {
+    use rssr_domain::{EntryIndexRepository, EntryQuery, FeedEditRequest};
+    use rssr_infra::composition::compose_offline_library_use_cases;
+
+    let remote = Remote::default();
+    let mut sender = Device::new().await;
+    let mut receiver = Device::new().await;
+    let old_url = "https://example.com/old";
+    let new_url = "https://example.com/new";
+    let old = sender.library.add_feed(old_url).await;
+    let local = receiver.library.add_feed(old_url).await;
+    sender.sync(&remote, RemoteSyncTrigger::Startup).await;
+    assert_eq!(
+        receiver.sync(&remote, RemoteSyncTrigger::Startup).await,
+        Some(RemoteSyncOutcome::UpToDate)
+    );
+    let base = receiver.base.clone();
+
+    let app = compose_offline_library_use_cases(sender.library.store.clone()).use_cases;
+    app.feed_edit_service
+        .update(FeedEditRequest { feed_id: old.id, url: new_url.into(), custom_title: None })
+        .await
+        .unwrap();
+    sender.set_interval(45).await;
+    sender.sync(&remote, RemoteSyncTrigger::AfterChange).await;
+    let saved_interval = receiver.interval().await;
+    let mut story = library::entry("receiver-only");
+    story.content_html = Some("<p>local body</p>".into());
+    assert_eq!(receiver.library.seed(local.id, vec![story]).await, 1);
+    let id = receiver.library.entries.list_entries(&EntryQuery::default()).await.unwrap()[0].id;
+    receiver.library.entries.set_read(id, true).await.unwrap();
+    receiver.library.entries.set_starred(id, true).await.unwrap();
+
+    for _ in 0..2 {
+        assert_eq!(
+            receiver.sync(&remote, RemoteSyncTrigger::Startup).await,
+            Some(RemoteSyncOutcome::NeedsArticleRemovalConfirmation)
+        );
+        assert_eq!(receiver.base, base);
+        assert_eq!(receiver.interval().await, saved_interval);
+        assert_eq!(receiver.feed_urls().await, [old_url]);
+        let entry = receiver.library.entries.get_entry(id).await.unwrap().unwrap();
+        assert_eq!(entry.feed_id, local.id);
+        assert_eq!(entry.content_html.as_deref(), Some("<p>local body</p>"));
+        assert!(entry.is_read && entry.is_starred);
+    }
+    let (pull, new_base) = receiver.service.pull_remote_config_tracked(&remote).await.unwrap();
+    assert_eq!(pull.import().unwrap().removed_feed_count, 1);
+    receiver.base = new_base;
+    assert_eq!(receiver.feed_urls().await, [new_url]);
+    assert_eq!(receiver.interval().await, 45);
+    assert!(receiver.library.entries.get_entry(id).await.unwrap().is_none());
+    assert_eq!(receiver.library.scalar("SELECT count(*) FROM entry_contents").await, 0);
+    assert_eq!(
+        receiver.sync(&remote, RemoteSyncTrigger::Startup).await,
+        Some(RemoteSyncOutcome::UpToDate)
+    );
+}
+
+#[tokio::test]
+async fn automatic_replacement_can_remove_an_empty_subscription_beside_one_with_articles() {
+    let remote = Remote::default();
+    let mut sender = Device::new().await;
+    let mut receiver = Device::new().await;
+    let keep = "https://example.com/keep";
+    let empty = "https://example.com/empty";
+    sender.library.add_feed(keep).await;
+    let removed = sender.library.add_feed(empty).await;
+    let keep_id = receiver.library.add_feed(keep).await.id;
+    receiver.library.add_feed(empty).await;
+    sender.sync(&remote, RemoteSyncTrigger::Startup).await;
+    receiver.sync(&remote, RemoteSyncTrigger::Startup).await;
+    receiver.library.seed(keep_id, vec![library::entry("kept")]).await;
+    let app =
+        rssr_infra::composition::compose_offline_library_use_cases(sender.library.store.clone())
+            .use_cases;
+    app.feed_service
+        .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            feed_id: removed.id,
+            purge_entries: true,
+        })
+        .await
+        .unwrap();
+    sender.sync(&remote, RemoteSyncTrigger::AfterChange).await;
+    assert_eq!(
+        receiver.sync(&remote, RemoteSyncTrigger::Startup).await,
+        Some(RemoteSyncOutcome::Pulled { imported_feed_count: 1, removed_feed_count: 1 })
+    );
+    assert_eq!(receiver.feed_urls().await, [keep]);
+    assert_eq!(receiver.library.scalar("SELECT count(*) FROM entries").await, 1);
+}

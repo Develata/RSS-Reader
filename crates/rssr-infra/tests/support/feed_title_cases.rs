@@ -139,6 +139,7 @@ pub async fn verify_custom_titles(ports: &Ports<'_>) {
 
     // 配置包里的名称是指定名称：有就设置，没有就清除；源标题不受影响。
     let replace = |title: Option<&'static str>, expected| ConfigReplacementPlan {
+        article_removal: rssr_application::ArticleRemoval::Confirmed,
         feeds: vec![config_feed(NAMED, title), config_feed(BARE, None), config_feed(DELETED, None)],
         settings: UserSettings::default(),
         expected,
