@@ -199,7 +199,7 @@ impl EntriesPageFacade {
     }
 
     pub(crate) fn group_nav_items(&self) -> &[EntryGroupNavItem] {
-        &self.presenter.group_nav_items
+        &self.presenter.directory.nav_items
     }
 
     pub(crate) fn time_grouped_entries(&self) -> &[EntryMonthGroup] {
