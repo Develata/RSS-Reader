@@ -1,4 +1,4 @@
-use rssr_domain::{EntriesWorkspaceState, EntryQuery};
+use rssr_domain::{EntriesWorkspacePatch, EntryQuery};
 
 #[derive(Debug, Clone)]
 pub(crate) enum EntriesCommand {
@@ -29,6 +29,6 @@ pub(crate) enum EntriesCommand {
         starred: bool,
     },
     SaveBrowsingPreferences {
-        workspace: EntriesWorkspaceState,
+        patch: EntriesWorkspacePatch,
     },
 }

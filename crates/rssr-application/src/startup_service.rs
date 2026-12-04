@@ -72,9 +72,14 @@ mod tests {
             Ok(self.state.lock().expect("lock app state").clone())
         }
 
-        async fn update(&self, mutate: rssr_domain::AppStateMutation) -> rssr_domain::Result<()> {
-            mutate(&mut self.state.lock().expect("lock app state"));
-            Ok(())
+        async fn update(
+            &self,
+            mutate: rssr_domain::AppStateMutation,
+        ) -> rssr_domain::Result<rssr_domain::AppStateUpdate> {
+            let mut state = self.state.lock().expect("lock app state");
+            let update = state.updated(mutate);
+            *state = update.snapshot.clone();
+            Ok(update)
         }
     }
 

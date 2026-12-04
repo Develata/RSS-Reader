@@ -25,10 +25,20 @@ impl AppStateService {
         &self,
         entries_workspace: EntriesWorkspaceState,
     ) -> anyhow::Result<()> {
-        self.repository
-            .update(Box::new(move |state| state.entries_workspace = entries_workspace))
-            .await
-            .map_err(Into::into)
+        self.patch_entries_workspace(entries_workspace.into()).await?;
+        Ok(())
+    }
+
+    pub async fn patch_entries_workspace(
+        &self,
+        patch: rssr_domain::EntriesWorkspacePatch,
+    ) -> anyhow::Result<rssr_domain::AppStateUpdate> {
+        Ok(self
+            .repository
+            .update(Box::new(move |state| {
+                patch.apply_to(&mut state.entries_workspace);
+            }))
+            .await?)
     }
 
     pub async fn load_last_opened_feed_id(&self) -> anyhow::Result<Option<i64>> {
@@ -36,10 +46,8 @@ impl AppStateService {
     }
 
     pub async fn save_last_opened_feed_id(&self, feed_id: Option<i64>) -> anyhow::Result<()> {
-        self.repository
-            .update(Box::new(move |state| state.last_opened_feed_id = feed_id))
-            .await
-            .map_err(Into::into)
+        self.repository.update(Box::new(move |state| state.last_opened_feed_id = feed_id)).await?;
+        Ok(())
     }
 }
 
@@ -63,9 +71,14 @@ mod tests {
             Ok(self.state.lock().expect("lock app state").clone())
         }
 
-        async fn update(&self, mutate: AppStateMutation) -> rssr_domain::Result<()> {
-            mutate(&mut self.state.lock().expect("lock app state"));
-            Ok(())
+        async fn update(
+            &self,
+            mutate: AppStateMutation,
+        ) -> rssr_domain::Result<rssr_domain::AppStateUpdate> {
+            let mut state = self.state.lock().expect("lock app state");
+            let update = state.updated(mutate);
+            *state = update.snapshot.clone();
+            Ok(update)
         }
     }
 
@@ -125,10 +138,15 @@ mod tests {
             Ok(self.state.lock().expect("lock app state").clone())
         }
 
-        async fn update(&self, mutate: AppStateMutation) -> rssr_domain::Result<()> {
+        async fn update(
+            &self,
+            mutate: AppStateMutation,
+        ) -> rssr_domain::Result<rssr_domain::AppStateUpdate> {
             tokio::task::yield_now().await;
-            mutate(&mut self.state.lock().expect("lock app state"));
-            Ok(())
+            let mut state = self.state.lock().expect("lock app state");
+            let update = state.updated(mutate);
+            *state = update.snapshot.clone();
+            Ok(update)
         }
     }
 

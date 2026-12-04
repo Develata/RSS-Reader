@@ -1,3 +1,4 @@
+use rssr_domain::EntriesWorkspacePatch;
 use std::sync::Arc;
 
 use crate::ui::AppShellState;
@@ -68,7 +69,8 @@ impl EntriesPageFacade {
 
     pub(crate) fn clear_filters(&self) {
         self.ui.set_entry_search(String::new());
-        self.session.dispatch(EntriesPageIntent::ClearFilters);
+        self.session
+            .dispatch(EntriesPageIntent::EditWorkspace(EntriesWorkspacePatch::clear_filters()));
     }
 
     pub(crate) fn grouping_mode(&self) -> EntryGroupingMode {
@@ -209,11 +211,17 @@ impl EntriesPageFacade {
     }
 
     pub(crate) fn set_grouping_mode(&self, mode: EntryGroupingMode) {
-        self.session.dispatch(EntriesPageIntent::SetGroupingMode(mode));
+        self.session.dispatch(EntriesPageIntent::EditWorkspace(EntriesWorkspacePatch {
+            grouping_mode: Some(super::state::grouping_mode_preference(mode)),
+            ..Default::default()
+        }));
     }
 
     pub(crate) fn set_show_archived(&self, value: bool) {
-        self.session.dispatch(EntriesPageIntent::SetShowArchived(value));
+        self.session.dispatch(EntriesPageIntent::EditWorkspace(EntriesWorkspacePatch {
+            show_archived: Some(value),
+            ..Default::default()
+        }));
     }
 
     pub(crate) fn toggle_read_filter(&self, option: ReadFilter) {
@@ -226,7 +234,10 @@ impl EntriesPageFacade {
     }
 
     pub(crate) fn set_selected_feed_urls(&self, value: Vec<String>) {
-        self.session.dispatch(EntriesPageIntent::SetSelectedFeedUrls(value));
+        self.session.dispatch(EntriesPageIntent::EditWorkspace(EntriesWorkspacePatch {
+            selected_feed_urls: Some(value),
+            ..Default::default()
+        }));
     }
 
     pub(crate) fn go_to_previous_page(&self) {

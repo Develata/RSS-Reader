@@ -76,13 +76,30 @@ impl EntriesPageSession {
             intent,
             EntriesPageIntent::WorkspaceSaved(_) | EntriesPageIntent::WorkspaceSaveUnknown
         ) && self.state.peek().bootstrap_in_flight;
+        let edit = match &intent {
+            EntriesPageIntent::EditWorkspace(patch)
+                if self.state.peek().preferences_load.is_loaded() =>
+            {
+                Some(patch.clone())
+            }
+            _ => None,
+        };
+        // Another page may have changed the URL of a selected source. Refresh the URL-to-ID
+        // mapping when a receipt reveals such a change alongside this page's own edit.
+        let migrated_sources = matches!(&intent, EntriesPageIntent::WorkspaceSaved(saved)
+            if self.state.with_peek(|state| state.workspace_edits.selected_feed_urls.is_none()
+                && state.stored_workspace.as_ref().map_or(&state.selected_feed_urls, |previous| &previous.selected_feed_urls)
+                    != &saved.selected_feed_urls));
         self.state.with_mut(|state| reduce_entries_page_intent(state, intent));
+        if let Some(edit) = edit {
+            self.save_workspace_edit(edit);
+        }
         if supersedes_query {
             // 写入成功时还在途的查询可能读的是写入前的存储：丢弃它的结果，由 reducer 递增的
             // requery_revision 触发的新查询接替（审计 A3）。
             self.requests.with_mut(EntriesRequestLifecycle::invalidate_query);
         }
-        if supersedes_reread {
+        if supersedes_reread || migrated_sources {
             self.reread();
         }
     }

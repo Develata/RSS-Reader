@@ -225,6 +225,15 @@ impl Backend for Scripted {
         self.inner.remember_opened_feed(feed_id).await
     }
 
+    async fn patch_entries_workspace(
+        &self,
+        patch: rssr_domain::EntriesWorkspacePatch,
+    ) -> Result<EntriesWorkspaceState> {
+        self.enter("patch_entries_workspace")?;
+        self.held("patch_entries_workspace").await?;
+        self.inner.patch_entries_workspace(patch).await
+    }
+
     async fn save_entries_workspace_if_changed(
         &self,
         workspace: EntriesWorkspaceState,

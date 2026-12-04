@@ -156,7 +156,7 @@ pub(crate) fn routes<S: Clone + Send + Sync + 'static>(state: ApiState) -> Route
         .route(routes::STARTUP_TARGET, get(resolve_startup_target))
         .route(routes::ENTRIES_BOOTSTRAP, get(bootstrap_entries))
         .route(routes::OPENED_FEED, put(remember_opened_feed))
-        .route(routes::WORKSPACE, put(save_entries_workspace))
+        .route(routes::WORKSPACE, put(save_entries_workspace).patch(patch_entries_workspace))
         .route(routes::ENTRIES, get(list_entries))
         .route(routes::ENTRY, get(load_reader_entry))
         .route(routes::ENTRY_READ, put(set_entry_read))
@@ -497,6 +497,14 @@ async fn remember_opened_feed(ctx: Ctx, path: PathParam, request: Request) -> An
     ctx.no_body(request).await?;
     Ok(ctx
         .run(slots, move |backend| async move { backend.remember_opened_feed(feed_id).await })
+        .await)
+}
+
+async fn patch_entries_workspace(ctx: Ctx, request: Request) -> Answer {
+    let slots = ctx.admit()?;
+    let patch = ctx.json(request).await?;
+    Ok(ctx
+        .run(slots, move |backend| async move { backend.patch_entries_workspace(patch).await })
         .await)
 }
 

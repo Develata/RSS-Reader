@@ -16,7 +16,10 @@ pub use url_guard::{
     untrusted_url_is_parseable, url_path_dots,
 };
 
-pub use app_state::{AppStateSnapshot, EntriesWorkspaceState, EntryGroupingPreference};
+pub use app_state::{
+    AppStateSnapshot, AppStateUpdate, EntriesWorkspacePatch, EntriesWorkspaceState,
+    EntryGroupingPreference,
+};
 pub use config_fingerprint::{ConfigFingerprint, FingerprintFeed};
 pub use entry::{
     ArchiveFilter, Entry, EntryBatchAction, EntryBatchRequest, EntryContent, EntryNavigation,

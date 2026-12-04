@@ -200,6 +200,12 @@ async fn every_operation_through_the_client_answers_what_the_backend_answers() {
         direct.save_entries_workspace_if_changed(workspace).await.unwrap(),
         "save workspace",
     );
+    let patch =
+        rssr_domain::EntriesWorkspacePatch { show_archived: Some(false), ..Default::default() };
+    let committed = client.patch_entries_workspace(patch.clone()).await.unwrap();
+    assert_eq!(committed.read_filter, ReadFilter::UnreadOnly);
+    assert!(!committed.show_archived);
+    same(committed, direct.patch_entries_workspace(patch).await.unwrap(), "patch workspace");
 
     let exported = client.export_config_json().await.unwrap();
     let direct_exported = direct.export_config_json().await.unwrap();
@@ -443,6 +449,14 @@ impl Backend for Observed {
     async fn remember_opened_feed(&self, feed_id: i64) -> rssr_api::Result<()> {
         self.note("remember_opened_feed");
         self.library.remember_opened_feed(feed_id).await
+    }
+
+    async fn patch_entries_workspace(
+        &self,
+        patch: rssr_domain::EntriesWorkspacePatch,
+    ) -> rssr_api::Result<EntriesWorkspaceState> {
+        self.note("patch_entries_workspace");
+        self.library.patch_entries_workspace(patch).await
     }
 
     async fn save_entries_workspace_if_changed(

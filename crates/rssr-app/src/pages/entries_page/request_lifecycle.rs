@@ -247,7 +247,7 @@ mod tests {
                 let mut state = ready_state();
                 reduce_entries_page_intent(
                     &mut state,
-                    EntriesPageIntent::SetReadFilter(read_filter),
+                    EntriesPageIntent::set_read_filter(read_filter),
                 );
                 let request = lifecycle.begin_query(&state, Some(8)).unwrap();
                 reduce_entries_page_intent(

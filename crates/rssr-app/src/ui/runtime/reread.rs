@@ -20,13 +20,14 @@ use crate::ui::failure::TONE_UNKNOWN;
 use crate::ui::runtime::backend::test_host;
 
 /// Every backend operation that writes, or starts something.
-const WRITES: [&str; 20] = [
+const WRITES: [&str; 21] = [
     "update_settings",
     "apply_entry_batch",
     "update_subscription",
     "set_entry_read",
     "set_entry_starred",
     "save_entries_workspace_if_changed",
+    "patch_entries_workspace",
     "remember_opened_feed",
     "mark_read_if_unchanged",
     "add_subscription",

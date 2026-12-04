@@ -2,7 +2,7 @@
 // clone/consume the response or replace the promises returned to the application.
 function installWorkspaceResponseProbe() {
   const records = [];
-  const streams = new WeakMap(), readers = new WeakMap();
+  const streams = new WeakMap(), readers = new WeakMap(), decoders = new WeakMap();
   const originalFetch = window.fetch;
   const originalGetReader = ReadableStream.prototype.getReader;
   const originalRead = ReadableStreamDefaultReader.prototype.read;
@@ -10,11 +10,13 @@ function installWorkspaceResponseProbe() {
   const originalReaderCancel = ReadableStreamDefaultReader.prototype.cancel;
   const fetch = function(input, init) {
     const url = typeof input === 'string' ? input : input.url;
+    const method = init?.method || input.method;
     const watched = new URL(url, location.href).pathname === '/api/v1/workspace'
-      && (init?.method || input.method) === 'PUT';
+      && (method === 'PATCH' || method === 'PUT');
     let record;
     if (watched) {
-      record = { id: records.length + 1, chunks: [], done: false };
+      record = { id: records.length + 1, method, chunks: [], bytes: 0, done: false };
+      decoders.set(record, new TextDecoder('utf-8', { ignoreBOM: true, fatal: true }));
       records.push(record);
       // Match the browser request by its complete payload, not by the order in
       // which DevTools happens to deliver events. Only the request is cloned.
@@ -51,11 +53,14 @@ function installWorkspaceResponseProbe() {
     const result = originalRead.apply(this, arguments), record = readers.get(this);
     if (record) result.then(chunk => {
       const bytes = chunk.value?.length || 0;
-      if (bytes > 128) record.truncated = true;
-      record.chunks.push({ done: chunk.done, bytes,
-        // Keep a BOM as data; silently removing it could turn invalid JSON into
-        // a boolean that the application's byte-based decoder never accepted.
-        text: chunk.value ? new TextDecoder('utf-8', { ignoreBOM: true }).decode(chunk.value.subarray(0, 128)) : '' });
+      record.bytes += bytes;
+      if (record.bytes > 64 * 1024) record.truncated = true;
+      if (!record.truncated) {
+        try {
+          const text = decoders.get(record).decode(chunk.value, { stream: !chunk.done });
+          record.chunks.push({ done: chunk.done, bytes, text });
+        } catch (error) { record.readError = String(error); }
+      }
       if (chunk.done) record.done = true;
     }, error => { record.readError = String(error); });
     return result;
@@ -89,9 +94,8 @@ function installWorkspaceResponseProbe() {
   } };
 }
 
-// The API returns a JSON bool. Headers, a persisted initial value, an unrelated
-// response, or a DevTools terminal event cannot prove the app consumed that bool.
-function workspaceResponseCompleted(records, requestBody) {
+// Observe consumption to EOF. PUT returns a bool and PATCH returns the committed workspace.
+function workspaceResponseCompleted(records, requestBody, expectedWorkspace) {
   if (typeof requestBody !== 'string') return false;
   const matches = records.filter(record => record.requestBody === requestBody);
   if (matches.length !== 1) return false;
@@ -99,7 +103,13 @@ function workspaceResponseCompleted(records, requestBody) {
   if (!(record.status >= 200 && record.status < 300) || record.done !== true
       || record.fetchError || record.readError || record.requestBodyError || record.truncated || record.cancelledBeforeEof
       || (record.aborted && record.doneWhenAborted !== true)) return false;
-  try { return typeof JSON.parse(record.chunks.map(chunk => chunk.text).join('')) === 'boolean'; }
+  try {
+    const response = JSON.parse(record.chunks.map(chunk => chunk.text).join(''));
+    if (record.method === 'PATCH') {
+      return expectedWorkspace !== undefined && require('node:util').isDeepStrictEqual(response, expectedWorkspace);
+    }
+    return expectedWorkspace === undefined && typeof response === 'boolean';
+  }
   catch { return false; }
 }
 

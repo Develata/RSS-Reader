@@ -87,7 +87,7 @@ async fn reopening_entries_waits_for_pending_workspace_writes() {
     dom.in_scope(ScopeId::APP, || assert_eq!(session.snapshot().workspace(), migrated));
     let changed = EntriesWorkspaceState { read_filter: ReadFilter::UnreadOnly, ..migrated };
     choose(&mut dom, session, &changed);
-    until_saves_end(&mut dom, session, 2, &backend).await;
+    until_saves_end(&mut dom, session, 1, &backend).await;
     let stored = rssr_api::Backend::bootstrap_entries(
         &*backend,
         rssr_application::EntriesBootstrapInput { load_preferences: true, load_feeds: false },
@@ -265,12 +265,11 @@ async fn article_followup_recovers_preferences(bulk: bool) {
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
         assert_eq!(state.workspace(), chosen, "a write's recovery read must keep user filters");
-        assert_eq!(state.recovered_edits, Some(chosen.clone()));
+        assert_eq!(state.workspace_edits.read_filter, Some(chosen.read_filter));
     });
-    // The effect caused by becoming ready is a recovery, not another user edit.
-    choose(&mut dom, session, &chosen);
+    // Rendering the recovered state cannot submit a preference change.
     dom.render_immediate_to_vec();
-    assert_eq!(backend.calls("save_entries_workspace_if_changed"), 0);
+    assert_eq!(backend.calls("patch_entries_workspace"), 0);
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -310,7 +309,7 @@ async fn article_followup_preserves_reread(bulk: bool) {
             "the replacing read must include settings"
         );
     });
-    assert_eq!(backend.calls("save_entries_workspace_if_changed"), 0);
+    assert_eq!(backend.calls("patch_entries_workspace"), 0);
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -326,7 +325,7 @@ async fn batch_write_followup_does_not_lose_an_inflight_settings_reread() {
 #[tokio::test(flavor = "current_thread")]
 async fn pending_preferences_survive_unmount_and_precede_later_workspace_writes() {
     let backend = Scripted::over_new_library();
-    let hold = backend.hold("save_entries_workspace_if_changed");
+    let hold = backend.hold("patch_entries_workspace");
     let _host = test_host::install(backend.clone());
     let mut dom = VirtualDom::new(unmount_test_app);
     dom.rebuild_in_place();
@@ -338,7 +337,9 @@ async fn pending_preferences_survive_unmount_and_precede_later_workspace_writes(
     let final_choice =
         EntriesWorkspaceState { starred_filter: StarredFilter::StarredOnly, ..first.clone() };
     choose(&mut dom, session, &first);
-    choose(&mut dom, session, &final_choice);
+    dom.in_scope(ScopeId::APP, || {
+        session.dispatch(EntriesPageIntent::set_starred_filter(final_choice.starred_filter))
+    });
     for _ in 0..100 {
         let _ =
             tokio::time::timeout(std::time::Duration::from_millis(20), dom.wait_for_work()).await;
@@ -389,7 +390,7 @@ async fn pending_preferences_survive_unmount_and_precede_later_workspace_writes(
         }
     }
     assert!(later_finished.get());
-    assert_eq!(backend.calls("save_entries_workspace_if_changed"), 2);
+    assert_eq!(backend.calls("patch_entries_workspace"), 2);
     assert_eq!(hold.abandoned(), 0);
 }
 
@@ -502,7 +503,7 @@ fn query_cannot_restore_flags_or_rows_from_before_a_completed_write() {
             );
             session.dispatch(EntriesPageIntent::PreferencesLoaded);
             if unread_only {
-                session.dispatch(EntriesPageIntent::SetReadFilter(ReadFilter::UnreadOnly));
+                session.dispatch(EntriesPageIntent::set_read_filter(ReadFilter::UnreadOnly));
             }
             for intent in loaded(1).into_iter().filter_map(UiIntent::into_entries_page_intent) {
                 session.dispatch(intent);
@@ -638,7 +639,7 @@ fn a_write_during_a_query_supersedes_it_even_when_the_entry_newly_matches() {
     });
     dom.render_immediate_to_vec();
     dom.in_scope(ScopeId::APP, || {
-        session.dispatch(EntriesPageIntent::SetStarredFilter(StarredFilter::StarredOnly));
+        session.dispatch(EntriesPageIntent::set_starred_filter(StarredFilter::StarredOnly));
         session.spawn_entries_query(async { stale_receiver.await.expect("stale result") });
         session.dispatch(EntriesPageIntent::PatchEntryFlags {
             entry_id: 1,
@@ -774,9 +775,7 @@ fn first_query_waits_for_all_preferences_and_source_mapping() {
     assert_eq!(queries.get(), 1, "no default/partial query may execute");
     dom.in_scope(ScopeId::APP, || {
         assert_eq!(session.snapshot().entries.len(), 1);
-        // A pre-bootstrap effect must not save the defaults it captured.
-        assert!(!session.can_save_browsing_preferences(false));
-        assert!(session.can_save_browsing_preferences(true));
+        assert!(session.snapshot().preferences_load.is_loaded());
     });
 }
 
@@ -793,7 +792,7 @@ fn unavailable_preferences_allow_reading_without_saving_and_retry_on_refresh() {
         session.dispatch(EntriesPageIntent::PreferencesUnavailable(crate::ui::failure::plain(
             "broken preferences",
         )));
-        assert!(!session.can_save_browsing_preferences(true));
+        assert!(!session.snapshot().preferences_load.is_loaded());
         session.spawn_bootstrap(|load_preferences| {
             assert!(load_preferences, "unavailable preferences are retried");
             async { Vec::new() }
@@ -807,9 +806,9 @@ fn unavailable_preferences_allow_reading_without_saving_and_retry_on_refresh() {
         assert_eq!(state.entries.len(), 1);
         assert!(state.status.contains("broken preferences"));
         assert_eq!(state.status_tone, "error");
-        assert!(!session.can_save_browsing_preferences(true));
+        assert!(!session.snapshot().preferences_load.is_loaded());
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
-        assert!(session.can_save_browsing_preferences(true));
+        assert!(session.snapshot().preferences_load.is_loaded());
         // A successful retry can keep the same query. Clear the fallback
         // warning even when no further SetEntries intent is necessary.
         assert_eq!(session.snapshot().status_tone, "info");
@@ -1008,10 +1007,15 @@ async fn only_preferences_the_user_changed_are_saved() {
         session
     });
     let save = |workspace: &EntriesWorkspaceState| {
-        session.save_browsing_preferences(true, workspace.clone())
+        session.dispatch(EntriesPageIntent::set_read_filter(workspace.read_filter))
     };
-    dom.in_scope(ScopeId::APP, || save(&stored));
-    assert_eq!(backend.calls("save_entries_workspace_if_changed"), 0, "as read");
+    dom.in_scope(ScopeId::APP, || {
+        session.dispatch(EntriesPageIntent::PreferencesReread {
+            settings: UserSettings::default(),
+            workspace: stored.clone(),
+        })
+    });
+    assert_eq!(backend.calls("patch_entries_workspace"), 0, "as read");
 
     let changed = EntriesWorkspaceState { read_filter: ReadFilter::UnreadOnly, ..stored.clone() };
     dom.in_scope(ScopeId::APP, || save(&changed));
@@ -1024,12 +1028,15 @@ async fn only_preferences_the_user_changed_are_saved() {
             break;
         }
     }
-    assert_eq!(backend.calls("save_entries_workspace_if_changed"), 1);
+    assert_eq!(backend.calls("patch_entries_workspace"), 1);
     dom.in_scope(ScopeId::APP, || {
         assert_eq!(session.snapshot().stored_workspace, Some(changed.clone()));
-        save(&changed);
+        session.dispatch(EntriesPageIntent::PreferencesReread {
+            settings: UserSettings::default(),
+            workspace: changed.clone(),
+        });
     });
-    assert_eq!(backend.calls("save_entries_workspace_if_changed"), 1, "as saved");
+    assert_eq!(backend.calls("patch_entries_workspace"), 1, "as saved");
 }
 
 /// A re-read issued before a save of the preferences landed may have read the store before
@@ -1056,8 +1063,7 @@ async fn a_reread_issued_before_a_save_landed_does_not_undo_it() {
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
         // A focus: the re-read reads the store before the save below.
         session.spawn_bootstrap(|_| async { receiver.await.expect("the early re-read") });
-        session.dispatch(EntriesPageIntent::SetReadFilter(ReadFilter::UnreadOnly));
-        session.save_browsing_preferences(true, saved.clone());
+        session.dispatch(EntriesPageIntent::set_read_filter(ReadFilter::UnreadOnly));
         session
     });
     for _ in 0..100 {
@@ -1069,7 +1075,7 @@ async fn a_reread_issued_before_a_save_landed_does_not_undo_it() {
             break;
         }
     }
-    assert_eq!(backend.calls("save_entries_workspace_if_changed"), 1);
+    assert_eq!(backend.calls("patch_entries_workspace"), 1);
     assert_eq!(backend.calls("bootstrap_entries"), 1, "a new read after the save");
 
     // The early re-read answers with what it read before the save.
@@ -1095,7 +1101,7 @@ async fn a_choice_made_during_a_save_is_saved_after_it() {
     use crate::ui::runtime::{backend::test_host, fake_backend::Scripted};
 
     let backend = Scripted::over_new_library();
-    let hold = backend.hold("save_entries_workspace_if_changed");
+    let hold = backend.hold("patch_entries_workspace");
     let _host = test_host::install(backend.clone());
     let mut dom = VirtualDom::new(test_app);
     dom.rebuild_in_place();
@@ -1112,7 +1118,9 @@ async fn a_choice_made_during_a_save_is_saved_after_it() {
         session
     });
     let save = |workspace: &EntriesWorkspaceState| {
-        dom.in_scope(ScopeId::APP, || session.save_browsing_preferences(true, workspace.clone()))
+        dom.in_scope(ScopeId::APP, || {
+            session.dispatch(EntriesPageIntent::set_read_filter(workspace.read_filter))
+        })
     };
     save(&second);
     save(&first);
@@ -1123,7 +1131,7 @@ async fn a_choice_made_during_a_save_is_saved_after_it() {
             break;
         }
     }
-    assert_eq!(backend.calls("save_entries_workspace_if_changed"), 1, "one at a time");
+    assert_eq!(backend.calls("patch_entries_workspace"), 1, "one at a time");
     for _ in 0..2 {
         hold.release();
     }
@@ -1132,12 +1140,12 @@ async fn a_choice_made_during_a_save_is_saved_after_it() {
             tokio::time::timeout(std::time::Duration::from_millis(20), dom.wait_for_work()).await;
         if dom.in_scope(ScopeId::APP, || {
             let state = session.snapshot();
-            !state.workspace_saving && backend.calls("save_entries_workspace_if_changed") == 2
+            !state.workspace_saving && backend.calls("patch_entries_workspace") == 2
         }) {
             break;
         }
     }
-    assert_eq!(backend.calls("save_entries_workspace_if_changed"), 2);
+    assert_eq!(backend.calls("patch_entries_workspace"), 2);
     dom.in_scope(ScopeId::APP, || {
         assert_eq!(session.snapshot().stored_workspace, Some(first.clone()), "the last choice");
     });
@@ -1171,8 +1179,7 @@ fn page_with_preferences(
 /// What the page's save effect does for `workspace` (the filters it shows).
 fn choose(dom: &mut VirtualDom, session: EntriesPageSession, workspace: &EntriesWorkspaceState) {
     dom.in_scope(ScopeId::APP, || {
-        session.dispatch(EntriesPageIntent::SetReadFilter(workspace.read_filter));
-        session.save_browsing_preferences(true, workspace.clone())
+        session.dispatch(EntriesPageIntent::set_read_filter(workspace.read_filter))
     })
 }
 
@@ -1185,7 +1192,7 @@ async fn until_saves_end(
     for _ in 0..150 {
         let _ =
             tokio::time::timeout(std::time::Duration::from_millis(20), dom.wait_for_work()).await;
-        if backend.calls("save_entries_workspace_if_changed") == calls
+        if backend.calls("patch_entries_workspace") == calls
             && !dom.in_scope(ScopeId::APP, || session.snapshot().workspace_saving)
         {
             return;
@@ -1199,7 +1206,7 @@ use crate::ui::runtime::{backend::test_host, fake_backend::Scripted};
 #[tokio::test(flavor = "current_thread")]
 async fn returning_to_the_inflight_choice_discards_the_intermediate_save() {
     let backend = Scripted::over_new_library();
-    let hold = backend.hold("save_entries_workspace_if_changed");
+    let hold = backend.hold("patch_entries_workspace");
     let _host = test_host::install(backend.clone());
     let mut dom = VirtualDom::new(test_app);
     dom.rebuild_in_place();
@@ -1211,7 +1218,8 @@ async fn returning_to_the_inflight_choice_discards_the_intermediate_save() {
     choose(&mut dom, session, &initial);
     choose(&mut dom, session, &unread);
     hold.release();
-    until_saves_end(&mut dom, session, 1, &backend).await;
+    hold.release();
+    until_saves_end(&mut dom, session, 2, &backend).await;
 
     let stored = rssr_api::Backend::bootstrap_entries(
         &*backend,
@@ -1220,7 +1228,9 @@ async fn returning_to_the_inflight_choice_discards_the_intermediate_save() {
     .await
     .unwrap();
     assert_eq!(stored.workspace, Some(unread));
-    dom.in_scope(ScopeId::APP, || assert!(session.snapshot().workspace_wanted.is_none()));
+    dom.in_scope(ScopeId::APP, || {
+        assert!(session.snapshot().workspace_edits == Default::default())
+    });
 }
 
 /// A re-read that answers while a save is on its way and the user's next choice waits does
@@ -1228,7 +1238,7 @@ async fn returning_to_the_inflight_choice_discards_the_intermediate_save() {
 #[tokio::test(flavor = "current_thread")]
 async fn a_reread_during_a_save_leaves_the_users_choice() {
     let backend = Scripted::over_new_library();
-    let hold = backend.hold("save_entries_workspace_if_changed");
+    let hold = backend.hold("patch_entries_workspace");
     let _host = test_host::install(backend.clone());
     let mut dom = VirtualDom::new(test_app);
     dom.rebuild_in_place();
@@ -1251,7 +1261,7 @@ async fn a_reread_during_a_save_leaves_the_users_choice() {
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
         assert_eq!(state.workspace(), a, "the user's choice stays shown");
-        assert_eq!(state.workspace_wanted, Some(a.clone()), "and waits");
+        assert_eq!(state.workspace_edits.read_filter, Some(a.read_filter), "and waits");
     });
     for _ in 0..2 {
         hold.release();
@@ -1269,7 +1279,7 @@ async fn a_choice_after_a_save_of_unknown_outcome_is_saved() {
     use rssr_api::{BackendError, ErrorCode};
 
     let backend = Scripted::over_new_library();
-    let hold = backend.hold("save_entries_workspace_if_changed");
+    let hold = backend.hold("patch_entries_workspace");
     let _host = test_host::install(backend.clone());
     let mut dom = VirtualDom::new(test_app);
     dom.rebuild_in_place();
@@ -1279,7 +1289,7 @@ async fn a_choice_after_a_save_of_unknown_outcome_is_saved() {
     choose(&mut dom, session, &b);
     choose(&mut dom, session, &a);
     backend.fail_once(
-        "save_entries_workspace_if_changed",
+        "patch_entries_workspace",
         BackendError::new(ErrorCode::OutcomeUnknown, "结果未知"),
     );
     for _ in 0..2 {
@@ -1324,13 +1334,12 @@ async fn a_recovering_read_keeps_the_users_filters_without_saving_them() {
         assert!(session.snapshot().preferences_load.is_loaded());
         assert_eq!(session.snapshot().workspace(), chosen);
     });
-    // The save effect fires when the page becomes ready: not the user's change.
-    choose(&mut dom, session, &chosen);
+    // A recovering read alone does not schedule a write.
     for _ in 0..10 {
         let _ =
             tokio::time::timeout(std::time::Duration::from_millis(20), dom.wait_for_work()).await;
     }
-    assert_eq!(backend.calls("save_entries_workspace_if_changed"), 0, "the read saved nothing");
+    assert_eq!(backend.calls("patch_entries_workspace"), 0, "the read saved nothing");
 
     let next = EntriesWorkspaceState { read_filter: ReadFilter::ReadOnly, ..fallback };
     choose(&mut dom, session, &next);
@@ -1369,10 +1378,9 @@ async fn a_recovered_choice_made_again_later_is_saved() {
             workspace: stored.clone(),
         });
     });
-    choose(&mut dom, session, &recovered); // the page becoming ready: skipped
-    choose(&mut dom, session, &stored); // the stored ones: nothing to save
-    choose(&mut dom, session, &recovered); // the user's last choice
-    until_saves_end(&mut dom, session, 1, &backend).await;
+    choose(&mut dom, session, &stored);
+    choose(&mut dom, session, &recovered);
+    until_saves_end(&mut dom, session, 2, &backend).await;
     dom.in_scope(ScopeId::APP, || {
         assert_eq!(session.snapshot().stored_workspace, Some(recovered.clone()));
     });
@@ -1397,7 +1405,7 @@ async fn a_read_issued_before_an_unknown_save_does_not_tell_the_baseline() {
         session.spawn_bootstrap(|_| async { receiver.await.expect("the early read") });
     });
     backend.fail_once(
-        "save_entries_workspace_if_changed",
+        "patch_entries_workspace",
         BackendError::new(ErrorCode::OutcomeUnknown, "结果未知"),
     );
     choose(&mut dom, session, &b);

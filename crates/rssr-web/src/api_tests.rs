@@ -472,6 +472,13 @@ async fn every_route_answers_what_the_backend_answers() {
         direct.save_entries_workspace_if_changed(workspace).await.unwrap(),
         "save workspace",
     );
+    let committed =
+        client.ok(Method::PATCH, routes::WORKSPACE, Some(json!({"show_archived": false}))).await;
+    assert_eq!(committed["read_filter"], "unread_only");
+    assert_eq!(committed["show_archived"], false);
+    let patch =
+        rssr_domain::EntriesWorkspacePatch { show_archived: Some(false), ..Default::default() };
+    same(committed, direct.patch_entries_workspace(patch).await.unwrap(), "patch workspace");
 
     // Exports: the document is a JSON string; the configuration carries its export time.
     let exported = client.get(routes::CONFIG_JSON).await;

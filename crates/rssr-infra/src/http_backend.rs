@@ -598,6 +598,20 @@ impl Backend for HttpBackend {
         .await
     }
 
+    async fn patch_entries_workspace(
+        &self,
+        patch: rssr_domain::EntriesWorkspacePatch,
+    ) -> Result<EntriesWorkspaceState> {
+        self.write(
+            Method::PATCH,
+            routes::WORKSPACE,
+            Some(encode(&patch)?),
+            self.timeouts.request,
+            MAX_ANSWER_BYTES,
+        )
+        .await
+    }
+
     async fn save_entries_workspace_if_changed(
         &self,
         workspace: EntriesWorkspaceState,
