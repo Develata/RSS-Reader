@@ -12,6 +12,14 @@ use super::{
 };
 
 pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: EntriesPageIntent) {
+    reduce_with_workspace_write(state, intent, false);
+}
+
+pub(super) fn reduce_with_workspace_write(
+    state: &mut EntriesPageState,
+    intent: EntriesPageIntent,
+    workspace_saving: bool,
+) {
     let previous_page = state.current_page;
     if matches!(&intent, EntriesPageIntent::EditWorkspace(patch) if *patch == (EntriesWorkspacePatch {
         grouping_mode: Some(state.browsing.grouping_mode), ..Default::default()
@@ -20,26 +28,22 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
     }
     let mut page_change = PageChange::Stay;
     match intent {
-        EntriesPageIntent::EntryWriteStarted(id) => {
-            Arc::make_mut(&mut state.pending_entry_writes).insert(id);
-        }
         EntriesPageIntent::EntryWriteFinished(id) => {
-            Arc::make_mut(&mut state.pending_entry_writes).remove(&id);
+            state.writes.finish_entry(id);
         }
         EntriesPageIntent::ReloadEntries => {
             state.reload_revision = state.reload_revision.wrapping_add(1);
         }
         EntriesPageIntent::ToggleSelected(id) => {
             let rows = &state.entries[state.current_page_range()];
-            state.selection.toggle(id, rows.iter().map(|row| row.id), state.bulk_busy);
+            state.selection.toggle(id, rows.iter().map(|row| row.id), state.writes.batch_busy());
         }
         EntriesPageIntent::TogglePageSelection => {
             let rows = &state.entries[state.current_page_range()];
-            state.selection.toggle_all(rows.iter().map(|row| row.id), state.bulk_busy);
+            state.selection.toggle_all(rows.iter().map(|row| row.id), state.writes.batch_busy());
         }
         EntriesPageIntent::SelectionApplied { ids, action, count } => {
-            state.bulk_busy = false;
-            state.bulk_writing = false;
+            state.writes.finish_batch();
             state.reload_revision = state.reload_revision.wrapping_add(1);
             state.flags_revision = state.flags_revision.wrapping_add(1);
             state.selection.remove_applied(ids);
@@ -49,22 +53,13 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
             state.status_tone = "success".into();
             state.status_kept = false;
         }
-        EntriesPageIntent::BeginBulk { writing } => {
-            state.bulk_generation = state.bulk_generation.wrapping_add(1);
-            state.bulk_busy = true;
-            state.bulk_writing = writing;
-        }
         EntriesPageIntent::CancelBulk => {
             state.status_kept = false;
             state.bulk_notice = None;
-            if !state.bulk_writing {
-                state.bulk_generation = state.bulk_generation.wrapping_add(1);
-                state.bulk_busy = false;
-            }
+            state.writes.cancel_preview();
         }
         EntriesPageIntent::BulkFailed(failure) => {
-            state.bulk_busy = false;
-            state.bulk_writing = false;
+            state.writes.finish_batch();
             if failure.is_unknown() {
                 // The confirmed write may have applied: the preview no longer says what is
                 // unread (C4b item 1).
@@ -83,11 +78,10 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
         }
         EntriesPageIntent::ApplyLoadedWorkspaceState(workspace) => {
             page_change = PageChange::NewScope;
-            state.workspace_edits = Default::default();
-            state.accept_workspace(workspace);
+            state.browsing = state.preference_edits.initialize(workspace);
         }
         EntriesPageIntent::PreferencesReread { settings, workspace } => {
-            reread_preferences(state, settings, workspace);
+            reread_preferences(state, settings, workspace, workspace_saving);
         }
         EntriesPageIntent::PreferencesRereadFailed(failure) => {
             let intent = if matches!(state.preferences_load, PreferencesLoadState::Pending) {
@@ -99,12 +93,10 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
             reduce_entries_page_intent(state, intent);
         }
         EntriesPageIntent::WorkspaceSaved(workspace) => {
-            state.accept_workspace(workspace);
+            state.browsing = state.preference_edits.accept(workspace);
             clamp_current_page(state);
         }
-        EntriesPageIntent::WorkspaceSaveStarted => state.workspace_saving = true,
-        EntriesPageIntent::WorkspaceSaveEnded => state.workspace_saving = false,
-        EntriesPageIntent::WorkspaceSaveUnknown => state.stored_workspace = None,
+        EntriesPageIntent::WorkspaceSaveUnknown => state.preference_edits.forget_confirmation(),
         EntriesPageIntent::BootstrapStarted => state.bootstrap_in_flight = true,
         EntriesPageIntent::BootstrapFinished => state.bootstrap_in_flight = false,
         EntriesPageIntent::PreferencesLoaded => {
@@ -179,9 +171,7 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
         }
         EntriesPageIntent::EditWorkspace(patch) => {
             page_change = PageChange::NewScope;
-            state.workspace_edits =
-                std::mem::take(&mut state.workspace_edits).followed_by(patch.clone());
-            patch.apply_to(&mut state.browsing);
+            state.preference_edits.edit(&mut state.browsing, patch);
         }
         EntriesPageIntent::SearchScopeChanged => page_change = PageChange::NewScope,
         EntriesPageIntent::SetCurrentPage(page) => page_change = PageChange::To(page),
@@ -206,10 +196,11 @@ fn reread_preferences(
     state: &mut EntriesPageState,
     settings: rssr_domain::UserSettings,
     workspace: rssr_domain::EntriesWorkspaceState,
+    workspace_saving: bool,
 ) {
     reduce_entries_page_intent(state, EntriesPageIntent::ApplyLoadedSettings(settings));
-    if !state.workspace_saving {
-        state.accept_workspace(workspace);
+    if !workspace_saving {
+        state.browsing = state.preference_edits.accept(workspace);
         clamp_current_page(state);
     }
     if !state.preferences_load.is_loaded() {
@@ -392,7 +383,14 @@ mod tests {
             },
         );
         assert_eq!(state.selection.ids().iter().copied().collect::<Vec<_>>(), vec![2]);
-        reduce_entries_page_intent(&mut state, EntriesPageIntent::BeginBulk { writing: true });
+        state
+            .writes
+            .start_batch(
+                state.selection.ids(),
+                rssr_domain::EntryBatchAction::MarkRead,
+                rssr_presentation::article_writes::BatchPhase::Writing,
+            )
+            .unwrap();
         reduce_entries_page_intent(&mut state, EntriesPageIntent::ToggleSelected(2));
         assert_eq!(state.selection.ids().len(), 1, "an in-flight batch freezes selection controls");
     }
@@ -618,7 +616,7 @@ mod tests {
         reread(&mut state, ReadFilter::UnreadOnly, 3);
         assert_eq!(state.entries_page_size, 3);
         assert_eq!(state.browsing.read_filter, ReadFilter::UnreadOnly);
-        assert_eq!(state.stored_workspace, Some(state.browsing.clone()));
+        assert_eq!(state.preference_edits.confirmed().cloned(), Some(state.browsing.clone()));
         assert_eq!(state.current_page, 2, "the page stays");
         assert!(state.preferences_load.is_loaded());
     }
@@ -633,7 +631,10 @@ mod tests {
         );
         reread(&mut state, ReadFilter::UnreadOnly, 3);
         assert_eq!(state.browsing.read_filter, ReadFilter::ReadOnly);
-        assert_eq!(state.stored_workspace, Some(workspace(ReadFilter::UnreadOnly)));
+        assert_eq!(
+            state.preference_edits.confirmed().cloned(),
+            Some(workspace(ReadFilter::UnreadOnly))
+        );
         assert_eq!(state.entries_page_size, 3);
     }
 
@@ -645,7 +646,10 @@ mod tests {
         reread(&mut pending, ReadFilter::UnreadOnly, 3);
         assert!(pending.preferences_load.is_loaded());
         assert_eq!(pending.browsing.read_filter, ReadFilter::UnreadOnly);
-        assert_eq!(pending.stored_workspace, Some(workspace(ReadFilter::UnreadOnly)));
+        assert_eq!(
+            pending.preference_edits.confirmed().cloned(),
+            Some(workspace(ReadFilter::UnreadOnly))
+        );
 
         let unavailable = |state: &mut EntriesPageState| {
             reduce_entries_page_intent(
@@ -668,9 +672,12 @@ mod tests {
         reread(&mut chosen, ReadFilter::UnreadOnly, 3);
         assert!(chosen.preferences_load.is_loaded(), "ready again (review C4B-B-R2-06)");
         assert_eq!(chosen.browsing.read_filter, ReadFilter::ReadOnly, "the user's filters stay");
-        assert_eq!(chosen.stored_workspace, Some(workspace(ReadFilter::UnreadOnly)));
         assert_eq!(
-            chosen.workspace_edits.read_filter,
+            chosen.preference_edits.confirmed().cloned(),
+            Some(workspace(ReadFilter::UnreadOnly))
+        );
+        assert_eq!(
+            chosen.preference_edits.local().read_filter,
             Some(ReadFilter::ReadOnly),
             "not saved by the read"
         );

@@ -568,7 +568,7 @@ mod tests {
         state.status = "已将《X》标记为已读。".to_string();
         state.status_tone = "info".to_string();
         state.selection.toggle(1, [1].into_iter(), false);
-        state.pending_entry_writes = Arc::new([1].into_iter().collect());
+        state.writes.start_entry(1).unwrap();
         state.browsing.show_archived = !state.browsing.show_archived;
         state.browsing.read_filter = rssr_domain::ReadFilter::UnreadOnly;
         state.browsing.starred_filter = rssr_domain::StarredFilter::StarredOnly;

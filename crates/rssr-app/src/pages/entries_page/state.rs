@@ -1,10 +1,12 @@
 pub(crate) use rssr_domain::EntryGroupingPreference as EntryGroupingMode;
-use rssr_domain::{EntriesWorkspaceState, EntryQuery, EntrySummary, FeedSummary, UserSettings};
+use rssr_domain::{EntryQuery, EntrySummary, FeedSummary, UserSettings};
 use rssr_presentation::{
     article_list::{ListContext, PageSelection, QueryClockTrigger, QueryRevisions},
+    article_writes::ArticleWrites,
+    browsing_preferences::PreferenceEdits,
     pagination::{FIRST_PAGE_NUMBER, page_range},
 };
-use std::{collections::BTreeSet, ops::Range, sync::Arc};
+use std::{ops::Range, sync::Arc};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) enum PreferencesLoadState {
@@ -33,10 +35,7 @@ impl PreferencesLoadState {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct EntriesPageState {
     pub(crate) selection: PageSelection,
-    pub(crate) pending_entry_writes: Arc<BTreeSet<i64>>,
-    pub(crate) bulk_busy: bool,
-    pub(crate) bulk_writing: bool,
-    pub(crate) bulk_generation: u64,
+    pub(crate) writes: ArticleWrites,
     pub(crate) reload_revision: u64,
     pub(crate) flags_revision: u64,
     pub(crate) bulk_notice: Option<String>,
@@ -49,7 +48,8 @@ pub(crate) struct EntriesPageState {
     /// 匹配的文章多于列表返回的（`MAX_LISTED_ENTRIES`）。
     pub(crate) entries_truncated: bool,
     pub(crate) feeds: Arc<Vec<FeedSummary>>,
-    pub(crate) browsing: EntriesWorkspaceState,
+    pub(crate) browsing: rssr_domain::EntriesWorkspaceState,
+    pub(crate) preference_edits: PreferenceEdits,
     pub(crate) archive_after_months: u32,
     pub(crate) entries_page_size: u32,
     pub(crate) current_page: u32,
@@ -61,29 +61,19 @@ pub(crate) struct EntriesPageState {
     pub(crate) query_in_flight: bool,
     /// 在途查询被写入作废时递增，页面据此重新发出列表查询（审计 A3）。
     pub(crate) requery_revision: u64,
-    /// Last committed snapshot observed by a read or write. Unknown after a lost receipt.
-    pub(crate) stored_workspace: Option<EntriesWorkspaceState>,
     /// The status is a write's failure or unknown outcome: a list read does not replace it
     /// (C4b item 2: what is read again only updates what is shown).
     pub(crate) status_kept: bool,
     /// A read of the preferences and subscriptions (the start's or a re-read) is on its way.
     pub(crate) bootstrap_in_flight: bool,
-    /// A save of the browsing preferences is on its way: saves go one at a time.
-    pub(crate) workspace_saving: bool,
-    /// Explicit local choices not yet confirmed by a library snapshot.
-    pub(crate) workspace_edits: rssr_domain::EntriesWorkspacePatch,
 }
 
 impl EntriesPageState {
     pub(crate) fn new() -> Self {
         let settings = UserSettings::default();
-        let workspace = EntriesWorkspaceState::default();
         Self {
             selection: PageSelection::default(),
-            pending_entry_writes: Arc::default(),
-            bulk_busy: false,
-            bulk_writing: false,
-            bulk_generation: 0,
+            writes: ArticleWrites::default(),
             reload_revision: 0,
             flags_revision: 0,
             bulk_notice: None,
@@ -91,7 +81,8 @@ impl EntriesPageState {
             archived_count: 0,
             entries_truncated: false,
             feeds: Arc::default(),
-            browsing: workspace,
+            browsing: Default::default(),
+            preference_edits: Default::default(),
             archive_after_months: settings.archive_after_months,
             entries_page_size: settings.entries_page_size.max(1),
             current_page: FIRST_PAGE_NUMBER,
@@ -101,18 +92,9 @@ impl EntriesPageState {
             preferences_load: PreferencesLoadState::Pending,
             query_in_flight: false,
             requery_revision: 0,
-            stored_workspace: None,
             status_kept: false,
             bootstrap_in_flight: false,
-            workspace_saving: false,
-            workspace_edits: Default::default(),
         }
-    }
-
-    pub(super) fn accept_workspace(&mut self, workspace: EntriesWorkspaceState) {
-        let shown = super::preferences_policy::reconcile(&workspace, &mut self.workspace_edits);
-        self.browsing = shown;
-        self.stored_workspace = Some(workspace);
     }
 
     pub(super) fn query_revisions(&self) -> QueryRevisions {

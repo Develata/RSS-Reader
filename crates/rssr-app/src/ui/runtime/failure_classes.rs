@@ -114,8 +114,15 @@ async fn a_failed_bulk_mark_read_releases_the_page() {
             is_starred: false,
         })]
         .into();
-        reduce_entries_page_intent(&mut state, EntriesPageIntent::BeginBulk { writing: true });
         state.selection.toggle(1, [1].into_iter(), false);
+        state
+            .writes
+            .start_batch(
+                state.selection.ids(),
+                rssr_domain::EntryBatchAction::MarkRead,
+                rssr_presentation::article_writes::BatchPhase::Writing,
+            )
+            .unwrap();
 
         let command = UiCommand::Entries(EntriesCommand::ApplySelection {
             request: rssr_domain::EntryBatchRequest {
@@ -128,7 +135,7 @@ async fn a_failed_bulk_mark_read_releases_the_page() {
                 reduce_entries_page_intent(&mut state, intent);
             }
         }
-        assert!(!state.bulk_busy && !state.bulk_writing, "{}: markers released", class.name);
+        assert!(!state.writes.batch_busy(), "{}: markers released", class.name);
         assert_eq!(
             state.selection.ids().is_empty(),
             class.unknown,

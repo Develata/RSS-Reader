@@ -2,13 +2,11 @@ use std::sync::Arc;
 
 use dioxus::prelude::*;
 use rssr_domain::EntrySummary;
+use rssr_presentation::article_writes::EntryWriteAvailability;
 
 use crate::{components::icon::Icon, datetime::format_date, router::AppRoute};
 
-use super::{
-    facade::EntriesPageFacade, groups::EntryCardRef, session::EntriesPageSession,
-    write_lifecycle::EntryWriteAvailability,
-};
+use super::{facade::EntriesPageFacade, groups::EntryCardRef, session::EntriesPageSession};
 
 /// 按分组树里的引用渲染一张卡片。
 ///

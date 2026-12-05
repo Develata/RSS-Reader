@@ -13,15 +13,11 @@ pub(crate) enum EntriesPageIntent {
     /// The host observed a change to the opened subscription or search text after mounting.
     SearchScopeChanged,
     ReloadEntries,
-    EntryWriteStarted(i64),
     EntryWriteFinished(i64),
     SelectionApplied {
         ids: Vec<i64>,
         action: rssr_domain::EntryBatchAction,
         count: u64,
-    },
-    BeginBulk {
-        writing: bool,
     },
     CancelBulk,
     BulkFailed(UiFailure),
@@ -40,9 +36,6 @@ pub(crate) enum EntriesPageIntent {
     PreferencesRereadFailed(UiFailure),
     /// The browsing preferences were saved.
     WorkspaceSaved(EntriesWorkspaceState),
-    /// A save of the browsing preferences was sent / ended (saved or not).
-    WorkspaceSaveStarted,
-    WorkspaceSaveEnded,
     /// A save of the preferences ended with an unknown outcome: what the library holds is not
     /// known until a read tells again.
     WorkspaceSaveUnknown,
@@ -79,6 +72,14 @@ pub(crate) enum EntriesPageIntent {
 }
 
 impl EntriesPageIntent {
+    pub(super) fn changes_read(&self) -> bool {
+        matches!(self, Self::PatchEntryFlags { is_read: Some(_), .. })
+    }
+
+    pub(super) fn applied_batch(&self) -> bool {
+        matches!(self, Self::SelectionApplied { .. })
+    }
+
     #[cfg(test)]
     pub(super) fn set_read_filter(value: ReadFilter) -> Self {
         Self::EditWorkspace(EntriesWorkspacePatch {
