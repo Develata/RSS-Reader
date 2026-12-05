@@ -14,7 +14,7 @@ Reader 规则能脱离 Dioxus 编译，说明这些状态转移可复用；正�
 | 命令装配与页面状态 | [runtime/reader.rs](../../crates/rssr-app/src/ui/runtime/reader.rs)、[state.rs](../../crates/rssr-app/src/pages/reader_page/state.rs) | 生成加载回执；正文进入 `Arc<str>`，状态与访问归属沿用现有规则 | runtime/session 仍是当前装配；纯 reducer 与归属规则不另建状态副本 |
 | 正文呈现 | [ReaderPage](../../crates/rssr-app/src/pages/reader_page/mod.rs) | HTML 放入 `reader-body-html`，文本放入 `pre`；布局、选区和样式由当前宿主完成 | HTML 插入、排版及主题兼容需要由候选渲染器实际证明 |
 | 图片处理与打开 | [图片本地化](../../crates/rssr-infra/src/local_backend/image_localization.rs)、[图片事件](../../crates/rssr-app/src/pages/reader_page/webview/image_events.js) | 后端按预算缓存；宿主选择实际显示源并发出 `generation/src/alt`，普通规则核对访问身份 | 缓存写入属于后端；图片解码、源选择、激活和焦点属于宿主 |
-| 阅读位置 | [Rust 控制器](../../crates/rssr-app/src/ui/reading_position/controller.rs)、[DOM 适配器](../../crates/rssr-app/src/ui/reading_position.js) | 普通事实驱动保存/恢复；宿主生成锚点、测量并执行滚动 | 复用恢复规则；当前 DOM 锚点不是跨渲染器书签 |
+| 阅读位置 | [Rust 控制器](../../crates/rssr-presentation/src/reading_position.rs)、[DOM 适配器](../../crates/rssr-app/src/ui/reading_position.js) | 普通事实驱动保存/恢复；宿主生成锚点、测量并执行滚动 | 复用恢复规则；当前 DOM 锚点不是跨渲染器书签 |
 
 ```mermaid
 flowchart TD

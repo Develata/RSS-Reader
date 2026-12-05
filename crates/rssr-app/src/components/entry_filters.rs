@@ -3,8 +3,7 @@ use dioxus::prelude::*;
 use rssr_domain::{ReadFilter, StarredFilter};
 use std::collections::BTreeSet;
 
-mod source_draft;
-use source_draft::{Selection, SourceFilterDraft};
+use rssr_presentation::article_list::{Selection, SourceFilterDraft};
 
 #[component]
 pub fn EntryFilters(
@@ -99,7 +98,7 @@ fn SourceChooser(
                 input { class: "text-input", r#type: "search", aria_label: "搜索来源", placeholder: "搜索来源", value: draft.read().search().to_owned(), oninput: move |event| draft.write().set_search(event.value()) }
                 label { class: "source-choice source-choice-all",
                     input { id: "source-filter-all", r#type: "checkbox", checked: all_selected,
-                        aria_checked: if all_selected { "true" } else if selected_count > 0 { "mixed" } else { "false" },
+                        aria_checked: selection.aria_checked(),
                         aria_label: "全部来源", onchange: move |_| draft.write().toggle_all() }
                     span { "全部来源" } small { "已选 {selected_count}" }
                 }

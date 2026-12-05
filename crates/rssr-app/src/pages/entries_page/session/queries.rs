@@ -1,9 +1,10 @@
 //! Page-owned bootstrap and article reads; request policy is framework-independent.
-use super::super::{intent::EntriesPageIntent, request_lifecycle::QueryCompletion};
+use super::super::{intent::EntriesPageIntent, request_lifecycle::completion_intents};
 use super::EntriesPageSession;
 use crate::ui::{EntriesCommand, UiCommand, UiIntent, run_ui_command};
 use dioxus::prelude::*;
 use rssr_domain::EntryQuery;
+use rssr_presentation::article_list::QueryCompletion;
 use std::future::Future;
 
 impl EntriesPageSession {
@@ -15,9 +16,10 @@ impl EntriesPageSession {
         mut self,
         bootstrap: impl FnOnce(bool) -> F,
     ) {
-        let request = self
-            .state
-            .with_peek(|state| self.requests.with_mut(|requests| requests.begin_bootstrap(state)));
+        let request = self.state.with_peek(|state| {
+            self.requests
+                .with_mut(|requests| requests.begin_bootstrap(state.preferences_load.is_loaded()))
+        });
         let bootstrap = bootstrap(request.load_preferences);
         self.dispatch(EntriesPageIntent::BootstrapStarted);
         let order = self.shell.workspace_write_order();
@@ -61,9 +63,8 @@ impl EntriesPageSession {
 
     pub(crate) fn load_entries_query(self, query: EntryQuery) {
         let key = self.state.peek().position_key(self.feed_id, query.search_title.as_deref());
-        let return_page = (!self.state.peek().entries_loaded)
-            .then(|| crate::ui::reading_position::remembered_page(&key))
-            .flatten();
+        let return_page =
+            crate::ui::reading_position::initial_list_page(&key, self.state.peek().entries_loaded);
         self.spawn_entries_query_with_return(
             run_ui_command(UiCommand::Entries(EntriesCommand::LoadEntries { query })),
             return_page,
@@ -81,7 +82,13 @@ impl EntriesPageSession {
         return_page: Option<u32>,
     ) {
         let request = self.state.with_peek(|state| {
-            self.requests.with_mut(|requests| requests.begin_query(state, return_page))
+            self.requests.with_mut(|requests| {
+                requests.begin_query(
+                    state.preferences_load.can_load_entries(),
+                    state.query_revisions(),
+                    return_page,
+                )
+            })
         });
         let Some(request) = request else {
             return;
@@ -89,14 +96,16 @@ impl EntriesPageSession {
         self.dispatch(EntriesPageIntent::EntriesQueryStarted);
         spawn(async move {
             let intents = query.await;
-            let completion =
-                self.state.with_peek(|state| self.requests.peek().complete_query(request, state));
+            let completion = self.state.with_peek(|state| {
+                self.requests.peek().complete_query(request, state.query_revisions())
+            });
             if completion == QueryCompletion::Discard {
                 return;
             }
-            for intent in completion
-                .intents(intents.into_iter().filter_map(UiIntent::into_entries_page_intent))
-            {
+            for intent in completion_intents(
+                completion,
+                intents.into_iter().filter_map(UiIntent::into_entries_page_intent),
+            ) {
                 self.dispatch(intent);
             }
             self.dispatch(EntriesPageIntent::EntriesQueryFinished);

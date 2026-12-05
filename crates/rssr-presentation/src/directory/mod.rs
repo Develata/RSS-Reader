@@ -1,12 +1,14 @@
 //! Article directory navigation, manual expansion and reset identity.
 
+pub use crate::pagination::page_for_index;
+
 mod articles;
 mod controller;
 mod navigation;
 
 pub use articles::{
     EntryCardRef, EntryDirectoryDate, EntryDirectoryMonth, EntryDirectorySource,
-    EntryDirectorySourceMonth, EntryGroupNavItem, page_for_index,
+    EntryDirectorySourceMonth, EntryGroupNavItem,
 };
 pub use controller::{Command, DirectoryState, Fact, Kind, Reply};
 pub use navigation::{JumpPage, JumpProgress};

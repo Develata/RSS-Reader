@@ -5,8 +5,8 @@ pub(crate) use rssr_presentation::directory::{
 use std::collections::BTreeMap;
 use time::OffsetDateTime;
 
-use super::pagination::page_for_index;
 use crate::datetime::format_date;
+use rssr_presentation::pagination::page_for_index;
 
 /// 分组键：条目在**完整可见列表**中的下标，加上分组真正依赖的那几个字段。
 ///

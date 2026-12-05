@@ -1,7 +1,8 @@
 use rssr_domain::{
-    EntriesWorkspacePatch, EntriesWorkspaceState, EntrySummary, FeedSummary, ReadFilter,
-    StarredFilter, UserSettings,
+    EntriesWorkspacePatch, EntriesWorkspaceState, EntrySummary, FeedSummary, UserSettings,
 };
+#[cfg(test)]
+use rssr_domain::{ReadFilter, StarredFilter};
 
 use crate::ui::failure::UiFailure;
 
@@ -78,6 +79,7 @@ pub(crate) enum EntriesPageIntent {
 }
 
 impl EntriesPageIntent {
+    #[cfg(test)]
     pub(super) fn set_read_filter(value: ReadFilter) -> Self {
         Self::EditWorkspace(EntriesWorkspacePatch {
             read_filter: Some(value),
@@ -85,19 +87,12 @@ impl EntriesPageIntent {
         })
     }
 
+    #[cfg(test)]
     pub(super) fn set_starred_filter(value: StarredFilter) -> Self {
         Self::EditWorkspace(EntriesWorkspacePatch {
             starred_filter: Some(value),
             ..Default::default()
         })
-    }
-
-    pub(super) fn toggle_read_filter(displayed: ReadFilter, option: ReadFilter) -> Self {
-        Self::set_read_filter(if option == displayed { ReadFilter::All } else { option })
-    }
-
-    pub(super) fn toggle_starred_filter(displayed: StarredFilter, option: StarredFilter) -> Self {
-        Self::set_starred_filter(if option == displayed { StarredFilter::All } else { option })
     }
 
     /// The backend failure this intent carries.

@@ -7,10 +7,10 @@ mod clock;
 mod controls;
 mod directory;
 mod facade;
+#[cfg(test)]
 mod filter_feedback;
 mod groups;
 pub(crate) mod intent;
-mod pagination;
 mod preferences_policy;
 mod presenter;
 mod pull_refresh;
@@ -22,13 +22,13 @@ mod write_feedback;
 mod write_lifecycle;
 
 use dioxus::prelude::*;
+use rssr_presentation::article_list::{EmptyEntriesReason, FilterFeedback, query_title};
 
 use self::cards::render_entry_card_at;
 use self::clock::{current_time_utc, use_sampled_clock};
 use self::controls::{render_entry_controls, render_entry_pagination_controls};
 use self::{
     facade::EntriesPageFacade,
-    filter_feedback::{EmptyEntriesReason, FilterFeedback},
     presenter::{EntriesDirectoryCache, EntriesPagePresenter, EntriesPresenterInput},
     session::use_entries_page_session,
 };
@@ -289,12 +289,10 @@ fn use_entries_page_workspace(
     });
     // The page's read-only refresh follows the shell's (C4b item 2).
     let library_revision = ui.library_revision();
-    let entry_search = ui.entry_search();
-    let query_search = (!entry_search.trim().is_empty()).then_some(entry_search);
+    let query_search = query_title(ui.entry_search());
     let entries_ready = state_snapshot.preferences_load.can_load_entries();
     let reload_revision = state_snapshot.reload_revision;
     let requery_revision = state_snapshot.requery_revision;
-    let workspace = state_snapshot.workspace();
     // 归档分界的“现在”只在挂载、手动刷新完成与查询条件变化时采样；状态提示、查询结果这类
     // 普通重渲染不读时钟，否则 `EntryQuery` 每跨一秒就变化并重发查询（审计 A4）。
     let query_now = use_sampled_clock(
@@ -302,22 +300,27 @@ fn use_entries_page_workspace(
         current_time_utc,
     );
     let entry_query = state_snapshot.entry_query(feed_id, query_search.clone(), query_now);
-    let filters = FilterFeedback::from_query(&entry_query, &state_snapshot);
-    let facade = EntriesPageFacade::new(ui, session, state_snapshot, presenter.cloned());
+    let filters = FilterFeedback::from_query(
+        &entry_query,
+        &state_snapshot.feeds,
+        state_snapshot.browsing.selected_feed_urls.len(),
+        state_snapshot.archived_count,
+    );
 
     use_reactive_side_effect(
         (
             feed_id,
             query_search.clone(),
-            workspace.show_archived,
-            workspace.read_filter,
-            workspace.starred_filter,
-            workspace.selected_feed_urls.clone(),
+            state_snapshot.browsing.show_archived,
+            state_snapshot.browsing.read_filter,
+            state_snapshot.browsing.starred_filter,
+            state_snapshot.browsing.selected_feed_urls.clone(),
         ),
         move |_| {
             session.dispatch(intent::EntriesPageIntent::CancelBulk);
         },
     );
+    let facade = EntriesPageFacade::new(ui, session, state_snapshot, presenter.cloned());
     let mut previous_search = use_signal(|| (feed_id, query_search.clone()));
     use_reactive_side_effect((feed_id, query_search), move |next| {
         // 首次挂载不是筛选切换；异步加载可能先完成，不能随后把恢复页码重置为 1。

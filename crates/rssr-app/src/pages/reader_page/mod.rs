@@ -46,7 +46,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
         article {
             class: "reader-page",
             "data-page": "reader",
-            "data-position-key": "reader:{entry_id}",
+            "data-position-key": rssr_presentation::reading_position::reader_key(entry_id),
             "data-reader-generation": "{facade.load_generation()}",
             "data-position-ready": if facade.positions_ready(entry_id) { "true" } else { "false" },
             "data-layout": "reader-page",

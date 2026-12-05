@@ -127,16 +127,38 @@ async function searchRefreshReturn(page, width) {
   await page.waitForFunction(() => ['finished', 'error'].includes(document.querySelector('[data-slot="manual-refresh-status"]').dataset.state));
   await ready(page);
   assert.equal(await page.locator(rows).count(), 8, 'refresh retains the query scope');
+  await firstCheckbox.check();
+  await expect(page.locator(action('select-current-page'))).toHaveAttribute('aria-checked', 'mixed');
   await page.locator(action('entry-page-next')).click();
   await page.waitForFunction(() => document.querySelector('[data-page="entries"]').dataset.positionPage === '2');
+  await expect(selected).toHaveCount(0);
+  await expect(page.locator(action('select-current-page'))).toHaveAttribute('aria-checked', 'false');
   const expected = await page.locator(rows).evaluateAll(items => items.map(item => item.dataset.positionEntry));
-  await page.locator(`${rows} [data-slot="entry-card-title"]`).first().click();
+  const anchorId = expected.at(-2);
+  const card = page.locator(`#entry-card-${anchorId}`);
+  const link = card.locator('[data-slot="entry-card-title"]');
+  await link.scrollIntoViewIfNeeded();
+  // Measure in the click itself so automatic scrolling by the browser is included.
+  await card.evaluate(element => element.addEventListener('click', () => {
+    window.listDeparture = { top: element.getBoundingClientRect().top, y: scrollY };
+  }, { capture: true, once: true }));
+  await link.click();
   await page.locator('[data-page="reader"][data-position-ready="true"]').waitFor();
+  const departure = await page.evaluate(() => window.listDeparture);
   await page.locator('[data-nav="back"]').click();
   await ready(page);
   await page.waitForFunction(() => document.querySelector('[data-page="entries"]').dataset.positionPage === '2');
   assert.deepEqual(await page.locator(rows).evaluateAll(items => items.map(item => item.dataset.positionEntry)), expected);
-  return { width, restoredPage: 2, entryIds: expected };
+  // At the top the saved position deliberately has no article anchor.
+  if (departure.y > 0) {
+    await expect(card).toHaveAttribute('data-return-highlight', 'true');
+  } else {
+    await expect(page.locator('[data-return-highlight="true"]')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  }
+  const returnTop = () => card.evaluate(element => element.getBoundingClientRect().top);
+  await expect.poll(async () => Math.abs(await returnTop() - departure.top)).toBeLessThan(3);
+  return { width, restoredPage: 2, entryIds: expected, anchorId, departure, returnTop: await returnTop() };
 }
 
 (async () => {

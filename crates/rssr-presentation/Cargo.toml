@@ -9,6 +9,7 @@ description = "Shared RSS-Reader presentation rules for independent hosts"
 [dependencies]
 rssr-domain = { path = "../rssr-domain" }
 serde.workspace = true
+time.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

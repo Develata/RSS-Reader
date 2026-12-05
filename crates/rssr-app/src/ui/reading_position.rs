@@ -5,8 +5,7 @@ use std::{
     rc::Rc,
 };
 
-mod controller;
-use controller::{Fact, Restorer, SavedPositions};
+use rssr_presentation::reading_position::{Fact, Restorer, SavedPositions};
 
 // Only saved positions are shared with page initialization and Android back.
 // Restoration/visit state belongs to one adapter lifetime inside the future.
@@ -14,8 +13,8 @@ thread_local! {
     static POSITIONS: RefCell<SavedPositions> = RefCell::default();
 }
 
-pub(crate) fn remembered_page(key: &str) -> Option<u32> {
-    POSITIONS.with_borrow(|positions| positions.remembered_page(key))
+pub(crate) fn initial_list_page(key: &str, entries_loaded: bool) -> Option<u32> {
+    POSITIONS.with_borrow(|positions| positions.initial_list_page(key, entries_loaded))
 }
 
 // Android 系统返回键不经过 DOM 点击；先取得旧正文位置，再让宿主执行导航。

@@ -1,17 +1,10 @@
-use std::{collections::BTreeSet, ops::Range, sync::Arc};
-
-use rssr_domain::{
-    ArchiveFilter, EntriesWorkspaceState, EntryGroupingPreference, EntryQuery, EntrySummary,
-    FeedSummary, ReadFilter, StarredFilter, UserSettings,
+pub(crate) use rssr_domain::EntryGroupingPreference as EntryGroupingMode;
+use rssr_domain::{EntriesWorkspaceState, EntryQuery, EntrySummary, FeedSummary, UserSettings};
+use rssr_presentation::{
+    article_list::{ListContext, PageSelection, QueryClockTrigger, QueryRevisions},
+    pagination::{FIRST_PAGE_NUMBER, page_range},
 };
-
-use super::pagination::{FIRST_PAGE_NUMBER, page_range};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum EntryGroupingMode {
-    Time,
-    Source,
-}
+use std::{collections::BTreeSet, ops::Range, sync::Arc};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) enum PreferencesLoadState {
@@ -39,7 +32,7 @@ impl PreferencesLoadState {
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct EntriesPageState {
-    pub(crate) selected_entry_ids: Arc<BTreeSet<i64>>,
+    pub(crate) selection: PageSelection,
     pub(crate) pending_entry_writes: Arc<BTreeSet<i64>>,
     pub(crate) bulk_busy: bool,
     pub(crate) bulk_writing: bool,
@@ -56,11 +49,7 @@ pub(crate) struct EntriesPageState {
     /// 匹配的文章多于列表返回的（`MAX_LISTED_ENTRIES`）。
     pub(crate) entries_truncated: bool,
     pub(crate) feeds: Arc<Vec<FeedSummary>>,
-    pub(crate) read_filter: ReadFilter,
-    pub(crate) starred_filter: StarredFilter,
-    pub(crate) selected_feed_urls: Vec<String>,
-    pub(crate) show_archived: bool,
-    pub(crate) grouping_mode: EntryGroupingMode,
+    pub(crate) browsing: EntriesWorkspaceState,
     pub(crate) archive_after_months: u32,
     pub(crate) entries_page_size: u32,
     pub(crate) current_page: u32,
@@ -85,26 +74,12 @@ pub(crate) struct EntriesPageState {
     pub(crate) workspace_edits: rssr_domain::EntriesWorkspacePatch,
 }
 
-/// 见 [`EntriesPageState::query_clock_trigger`]。
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct QueryClockTrigger {
-    library_revision: u64,
-    reload_revision: u64,
-    feed_id: Option<i64>,
-    search_title: Option<String>,
-    show_archived: bool,
-    read_filter: ReadFilter,
-    starred_filter: StarredFilter,
-    selected_feed_urls: Vec<String>,
-    archive_after_months: u32,
-}
-
 impl EntriesPageState {
     pub(crate) fn new() -> Self {
         let settings = UserSettings::default();
         let workspace = EntriesWorkspaceState::default();
         Self {
-            selected_entry_ids: Arc::default(),
+            selection: PageSelection::default(),
             pending_entry_writes: Arc::default(),
             bulk_busy: false,
             bulk_writing: false,
@@ -116,11 +91,7 @@ impl EntriesPageState {
             archived_count: 0,
             entries_truncated: false,
             feeds: Arc::default(),
-            read_filter: workspace.read_filter,
-            starred_filter: workspace.starred_filter,
-            selected_feed_urls: workspace.selected_feed_urls,
-            show_archived: workspace.show_archived,
-            grouping_mode: entry_grouping_mode_from_preference(workspace.grouping_mode),
+            browsing: workspace,
             archive_after_months: settings.archive_after_months,
             entries_page_size: settings.entries_page_size.max(1),
             current_page: FIRST_PAGE_NUMBER,
@@ -138,78 +109,41 @@ impl EntriesPageState {
         }
     }
 
-    /// The browsing preferences the page shows.
-    pub(crate) fn workspace(&self) -> EntriesWorkspaceState {
-        EntriesWorkspaceState {
-            grouping_mode: grouping_mode_preference(self.grouping_mode),
-            show_archived: self.show_archived,
-            read_filter: self.read_filter,
-            starred_filter: self.starred_filter,
-            selected_feed_urls: self.selected_feed_urls.clone(),
-        }
-    }
-
-    pub(super) fn show_workspace(&mut self, workspace: EntriesWorkspaceState) {
-        self.grouping_mode = entry_grouping_mode_from_preference(workspace.grouping_mode);
-        self.show_archived = workspace.show_archived;
-        self.read_filter = workspace.read_filter;
-        self.starred_filter = workspace.starred_filter;
-        self.selected_feed_urls = workspace.selected_feed_urls;
-    }
-
     pub(super) fn accept_workspace(&mut self, workspace: EntriesWorkspaceState) {
         let shown = super::preferences_policy::reconcile(&workspace, &mut self.workspace_edits);
-        self.show_workspace(shown);
+        self.browsing = shown;
         self.stored_workspace = Some(workspace);
     }
 
-    /// 构造不依赖时钟的查询范围。归档分界由页面 memo 在范围或刷新代次
-    /// 变化时补入；选择、目录和状态文字重绘不能改变查询的时间参数。
-    pub(crate) fn entry_query(
-        &self,
-        feed_id: Option<i64>,
-        search_title: Option<String>,
-        now: time::OffsetDateTime,
-    ) -> EntryQuery {
-        EntryQuery {
+    pub(super) fn query_revisions(&self) -> QueryRevisions {
+        QueryRevisions { flags: self.flags_revision, reload: self.reload_revision }
+    }
+
+    pub(super) fn list_context(&self, feed_id: Option<i64>) -> ListContext<'_> {
+        ListContext {
+            workspace: &self.browsing,
             feed_id,
-            read_filter: self.read_filter,
-            starred_filter: self.starred_filter,
-            archive_filter: if self.show_archived {
-                ArchiveFilter::All
-            } else {
-                ArchiveFilter::exclude_archived(now, self.archive_after_months)
-            },
-            feed_ids: if feed_id.is_some() || self.selected_feed_urls.is_empty() {
-                None
-            } else {
-                // Chosen sources that are all gone match nothing, never everything.
-                Some(map_selected_feed_urls_to_ids(&self.feeds, &self.selected_feed_urls))
-            },
-            search_title,
-            limit: None,
+            archive_after_months: self.archive_after_months,
+            page_size: self.entries_page_size,
         }
     }
 
-    /// 归档时钟的采样触发条件（审计 A4）：查询条件变化、批量已读或只读刷新（含手动刷新完成）时
-    /// 重新采样；状态提示、查询结果这类不改变查询条件的状态变化不触发。
+    pub(crate) fn entry_query(
+        &self,
+        feed_id: Option<i64>,
+        title: Option<String>,
+        now: time::OffsetDateTime,
+    ) -> EntryQuery {
+        self.list_context(feed_id).query(&self.feeds, title, now)
+    }
+
     pub(crate) fn query_clock_trigger(
         &self,
         feed_id: Option<i64>,
-        search_title: Option<String>,
+        title: Option<String>,
         library_revision: u64,
     ) -> QueryClockTrigger {
-        QueryClockTrigger {
-            library_revision,
-            reload_revision: self.reload_revision,
-            feed_id,
-            search_title,
-            show_archived: self.show_archived,
-            read_filter: self.read_filter,
-            starred_filter: self.starred_filter,
-            selected_feed_urls: self.selected_feed_urls.clone(),
-            archive_after_months: self.archive_after_months,
-        }
+        self.list_context(feed_id).clock_trigger(title, library_revision, self.reload_revision)
     }
 
     pub(crate) fn page_size(&self) -> usize {
@@ -225,48 +159,14 @@ impl EntriesPageState {
     }
 
     pub(crate) fn position_key(&self, feed_id: Option<i64>, search: Option<&str>) -> String {
-        format!(
-            "list:{feed_id:?}:{:?}:{:?}:{:?}:{}:{}:{}:{:?}:{:?}",
-            self.read_filter,
-            self.starred_filter,
-            self.grouping_mode,
-            self.show_archived,
-            self.archive_after_months,
-            self.entries_page_size,
-            self.selected_feed_urls,
-            search.unwrap_or_default().trim()
-        )
+        self.list_context(feed_id).position_key(search)
     }
-}
-
-pub(crate) fn entry_grouping_mode_from_preference(
-    preference: EntryGroupingPreference,
-) -> EntryGroupingMode {
-    match preference {
-        EntryGroupingPreference::Time => EntryGroupingMode::Time,
-        EntryGroupingPreference::Source => EntryGroupingMode::Source,
-    }
-}
-
-pub(crate) fn grouping_mode_preference(mode: EntryGroupingMode) -> EntryGroupingPreference {
-    match mode {
-        EntryGroupingMode::Time => EntryGroupingPreference::Time,
-        EntryGroupingMode::Source => EntryGroupingPreference::Source,
-    }
-}
-
-fn map_selected_feed_urls_to_ids(feeds: &[FeedSummary], selected_feed_urls: &[String]) -> Vec<i64> {
-    let selected = selected_feed_urls.iter().map(String::as_str).collect::<BTreeSet<_>>();
-    feeds
-        .iter()
-        .filter(|feed| selected.contains(feed.url.as_str()))
-        .map(|feed| feed.id)
-        .collect::<Vec<_>>()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{EntriesPageState, ReadFilter, StarredFilter};
+    use super::EntriesPageState;
+    use rssr_domain::{ReadFilter, StarredFilter};
 
     /// 查询条件变化时重新采样归档时钟；状态提示、查询结果等普通变化不采样（审计 A4）。
     #[test]
@@ -278,16 +178,16 @@ mod tests {
         unrelated.status = "共 3 篇文章。".into();
         unrelated.entries_loaded = true;
         unrelated.current_page = 2;
-        unrelated.selected_entry_ids = std::sync::Arc::new([1].into_iter().collect());
+        unrelated.selection.toggle(1, [1].into_iter(), false);
         assert_eq!(unrelated.query_clock_trigger(None, None, 0), base);
 
         let mut changed = Vec::new();
         for edit in [
-            (|s: &mut EntriesPageState| s.read_filter = ReadFilter::UnreadOnly)
+            (|s: &mut EntriesPageState| s.browsing.read_filter = ReadFilter::UnreadOnly)
                 as fn(&mut EntriesPageState),
-            |s| s.starred_filter = StarredFilter::StarredOnly,
-            |s| s.show_archived = !s.show_archived,
-            |s| s.selected_feed_urls = vec!["https://example.com/feed.xml".into()],
+            |s| s.browsing.starred_filter = StarredFilter::StarredOnly,
+            |s| s.browsing.show_archived = !s.browsing.show_archived,
+            |s| s.browsing.selected_feed_urls = vec!["https://example.com/feed.xml".into()],
             |s| s.archive_after_months += 1,
             |s| s.reload_revision += 1,
         ] {
@@ -321,9 +221,9 @@ mod tests {
             last_success_at: None,
             fetch_error: None,
         }]);
-        state.selected_feed_urls = vec!["https://example.com/kept.xml".into()];
+        state.browsing.selected_feed_urls = vec!["https://example.com/kept.xml".into()];
         assert_eq!(state.entry_query(None, None, now).feed_ids, Some(vec![7]));
-        state.selected_feed_urls = vec!["https://example.com/gone.xml".into()];
+        state.browsing.selected_feed_urls = vec!["https://example.com/gone.xml".into()];
         assert_eq!(state.entry_query(None, None, now).feed_ids, Some(Vec::new()));
         assert_eq!(
             state.entry_query(Some(7), None, now).feed_ids,

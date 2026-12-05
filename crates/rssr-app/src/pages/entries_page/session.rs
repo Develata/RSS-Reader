@@ -2,6 +2,8 @@
 //! Read coordination, preference saving and article mutations stay in private
 //! modules; callers use this single session interface. See session/README.md.
 
+use rssr_presentation::article_list::ListRequests;
+
 mod articles;
 mod queries;
 mod workspace;
@@ -10,15 +12,14 @@ use dioxus::prelude::*;
 
 use self::workspace::WorkspaceSaveQueue;
 use super::{
-    intent::EntriesPageIntent, reducer::reduce_entries_page_intent,
-    request_lifecycle::EntriesRequestLifecycle, state::EntriesPageState,
+    intent::EntriesPageIntent, reducer::reduce_entries_page_intent, state::EntriesPageState,
 };
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct EntriesPageSession {
     feed_id: Option<i64>,
     state: Signal<EntriesPageState>,
-    requests: Signal<EntriesRequestLifecycle>,
+    requests: Signal<ListRequests>,
     workspace_saves: Signal<WorkspaceSaveQueue>,
     shell: crate::ui::AppShellState,
     owner: ScopeId,
@@ -27,7 +28,7 @@ pub(crate) struct EntriesPageSession {
 /// Allocate each coordinator once for this page, independently of render count.
 pub(super) fn use_entries_page_session(feed_id: Option<i64>) -> EntriesPageSession {
     let state = use_signal(EntriesPageState::new);
-    let requests = use_signal(EntriesRequestLifecycle::default);
+    let requests = use_signal(ListRequests::default);
     let workspace_saves = use_signal(WorkspaceSaveQueue::default);
     EntriesPageSession::new(feed_id, state, requests, workspace_saves)
 }
@@ -36,7 +37,7 @@ impl EntriesPageSession {
     fn new(
         feed_id: Option<i64>,
         state: Signal<EntriesPageState>,
-        requests: Signal<EntriesRequestLifecycle>,
+        requests: Signal<ListRequests>,
         workspace_saves: Signal<WorkspaceSaveQueue>,
     ) -> Self {
         Self {
@@ -88,7 +89,7 @@ impl EntriesPageSession {
         // mapping when a receipt reveals such a change alongside this page's own edit.
         let migrated_sources = matches!(&intent, EntriesPageIntent::WorkspaceSaved(saved)
             if self.state.with_peek(|state| state.workspace_edits.selected_feed_urls.is_none()
-                && state.stored_workspace.as_ref().map_or(&state.selected_feed_urls, |previous| &previous.selected_feed_urls)
+                && state.stored_workspace.as_ref().map_or(&state.browsing.selected_feed_urls, |previous| &previous.selected_feed_urls)
                     != &saved.selected_feed_urls));
         self.state.with_mut(|state| reduce_entries_page_intent(state, intent));
         if let Some(edit) = edit {
@@ -97,7 +98,7 @@ impl EntriesPageSession {
         if supersedes_query {
             // 写入成功时还在途的查询可能读的是写入前的存储：丢弃它的结果，由 reducer 递增的
             // requery_revision 触发的新查询接替（审计 A3）。
-            self.requests.with_mut(EntriesRequestLifecycle::invalidate_query);
+            self.requests.with_mut(ListRequests::invalidate_query);
         }
         if supersedes_reread || migrated_sources {
             self.reread();

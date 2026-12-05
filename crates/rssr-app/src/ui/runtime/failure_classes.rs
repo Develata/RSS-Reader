@@ -115,7 +115,7 @@ async fn a_failed_bulk_mark_read_releases_the_page() {
         })]
         .into();
         reduce_entries_page_intent(&mut state, EntriesPageIntent::BeginBulk { writing: true });
-        state.selected_entry_ids = Arc::new([1].into_iter().collect());
+        state.selection.toggle(1, [1].into_iter(), false);
 
         let command = UiCommand::Entries(EntriesCommand::ApplySelection {
             request: rssr_domain::EntryBatchRequest {
@@ -130,7 +130,7 @@ async fn a_failed_bulk_mark_read_releases_the_page() {
         }
         assert!(!state.bulk_busy && !state.bulk_writing, "{}: markers released", class.name);
         assert_eq!(
-            state.selected_entry_ids.is_empty(),
+            state.selection.ids().is_empty(),
             class.unknown,
             "{}: uncertain selection",
             class.name

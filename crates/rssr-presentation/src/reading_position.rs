@@ -5,10 +5,10 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, Deserialize)]
-struct Point {
-    y: f64,
-    anchor: Option<String>,
-    offset: f64,
+pub struct Point {
+    pub y: f64,
+    pub anchor: Option<String>,
+    pub offset: f64,
 }
 
 struct Saved {
@@ -17,14 +17,24 @@ struct Saved {
 }
 
 #[derive(Default)]
-pub(super) struct SavedPositions(HashMap<String, Saved>);
+pub struct SavedPositions(HashMap<String, Saved>);
+
+/// Existing reader keys are also used as host layout identities.
+pub fn reader_key(entry_id: i64) -> String {
+    format!("reader:{entry_id}")
+}
 
 impl SavedPositions {
-    pub(super) fn remembered_page(&self, key: &str) -> Option<u32> {
+    /// Only the initial list query can request a remembered page.
+    pub fn initial_list_page(&self, key: &str, entries_loaded: bool) -> Option<u32> {
+        if entries_loaded { None } else { self.remembered_page(key) }
+    }
+
+    fn remembered_page(&self, key: &str) -> Option<u32> {
         self.0.get(key).map(|saved| saved.page)
     }
 
-    pub(super) fn capture(&mut self, fact: Fact) {
+    pub fn capture(&mut self, fact: Fact) {
         if fact.kind != FactKind::Capture {
             return;
         }
@@ -36,14 +46,14 @@ impl SavedPositions {
         self.0.insert(fact.key, Saved { page: fact.page, point });
     }
 
-    pub(super) fn clear(&mut self) {
+    pub fn clear(&mut self) {
         self.0.clear();
     }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
-enum FactKind {
+pub enum FactKind {
     Visit,
     Context,
     Input,
@@ -53,27 +63,29 @@ enum FactKind {
     Unknown,
 }
 
-#[derive(Deserialize)]
-pub(super) struct Fact {
-    kind: FactKind,
-    visit: u64,
-    sequence: u64,
-    key: String,
-    page: u32,
-    now: f64,
-    point: Point,
-    max_y: f64,
-    anchor_top: Option<f64>,
+/// A host observation. Coordinates are viewport pixels and `now` is monotonic milliseconds.
+#[derive(Debug, Deserialize)]
+pub struct Fact {
+    pub kind: FactKind,
+    pub visit: u64,
+    pub sequence: u64,
+    pub key: String,
+    pub page: u32,
+    pub now: f64,
+    pub point: Point,
+    pub max_y: f64,
+    pub anchor_top: Option<f64>,
 }
 
+/// Apply only while the host still displays this visit and sequence.
 #[derive(Debug, Serialize)]
-pub(super) struct Command {
-    visit: u64,
-    sequence: u64,
-    anchor: Option<String>,
-    y: Option<f64>,
-    watch: bool,
-    highlight: Option<String>,
+pub struct Command {
+    pub visit: u64,
+    pub sequence: u64,
+    pub anchor: Option<String>,
+    pub y: Option<f64>,
+    pub watch: bool,
+    pub highlight: Option<String>,
 }
 
 struct Restoration {
@@ -101,17 +113,13 @@ fn target_y(point: &Point, actual_y: f64, anchor_top: Option<f64>, max_y: f64) -
 /// One adapter lifetime. A remounted adapter starts its visit counter again;
 /// its restorer must also be new, even when saved positions are shared.
 #[derive(Default)]
-pub(super) struct Restorer {
+pub struct Restorer {
     restoration: Option<Restoration>,
     latest_visit: u64,
 }
 
 impl Restorer {
-    pub(super) fn on_fact(
-        &mut self,
-        positions: &mut SavedPositions,
-        fact: Fact,
-    ) -> Option<Command> {
+    pub fn on_fact(&mut self, positions: &mut SavedPositions, fact: Fact) -> Option<Command> {
         if fact.visit < self.latest_visit {
             return None;
         }
