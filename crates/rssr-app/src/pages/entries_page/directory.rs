@@ -60,13 +60,15 @@ impl DirectoryModel {
     }
 
     fn article_cards(&self, anchor: &str) -> &[EntryCardRef] {
-        self.directory_months
+        self.directory
+            .months
             .iter()
             .flat_map(|month| &month.dates)
             .find(|date| date.anchor_id == anchor)
             .map(|date| date.entry_cards.as_slice())
             .or_else(|| {
-                self.directory_sources
+                self.directory
+                    .sources
                     .iter()
                     .flat_map(|source| &source.months)
                     .find(|month| month.anchor_id == anchor)
@@ -90,9 +92,7 @@ impl PartialEq for DirectoryResetIdentity {
                 && left.page_end == right.page_end
                 && left.active_group_anchor == right.active_group_anchor
                 && left.active_directory_anchor == right.active_directory_anchor
-                && left.group_nav_items == right.group_nav_items
-                && left.directory_months == right.directory_months
-                && left.directory_sources == right.directory_sources)
+                && left.directory == right.directory)
     }
 }
 
@@ -184,12 +184,11 @@ mod tests {
             before != DirectoryResetIdentity(DirectoryModel::new(Arc::new(after), Arc::default()))
         );
         let mut after = presenter;
-        after.group_nav_items.push(EntryGroupNavItem {
+        Arc::make_mut(&mut after.directory).nav_items.push(EntryGroupNavItem {
             anchor_id: "new-group".into(),
             title: "New group".into(),
             subtitle: "1".into(),
             target_page: 1,
-            is_active: false,
         });
         assert!(
             before != DirectoryResetIdentity(DirectoryModel::new(Arc::new(after), Arc::default()))

@@ -1,0 +1,55 @@
+--- a/crates/rssr-app/src/pages/entries_page/presenter.rs
++++ b/crates/rssr-app/src/pages/entries_page/presenter.rs
+@@ -14,0 +15,13 @@
++
++// Temporary timing probe, compiled only in the instrumented Web export.
++fn timing_mark(name: &str) {
++    use js_sys::wasm_bindgen::{JsCast, JsValue};
++    thread_local! {
++        static MARK: (JsValue, js_sys::Function) = {
++            let performance = js_sys::Reflect::get(&js_sys::global(), &"performance".into()).unwrap();
++            let mark = js_sys::Reflect::get(&performance, &"mark".into()).unwrap().unchecked_into();
++            (performance, mark)
++        };
++    }
++    MARK.with(|(performance, mark)| { mark.call1(performance, &name.into()).unwrap(); });
++}
+@@ -146,0 +160 @@
++                timing_mark("directory:full-start");
+@@ -148 +162,3 @@
+-                EntriesDirectory {
++                timing_mark("directory:full-end");
++                timing_mark("directory:model-start");
++                let result = EntriesDirectory {
+@@ -152 +168,3 @@
+-                }
++                };
++                timing_mark("directory:model-end");
++                result
+@@ -154,0 +173 @@
++                timing_mark("directory:full-start");
+@@ -156 +175,3 @@
+-                EntriesDirectory {
++                timing_mark("directory:full-end");
++                timing_mark("directory:model-start");
++                let result = EntriesDirectory {
+@@ -160 +181,3 @@
+-                }
++                };
++                timing_mark("directory:model-end");
++                result
+@@ -220,0 +244 @@
++        timing_mark("directory:presenter-start");
+@@ -241,0 +266 @@
++        timing_mark("directory:keys-start");
+@@ -242,0 +268 @@
++        timing_mark("directory:keys-end");
+@@ -248 +274 @@
+-        Self {
++        let result = Self {
+@@ -264 +290,4 @@
+-        }
++        };
++        drop(paged_keys);
++        timing_mark("directory:presenter-end");
++        result

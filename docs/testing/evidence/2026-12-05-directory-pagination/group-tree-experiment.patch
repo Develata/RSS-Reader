@@ -1,0 +1,85 @@
+--- a/crates/rssr-app/src/pages/entries_page/presenter.rs
++++ b/crates/rssr-app/src/pages/entries_page/presenter.rs
+@@ -109,0 +110,23 @@
++#[derive(Clone, PartialEq)]
++pub(crate) struct DirectoryInput {
++    entries: GroupingEntries,
++    page_size: usize,
++    mode: EntryGroupingMode,
++}
++
++#[derive(PartialEq)]
++pub(crate) enum DirectoryGroups {
++    Time(Vec<EntryMonthGroup>),
++    Source(Vec<EntrySourceGroup>),
++}
++
++impl DirectoryInput {
++    pub(crate) fn build(&self) -> Arc<DirectoryGroups> {
++        let keys = self.entries.grouping_keys();
++        Arc::new(match self.mode {
++            EntryGroupingMode::Time => DirectoryGroups::Time(group_entries_by_time_tree(&keys, self.page_size)),
++            EntryGroupingMode::Source => DirectoryGroups::Source(group_entries_by_source_tree(&keys, self.page_size)),
++        })
++    }
++}
++
+@@ -110,0 +134,4 @@
++    pub(crate) fn directory_input(&self) -> DirectoryInput {
++        DirectoryInput { entries: self.entries.clone(), page_size: self.page_size, mode: self.grouping_mode }
++    }
++
+@@ -156,0 +184 @@
++    #[cfg(test)]
+@@ -157,0 +186,4 @@
++        Self::from_groups(input, &input.directory_input().build())
++    }
++
++    pub(crate) fn from_groups(input: &EntriesPresenterInput, groups: &DirectoryGroups) -> Self {
+@@ -183,7 +215,3 @@
+-        let grouping = match input.grouping_mode {
+-            EntryGroupingMode::Time => {
+-                GroupingOutcome::by_time(&grouping_keys, paged_keys, page_size)
+-            }
+-            EntryGroupingMode::Source => {
+-                GroupingOutcome::by_source(&grouping_keys, paged_keys, page_size)
+-            }
++        let grouping = match groups {
++            DirectoryGroups::Time(all) => GroupingOutcome::by_time(all, paged_keys, page_size),
++            DirectoryGroups::Source(all) => GroupingOutcome::by_source(all, paged_keys, page_size),
+@@ -234 +262 @@
+-        all_keys: &[EntryGroupKey<'_>],
++        all_groups: &[EntryMonthGroup],
+@@ -238 +265,0 @@
+-        let all_groups = group_entries_by_time_tree(all_keys, page_size);
+@@ -243 +270 @@
+-            find_active_time_anchors(&all_groups, current_entry_index(paged_keys));
++            find_active_time_anchors(all_groups, current_entry_index(paged_keys));
+@@ -245 +272 @@
+-            &all_groups,
++            all_groups,
+@@ -249 +276 @@
+-        let group_nav_items = build_month_nav_items(&all_groups, active_group_anchor.as_deref());
++        let group_nav_items = build_month_nav_items(all_groups, active_group_anchor.as_deref());
+@@ -265 +292 @@
+-        all_keys: &[EntryGroupKey<'_>],
++        all_groups: &[EntrySourceGroup],
+@@ -269 +295,0 @@
+-        let all_groups = group_entries_by_source_tree(all_keys, page_size);
+@@ -274 +300 @@
+-            find_active_source_anchors(&all_groups, current_entry_index(paged_keys));
++            find_active_source_anchors(all_groups, current_entry_index(paged_keys));
+@@ -276,2 +302,2 @@
+-            build_directory_sources(&all_groups, active_group_anchor.as_deref());
+-        let group_nav_items = build_group_nav_items(&all_groups, active_group_anchor.as_deref());
++            build_directory_sources(all_groups, active_group_anchor.as_deref());
++        let group_nav_items = build_group_nav_items(all_groups, active_group_anchor.as_deref());
+--- a/crates/rssr-app/src/pages/entries_page/mod.rs
++++ b/crates/rssr-app/src/pages/entries_page/mod.rs
+@@ -283,0 +284,2 @@
++    let directory_input = use_memo(move || presenter_input.with(EntriesPresenterInput::directory_input));
++    let directory = use_memo(move || directory_input.with(|input| input.build()));
+@@ -285,2 +287 @@
+-        // `presenter_input()` 会克隆整份投影；`with` 直接借用（`from_input` 是纯函数）。
+-        presenter_input.with(|input| Arc::new(EntriesPagePresenter::from_input(input)))
++        presenter_input.with(|input| directory.with(|groups| Arc::new(EntriesPagePresenter::from_groups(input, groups))))

@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 mod browser_interactions;
 mod bulk;
@@ -29,7 +29,7 @@ use self::controls::{render_entry_controls, render_entry_pagination_controls};
 use self::{
     facade::EntriesPageFacade,
     filter_feedback::{EmptyEntriesReason, FilterFeedback},
-    presenter::{EntriesPagePresenter, EntriesPresenterInput},
+    presenter::{EntriesDirectoryCache, EntriesPagePresenter, EntriesPresenterInput},
     session::use_entries_page_session,
 };
 use crate::{
@@ -281,9 +281,11 @@ fn use_entries_page_workspace(
     let presenter_input = use_memo(move || {
         session.with_state(|state| EntriesPresenterInput::from_state(state, feed_id))
     });
+    let directory_cache = use_hook(|| Rc::new(RefCell::new(EntriesDirectoryCache::default())));
     let presenter = use_memo(move || {
-        // `presenter_input()` 会克隆整份投影；`with` 直接借用（`from_input` 是纯函数）。
-        presenter_input.with(|input| Arc::new(EntriesPagePresenter::from_input(input)))
+        presenter_input.with(|input| {
+            Arc::new(EntriesPagePresenter::project(input, &mut directory_cache.borrow_mut()))
+        })
     });
     // The page's read-only refresh follows the shell's (C4b item 2).
     let library_revision = ui.library_revision();

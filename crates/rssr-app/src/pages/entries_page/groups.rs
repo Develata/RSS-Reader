@@ -14,7 +14,7 @@ use crate::datetime::format_date;
 /// （见 `EntriesPageFacade::entry_at`）。这是标记切换不必重建分组树的前提。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct EntryGroupKey<'a> {
-    /// 在完整可见列表中的下标。分页树是全量键切片出来的子切片，因此两棵树的下标都是绝对下标。
+    /// 在完整可见列表中的下标。当前页使用相同的绝对下标。
     pub(crate) index: usize,
     pub(crate) id: i64,
     pub(crate) feed_id: i64,
@@ -86,7 +86,6 @@ pub(crate) struct EntryGroupNavItem {
     pub(crate) title: String,
     pub(crate) subtitle: String,
     pub(crate) target_page: u32,
-    pub(crate) is_active: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -95,7 +94,6 @@ pub(crate) struct EntryDirectoryMonth {
     pub(crate) title: String,
     pub(crate) subtitle: String,
     pub(crate) target_page: u32,
-    pub(crate) is_active: bool,
     pub(crate) dates: Vec<EntryDirectoryDate>,
 }
 
@@ -105,7 +103,6 @@ pub(crate) struct EntryDirectorySource {
     pub(crate) title: String,
     pub(crate) subtitle: String,
     pub(crate) target_page: u32,
-    pub(crate) is_active: bool,
     pub(crate) months: Vec<EntryDirectorySourceMonth>,
 }
 
@@ -124,7 +121,6 @@ pub(crate) struct EntryDirectoryDate {
     pub(crate) title: String,
     pub(crate) subtitle: String,
     pub(crate) target_page: u32,
-    pub(crate) is_active: bool,
     pub(crate) entry_cards: Vec<EntryCardRef>,
 }
 
@@ -257,11 +253,7 @@ pub(crate) fn find_active_source_anchors(
     (None, None)
 }
 
-pub(crate) fn build_directory_months(
-    groups: &[EntryMonthGroup],
-    active_group_anchor: Option<&str>,
-    active_directory_anchor: Option<&str>,
-) -> Vec<EntryDirectoryMonth> {
+pub(crate) fn build_directory_months(groups: &[EntryMonthGroup]) -> Vec<EntryDirectoryMonth> {
     groups
         .iter()
         .map(|month| EntryDirectoryMonth {
@@ -269,7 +261,6 @@ pub(crate) fn build_directory_months(
             title: month.title.clone(),
             subtitle: month.subtitle.clone(),
             target_page: month.target_page,
-            is_active: active_group_anchor == Some(month.anchor_id.as_str()),
             dates: month
                 .dates
                 .iter()
@@ -278,7 +269,6 @@ pub(crate) fn build_directory_months(
                     title: date.title.clone(),
                     subtitle: date.subtitle.clone(),
                     target_page: date.target_page,
-                    is_active: active_directory_anchor == Some(date.anchor_id.as_str()),
                     entry_cards: date
                         .sources
                         .iter()
@@ -290,10 +280,7 @@ pub(crate) fn build_directory_months(
         .collect()
 }
 
-pub(crate) fn build_month_nav_items(
-    groups: &[EntryMonthGroup],
-    active_group_anchor: Option<&str>,
-) -> Vec<EntryGroupNavItem> {
+pub(crate) fn build_month_nav_items(groups: &[EntryMonthGroup]) -> Vec<EntryGroupNavItem> {
     groups
         .iter()
         .map(|group| EntryGroupNavItem {
@@ -301,15 +288,11 @@ pub(crate) fn build_month_nav_items(
             title: group.title.clone(),
             subtitle: group.subtitle.clone(),
             target_page: group.target_page,
-            is_active: active_group_anchor == Some(group.anchor_id.as_str()),
         })
         .collect()
 }
 
-pub(crate) fn build_directory_sources(
-    groups: &[EntrySourceGroup],
-    active_group_anchor: Option<&str>,
-) -> Vec<EntryDirectorySource> {
+pub(crate) fn build_directory_sources(groups: &[EntrySourceGroup]) -> Vec<EntryDirectorySource> {
     groups
         .iter()
         .map(|group| EntryDirectorySource {
@@ -317,7 +300,6 @@ pub(crate) fn build_directory_sources(
             title: group.title.clone(),
             subtitle: group.subtitle.clone(),
             target_page: group.target_page,
-            is_active: active_group_anchor == Some(group.anchor_id.as_str()),
             months: group
                 .months
                 .iter()
@@ -337,10 +319,7 @@ pub(crate) fn entry_anchor_id(id: i64) -> String {
     format!("entry-card-{id}")
 }
 
-pub(crate) fn build_group_nav_items(
-    groups: &[EntrySourceGroup],
-    active_group_anchor: Option<&str>,
-) -> Vec<EntryGroupNavItem> {
+pub(crate) fn build_group_nav_items(groups: &[EntrySourceGroup]) -> Vec<EntryGroupNavItem> {
     groups
         .iter()
         .map(|group| EntryGroupNavItem {
@@ -348,7 +327,6 @@ pub(crate) fn build_group_nav_items(
             title: group.title.clone(),
             subtitle: group.subtitle.clone(),
             target_page: group.target_page,
-            is_active: active_group_anchor == Some(group.anchor_id.as_str()),
         })
         .collect()
 }
@@ -559,7 +537,7 @@ mod tests {
             key(100, 23, "Alpha", None),
         ];
         let groups = group_entries_by_source_tree(&entries, 50);
-        let directory = super::build_directory_sources(&groups, None);
+        let directory = super::build_directory_sources(&groups);
         assert_eq!(cards(&directory[0].months[0].entry_cards), vec![(0, 21), (50, 22)]);
         assert_eq!(cards(&directory[0].months[1].entry_cards), vec![(100, 23)]);
         assert_eq!(directory[0].months[1].target_page, 3);
@@ -656,7 +634,7 @@ mod tests {
             })
             .collect();
         let groups = group_entries_by_time_tree(&entries, 4);
-        let directory = build_directory_months(&groups, None, None);
+        let directory = build_directory_months(&groups);
         let actual = cards(&directory[0].dates[0].entry_cards);
         assert_eq!(
             groups[0].dates[0].sources.iter().map(|source| source.target_page).collect::<Vec<_>>(),
@@ -690,7 +668,7 @@ mod tests {
                 .collect();
             assert_eq!(&actual[page * 4..(page + 1) * 4], expected.as_slice());
         }
-        let resized = build_directory_months(&group_entries_by_time_tree(&entries, 5), None, None);
+        let resized = build_directory_months(&group_entries_by_time_tree(&entries, 5));
         assert_eq!(
             cards(&resized[0].dates[0].entry_cards),
             vec![
@@ -719,14 +697,13 @@ mod tests {
             key(10, 90, "Alpha", None),
         ];
         let groups = group_entries_by_time_tree(&entries, 3);
-        let directory = build_directory_months(&groups, None, None);
+        let directory = build_directory_months(&groups);
         assert_eq!(directory[0].dates[0].title, "未标注日期");
         assert_eq!(
             cards(&directory[0].dates[0].entry_cards),
             vec![(8, 92), (7, 93), (10, 90), (9, 91)]
         );
-        let directory =
-            build_directory_months(&group_entries_by_time_tree(&entries, 0), None, None);
+        let directory = build_directory_months(&group_entries_by_time_tree(&entries, 0));
         assert_eq!(
             cards(&directory[0].dates[0].entry_cards),
             vec![(7, 93), (8, 92), (9, 91), (10, 90)]
@@ -734,34 +711,29 @@ mod tests {
     }
 
     #[test]
-    fn builds_active_nav_items_for_time_groups() {
+    fn active_time_path_resolves_in_the_complete_directory_and_navigation() {
         let entries = vec![
             key(0, 1, "Alpha", Some("2026-04-03T08:00:00Z")),
             key(1, 2, "Alpha", Some("2026-03-02T08:00:00Z")),
         ];
         let groups = group_entries_by_time_tree(&entries, 100);
-        let nav = build_month_nav_items(&groups, Some(groups[0].anchor_id.as_str()));
-        let directory = build_directory_months(
-            &groups,
-            Some(groups[0].anchor_id.as_str()),
-            Some(groups[0].dates[0].anchor_id.as_str()),
-        );
-
-        assert!(nav[0].is_active);
-        assert!(directory[0].is_active);
-        assert!(directory[0].dates[0].is_active);
+        let nav = build_month_nav_items(&groups);
+        let directory = build_directory_months(&groups);
+        let (month, date) = find_active_time_anchors(&groups, Some(0));
+        assert_eq!(month.as_ref(), Some(&nav[0].anchor_id));
+        assert_eq!(month.as_ref(), Some(&directory[0].anchor_id));
+        assert_eq!(date.as_ref(), Some(&directory[0].dates[0].anchor_id));
     }
 
     #[test]
-    fn builds_active_nav_items_for_source_groups() {
+    fn active_source_path_resolves_in_the_complete_navigation() {
         let entries = vec![
             key(0, 1, "Alpha", Some("2026-04-03T08:00:00Z")),
             key(1, 2, "Beta", Some("2026-04-02T08:00:00Z")),
         ];
         let groups = group_entries_by_source_tree(&entries, 100);
         let (group_anchor, _) = find_active_source_anchors(&groups, Some(0));
-        let nav = build_group_nav_items(&groups, group_anchor.as_deref());
-
-        assert!(nav.iter().any(|item| item.is_active));
+        let nav = build_group_nav_items(&groups);
+        assert_eq!(group_anchor.as_ref(), Some(&nav[0].anchor_id));
     }
 }

@@ -1,4 +1,4 @@
-use std::{collections::BTreeSet, sync::Arc};
+use std::{collections::BTreeSet, ops::Range, sync::Arc};
 
 use rssr_domain::{EntrySummary, FeedSummary};
 
@@ -36,12 +36,13 @@ impl GroupingEntries {
     }
 
     /// 借出分组键。下标是**完整可见列表**中的绝对下标。
-    fn grouping_keys(&self) -> Vec<EntryGroupKey<'_>> {
-        self.0
+    fn grouping_keys(&self, range: Range<usize>) -> Vec<EntryGroupKey<'_>> {
+        let start = range.start;
+        self.0[range]
             .iter()
             .enumerate()
-            .map(|(index, entry)| EntryGroupKey {
-                index,
+            .map(|(offset, entry)| EntryGroupKey {
+                index: start + offset,
                 id: entry.id,
                 feed_id: entry.feed_id,
                 feed_title: entry.feed_title.as_str(),
@@ -95,14 +96,12 @@ impl PartialEq for GroupingEntries {
 /// `facade.archived_entry_count()`），而是因为 presenter 要暴露它。
 #[derive(Clone, PartialEq)]
 pub(crate) struct EntriesPresenterInput {
-    entries: GroupingEntries,
+    directory: DirectoryInput,
     archived_count: usize,
     truncated: bool,
-    page_size: usize,
     current_page: u32,
     feeds: Arc<Vec<FeedSummary>>,
-    grouping_mode: EntryGroupingMode,
-    /// 保留在投影里，好让「按订阅浏览 ⇒ 无来源筛选项」这条不变量继续由 `from_input` 强制执行，
+    /// 保留在投影里，好让「按订阅浏览 ⇒ 无来源筛选项」这条不变量继续由 presenter 强制执行，
     /// 而不是退化成一句「调用方保证 feeds 已经是空的」的注释。标量，只随路由变化。
     feed_id: Option<i64>,
 }
@@ -110,16 +109,74 @@ pub(crate) struct EntriesPresenterInput {
 impl EntriesPresenterInput {
     pub(crate) fn from_state(state: &EntriesPageState, feed_id: Option<i64>) -> Self {
         Self {
-            entries: GroupingEntries::new(&state.entries),
+            directory: DirectoryInput {
+                entries: GroupingEntries::new(&state.entries),
+                page_size: state.page_size(),
+                mode: state.grouping_mode,
+            },
             archived_count: state.archived_count,
             truncated: state.entries_truncated,
-            page_size: state.page_size(),
             current_page: state.current_page,
             // 订阅列表只在 bootstrap 时变化；参与比较是为了让来源筛选项跟着更新。
             feeds: state.feeds.clone(),
-            grouping_mode: state.grouping_mode,
             feed_id,
         }
+    }
+}
+
+#[derive(Clone, PartialEq)]
+struct DirectoryInput {
+    entries: GroupingEntries,
+    page_size: usize,
+    mode: EntryGroupingMode,
+}
+
+/// Complete, page-independent directory. Article leaves carry absolute references.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub(crate) struct EntriesDirectory {
+    pub(crate) months: Vec<EntryDirectoryMonth>,
+    pub(crate) sources: Vec<EntryDirectorySource>,
+    pub(crate) nav_items: Vec<EntryGroupNavItem>,
+}
+
+impl DirectoryInput {
+    fn build(&self) -> EntriesDirectory {
+        let keys = self.entries.grouping_keys(0..self.entries.len());
+        match self.mode {
+            EntryGroupingMode::Time => {
+                let groups = group_entries_by_time_tree(&keys, self.page_size);
+                EntriesDirectory {
+                    months: build_directory_months(&groups),
+                    nav_items: build_month_nav_items(&groups),
+                    ..Default::default()
+                }
+            }
+            EntryGroupingMode::Source => {
+                let groups = group_entries_by_source_tree(&keys, self.page_size);
+                EntriesDirectory {
+                    sources: build_directory_sources(&groups),
+                    nav_items: build_group_nav_items(&groups),
+                    ..Default::default()
+                }
+            }
+        }
+    }
+}
+
+/// One directory per mounted page instance, shared by successive pagination results.
+#[derive(Default)]
+pub(crate) struct EntriesDirectoryCache(Option<(DirectoryInput, Arc<EntriesDirectory>)>);
+
+impl EntriesDirectoryCache {
+    fn resolve(&mut self, input: &DirectoryInput) -> Arc<EntriesDirectory> {
+        if let Some((previous, directory)) = &self.0
+            && previous == input
+        {
+            return Arc::clone(directory);
+        }
+        let directory = Arc::new(input.build());
+        self.0 = Some((input.clone(), Arc::clone(&directory)));
+        directory
     }
 }
 
@@ -137,15 +194,18 @@ pub(crate) struct EntriesPagePresenter {
     pub(crate) source_filter_options: Vec<(i64, String, String, u64)>,
     pub(crate) source_grouped_entries: Vec<EntrySourceGroup>,
     pub(crate) time_grouped_entries: Vec<EntryMonthGroup>,
-    pub(crate) directory_months: Vec<EntryDirectoryMonth>,
-    pub(crate) directory_sources: Vec<EntryDirectorySource>,
+    pub(crate) directory: Arc<EntriesDirectory>,
     pub(crate) default_expanded_directory_sections: BTreeSet<String>,
-    pub(crate) group_nav_items: Vec<EntryGroupNavItem>,
     pub(crate) active_group_anchor: Option<String>,
     pub(crate) active_directory_anchor: Option<String>,
 }
 
 impl EntriesPagePresenter {
+    #[cfg(test)]
+    pub(crate) fn from_input(input: &EntriesPresenterInput) -> Self {
+        Self::project(input, &mut EntriesDirectoryCache::default())
+    }
+
     /// 从 [`EntriesPresenterInput`] 派生这一屏要渲染的内容。
     ///
     /// 归档筛选与计数已经由存储层完成（见 `EntriesPageState::entry_query_scope` 与
@@ -154,11 +214,14 @@ impl EntriesPagePresenter {
     ///
     /// 输出的分组树只携带条目引用（下标 + id），不携带条目本身：渲染时再解析，
     /// 这样这棵树对已读/收藏切换免疫。
-    pub(crate) fn from_input(input: &EntriesPresenterInput) -> Self {
+    pub(crate) fn project(
+        input: &EntriesPresenterInput,
+        cache: &mut EntriesDirectoryCache,
+    ) -> Self {
         let archived_count = input.archived_count;
 
-        let visible_entries_len = input.entries.len();
-        let page_size = input.page_size;
+        let visible_entries_len = input.directory.entries.len();
+        let page_size = input.directory.page_size;
         let total_pages = page_count(visible_entries_len, page_size);
         let current_page = clamp_page(input.current_page, total_pages);
         let range = page_range(current_page, page_size, visible_entries_len);
@@ -175,18 +238,11 @@ impl EntriesPagePresenter {
                 .collect::<Vec<_>>()
         };
 
-        // 分组只需要键。渲染树的键是全量键的**子切片**，因此两棵树共用同一套绝对下标，
-        // 不存在「相对下标」这种会让卡片解析错条目的表示。
-        let grouping_keys = input.entries.grouping_keys();
-        let paged_keys = &grouping_keys[range];
-
-        let grouping = match input.grouping_mode {
-            EntryGroupingMode::Time => {
-                GroupingOutcome::by_time(&grouping_keys, paged_keys, page_size)
-            }
-            EntryGroupingMode::Source => {
-                GroupingOutcome::by_source(&grouping_keys, paged_keys, page_size)
-            }
+        let directory = cache.resolve(&input.directory);
+        let paged_keys = input.directory.entries.grouping_keys(range);
+        let grouping = match input.directory.mode {
+            EntryGroupingMode::Time => GroupingOutcome::by_time(&paged_keys, page_size),
+            EntryGroupingMode::Source => GroupingOutcome::by_source(&paged_keys, page_size),
         };
 
         Self {
@@ -201,88 +257,51 @@ impl EntriesPagePresenter {
             source_filter_options,
             source_grouped_entries: grouping.source_grouped_entries,
             time_grouped_entries: grouping.time_grouped_entries,
-            directory_months: grouping.directory_months,
-            directory_sources: grouping.directory_sources,
+            directory,
             default_expanded_directory_sections: grouping.default_expanded_directory_sections,
-            group_nav_items: grouping.group_nav_items,
             active_group_anchor: grouping.active_group_anchor,
             active_directory_anchor: grouping.active_directory_anchor,
         }
     }
 }
 
-/// 一种分组模式派生出的全部渲染数据。
-///
-/// 两种模式产出的树类型不同（月 / 来源），但流程一模一样：建全量树 → 建渲染树 →
-/// 取默认展开的目录节 → 定位活动锚点 → 建目录 → 建导航项。把两条流程各自收进一个构造函数，
-/// 是为了让「改了一条忘了改另一条」变成看得见的事——本轮改下标语义时两条就必须同步改。
+/// 当页卡片、默认展开节和首条文章所在的目录路径。
 struct GroupingOutcome {
     time_grouped_entries: Vec<EntryMonthGroup>,
     source_grouped_entries: Vec<EntrySourceGroup>,
-    directory_months: Vec<EntryDirectoryMonth>,
-    directory_sources: Vec<EntryDirectorySource>,
     default_expanded_directory_sections: BTreeSet<String>,
-    group_nav_items: Vec<EntryGroupNavItem>,
     active_group_anchor: Option<String>,
     active_directory_anchor: Option<String>,
 }
 
 impl GroupingOutcome {
-    /// `all_keys` 是完整可见列表的键，`paged_keys` 是它当页那一段的子切片。
-    /// 目录与导航项一律从**全量**树派生，渲染树只用当页那棵。
-    fn by_time(
-        all_keys: &[EntryGroupKey<'_>],
-        paged_keys: &[EntryGroupKey<'_>],
-        page_size: usize,
-    ) -> Self {
-        let all_groups = group_entries_by_time_tree(all_keys, page_size);
+    fn by_time(paged_keys: &[EntryGroupKey<'_>], page_size: usize) -> Self {
         let paged_groups = group_entries_by_time_tree(paged_keys, page_size);
         let default_expanded_directory_sections =
             paged_groups.iter().map(|group| group.anchor_id.clone()).collect();
         let (active_group_anchor, active_directory_anchor) =
-            find_active_time_anchors(&all_groups, current_entry_index(paged_keys));
-        let directory_months = build_directory_months(
-            &all_groups,
-            active_group_anchor.as_deref(),
-            active_directory_anchor.as_deref(),
-        );
-        let group_nav_items = build_month_nav_items(&all_groups, active_group_anchor.as_deref());
+            find_active_time_anchors(&paged_groups, current_entry_index(paged_keys));
 
         Self {
             time_grouped_entries: paged_groups,
             source_grouped_entries: Vec::new(),
-            directory_months,
-            directory_sources: Vec::new(),
             default_expanded_directory_sections,
-            group_nav_items,
             active_group_anchor,
             active_directory_anchor,
         }
     }
 
-    /// 结构同 [`GroupingOutcome::by_time`]，只是树按来源分组。
-    fn by_source(
-        all_keys: &[EntryGroupKey<'_>],
-        paged_keys: &[EntryGroupKey<'_>],
-        page_size: usize,
-    ) -> Self {
-        let all_groups = group_entries_by_source_tree(all_keys, page_size);
+    fn by_source(paged_keys: &[EntryGroupKey<'_>], page_size: usize) -> Self {
         let paged_groups = group_entries_by_source_tree(paged_keys, page_size);
         let default_expanded_directory_sections =
             paged_groups.iter().map(|group| group.anchor_id.clone()).collect();
         let (active_group_anchor, active_directory_anchor) =
-            find_active_source_anchors(&all_groups, current_entry_index(paged_keys));
-        let directory_sources =
-            build_directory_sources(&all_groups, active_group_anchor.as_deref());
-        let group_nav_items = build_group_nav_items(&all_groups, active_group_anchor.as_deref());
+            find_active_source_anchors(&paged_groups, current_entry_index(paged_keys));
 
         Self {
             time_grouped_entries: Vec::new(),
             source_grouped_entries: paged_groups,
-            directory_months: Vec::new(),
-            directory_sources,
             default_expanded_directory_sections,
-            group_nav_items,
             active_group_anchor,
             active_directory_anchor,
         }
@@ -301,7 +320,7 @@ mod tests {
     use rssr_domain::{EntrySummary, FeedSummary};
     use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 
-    use super::{EntriesPagePresenter, EntriesPresenterInput};
+    use super::{EntriesDirectoryCache, EntriesPagePresenter, EntriesPresenterInput};
     use crate::pages::entries_page::{
         groups::EntryCardRef,
         state::{EntriesPageState, EntryGroupingMode},
@@ -376,20 +395,20 @@ mod tests {
             let presenter =
                 EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
             assert_eq!(
-                presenter.directory_sources.len(),
+                presenter.directory.sources.len(),
                 2,
                 "different feed IDs keep separate source groups"
             );
             assert_ne!(
-                presenter.directory_sources[0].anchor_id, presenter.directory_sources[1].anchor_id,
+                presenter.directory.sources[0].anchor_id, presenter.directory.sources[1].anchor_id,
                 "display-name slugs cannot collide"
             );
-            let first_anchor = presenter.directory_sources[0].anchor_id.clone();
+            let first_anchor = presenter.directory.sources[0].anchor_id.clone();
             Arc::make_mut(&mut Arc::make_mut(&mut state.entries)[0]).feed_title = "Renamed".into();
             let renamed =
                 EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
             assert_eq!(
-                first_anchor, renamed.directory_sources[0].anchor_id,
+                first_anchor, renamed.directory.sources[0].anchor_id,
                 "renaming keeps the navigation identity"
             );
         }
@@ -408,6 +427,63 @@ mod tests {
             original_input != EntriesPresenterInput::from_state(&state, None),
             "the grouping memo must track source identity"
         );
+    }
+
+    #[test]
+    fn directory_cache_reuses_page_and_metadata_updates_and_invalidates_structural_changes() {
+        let mut state = EntriesPageState::new();
+        state.entries_page_size = 1;
+        state.entries = vec![
+            entry(10, 1, "Same", "2026-03-01T00:30:00+01:00"),
+            entry(20, 2, "Same", "2026-02-27T09:00:00Z"),
+        ]
+        .into();
+        let mut cache = EntriesDirectoryCache::default();
+        let mut present = |state: &EntriesPageState| {
+            EntriesPagePresenter::project(
+                &EntriesPresenterInput::from_state(state, None),
+                &mut cache,
+            )
+        };
+        let first = present(&state);
+        state.current_page = 2;
+        state.archived_count = 3;
+        state.feeds = vec![feed(2, "Same", "https://example.test/feed")].into();
+        let updated = Arc::make_mut(&mut Arc::make_mut(&mut state.entries)[1]);
+        updated.title = "New title".into();
+        updated.is_read = true;
+        updated.is_starred = true;
+        let second = present(&state);
+        assert!(Arc::ptr_eq(&first.directory, &second.directory));
+        assert_ne!(first.active_directory_anchor, second.active_directory_anchor);
+        assert_eq!(second.archived_count, 3);
+        assert_eq!(second.source_filter_options.len(), 1);
+        let cards = &second.directory.months[1].dates[0].entry_cards;
+        assert_eq!(cards[0].resolve(&state.entries).unwrap().title, "New title");
+        assert_eq!(second.directory.months[1].target_page, 2);
+
+        // The same instant in UTC falls in February. The month and its destination change.
+        let updated = Arc::make_mut(&mut Arc::make_mut(&mut state.entries)[0]);
+        updated.published_at = Some(updated.published_at.unwrap().to_offset(time::UtcOffset::UTC));
+        let moved = present(&state);
+        assert!(!Arc::ptr_eq(&second.directory, &moved.directory));
+        assert_eq!(moved.directory.months.len(), 1);
+        assert_eq!(moved.directory.months[0].dates[1].target_page, 2);
+        state.entries_page_size = 2;
+        let resized = present(&state);
+        assert_eq!(resized.directory.months[0].dates[1].target_page, 1);
+
+        state.grouping_mode = EntryGroupingMode::Source;
+        let sources = present(&state);
+        assert_eq!(sources.directory.sources.len(), 2);
+        assert!(sources.directory.months.is_empty());
+        Arc::make_mut(&mut state.entries).swap(0, 1);
+        let reordered = present(&state);
+        let first_source_card = reordered.directory.sources[0].months[0].entry_cards[0];
+        assert_eq!((first_source_card.index, first_source_card.id), (1, 10));
+        let updated = Arc::make_mut(&mut Arc::make_mut(&mut state.entries)[1]);
+        updated.feed_title = "Renamed".into();
+        assert_eq!(present(&state).directory.sources[0].title, "Renamed");
     }
 
     /// Reproducible CPU projection probe; excludes storage, browser layout and network.
@@ -452,7 +528,8 @@ mod tests {
                 black_box(input == original);
             }
             println!("entries={count} input_and_eq_ns={}", start.elapsed().as_nanos() / 10_000);
-            let grouping_keys = original.entries.grouping_keys();
+            let entries = &original.directory.entries;
+            let grouping_keys = entries.grouping_keys(0..entries.len());
             let start = Instant::now();
             for _ in 0..300 {
                 black_box(super::group_entries_by_source_tree(black_box(&grouping_keys), 50));
@@ -467,6 +544,18 @@ mod tests {
                 }
                 println!(
                     "entries={count} mode={mode:?} presenter_ns={}",
+                    start.elapsed().as_nanos() / 300
+                );
+                let mut cache = EntriesDirectoryCache::default();
+                let mut input = input;
+                black_box(EntriesPagePresenter::project(&input, &mut cache));
+                let start = Instant::now();
+                for turn in 1..=300 {
+                    input.current_page = turn % 6 + 1;
+                    black_box(EntriesPagePresenter::project(black_box(&input), &mut cache));
+                }
+                println!(
+                    "entries={count} mode={mode:?} warm_page_ns={}",
                     start.elapsed().as_nanos() / 300
                 );
             }
@@ -662,7 +751,7 @@ mod tests {
             assert_eq!(presenter.page_start, 0);
             assert_eq!(presenter.page_end, 0);
             assert!(leaf_cards(&presenter).is_empty());
-            assert!(presenter.group_nav_items.is_empty());
+            assert!(presenter.directory.nav_items.is_empty());
             assert!(presenter.active_group_anchor.is_none());
             assert!(presenter.active_directory_anchor.is_none());
         }
@@ -752,7 +841,7 @@ mod tests {
             .map(|source| source.entry_cards.len())
             .sum::<usize>();
         assert_eq!(rendered_total, 2);
-        assert!(!presenter.directory_months.is_empty());
+        assert!(!presenter.directory.months.is_empty());
     }
 
     #[test]
@@ -771,8 +860,20 @@ mod tests {
             EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
 
         assert_eq!(presenter.active_group_anchor.as_deref(), Some("entry-source-2"));
-        assert!(presenter.group_nav_items.iter().any(|item| item.is_active));
-        assert!(presenter.directory_sources.iter().any(|item| item.is_active));
+        assert!(
+            presenter
+                .directory
+                .nav_items
+                .iter()
+                .any(|item| Some(&item.anchor_id) == presenter.active_group_anchor.as_ref())
+        );
+        assert!(
+            presenter
+                .directory
+                .sources
+                .iter()
+                .any(|item| Some(&item.anchor_id) == presenter.active_group_anchor.as_ref())
+        );
         assert!(presenter.default_expanded_directory_sections.contains("entry-source-2"));
     }
 
@@ -789,7 +890,7 @@ mod tests {
         state.grouping_mode = EntryGroupingMode::Source;
         let presenter =
             EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
-        let month = &presenter.directory_sources[0].months[0];
+        let month = &presenter.directory.sources[0].months[0];
         assert_eq!(month.anchor_id, presenter.source_grouped_entries[0].months[0].anchor_id);
         assert_eq!(presenter.active_directory_anchor.as_deref(), Some(month.anchor_id.as_str()));
         assert_eq!(month.entry_cards.len(), 2);
@@ -798,7 +899,7 @@ mod tests {
         state.grouping_mode = EntryGroupingMode::Time;
         let presenter =
             EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
-        let date = &presenter.directory_months[0].dates[0];
+        let date = &presenter.directory.months[0].dates[0];
         assert_eq!(date.anchor_id, presenter.time_grouped_entries[0].dates[0].anchor_id);
         assert_eq!(presenter.active_directory_anchor.as_deref(), Some(date.anchor_id.as_str()));
         assert_eq!(date.entry_cards.len(), 2);
@@ -824,8 +925,8 @@ mod tests {
             state.current_page = page;
             let presenter =
                 EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
-            assert_eq!(presenter.directory_months.len(), 2);
-            let directory = &presenter.directory_months[(page - 1) as usize];
+            assert_eq!(presenter.directory.months.len(), 2);
+            let directory = &presenter.directory.months[(page - 1) as usize];
             assert_eq!((directory.title.as_str(), directory.target_page), (month, page));
             let day = &directory.dates[0];
             assert_eq!((day.title.as_str(), day.target_page), (date, page));
@@ -840,7 +941,7 @@ mod tests {
         state.grouping_mode = EntryGroupingMode::Source;
         let presenter =
             EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
-        let months = &presenter.directory_sources[0].months;
+        let months = &presenter.directory.sources[0].months;
         let jumps: Vec<_> = months.iter().map(|m| (m.title.as_str(), m.target_page)).collect();
         assert_eq!(jumps, [("2026 年 03 月", 1), ("2026 年 02 月", 2)]);
     }
@@ -855,13 +956,15 @@ mod tests {
         type Branches = BTreeMap<String, Vec<EntryCardRef>>;
         fn directory(presenter: &EntriesPagePresenter) -> Branches {
             presenter
-                .directory_months
+                .directory
+                .months
                 .iter()
                 .flat_map(|month| &month.dates)
                 .map(|date| (date.anchor_id.clone(), date.entry_cards.clone()))
                 .chain(
                     presenter
-                        .directory_sources
+                        .directory
+                        .sources
                         .iter()
                         .flat_map(|source| &source.months)
                         .map(|month| (month.anchor_id.clone(), month.entry_cards.clone())),
@@ -894,16 +997,20 @@ mod tests {
                     state.grouping_mode = mode;
                     state.entries_page_size = page_size;
                     state.entries = entries[..len].to_vec().into();
-                    let baseline = EntriesPagePresenter::from_input(
+                    let mut cache = EntriesDirectoryCache::default();
+                    let baseline = EntriesPagePresenter::project(
                         &EntriesPresenterInput::from_state(&state, None),
+                        &mut cache,
                     );
                     let expected = directory(&baseline);
                     let mut read: Branches = BTreeMap::new();
                     for page in 1..=baseline.total_pages {
                         state.current_page = page;
-                        let presenter = EntriesPagePresenter::from_input(
+                        let presenter = EntriesPagePresenter::project(
                             &EntriesPresenterInput::from_state(&state, None),
+                            &mut cache,
                         );
+                        assert!(Arc::ptr_eq(&baseline.directory, &presenter.directory));
                         assert_eq!(
                             directory(&presenter),
                             expected,
