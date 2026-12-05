@@ -1,15 +1,10 @@
 //! Source-filter editing policy; no UI, storage, or host dependencies.
 use std::collections::BTreeSet;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Selection {
-    Empty,
-    Partial,
-    All,
-}
+use super::Selection;
 
 #[derive(Default)]
-pub(super) struct SourceFilterDraft {
+pub struct SourceFilterDraft {
     available: BTreeSet<String>,
     selected: BTreeSet<String>,
     search: String,
@@ -17,7 +12,7 @@ pub(super) struct SourceFilterDraft {
 }
 
 impl SourceFilterDraft {
-    pub(super) fn begin(available: BTreeSet<String>, applied: &[String]) -> Self {
+    pub fn begin(available: BTreeSet<String>, applied: &[String]) -> Self {
         let selected = if applied.is_empty() {
             available.clone()
         } else {
@@ -26,22 +21,22 @@ impl SourceFilterDraft {
         Self { available, selected, ..Self::default() }
     }
 
-    pub(super) fn reconcile(&mut self, available: BTreeSet<String>) {
+    pub fn reconcile(&mut self, available: BTreeSet<String>) {
         // New sources stay unchecked while editing; removed sources cannot
         // keep the count/apply button alive or leak into an applied filter.
         self.selected.retain(|url| available.contains(url));
         self.available = available;
     }
 
-    pub(super) fn clear(&mut self) {
+    pub fn clear(&mut self) {
         *self = Self::default();
     }
 
-    pub(super) fn selected_count(&self) -> usize {
+    pub fn selected_count(&self) -> usize {
         self.selected.len()
     }
 
-    pub(super) fn selection(&self) -> Selection {
+    pub fn selection(&self) -> Selection {
         if self.selected.is_empty() {
             Selection::Empty
         } else if self.selected == self.available {
@@ -51,11 +46,11 @@ impl SourceFilterDraft {
         }
     }
 
-    pub(super) fn is_selected(&self, url: &str) -> bool {
+    pub fn is_selected(&self, url: &str) -> bool {
         self.selected.contains(url)
     }
 
-    pub(super) fn set_selected(&mut self, url: &str, selected: bool) {
+    pub fn set_selected(&mut self, url: &str, selected: bool) {
         if selected && self.available.contains(url) {
             self.selected.insert(url.to_owned());
         } else {
@@ -63,7 +58,7 @@ impl SourceFilterDraft {
         }
     }
 
-    pub(super) fn toggle_all(&mut self) {
+    pub fn toggle_all(&mut self) {
         if self.selection() == Selection::All {
             self.selected.clear();
         } else {
@@ -73,7 +68,7 @@ impl SourceFilterDraft {
 
     /// None means no valid choice. Some([]) preserves the existing "all" wire
     /// representation; an empty draft must never silently become "all".
-    pub(super) fn apply_value(&self) -> Option<Vec<String>> {
+    pub fn apply_value(&self) -> Option<Vec<String>> {
         match self.selection() {
             Selection::Empty => None,
             Selection::All => Some(Vec::new()),
@@ -81,16 +76,16 @@ impl SourceFilterDraft {
         }
     }
 
-    pub(super) fn search(&self) -> &str {
+    pub fn search(&self) -> &str {
         &self.search
     }
 
-    pub(super) fn set_search(&mut self, search: String) {
+    pub fn set_search(&mut self, search: String) {
         self.query = search.trim().to_lowercase();
         self.search = search;
     }
 
-    pub(super) fn matches(&self, title: &str, url: &str) -> bool {
+    pub fn matches(&self, title: &str, url: &str) -> bool {
         self.query.is_empty()
             || title.to_lowercase().contains(&self.query)
             || url.to_lowercase().contains(&self.query)

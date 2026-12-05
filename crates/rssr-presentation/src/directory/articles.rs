@@ -62,12 +62,6 @@ pub struct EntryDirectoryDate {
     pub entry_cards: Vec<EntryCardRef>,
 }
 
-/// Directory references carry a zero-based index in the entire result.
-pub fn page_for_index(index: usize, page_size: usize) -> u32 {
-    let zero_based = index / page_size.max(1);
-    u32::try_from(zero_based).unwrap_or(u32::MAX).saturating_add(1)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

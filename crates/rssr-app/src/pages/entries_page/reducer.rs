@@ -1,26 +1,24 @@
 use std::sync::Arc;
 
-use rssr_domain::{EntriesWorkspacePatch, ReadFilter, StarredFilter};
+use rssr_domain::EntriesWorkspacePatch;
+use rssr_presentation::{
+    article_list::{PageChange, matches_current_filters},
+    pagination::{clamp_page, page_count},
+};
 
 use super::{
     intent::EntriesPageIntent,
-    pagination::{FIRST_PAGE_NUMBER, clamp_page, page_count},
-    state::{EntriesPageState, PreferencesLoadState, grouping_mode_preference},
+    state::{EntriesPageState, PreferencesLoadState},
 };
 
 pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: EntriesPageIntent) {
     let previous_page = state.current_page;
     if matches!(&intent, EntriesPageIntent::EditWorkspace(patch) if *patch == (EntriesWorkspacePatch {
-        grouping_mode: Some(grouping_mode_preference(state.grouping_mode)), ..Default::default()
+        grouping_mode: Some(state.browsing.grouping_mode), ..Default::default()
     })) {
         return;
     }
-    let resets_selection = matches!(
-        &intent,
-        EntriesPageIntent::SearchScopeChanged
-            | EntriesPageIntent::EditWorkspace(_)
-            | EntriesPageIntent::ApplyLoadedWorkspaceState(_)
-    );
+    let mut page_change = PageChange::Stay;
     match intent {
         EntriesPageIntent::EntryWriteStarted(id) => {
             Arc::make_mut(&mut state.pending_entry_writes).insert(id);
@@ -31,38 +29,20 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
         EntriesPageIntent::ReloadEntries => {
             state.reload_revision = state.reload_revision.wrapping_add(1);
         }
-        EntriesPageIntent::SearchScopeChanged => state.current_page = FIRST_PAGE_NUMBER,
         EntriesPageIntent::ToggleSelected(id) => {
-            if !state.bulk_busy && state.current_page_entries().iter().any(|entry| entry.id == id) {
-                let selected = Arc::make_mut(&mut state.selected_entry_ids);
-                if !selected.remove(&id) {
-                    selected.insert(id);
-                }
-            }
+            let rows = &state.entries[state.current_page_range()];
+            state.selection.toggle(id, rows.iter().map(|row| row.id), state.bulk_busy);
         }
         EntriesPageIntent::TogglePageSelection => {
-            if !state.bulk_busy {
-                let ids = state
-                    .current_page_entries()
-                    .iter()
-                    .map(|entry| entry.id)
-                    .collect::<std::collections::BTreeSet<_>>();
-                state.selected_entry_ids = Arc::new(if ids == *state.selected_entry_ids {
-                    Default::default()
-                } else {
-                    ids
-                });
-            }
+            let rows = &state.entries[state.current_page_range()];
+            state.selection.toggle_all(rows.iter().map(|row| row.id), state.bulk_busy);
         }
         EntriesPageIntent::SelectionApplied { ids, action, count } => {
             state.bulk_busy = false;
             state.bulk_writing = false;
             state.reload_revision = state.reload_revision.wrapping_add(1);
             state.flags_revision = state.flags_revision.wrapping_add(1);
-            let selected = Arc::make_mut(&mut state.selected_entry_ids);
-            for id in ids {
-                selected.remove(&id);
-            }
+            state.selection.remove_applied(ids);
             let message = super::write_feedback::selection_applied_message(action, count);
             state.bulk_notice = Some(message.clone());
             state.status = message;
@@ -88,7 +68,7 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
             if failure.is_unknown() {
                 // The confirmed write may have applied: the preview no longer says what is
                 // unread (C4b item 1).
-                Arc::make_mut(&mut state.selected_entry_ids).clear();
+                state.selection.clear();
             }
             state.status = failure.message();
             state.status_tone = failure.tone().into();
@@ -102,9 +82,9 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
             clamp_current_page(state);
         }
         EntriesPageIntent::ApplyLoadedWorkspaceState(workspace) => {
+            page_change = PageChange::NewScope;
             state.workspace_edits = Default::default();
             state.accept_workspace(workspace);
-            state.current_page = FIRST_PAGE_NUMBER;
         }
         EntriesPageIntent::PreferencesReread { settings, workspace } => {
             reread_preferences(state, settings, workspace);
@@ -198,36 +178,25 @@ pub(crate) fn reduce_entries_page_intent(state: &mut EntriesPageState, intent: E
             state.status_kept = false;
         }
         EntriesPageIntent::EditWorkspace(patch) => {
+            page_change = PageChange::NewScope;
             state.workspace_edits =
                 std::mem::take(&mut state.workspace_edits).followed_by(patch.clone());
-            let mut shown = state.workspace();
-            patch.apply_to(&mut shown);
-            state.show_workspace(shown);
-            state.current_page = FIRST_PAGE_NUMBER;
+            patch.apply_to(&mut state.browsing);
         }
-        EntriesPageIntent::SetCurrentPage(page) => {
-            state.current_page = page;
-            clamp_current_page(state);
-        }
-        EntriesPageIntent::GoToNextPage => {
-            state.current_page = state.current_page.saturating_add(1);
-            clamp_current_page(state);
-        }
-        EntriesPageIntent::GoToPreviousPage => {
-            state.current_page = state.current_page.saturating_sub(1).max(FIRST_PAGE_NUMBER);
-        }
+        EntriesPageIntent::SearchScopeChanged => page_change = PageChange::NewScope,
+        EntriesPageIntent::SetCurrentPage(page) => page_change = PageChange::To(page),
+        EntriesPageIntent::GoToNextPage => page_change = PageChange::Next,
+        EntriesPageIntent::GoToPreviousPage => page_change = PageChange::Previous,
     }
-    if state.selected_entry_ids.is_empty() {
-        return;
-    }
-    if resets_selection || previous_page != state.current_page {
-        Arc::make_mut(&mut state.selected_entry_ids).clear();
-    } else {
-        // Refresh/flag updates may remove rows. Never leave invisible articles selected.
-        let entries = &state.entries[state.current_page_range()];
-        Arc::make_mut(&mut state.selected_entry_ids)
-            .retain(|id| entries.iter().any(|entry| entry.id == *id));
-    }
+    state.current_page =
+        page_change.page(state.current_page, page_count(state.entries.len(), state.page_size()));
+    let rows = &state.entries[state.current_page_range()];
+    state.selection.reconcile(
+        previous_page,
+        state.current_page,
+        page_change,
+        rows.iter().map(|row| row.id),
+    );
 }
 
 /// A re-read updates page size and archive age immediately. While a save is in flight,
@@ -265,29 +234,10 @@ fn apply_flag_patch(
             entry.is_starred = is_starred;
         }
     }
-    let read_filter = state.read_filter;
-    let starred_filter = state.starred_filter;
+    let read_filter = state.browsing.read_filter;
+    let starred_filter = state.browsing.starred_filter;
     entries.retain(|entry| matches_current_filters(read_filter, starred_filter, entry));
     clamp_current_page(state);
-}
-
-fn matches_current_filters(
-    read_filter: ReadFilter,
-    starred_filter: StarredFilter,
-    entry: &rssr_domain::EntrySummary,
-) -> bool {
-    let matches_read = match read_filter {
-        ReadFilter::All => true,
-        ReadFilter::UnreadOnly => !entry.is_read,
-        ReadFilter::ReadOnly => entry.is_read,
-    };
-    let matches_starred = match starred_filter {
-        StarredFilter::All => true,
-        StarredFilter::StarredOnly => entry.is_starred,
-        StarredFilter::UnstarredOnly => !entry.is_starred,
-    };
-
-    matches_read && matches_starred
 }
 
 fn clamp_current_page(state: &mut EntriesPageState) {
@@ -303,10 +253,10 @@ mod tests {
 
     use super::super::{
         intent::EntriesPageIntent,
-        pagination::FIRST_PAGE_NUMBER,
         state::{EntriesPageState, EntryGroupingMode},
     };
     use super::reduce_entries_page_intent;
+    use rssr_presentation::pagination::FIRST_PAGE_NUMBER;
 
     fn entry(id: i64, is_read: bool) -> EntrySummary {
         EntrySummary {
@@ -326,9 +276,9 @@ mod tests {
         state.entries_page_size = 2;
         state.entries = (1..=4).map(|id| Arc::new(entry(id, false))).collect::<Vec<_>>().into();
         reduce_entries_page_intent(&mut state, EntriesPageIntent::ToggleSelected(3));
-        assert!(state.selected_entry_ids.is_empty(), "cannot select an invisible row");
+        assert!(state.selection.ids().is_empty(), "cannot select an invisible row");
         reduce_entries_page_intent(&mut state, EntriesPageIntent::TogglePageSelection);
-        assert_eq!(state.selected_entry_ids.iter().copied().collect::<Vec<_>>(), vec![1, 2]);
+        assert_eq!(state.selection.ids().iter().copied().collect::<Vec<_>>(), vec![1, 2]);
         reduce_entries_page_intent(&mut state, EntriesPageIntent::SetCurrentPage(1));
         reduce_entries_page_intent(
             &mut state,
@@ -339,19 +289,19 @@ mod tests {
             },
         );
         assert_eq!(
-            state.selected_entry_ids.len(),
+            state.selection.ids().len(),
             2,
             "same page jump and metadata updates preserve selection"
         );
         reduce_entries_page_intent(&mut state, EntriesPageIntent::SetCurrentPage(2));
-        assert!(state.selected_entry_ids.is_empty());
+        assert!(state.selection.ids().is_empty());
         reduce_entries_page_intent(&mut state, EntriesPageIntent::TogglePageSelection);
-        assert_eq!(state.selected_entry_ids.iter().copied().collect::<Vec<_>>(), vec![3, 4]);
+        assert_eq!(state.selection.ids().iter().copied().collect::<Vec<_>>(), vec![3, 4]);
         reduce_entries_page_intent(
             &mut state,
             EntriesPageIntent::set_read_filter(ReadFilter::UnreadOnly),
         );
-        assert!(state.selected_entry_ids.is_empty());
+        assert!(state.selection.ids().is_empty());
     }
 
     #[test]
@@ -360,7 +310,7 @@ mod tests {
         use StarredFilter::{StarredOnly, UnstarredOnly};
 
         let mut state = EntriesPageState::new();
-        state.starred_filter = StarredOnly;
+        state.browsing.starred_filter = StarredOnly;
         for (option, expected) in [
             (ReadOnly, ReadOnly),
             (UnreadOnly, UnreadOnly),
@@ -368,20 +318,40 @@ mod tests {
             (ReadOnly, ReadOnly),
             (ReadOnly, ReadFilter::All),
         ] {
-            let intent = EntriesPageIntent::toggle_read_filter(state.read_filter, option);
+            let intent = EntriesPageIntent::EditWorkspace(
+                rssr_presentation::article_list::FilterAction::ToggleRead {
+                    displayed: state.browsing.read_filter,
+                    option,
+                }
+                .edit()
+                .workspace,
+            );
             reduce_entries_page_intent(&mut state, intent);
-            assert_eq!((state.read_filter, state.starred_filter), (expected, StarredOnly));
+            assert_eq!(
+                (state.browsing.read_filter, state.browsing.starred_filter),
+                (expected, StarredOnly)
+            );
         }
-        state.read_filter = UnreadOnly;
+        state.browsing.read_filter = UnreadOnly;
         for (option, expected) in [
             (UnstarredOnly, UnstarredOnly),
             (UnstarredOnly, StarredFilter::All),
             (StarredOnly, StarredOnly),
             (StarredOnly, StarredFilter::All),
         ] {
-            let intent = EntriesPageIntent::toggle_starred_filter(state.starred_filter, option);
+            let intent = EntriesPageIntent::EditWorkspace(
+                rssr_presentation::article_list::FilterAction::ToggleStarred {
+                    displayed: state.browsing.starred_filter,
+                    option,
+                }
+                .edit()
+                .workspace,
+            );
             reduce_entries_page_intent(&mut state, intent);
-            assert_eq!((state.read_filter, state.starred_filter), (UnreadOnly, expected));
+            assert_eq!(
+                (state.browsing.read_filter, state.browsing.starred_filter),
+                (UnreadOnly, expected)
+            );
         }
     }
 
@@ -389,28 +359,28 @@ mod tests {
     fn search_scope_change_clears_the_selection_also_when_already_on_page_one() {
         let mut state = EntriesPageState::new();
         state.entries_page_size = 2;
-        state.read_filter = ReadFilter::UnreadOnly;
-        state.selected_feed_urls = vec!["https://example.org/feed".into()];
+        state.browsing.read_filter = ReadFilter::UnreadOnly;
+        state.browsing.selected_feed_urls = vec!["https://example.org/feed".into()];
         state.entries = (1..=3).map(|id| Arc::new(entry(id, false))).collect::<Vec<_>>().into();
-        let preferences = state.workspace();
+        let preferences = state.browsing.clone();
 
         for page in [1, 2] {
             reduce_entries_page_intent(&mut state, EntriesPageIntent::SetCurrentPage(page));
             reduce_entries_page_intent(&mut state, EntriesPageIntent::TogglePageSelection);
             assert_eq!(state.current_page, page);
-            assert!(!state.selected_entry_ids.is_empty());
+            assert!(!state.selection.ids().is_empty());
 
             reduce_entries_page_intent(&mut state, EntriesPageIntent::SearchScopeChanged);
             assert_eq!(state.current_page, FIRST_PAGE_NUMBER);
-            assert!(state.selected_entry_ids.is_empty());
-            assert_eq!(state.workspace(), preferences);
+            assert!(state.selection.ids().is_empty());
+            assert_eq!(state.browsing, preferences);
         }
     }
 
     #[test]
     fn selection_is_reconciled_when_a_selected_row_leaves_the_filter() {
         let mut state = EntriesPageState::new();
-        state.read_filter = ReadFilter::UnreadOnly;
+        state.browsing.read_filter = ReadFilter::UnreadOnly;
         state.entries = vec![Arc::new(entry(1, false)), Arc::new(entry(2, false))].into();
         reduce_entries_page_intent(&mut state, EntriesPageIntent::TogglePageSelection);
         reduce_entries_page_intent(
@@ -421,20 +391,16 @@ mod tests {
                 is_starred: None,
             },
         );
-        assert_eq!(state.selected_entry_ids.iter().copied().collect::<Vec<_>>(), vec![2]);
+        assert_eq!(state.selection.ids().iter().copied().collect::<Vec<_>>(), vec![2]);
         reduce_entries_page_intent(&mut state, EntriesPageIntent::BeginBulk { writing: true });
         reduce_entries_page_intent(&mut state, EntriesPageIntent::ToggleSelected(2));
-        assert_eq!(
-            state.selected_entry_ids.len(),
-            1,
-            "an in-flight batch freezes selection controls"
-        );
+        assert_eq!(state.selection.ids().len(), 1, "an in-flight batch freezes selection controls");
     }
 
     #[test]
     fn patch_entry_flags_removes_entry_that_no_longer_matches_filter() {
         let mut state = EntriesPageState::new();
-        state.read_filter = ReadFilter::UnreadOnly;
+        state.browsing.read_filter = ReadFilter::UnreadOnly;
         state.entries = vec![Arc::new(entry(1, false))].into();
 
         reduce_entries_page_intent(
@@ -482,26 +448,29 @@ mod tests {
     #[test]
     fn clear_filters_resets_selection_and_page_but_preserves_browsing_preferences() {
         let mut state = EntriesPageState::new();
-        state.read_filter = ReadFilter::UnreadOnly;
-        state.starred_filter = StarredFilter::StarredOnly;
-        state.selected_feed_urls = vec!["https://example.com/feed".to_string()];
-        state.selected_entry_ids = Arc::new([1].into());
+        state.browsing.read_filter = ReadFilter::UnreadOnly;
+        state.browsing.starred_filter = StarredFilter::StarredOnly;
+        state.browsing.selected_feed_urls = vec!["https://example.com/feed".to_string()];
+        state.selection.toggle(1, [1].into_iter(), false);
         state.current_page = 4;
-        state.show_archived = true;
-        state.grouping_mode = EntryGroupingMode::Time;
+        state.browsing.show_archived = true;
+        state.browsing.grouping_mode = EntryGroupingMode::Time;
 
         reduce_entries_page_intent(
             &mut state,
             EntriesPageIntent::EditWorkspace(rssr_domain::EntriesWorkspacePatch::clear_filters()),
         );
 
-        assert_eq!(state.read_filter, ReadFilter::All);
-        assert_eq!(state.starred_filter, StarredFilter::All);
-        assert!(state.selected_feed_urls.is_empty());
-        assert!(state.selected_entry_ids.is_empty());
+        assert_eq!(state.browsing.read_filter, ReadFilter::All);
+        assert_eq!(state.browsing.starred_filter, StarredFilter::All);
+        assert!(state.browsing.selected_feed_urls.is_empty());
+        assert!(state.selection.ids().is_empty());
         assert_eq!(state.current_page, FIRST_PAGE_NUMBER);
-        assert!(state.show_archived, "clear filters does not change the archive visibility option");
-        assert_eq!(state.grouping_mode, EntryGroupingMode::Time);
+        assert!(
+            state.browsing.show_archived,
+            "clear filters does not change the archive visibility option"
+        );
+        assert_eq!(state.browsing.grouping_mode, EntryGroupingMode::Time);
     }
 
     #[test]
@@ -520,8 +489,8 @@ mod tests {
         let mut state = EntriesPageState::new();
         state.entries_page_size = 1;
         state.entries = vec![Arc::new(entry(1, false)), Arc::new(entry(2, false))].into();
-        state.selected_feed_urls = vec!["https://example.com/中文 feed".into()];
-        state.read_filter = ReadFilter::UnreadOnly;
+        state.browsing.selected_feed_urls = vec!["https://example.com/中文 feed".into()];
+        state.browsing.read_filter = ReadFilter::UnreadOnly;
         let workspace = state.clone();
         reduce_entries_page_intent(&mut state, EntriesPageIntent::GoToPreviousPage);
         assert_eq!(state.current_page, 1);
@@ -529,9 +498,9 @@ mod tests {
             reduce_entries_page_intent(&mut state, EntriesPageIntent::GoToNextPage);
         }
         assert_eq!(state.current_page, 2);
-        assert_eq!(state.read_filter, workspace.read_filter);
-        assert_eq!(state.selected_feed_urls, workspace.selected_feed_urls);
-        assert_eq!(state.grouping_mode, workspace.grouping_mode);
+        assert_eq!(state.browsing.read_filter, workspace.browsing.read_filter);
+        assert_eq!(state.browsing.selected_feed_urls, workspace.browsing.selected_feed_urls);
+        assert_eq!(state.browsing.grouping_mode, workspace.browsing.grouping_mode);
     }
 
     #[test]
@@ -586,7 +555,7 @@ mod tests {
     #[test]
     fn a_write_that_lands_after_the_query_returned_requests_a_requery() {
         let mut state = EntriesPageState::new();
-        state.starred_filter = StarredFilter::StarredOnly;
+        state.browsing.starred_filter = StarredFilter::StarredOnly;
         reduce_entries_page_intent(&mut state, EntriesPageIntent::EntriesQueryStarted);
         reduce_entries_page_intent(
             &mut state,
@@ -648,8 +617,8 @@ mod tests {
         let mut state = loaded_page(ReadFilter::All);
         reread(&mut state, ReadFilter::UnreadOnly, 3);
         assert_eq!(state.entries_page_size, 3);
-        assert_eq!(state.read_filter, ReadFilter::UnreadOnly);
-        assert_eq!(state.stored_workspace, Some(state.workspace()));
+        assert_eq!(state.browsing.read_filter, ReadFilter::UnreadOnly);
+        assert_eq!(state.stored_workspace, Some(state.browsing.clone()));
         assert_eq!(state.current_page, 2, "the page stays");
         assert!(state.preferences_load.is_loaded());
     }
@@ -663,7 +632,7 @@ mod tests {
             EntriesPageIntent::set_read_filter(ReadFilter::ReadOnly),
         );
         reread(&mut state, ReadFilter::UnreadOnly, 3);
-        assert_eq!(state.read_filter, ReadFilter::ReadOnly);
+        assert_eq!(state.browsing.read_filter, ReadFilter::ReadOnly);
         assert_eq!(state.stored_workspace, Some(workspace(ReadFilter::UnreadOnly)));
         assert_eq!(state.entries_page_size, 3);
     }
@@ -675,7 +644,7 @@ mod tests {
         let mut pending = EntriesPageState::new();
         reread(&mut pending, ReadFilter::UnreadOnly, 3);
         assert!(pending.preferences_load.is_loaded());
-        assert_eq!(pending.read_filter, ReadFilter::UnreadOnly);
+        assert_eq!(pending.browsing.read_filter, ReadFilter::UnreadOnly);
         assert_eq!(pending.stored_workspace, Some(workspace(ReadFilter::UnreadOnly)));
 
         let unavailable = |state: &mut EntriesPageState| {
@@ -688,7 +657,7 @@ mod tests {
         unavailable(&mut fallback);
         reread(&mut fallback, ReadFilter::UnreadOnly, 3);
         assert!(fallback.preferences_load.is_loaded());
-        assert_eq!(fallback.read_filter, ReadFilter::UnreadOnly);
+        assert_eq!(fallback.browsing.read_filter, ReadFilter::UnreadOnly);
 
         let mut chosen = EntriesPageState::new();
         unavailable(&mut chosen);
@@ -698,7 +667,7 @@ mod tests {
         );
         reread(&mut chosen, ReadFilter::UnreadOnly, 3);
         assert!(chosen.preferences_load.is_loaded(), "ready again (review C4B-B-R2-06)");
-        assert_eq!(chosen.read_filter, ReadFilter::ReadOnly, "the user's filters stay");
+        assert_eq!(chosen.browsing.read_filter, ReadFilter::ReadOnly, "the user's filters stay");
         assert_eq!(chosen.stored_workspace, Some(workspace(ReadFilter::UnreadOnly)));
         assert_eq!(
             chosen.workspace_edits.read_filter,
@@ -779,13 +748,13 @@ mod tests {
         let mut state = loaded_page(ReadFilter::All);
         state.current_page = 1;
         reduce_entries_page_intent(&mut state, EntriesPageIntent::TogglePageSelection);
-        let before = state.selected_entry_ids.clone();
+        let before = state.selection.clone();
         let shown = state.entries.iter().map(|entry| (**entry).clone()).collect();
         reduce_entries_page_intent(
             &mut state,
             EntriesPageIntent::SetEntries { entries: shown, archived_count: 0, truncated: false },
         );
-        assert_eq!(state.selected_entry_ids, before);
+        assert_eq!(state.selection, before);
         reduce_entries_page_intent(
             &mut state,
             EntriesPageIntent::SetEntries {
@@ -794,7 +763,7 @@ mod tests {
                 truncated: false,
             },
         );
-        assert_eq!(*state.selected_entry_ids, [1].into_iter().collect());
+        assert_eq!(*state.selection.ids(), [1].into_iter().collect());
     }
 
     /// A bulk mark-read's notice waiting for the list read does not replace a later write's

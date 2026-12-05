@@ -69,7 +69,7 @@ pub(super) struct BulkWrite {
 
 impl BulkWrite {
     pub(super) fn can_start(state: &EntriesPageState) -> bool {
-        !state.selected_entry_ids.is_empty()
+        !state.selection.ids().is_empty()
             && !state.bulk_busy
             && state.pending_entry_writes.is_empty()
     }
@@ -80,7 +80,7 @@ impl BulkWrite {
         action: EntryBatchAction,
     ) -> Option<EntryBatchRequest> {
         Self::can_start(state).then(|| EntryBatchRequest {
-            entry_ids: state.selected_entry_ids.iter().copied().collect(),
+            entry_ids: state.selection.ids().iter().copied().collect(),
             action,
         })
     }
@@ -286,7 +286,7 @@ mod tests {
         assert!(!state.bulk_busy);
         assert_eq!(state.reload_revision, 1);
         assert_eq!(state.flags_revision, 1);
-        assert_eq!(state.read_filter, ReadFilter::UnreadOnly);
+        assert_eq!(state.browsing.read_filter, ReadFilter::UnreadOnly);
     }
 
     #[test]
@@ -321,7 +321,7 @@ mod tests {
         let effects = request
             .complete(&state, [EntriesPageIntent::BulkFailed(crate::ui::failure::plain("failed"))]);
         assert_eq!(apply(&mut state, effects), 0);
-        assert_eq!(state.selected_entry_ids.iter().copied().collect::<Vec<_>>(), [1]);
+        assert_eq!(state.selection.ids().iter().copied().collect::<Vec<_>>(), [1]);
         assert!(BulkWrite::can_start(&state));
         assert_eq!(state.status, "测试失败：failed");
         assert_eq!(state.flags_revision, 0);

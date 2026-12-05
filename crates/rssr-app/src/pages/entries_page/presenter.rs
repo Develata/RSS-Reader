@@ -1,3 +1,4 @@
+use rssr_presentation::pagination::{clamp_page, page_count, page_range};
 use std::{collections::BTreeSet, ops::Range, sync::Arc};
 
 use rssr_domain::{EntrySummary, FeedSummary};
@@ -10,7 +11,6 @@ use super::{
         find_active_source_anchors, find_active_time_anchors, group_entries_by_source_tree,
         group_entries_by_time_tree,
     },
-    pagination::{clamp_page, page_count, page_range},
     state::{EntriesPageState, EntryGroupingMode},
 };
 
@@ -113,7 +113,7 @@ impl EntriesPresenterInput {
             directory: DirectoryInput {
                 entries: GroupingEntries::new(&state.entries),
                 page_size: state.page_size(),
-                mode: state.grouping_mode,
+                mode: state.browsing.grouping_mode,
             },
             archived_count: state.archived_count,
             truncated: state.entries_truncated,
@@ -374,7 +374,7 @@ mod tests {
     #[test]
     fn source_identity_does_not_depend_on_custom_display_names() {
         let mut state = EntriesPageState::new();
-        state.grouping_mode = EntryGroupingMode::Source;
+        state.browsing.grouping_mode = EntryGroupingMode::Source;
         for names in [["Same", "Same"], ["A/B", "A B"]] {
             state.entries = vec![
                 entry(1, 10, names[0], "2026-04-04T08:00:00Z"),
@@ -402,7 +402,7 @@ mod tests {
                 "renaming keeps the navigation identity"
             );
         }
-        state.grouping_mode = EntryGroupingMode::Time;
+        state.browsing.grouping_mode = EntryGroupingMode::Time;
         state.entries = vec![
             entry(1, 10, "Same", "2026-04-04T08:00:00Z"),
             entry(2, 20, "Same", "2026-04-04T07:00:00Z"),
@@ -466,7 +466,7 @@ mod tests {
         let resized = present(&state);
         assert_eq!(resized.directory_page.directory.months[0].dates[1].target_page, 1);
 
-        state.grouping_mode = EntryGroupingMode::Source;
+        state.browsing.grouping_mode = EntryGroupingMode::Source;
         let sources = present(&state);
         assert_eq!(sources.directory_page.directory.sources.len(), 2);
         assert!(sources.directory_page.directory.months.is_empty());
@@ -530,7 +530,7 @@ mod tests {
             }
             println!("entries={count} source_tree_ns={}", start.elapsed().as_nanos() / 300);
             for mode in [EntryGroupingMode::Time, EntryGroupingMode::Source] {
-                state.grouping_mode = mode;
+                state.browsing.grouping_mode = mode;
                 let input = EntriesPresenterInput::from_state(&state, None);
                 let start = Instant::now();
                 for _ in 0..300 {
@@ -567,12 +567,12 @@ mod tests {
         // 每次切换已读/收藏都会附带发一条 SetStatus。
         state.status = "已将《X》标记为已读。".to_string();
         state.status_tone = "info".to_string();
-        state.selected_entry_ids = Arc::new([1].into_iter().collect());
+        state.selection.toggle(1, [1].into_iter(), false);
         state.pending_entry_writes = Arc::new([1].into_iter().collect());
-        state.show_archived = !state.show_archived;
-        state.read_filter = rssr_domain::ReadFilter::UnreadOnly;
-        state.starred_filter = rssr_domain::StarredFilter::StarredOnly;
-        state.selected_feed_urls = vec!["https://example.com/a.xml".to_string()];
+        state.browsing.show_archived = !state.browsing.show_archived;
+        state.browsing.read_filter = rssr_domain::ReadFilter::UnreadOnly;
+        state.browsing.starred_filter = rssr_domain::StarredFilter::StarredOnly;
+        state.browsing.selected_feed_urls = vec!["https://example.com/a.xml".to_string()];
         state.archive_after_months = 12;
         state.preferences_load = crate::pages::entries_page::state::PreferencesLoadState::Loaded;
 
@@ -677,7 +677,7 @@ mod tests {
         assert!(baseline != EntriesPresenterInput::from_state(&resized, None));
 
         let mut regrouped = state.clone();
-        regrouped.grouping_mode = EntryGroupingMode::Source;
+        regrouped.browsing.grouping_mode = EntryGroupingMode::Source;
         assert!(baseline != EntriesPresenterInput::from_state(&regrouped, None));
 
         let mut counted = state.clone();
@@ -735,7 +735,7 @@ mod tests {
         state.current_page = 3;
 
         for mode in [EntryGroupingMode::Time, EntryGroupingMode::Source] {
-            state.grouping_mode = mode;
+            state.browsing.grouping_mode = mode;
             let presenter =
                 EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
 
@@ -773,7 +773,7 @@ mod tests {
             EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
         assert_eq!(leaf_indices(&time_presenter), vec![2, 3]);
 
-        state.grouping_mode = EntryGroupingMode::Source;
+        state.browsing.grouping_mode = EntryGroupingMode::Source;
         let source_presenter =
             EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
         assert_eq!(leaf_indices(&source_presenter), vec![2, 3]);
@@ -803,7 +803,7 @@ mod tests {
         let mut state = EntriesPageState::new();
         state.entries_page_size = 2;
         state.current_page = 2;
-        state.grouping_mode = EntryGroupingMode::Time;
+        state.browsing.grouping_mode = EntryGroupingMode::Time;
         state.entries = vec![
             entry(1, 1, "Alpha", "2026-04-04T08:00:00Z"),
             entry(2, 1, "Alpha", "2026-04-03T08:00:00Z"),
@@ -846,7 +846,7 @@ mod tests {
         let mut state = EntriesPageState::new();
         state.entries_page_size = 1;
         state.current_page = 2;
-        state.grouping_mode = EntryGroupingMode::Source;
+        state.browsing.grouping_mode = EntryGroupingMode::Source;
         state.entries = vec![
             entry(1, 1, "Alpha", "2026-04-04T08:00:00Z"),
             entry(2, 2, "Beta", "2026-04-03T08:00:00Z"),
@@ -878,7 +878,7 @@ mod tests {
             entry(12, 1, "Alpha", "2026-04-04T07:00:00Z"),
         ]
         .into();
-        state.grouping_mode = EntryGroupingMode::Source;
+        state.browsing.grouping_mode = EntryGroupingMode::Source;
         let presenter =
             EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
         let month = &presenter.directory_page.directory.sources[0].months[0];
@@ -890,7 +890,7 @@ mod tests {
         assert_eq!(month.entry_cards.len(), 2);
         assert_eq!(month.entry_cards[1].index, 1);
         assert_eq!(month.entry_cards[1].id, 12);
-        state.grouping_mode = EntryGroupingMode::Time;
+        state.browsing.grouping_mode = EntryGroupingMode::Time;
         let presenter =
             EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
         let date = &presenter.directory_page.directory.months[0].dates[0];
@@ -915,7 +915,7 @@ mod tests {
             entry(11, 1, "Alpha", "2026-02-28T23:59:59+08:00"),
         ]
         .into();
-        state.grouping_mode = EntryGroupingMode::Time;
+        state.browsing.grouping_mode = EntryGroupingMode::Time;
         for (page, id, month, date) in
             [(1, 12, "2026 年 03 月", "2026-03-01"), (2, 11, "2026 年 02 月", "2026-02-28")]
         {
@@ -935,7 +935,7 @@ mod tests {
             assert_eq!(crate::datetime::format_date(entry.published_at).as_deref(), Some(date));
         }
 
-        state.grouping_mode = EntryGroupingMode::Source;
+        state.browsing.grouping_mode = EntryGroupingMode::Source;
         let presenter =
             EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
         let months = &presenter.directory_page.directory.sources[0].months;
@@ -993,7 +993,7 @@ mod tests {
             for page_size in [0, 1, 2, 7, 50, 100, 1000] {
                 for len in [0, 1, 31, entries.len()] {
                     let mut state = EntriesPageState::new();
-                    state.grouping_mode = mode;
+                    state.browsing.grouping_mode = mode;
                     state.entries_page_size = page_size;
                     state.entries = entries[..len].to_vec().into();
                     let mut cache = EntriesDirectoryCache::default();

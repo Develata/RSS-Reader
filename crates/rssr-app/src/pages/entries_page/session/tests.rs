@@ -9,7 +9,7 @@ use tokio::sync::oneshot;
 fn new_session(
     feed_id: Option<i64>,
     state: Signal<EntriesPageState>,
-    requests: Signal<EntriesRequestLifecycle>,
+    requests: Signal<ListRequests>,
 ) -> EntriesPageSession {
     EntriesPageSession::new(feed_id, state, requests, Signal::new(WorkspaceSaveQueue::default()))
 }
@@ -39,7 +39,7 @@ fn unmount_test_app() -> Element {
 fn EntriesProbe() -> Element {
     let mut probe = use_context::<UnmountProbe>();
     let state = use_signal(EntriesPageState::new);
-    let requests = use_signal(EntriesRequestLifecycle::default);
+    let requests = use_signal(ListRequests::default);
     use_hook(|| {
         let session = new_session(None, state, requests);
         session.dispatch(EntriesPageIntent::ApplyLoadedWorkspaceState(
@@ -66,7 +66,7 @@ async fn reopening_entries_waits_for_pending_workspace_writes() {
         let session = new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         );
         session.bootstrap();
         session
@@ -84,7 +84,7 @@ async fn reopening_entries_waits_for_pending_workspace_writes() {
         .unwrap();
     drop(pending_edit);
     until_page(&mut dom, || session.snapshot().preferences_load.is_loaded()).await;
-    dom.in_scope(ScopeId::APP, || assert_eq!(session.snapshot().workspace(), migrated));
+    dom.in_scope(ScopeId::APP, || assert_eq!(session.snapshot().browsing, migrated));
     let changed = EntriesWorkspaceState { read_filter: ReadFilter::UnreadOnly, ..migrated };
     choose(&mut dom, session, &changed);
     until_saves_end(&mut dom, session, 1, &backend).await;
@@ -264,7 +264,7 @@ async fn article_followup_recovers_preferences(bulk: bool) {
     until_page(&mut dom, || session.snapshot().preferences_load.is_loaded()).await;
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
-        assert_eq!(state.workspace(), chosen, "a write's recovery read must keep user filters");
+        assert_eq!(state.browsing, chosen, "a write's recovery read must keep user filters");
         assert_eq!(state.workspace_edits.read_filter, Some(chosen.read_filter));
     });
     // Rendering the recovered state cannot submit a preference change.
@@ -428,7 +428,7 @@ fn entry_writes_reject_overlap_and_unlock_after_success_or_failure() {
             let session = new_session(
                 None,
                 Signal::new(EntriesPageState::new()),
-                Signal::new(EntriesRequestLifecycle::default()),
+                Signal::new(ListRequests::default()),
             );
             for intent in loaded(1).into_iter().filter_map(UiIntent::into_entries_page_intent) {
                 session.dispatch(intent);
@@ -499,7 +499,7 @@ fn query_cannot_restore_flags_or_rows_from_before_a_completed_write() {
             let session = new_session(
                 None,
                 Signal::new(EntriesPageState::new()),
-                Signal::new(EntriesRequestLifecycle::default()),
+                Signal::new(ListRequests::default()),
             );
             session.dispatch(EntriesPageIntent::PreferencesLoaded);
             if unread_only {
@@ -533,7 +533,7 @@ fn query_cannot_restore_flags_or_rows_from_before_a_completed_write() {
                     state.entries[0].is_read && state.entries[0].is_starred,
                     "old query cannot undo confirmed flags"
                 );
-                assert!(state.selected_entry_ids.contains(&1));
+                assert!(state.selection.ids().contains(&1));
             }
         });
         dom.in_scope(ScopeId::APP, || session.spawn_entries_query(async { loaded(2) }));
@@ -553,7 +553,7 @@ fn complete_older_query_after_latest(older_result: Vec<UiIntent>) -> EntriesPage
         let session = new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         );
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
         session.spawn_entries_query(async { older_receiver.await.expect("older query result") });
@@ -588,9 +588,8 @@ fn in_flight_query_cannot_resurrect_flags_overwritten_by_a_successful_write() {
     let (stale_sender, stale_receiver) = oneshot::channel();
     let session = dom.in_scope(ScopeId::APP, || {
         let mut state = EntriesPageState::new();
-        state.read_filter = ReadFilter::UnreadOnly;
-        let session =
-            new_session(None, Signal::new(state), Signal::new(EntriesRequestLifecycle::default()));
+        state.browsing.read_filter = ReadFilter::UnreadOnly;
+        let session = new_session(None, Signal::new(state), Signal::new(ListRequests::default()));
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
         session.spawn_entries_query(async { loaded(1) });
         session
@@ -631,7 +630,7 @@ fn a_write_during_a_query_supersedes_it_even_when_the_entry_newly_matches() {
         let session = new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         );
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
         session.spawn_entries_query(async { loaded(1) });
@@ -686,8 +685,7 @@ fn returning_page_is_applied_after_entries_arrive_and_clamped() {
     let session = dom.in_scope(ScopeId::APP, || {
         let mut state = EntriesPageState::new();
         state.entries_page_size = 1;
-        let session =
-            new_session(None, Signal::new(state), Signal::new(EntriesRequestLifecycle::default()));
+        let session = new_session(None, Signal::new(state), Signal::new(ListRequests::default()));
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
         session.spawn_entries_query_with_return(
             async {
@@ -729,7 +727,7 @@ fn first_query_waits_for_all_preferences_and_source_mapping() {
         new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         )
     });
     let prepare = [
@@ -787,7 +785,7 @@ fn unavailable_preferences_allow_reading_without_saving_and_retry_on_refresh() {
         let session = new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         );
         session.dispatch(EntriesPageIntent::PreferencesUnavailable(crate::ui::failure::plain(
             "broken preferences",
@@ -864,7 +862,7 @@ fn complete_older_bootstrap_after_latest(older_result: Vec<UiIntent>) {
         let session = new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         );
         session.spawn_bootstrap(|_| async { older_receiver.await.expect("older bootstrap") });
         session.spawn_bootstrap(|_| async { latest_receiver.await.expect("latest bootstrap") });
@@ -909,7 +907,7 @@ fn bootstrap_and_entry_query_generations_do_not_cancel_each_other() {
         let session = new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         );
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
         session.spawn_bootstrap(|_| async { bootstrap_loaded(1, 100) });
@@ -939,7 +937,7 @@ fn delayed_query_does_not_duplicate_a_bulk_reload_or_restore_old_rows() {
         let session = new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         );
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
         for intent in loaded(1).into_iter().filter_map(UiIntent::into_entries_page_intent) {
@@ -972,7 +970,7 @@ fn page_disposal_cancels_pending_bootstrap_and_query_tasks() {
         let session = new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         );
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
         session.spawn_bootstrap(|_| async { bootstrap_receiver.await.unwrap() });
@@ -1000,7 +998,7 @@ async fn only_preferences_the_user_changed_are_saved() {
         let session = new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         );
         session.dispatch(EntriesPageIntent::ApplyLoadedWorkspaceState(stored.clone()));
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
@@ -1057,7 +1055,7 @@ async fn a_reread_issued_before_a_save_landed_does_not_undo_it() {
         let session = new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         );
         session.dispatch(EntriesPageIntent::ApplyLoadedWorkspaceState(before.clone()));
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
@@ -1088,7 +1086,7 @@ async fn a_reread_issued_before_a_save_landed_does_not_undo_it() {
     dom.render_immediate_to_vec();
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
-        assert_eq!(state.read_filter, ReadFilter::UnreadOnly, "the saved filter stays");
+        assert_eq!(state.browsing.read_filter, ReadFilter::UnreadOnly, "the saved filter stays");
         assert_eq!(state.stored_workspace, Some(saved));
     });
 }
@@ -1111,7 +1109,7 @@ async fn a_choice_made_during_a_save_is_saved_after_it() {
         let session = new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         );
         session.dispatch(EntriesPageIntent::ApplyLoadedWorkspaceState(first.clone()));
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
@@ -1168,7 +1166,7 @@ fn page_with_preferences(
         let session = new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         );
         session.dispatch(EntriesPageIntent::ApplyLoadedWorkspaceState(stored.clone()));
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
@@ -1260,7 +1258,7 @@ async fn a_reread_during_a_save_leaves_the_users_choice() {
     dom.render_immediate_to_vec();
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
-        assert_eq!(state.workspace(), a, "the user's choice stays shown");
+        assert_eq!(state.browsing, a, "the user's choice stays shown");
         assert_eq!(state.workspace_edits.read_filter, Some(a.read_filter), "and waits");
     });
     for _ in 0..2 {
@@ -1299,7 +1297,7 @@ async fn a_choice_after_a_save_of_unknown_outcome_is_saved() {
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
         assert_eq!(state.stored_workspace, Some(a.clone()), "the choice was saved after it");
-        assert_eq!(state.workspace(), a);
+        assert_eq!(state.browsing, a);
     });
 }
 
@@ -1318,7 +1316,7 @@ async fn a_recovering_read_keeps_the_users_filters_without_saving_them() {
         let session = new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         );
         session.dispatch(EntriesPageIntent::PreferencesUnavailable(crate::ui::failure::plain(
             "读不到",
@@ -1332,7 +1330,7 @@ async fn a_recovering_read_keeps_the_users_filters_without_saving_them() {
             workspace: fallback.clone(),
         });
         assert!(session.snapshot().preferences_load.is_loaded());
-        assert_eq!(session.snapshot().workspace(), chosen);
+        assert_eq!(session.snapshot().browsing, chosen);
     });
     // A recovering read alone does not schedule a write.
     for _ in 0..10 {
@@ -1363,7 +1361,7 @@ async fn a_recovered_choice_made_again_later_is_saved() {
         let session = new_session(
             None,
             Signal::new(EntriesPageState::new()),
-            Signal::new(EntriesRequestLifecycle::default()),
+            Signal::new(ListRequests::default()),
         );
         session.dispatch(EntriesPageIntent::PreferencesUnavailable(crate::ui::failure::plain(
             "读不到",
@@ -1428,6 +1426,6 @@ async fn a_read_issued_before_an_unknown_save_does_not_tell_the_baseline() {
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
         assert_eq!(state.stored_workspace, Some(a.clone()), "what the library holds");
-        assert_eq!(state.workspace(), b, "the user's choice stays shown");
+        assert_eq!(state.browsing, b, "the user's choice stays shown");
     });
 }

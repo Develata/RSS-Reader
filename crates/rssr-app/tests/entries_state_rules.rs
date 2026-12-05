@@ -15,7 +15,6 @@ mod pages {
         pub(crate) mod filter_feedback;
         pub(crate) mod groups;
         pub(crate) mod intent;
-        pub(crate) mod pagination;
         pub(crate) mod preferences_policy;
         pub(crate) mod presenter;
         pub(crate) mod reducer;

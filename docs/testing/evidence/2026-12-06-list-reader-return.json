@@ -1,0 +1,437 @@
+{
+  "reviewedPullRequest": {
+    "baseRefOid": "fcbc09d142acd02b1ba78ff5048a137ee348d0fc",
+    "headRefOid": "039c93d61352a348ff6b2c29b2ded67e01fc6698",
+    "mergeCommit": {
+      "oid": "2d5e27d40ef3390dc9c1824641733f8cc28e7e49"
+    },
+    "mergedAt": "2026-12-05T16:31:01Z",
+    "state": "MERGED",
+    "url": "https://github.com/Develata/RSS-Reader/pull/82",
+    "checksPassed": 16,
+    "skipped": [
+      "Pages deploy"
+    ],
+    "focusedWebChecks": {
+      "directory_window_boundaries": 11,
+      "directory_page_order_acceptance": 26
+    }
+  },
+  "baseline": "2d5e27d40ef3390dc9c1824641733f8cc28e7e49",
+  "baselineWebProduct": "dcabbd129d3604834064c499e5f142dea63b9318",
+  "contract": "198957610f877cb6f1cb980dfb19c37547f68750",
+  "candidate": "d05401186cc83a4c5130f5b80cadd43a1a3e04b7",
+  "localStages": [
+    "init",
+    "native",
+    "linux",
+    "formal",
+    "server",
+    "identity",
+    "wasm",
+    "android",
+    "pages",
+    "tools",
+    "reading",
+    "themes",
+    "long",
+    "linux-server",
+    "ubuntu-reading",
+    "ubuntu-themes"
+  ],
+  "webBuild": {
+    "build": "git-d05401186cc8",
+    "files": {
+      "index.html": "2b1bf612d6e293c202b0f91fdf3c1c9e1c06c86fb162c1d504603e514d6dd6a4",
+      "rssr-app-dxh92dd31b2547df789.js": "41b67f2dc89ccdef68698b8880ecd43c1d78fa676cda477d3e99cf1dcc41674d",
+      "rssr-app_bg-dxh794e388d0aa1025.wasm": "49d7a4305e3c598b04aa15961ff21d087579f34315bf5cdd9ffc08d0f0eac7a4",
+      "rssr-web": "2c33361368e812f3b4019ad34e1932dc304d1e4fe2238a01a1cfc17dbb5ebbe5",
+      "browser_fixture_library": "61037ff1bf122ca786b85106ee5fb1a55460b117b386f2ec4adbb19ab6f3da12"
+    }
+  },
+  "linuxWebServerSha256": "6c8dd3bf23afd98507b9c75b39c20cde8bb0712c636686f3b6d1e887447e60c9",
+  "rust": {
+    "workspace": {
+      "passed": 1381,
+      "failed": 0,
+      "ignored": 6
+    },
+    "linuxPackages": [
+      "rssr-domain",
+      "rssr-api",
+      "rssr-application",
+      "rssr-presentation",
+      "rssr-infra",
+      "rssr-cli",
+      "rssr-app",
+      "rssr-web"
+    ],
+    "presentation": [
+      35,
+      3,
+      3
+    ],
+    "independentAppState": [
+      72
+    ],
+    "independentRuleSuites": [
+      1,
+      72,
+      37,
+      23,
+      38
+    ]
+  },
+  "externalRust": {
+    "passed": 3,
+    "normalDirectDependencies": [
+      "rssr-domain",
+      "rssr-presentation",
+      "time"
+    ],
+    "excludedDependencies": [
+      "rssr-app",
+      "rssr-infra",
+      "rssr-api",
+      "dioxus",
+      "wry",
+      "gtk",
+      "webkit2gtk",
+      "webview2-com",
+      "rusqlite",
+      "libsqlite3-sys",
+      "tokio",
+      "reqwest"
+    ]
+  },
+  "wasm": {
+    "test_library_contracts": 13,
+    "test_library_entry_state_and_search": 9,
+    "test_library_queries": 7,
+    "test_library_refresh_contract_harness": 6,
+    "test_library_subscription_contract_harness": 3,
+    "test_library_config_exchange_contract_harness": 10,
+    "test_library_settings_repository": 3,
+    "test_library_persistence_atomicity": 15,
+    "test_library_application_refresh_store_adapter": 5,
+    "test_library_unicode_title_search": 3,
+    "test_library_refresh_tickets": 19,
+    "wasm_memory_store": 7,
+    "wasm_reader_html_contract_harness": 9,
+    "test_opml_interop": 7
+  },
+  "browser": {
+    "macOS": {
+      "readingSuites": [
+        "response_probe",
+        "workspace",
+        "entries_lifecycle",
+        "directory_window",
+        "directory_window_boundaries",
+        "directory_window_review",
+        "directory_page_order",
+        "native_preparation",
+        "reader_host",
+        "transport"
+      ],
+      "entriesLifecycle": 11,
+      "returnGeometry": [
+        {
+          "width": 1536,
+          "restoredPage": 2,
+          "entryIds": [
+            "64",
+            "63",
+            "62",
+            "61",
+            "60",
+            "59",
+            "58",
+            "57"
+          ],
+          "anchorId": "58",
+          "departure": {
+            "top": 667.9375,
+            "y": 0
+          },
+          "returnTop": 667.9375
+        },
+        {
+          "width": 390,
+          "restoredPage": 2,
+          "entryIds": [
+            "64",
+            "63",
+            "62",
+            "61",
+            "60",
+            "59",
+            "58",
+            "57"
+          ],
+          "anchorId": "58",
+          "departure": {
+            "top": 521.9375,
+            "y": 464
+          },
+          "returnTop": 521.9375
+        }
+      ],
+      "themeAssertions": {
+        "default": 412,
+        "amethyst-glass": 197,
+        "theme-matrix": 3,
+        "feed-smoke": 3
+      },
+      "directory_page_order": 26,
+      "directory_window_boundaries": 11
+    },
+    "Ubuntu": {
+      "readingSuites": [
+        "response_probe",
+        "workspace",
+        "entries_lifecycle",
+        "directory_window",
+        "directory_window_boundaries",
+        "directory_window_review",
+        "directory_page_order",
+        "native_preparation",
+        "reader_host",
+        "transport"
+      ],
+      "entriesLifecycle": 11,
+      "returnGeometry": [
+        {
+          "width": 1536,
+          "restoredPage": 2,
+          "entryIds": [
+            "64",
+            "63",
+            "62",
+            "61",
+            "60",
+            "59",
+            "58",
+            "57"
+          ],
+          "anchorId": "58",
+          "departure": {
+            "top": 667.9375,
+            "y": 0
+          },
+          "returnTop": 667.9375
+        },
+        {
+          "width": 390,
+          "restoredPage": 2,
+          "entryIds": [
+            "64",
+            "63",
+            "62",
+            "61",
+            "60",
+            "59",
+            "58",
+            "57"
+          ],
+          "anchorId": "58",
+          "departure": {
+            "top": 521.9375,
+            "y": 464
+          },
+          "returnTop": 521.9375
+        }
+      ],
+      "themeAssertions": {
+        "default": 412,
+        "amethyst-glass": 197,
+        "theme-matrix": 3,
+        "feed-smoke": 3
+      },
+      "directory_page_order": 26,
+      "directory_window_boundaries": 11
+    }
+  },
+  "serverLong": {
+    "scenarios": 30,
+    "checks": 142
+  },
+  "macOSNative": {
+    "rows": 160,
+    "filtered": 80,
+    "pageSize": 16,
+    "visibleAfterPageTurn": 16,
+    "selectedAfterPageTurn": 0,
+    "readerId": 103,
+    "returnPage": 2,
+    "departureBounds": {
+      "height": 26.0,
+      "width": 684.0,
+      "x": 288.0,
+      "y": 585.0
+    },
+    "returnBounds": {
+      "height": 26.0,
+      "width": 684.0,
+      "x": 288.0,
+      "y": 585.0
+    },
+    "clearedPage": 1,
+    "isolatedSQLite": true,
+    "appSha256": "36b07e9797e153d444b34d25875a5e660eb0421ca434d7769344c4816bb66e41"
+  },
+  "visualComparison": {
+    "articles": 600,
+    "runsPerBuild": 3,
+    "steps": [
+      "filtered",
+      "selected",
+      "page-2",
+      "reader",
+      "return",
+      "cleared"
+    ],
+    "captures": [
+      {
+        "width": 1440,
+        "height": 900,
+        "grouping": "time",
+        "readerId": "225",
+        "departure": {
+          "y": 1776,
+          "top": 414.71875
+        },
+        "returned": {
+          "y": 1776,
+          "top": 414.71875,
+          "highlight": "true"
+        },
+        "requests": {
+          "GET /api/v1/settings": 1,
+          "GET /api/v1/entries/bootstrap": 2,
+          "GET /api/v1/entries": 4,
+          "GET /api/v1/session": 1,
+          "PATCH /api/v1/workspace": 2,
+          "GET /api/v1/entries/225": 1
+        },
+        "pageErrors": [],
+        "semanticSha256": "6d4aabb73a24139232c7b351918c7e1e9616b40ae2733af91f0f7e5817301447",
+        "pngSha256ObservedInBoth": {
+          "filtered": [
+            "00926d430d1e8373d3a0533a4545b4d8b30b6ccc8db85f6b1acfa959cf99fda0"
+          ],
+          "selected": [
+            "f91ad48dc7db37a4ab8d4bc0fcb57c02b6d95316eba3d58ac5c13dd62b225477"
+          ],
+          "page-2": [
+            "01cedc0a7d30b0e6ccd07e0b707dd7eca7baa4b137ad7f03c77990fec8eb6ef2"
+          ],
+          "reader": [
+            "b6235d408d33317a25443b1be0c562b540ea2dce89ab128fad76dec0e805c41c"
+          ],
+          "return": [
+            "0841a820048ed1222961614d4dc8c0c159075f0345687b1ad54161ba6e814c50",
+            "a8881305b520e4ea3f51ad7104b20edde50e499b60e94b096f8862d59d3675ab"
+          ],
+          "cleared": [
+            "8caa829a19c503ca9a6b6ed082bbd73761d248557235eede646989f175cd1fc4"
+          ]
+        },
+        "directoryArticleGeometrySamples": {
+          "baseline": [
+            {
+              "top": 3058,
+              "activeText": "Window 230 短标题",
+              "activeTop": 686.0625,
+              "railTop": 64
+            },
+            {
+              "top": 3058,
+              "activeText": "Window 230 短标题",
+              "activeTop": 686.0625,
+              "railTop": 64
+            }
+          ],
+          "candidate": [
+            {
+              "top": 3261,
+              "activeText": "Window 230 短标题",
+              "activeTop": 686.5625,
+              "railTop": 64
+            },
+            {
+              "top": 3058,
+              "activeText": "Window 230 短标题",
+              "activeTop": 686.0625,
+              "railTop": 64
+            }
+          ]
+        }
+      },
+      {
+        "width": 390,
+        "height": 900,
+        "grouping": "source",
+        "readerId": "225",
+        "departure": {
+          "y": 3108,
+          "top": 381.4375
+        },
+        "returned": {
+          "y": 3108,
+          "top": 381.4375,
+          "highlight": "true"
+        },
+        "requests": {
+          "GET /api/v1/settings": 1,
+          "GET /api/v1/entries/bootstrap": 2,
+          "GET /api/v1/entries": 4,
+          "GET /api/v1/session": 1,
+          "PATCH /api/v1/workspace": 2,
+          "GET /api/v1/entries/225": 1
+        },
+        "pageErrors": [],
+        "semanticSha256": "172bcbf4b862fc8ff48317b81e8d0f5b9382557042c8e4f7d1fb0242b3a5068d",
+        "pngSha256ObservedInBoth": {
+          "filtered": [
+            "6b159f2645f8b68a5607ff5e2d1fa828f5ba52c2878320a58eee5c2b78f82467"
+          ],
+          "selected": [
+            "42c298ee6c8607a6f28665a9ece9b670b68b72354eef1faef46dfb8737764fbf"
+          ],
+          "page-2": [
+            "185bff12d4dc7a281dc675cab0d3ab7b4a128114be63626caf31e5aa87986758"
+          ],
+          "reader": [
+            "bd6d4ce97fdbe66bcb6c596aea20310318d9340b00b14fa6084bcc313dc50835"
+          ],
+          "return": [
+            "79fe259779e825557caae6e6fd2d7d7a49496ad70235f35e210d67e3dd1e1c91"
+          ],
+          "cleared": [
+            "e69de067ebf5c80f354a17f45d7e82498cc804e5f781f38aa612f71f751ce49f"
+          ]
+        },
+        "directoryArticleGeometrySamples": {
+          "baseline": [
+            null,
+            null
+          ],
+          "candidate": [
+            null,
+            null
+          ]
+        }
+      }
+    ]
+  },
+  "localRecovery": {
+    "reading": "Shared fixture port 8119 was occupied by the one-off walkthrough. The complete reading suite passed after isolation.",
+    "nativeBuildIdentity": "Native app has no web build marker. The bundle was built at the pinned Git commit and its executable SHA-256 was checked against the running application."
+  },
+  "unverifiedHosts": [
+    "Windows native runtime and release-tool execution",
+    "Android device UI",
+    "iOS"
+  ]
+}

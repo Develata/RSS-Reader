@@ -1,4 +1,5 @@
 use rssr_domain::EntriesWorkspacePatch;
+use rssr_presentation::article_list::FilterAction;
 use std::sync::Arc;
 
 use crate::ui::AppShellState;
@@ -25,19 +26,13 @@ pub(crate) struct EntriesPageFacade {
 
 impl EntriesPageFacade {
     pub(crate) fn selected_count(&self) -> usize {
-        self.snapshot.selected_entry_ids.len()
+        self.snapshot.selection.ids().len()
     }
     pub(crate) fn is_selected(&self, id: i64) -> bool {
-        self.snapshot.selected_entry_ids.contains(&id)
+        self.snapshot.selection.ids().contains(&id)
     }
     pub(crate) fn page_selection_state(&self) -> &'static str {
-        if self.selected_count() == 0 {
-            "false"
-        } else if self.selected_count() == self.snapshot.current_page_entries().len() {
-            "true"
-        } else {
-            "mixed"
-        }
+        self.snapshot.selection.state(self.snapshot.current_page_entries().len()).aria_checked()
     }
     pub(crate) fn position_key(&self) -> String {
         self.snapshot.position_key(self.session.feed_id(), Some(&self.ui.entry_search()))
@@ -69,29 +64,35 @@ impl EntriesPageFacade {
     }
 
     pub(crate) fn clear_filters(&self) {
-        self.ui.set_entry_search(String::new());
-        self.session
-            .dispatch(EntriesPageIntent::EditWorkspace(EntriesWorkspacePatch::clear_filters()));
+        self.apply_filter(FilterAction::Clear);
+    }
+
+    fn apply_filter(&self, action: FilterAction) {
+        let edit = action.edit();
+        if let Some(search) = edit.search_title {
+            self.ui.set_entry_search(search);
+        }
+        self.session.dispatch(EntriesPageIntent::EditWorkspace(edit.workspace));
     }
 
     pub(crate) fn grouping_mode(&self) -> EntryGroupingMode {
-        self.snapshot.grouping_mode
+        self.snapshot.browsing.grouping_mode
     }
 
     pub(crate) fn show_archived(&self) -> bool {
-        self.snapshot.show_archived
+        self.snapshot.browsing.show_archived
     }
 
     pub(crate) fn read_filter(&self) -> ReadFilter {
-        self.snapshot.read_filter
+        self.snapshot.browsing.read_filter
     }
 
     pub(crate) fn starred_filter(&self) -> StarredFilter {
-        self.snapshot.starred_filter
+        self.snapshot.browsing.starred_filter
     }
 
     pub(crate) fn selected_feed_urls(&self) -> &[String] {
-        &self.snapshot.selected_feed_urls
+        &self.snapshot.browsing.selected_feed_urls
     }
 
     pub(crate) fn status_message(&self) -> &str {
@@ -213,7 +214,7 @@ impl EntriesPageFacade {
 
     pub(crate) fn set_grouping_mode(&self, mode: EntryGroupingMode) {
         self.session.dispatch(EntriesPageIntent::EditWorkspace(EntriesWorkspacePatch {
-            grouping_mode: Some(super::state::grouping_mode_preference(mode)),
+            grouping_mode: Some(mode),
             ..Default::default()
         }));
     }
@@ -226,12 +227,11 @@ impl EntriesPageFacade {
     }
 
     pub(crate) fn toggle_read_filter(&self, option: ReadFilter) {
-        self.session.dispatch(EntriesPageIntent::toggle_read_filter(self.read_filter(), option));
+        self.apply_filter(FilterAction::ToggleRead { displayed: self.read_filter(), option });
     }
 
     pub(crate) fn toggle_starred_filter(&self, option: StarredFilter) {
-        self.session
-            .dispatch(EntriesPageIntent::toggle_starred_filter(self.starred_filter(), option));
+        self.apply_filter(FilterAction::ToggleStarred { displayed: self.starred_filter(), option });
     }
 
     pub(crate) fn set_selected_feed_urls(&self, value: Vec<String>) {
