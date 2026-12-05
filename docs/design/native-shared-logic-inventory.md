@@ -50,6 +50,8 @@
 
 以系统事件为输入时，Rust 只需要选择下一步所需的事实。例如长目录跳转可以在 Rust 中判定目标文章和目标页，而页面是否已经布局完成、焦点节点是否仍连接，要在实际滚动的那个宿主同步确认。[目录跟随](./entries-directory-follow.md) · [原生控件适配](./native-control-adapter-contracts.md) · [主题接口](./theme-author-selector-reference.md)
 
+本批选用独立的 `rssr-presentation` 库承载文章目录。两种运行入口共同使用目录控制器与定位规则，当前应用继续负责分组投影、窗口测量与绘制。[目录共享契约](./entries-directory-follow.md#共享-rust-的定位与重置)
+
 ## 实施顺序和完成条件
 
 1. **先做目录与真实库入口。** 用当前 `Arc<EntriesDirectory>` 接入第 1 项。可参考旧分支 `eecd9331` 的五个模型用例，它引用旧投影，移植时以主线字段和缓存契约为准。用现有壳和一个独立小型 Rust 调用者跑同组场景，两端都正常链接同一实现。核对独立调用者的依赖树，复跑长目录跨页、第三页取消、手动展开，再比较 800 与 2,000 篇翻页路径。[前一批复审](../handoffs/2026-12-05-directory-reuse-review.md) · [已有性能基准](../handoffs/2026-12-05-directory-pagination-timing.md)
