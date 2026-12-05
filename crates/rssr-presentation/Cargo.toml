@@ -1,0 +1,14 @@
+[package]
+name = "rssr-presentation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Shared RSS-Reader presentation rules for independent hosts"
+
+[dependencies]
+rssr-domain = { path = "../rssr-domain" }
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

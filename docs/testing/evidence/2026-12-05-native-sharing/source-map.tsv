@@ -1,0 +1,287 @@
+path	归属	职责	工作项
+android/MainActivity.kt	宿主	Android Activity、返回和系统文件提供方	—
+crates/rssr-api/src/error.rs	已有库	后端错误、代码、发生阶段和恢复原因	—
+crates/rssr-api/src/lib.rs	已有库	现有 Backend 接口、请求与返回值	—
+crates/rssr-api/src/protocol.rs	已有库	正式 Web 客户端与服务器的接口协议	—
+crates/rssr-app/src/app.rs	含待抽规则	应用导航、恢复动作、主题与根视图装配	8,10,11
+crates/rssr-app/src/bootstrap.rs	宿主	启动、入口与组件装配	—
+crates/rssr-app/src/bootstrap/external_link.rs	宿主	本地或 Web 后端启动、外链、原生文档与静态演示	—
+crates/rssr-app/src/bootstrap/local_time.rs	宿主	按时间戳取得设备偏移，失败回落 UTC	—
+crates/rssr-app/src/bootstrap/native.rs	宿主	本地或 Web 后端启动、外链、原生文档与静态演示	—
+crates/rssr-app/src/bootstrap/native_document.rs	宿主	本地或 Web 后端启动、外链、原生文档与静态演示	—
+crates/rssr-app/src/bootstrap/web.rs	宿主	本地或 Web 后端启动、外链、原生文档与静态演示	—
+crates/rssr-app/src/components.rs	宿主	启动、入口与组件装配	—
+crates/rssr-app/src/components/app_nav.rs	含待抽规则	应用导航、恢复动作、主题与根视图装配	10,11
+crates/rssr-app/src/components/app_notices.rs	含待抽规则	应用导航、恢复动作、主题与根视图装配	11
+crates/rssr-app/src/components/dialog.rs	宿主	对话框、按钮图形、提示的呈现和辅助功能接线	—
+crates/rssr-app/src/components/entry_filters.rs	含待抽规则	筛选输入、选择摘要与控件状态	2
+crates/rssr-app/src/components/entry_filters/source_draft.rs	壳内规则	全部来源、显式选择、搜索中批选与来源变更	2
+crates/rssr-app/src/components/icon.rs	宿主	对话框、按钮图形、提示的呈现和辅助功能接线	—
+crates/rssr-app/src/components/status_banner.rs	宿主	对话框、按钮图形、提示的呈现和辅助功能接线	—
+crates/rssr-app/src/datetime.rs	含待抽规则	时间显示、时间缺失与宿主偏移	13
+crates/rssr-app/src/datetime/date.rs	壳内规则	已本地化的日期标签，供卡片和分组复用	13
+crates/rssr-app/src/demo.rs	宿主	本地或 Web 后端启动、外链、原生文档与静态演示	—
+crates/rssr-app/src/hooks.rs	宿主	启动、入口与组件装配	—
+crates/rssr-app/src/hooks/use_mobile_back_navigation.rs	含待抽规则	移动返回的页面优先级与宿主事件装配	5,10
+crates/rssr-app/src/hooks/use_mobile_back_navigation/android_bridge.rs	宿主	Android 返回消息和系统动作	—
+crates/rssr-app/src/hooks/use_mobile_back_navigation/back_capture.rs	壳内规则	返回请求并发合并、任务取消时释放与路由变化校验	5,10
+crates/rssr-app/src/hooks/use_mobile_back_navigation/policy.rs	壳内规则	返回决策及输入的捕获、过期和释放	5,10
+crates/rssr-app/src/main.rs	宿主	启动、入口与组件装配	—
+crates/rssr-app/src/pages.rs	宿主	启动、入口与组件装配	—
+crates/rssr-app/src/pages/entries_page/browser_interactions.rs	宿主	浏览器输入、下拉采样与 Dioxus 组件接线	—
+crates/rssr-app/src/pages/entries_page/bulk.rs	含待抽规则	可执行动作、选中状态与卡片投影的视图接线	2,3
+crates/rssr-app/src/pages/entries_page/cards.rs	含待抽规则	可执行动作、选中状态与卡片投影的视图接线	2
+crates/rssr-app/src/pages/entries_page/clock.rs	含待抽规则	归档时钟采样与刷新依赖	2
+crates/rssr-app/src/pages/entries_page/controls.rs	含待抽规则	可执行动作、选中状态与卡片投影的视图接线	2
+crates/rssr-app/src/pages/entries_page/directory.rs	含待抽规则	目录目标、重置身份、文章定位和行导航	1
+crates/rssr-app/src/pages/entries_page/directory/adapter.js	含待抽规则	待定位目标的有效性与 DOM 提交、滚动和焦点	1
+crates/rssr-app/src/pages/entries_page/directory/controller.rs	壳内规则	手动展开、自动跟随与可变行高窗口	1
+crates/rssr-app/src/pages/entries_page/directory/transport.rs	宿主	目录通道、可见行测量与键盘焦点的实际执行	—
+crates/rssr-app/src/pages/entries_page/directory/view.rs	含待抽规则	目录目标、重置身份、文章定位和行导航	1
+crates/rssr-app/src/pages/entries_page/directory/virtual_articles.rs	含待抽规则	目录目标、重置身份、文章定位和行导航	1
+crates/rssr-app/src/pages/entries_page/directory/window.rs	壳内规则	手动展开、自动跟随与可变行高窗口	1
+crates/rssr-app/src/pages/entries_page/directory/window_adapter.js	含待抽规则	按键对应的目标行、虚拟窗口测量和同步焦点控制	1
+crates/rssr-app/src/pages/entries_page/facade.rs	含待抽规则	列表启动、切换范围、翻页、筛选和勾选的页面编排	1,2,3,5
+crates/rssr-app/src/pages/entries_page/filter_feedback.rs	壳内规则	列表状态、筛选、读取归属与回执	2
+crates/rssr-app/src/pages/entries_page/groups.rs	壳内规则	列表分组、卡片、页码、共享目录与高亮投影	1,2
+crates/rssr-app/src/pages/entries_page/groups/card_ref.rs	壳内规则	列表分组、卡片、页码、共享目录与高亮投影	1,2
+crates/rssr-app/src/pages/entries_page/intent.rs	壳内规则	列表状态、筛选、读取归属与回执	2,3
+crates/rssr-app/src/pages/entries_page/mod.rs	含待抽规则	列表启动、切换范围、翻页、筛选和勾选的页面编排	1,2,3,5
+crates/rssr-app/src/pages/entries_page/pagination.rs	壳内规则	列表分组、卡片、页码、共享目录与高亮投影	1,2
+crates/rssr-app/src/pages/entries_page/preferences_policy.rs	壳内规则	用户明确修改的字段、单条与批量写入的归属和反馈	3
+crates/rssr-app/src/pages/entries_page/presenter.rs	壳内规则	列表分组、卡片、页码、共享目录与高亮投影	1,2
+crates/rssr-app/src/pages/entries_page/pull_refresh.js	宿主	浏览器输入、下拉采样与 Dioxus 组件接线	—
+crates/rssr-app/src/pages/entries_page/pull_refresh.rs	宿主	浏览器输入、下拉采样与 Dioxus 组件接线	—
+crates/rssr-app/src/pages/entries_page/pull_refresh/gesture.rs	壳内规则	下拉方向、阈值、冲突与释放决策	5
+crates/rssr-app/src/pages/entries_page/reducer.rs	壳内规则	列表状态、筛选、读取归属与回执	2,3
+crates/rssr-app/src/pages/entries_page/request_lifecycle.rs	壳内规则	列表状态、筛选、读取归属与回执	2
+crates/rssr-app/src/pages/entries_page/session.rs	含待抽规则	列表任务的读取顺序、修改合并与页面离开后的回执	2,3
+crates/rssr-app/src/pages/entries_page/session/articles.rs	含待抽规则	列表任务的读取顺序、修改合并与页面离开后的回执	3
+crates/rssr-app/src/pages/entries_page/session/queries.rs	含待抽规则	列表任务的读取顺序、修改合并与页面离开后的回执	2
+crates/rssr-app/src/pages/entries_page/session/tests.rs	测试	列表页面会话集成验收	—
+crates/rssr-app/src/pages/entries_page/session/workspace.rs	含待抽规则	列表任务的读取顺序、修改合并与页面离开后的回执	3
+crates/rssr-app/src/pages/entries_page/state.rs	壳内规则	列表状态、筛选、读取归属与回执	2,3
+crates/rssr-app/src/pages/entries_page/write_feedback.rs	壳内规则	用户明确修改的字段、单条与批量写入的归属和反馈	3
+crates/rssr-app/src/pages/entries_page/write_lifecycle.rs	壳内规则	用户明确修改的字段、单条与批量写入的归属和反馈	3
+crates/rssr-app/src/pages/feeds_page/edit.rs	含待抽规则	订阅编辑、发现、导入导出、互斥、动作可用性及反馈	6
+crates/rssr-app/src/pages/feeds_page/edit_state.rs	壳内规则	订阅草稿、发现候选、执行归属及跨页反馈	6
+crates/rssr-app/src/pages/feeds_page/facade.rs	含待抽规则	订阅编辑、发现、导入导出、互斥、动作可用性及反馈	6
+crates/rssr-app/src/pages/feeds_page/intent.rs	壳内规则	订阅草稿、发现候选、执行归属及跨页反馈	6
+crates/rssr-app/src/pages/feeds_page/mod.rs	含待抽规则	订阅编辑、发现、导入导出、互斥、动作可用性及反馈	6
+crates/rssr-app/src/pages/feeds_page/off_page.rs	壳内规则	订阅草稿、发现候选、执行归属及跨页反馈	6
+crates/rssr-app/src/pages/feeds_page/reducer.rs	壳内规则	订阅草稿、发现候选、执行归属及跨页反馈	6
+crates/rssr-app/src/pages/feeds_page/request_policy.rs	壳内规则	订阅草稿、发现候选、执行归属及跨页反馈	6
+crates/rssr-app/src/pages/feeds_page/sections/compose.rs	含待抽规则	发现候选和添加状态的标签与表单装配	6
+crates/rssr-app/src/pages/feeds_page/sections/config_exchange.rs	含待抽规则	配置和 OPML 输入，以及覆盖提示的显示条件	6
+crates/rssr-app/src/pages/feeds_page/sections/mod.rs	宿主	发现表单与配置交换视图	—
+crates/rssr-app/src/pages/feeds_page/sections/saved.rs	含待抽规则	订阅编辑、发现、导入导出、互斥、动作可用性及反馈	6
+crates/rssr-app/src/pages/feeds_page/sections/support.rs	壳内规则	刷新成功或尝试的时间、失败状态与呈现文案；依赖日期适配	6,13
+crates/rssr-app/src/pages/feeds_page/session.rs	含待抽规则	订阅编辑、发现、导入导出、互斥、动作可用性及反馈	3,6
+crates/rssr-app/src/pages/feeds_page/state.rs	壳内规则	订阅草稿、发现候选、执行归属及跨页反馈	6
+crates/rssr-app/src/pages/reader_page/facade.rs	含待抽规则	阅读动作、方向、原文、状态可见性与后台图片任务	4
+crates/rssr-app/src/pages/reader_page/image_viewer.rs	含待抽规则	打开的图像与关闭事件、图片浮层装配	4,5
+crates/rssr-app/src/pages/reader_page/image_viewer_state.rs	壳内规则	阅读状态、图片打开关闭、动作及乱序回执	4,5
+crates/rssr-app/src/pages/reader_page/intent.rs	壳内规则	阅读状态、图片打开关闭、动作及乱序回执	4
+crates/rssr-app/src/pages/reader_page/mod.rs	含待抽规则	阅读动作、方向、原文、状态可见性与后台图片任务	4
+crates/rssr-app/src/pages/reader_page/reducer.rs	壳内规则	阅读状态、图片打开关闭、动作及乱序回执	4
+crates/rssr-app/src/pages/reader_page/result_lifecycle.rs	壳内规则	阅读状态、图片打开关闭、动作及乱序回执	4
+crates/rssr-app/src/pages/reader_page/session.rs	含待抽规则	阅读动作、方向、原文、状态可见性与后台图片任务	4
+crates/rssr-app/src/pages/reader_page/shortcuts.rs	含待抽规则	把逻辑快捷键派发到导航或标记，绑定页面会话	4,5
+crates/rssr-app/src/pages/reader_page/state.rs	壳内规则	阅读状态、图片打开关闭、动作及乱序回执	4
+crates/rssr-app/src/pages/reader_page/webview/image_dialog.js	宿主	图片浮层、快捷键及 WebView 监听器的接线和清理	—
+crates/rssr-app/src/pages/reader_page/webview/image_events.js	含待抽规则	图片激活条件、辅助标签与系统事件的同步处理	4,5
+crates/rssr-app/src/pages/reader_page/webview/mod.rs	宿主	图片浮层、快捷键及 WebView 监听器的接线和清理	—
+crates/rssr-app/src/pages/reader_page/webview/reader_shortcuts.js	宿主	图片浮层、快捷键及 WebView 监听器的接线和清理	—
+crates/rssr-app/src/pages/settings_page/appearance.rs	含待抽规则	保存按钮的脏值或在途状态、标签和控件装配	7
+crates/rssr-app/src/pages/settings_page/browser.rs	宿主	通过当前系统或浏览器打开项目地址	—
+crates/rssr-app/src/pages/settings_page/draft_edits.rs	壳内规则	设置草稿、数值中间态、补丁与保存归属	7
+crates/rssr-app/src/pages/settings_page/draft_projection.rs	壳内规则	设置草稿、数值中间态、补丁与保存归属	7
+crates/rssr-app/src/pages/settings_page/facade.rs	含待抽规则	加载、保存、拉取互斥、草稿恢复与全局回执	7,8,9
+crates/rssr-app/src/pages/settings_page/intent.rs	壳内规则	设置草稿、数值中间态、补丁与保存归属	7
+crates/rssr-app/src/pages/settings_page/mod.rs	含待抽规则	加载、保存、拉取互斥、草稿恢复与全局回执	7,8,9
+crates/rssr-app/src/pages/settings_page/numeric_input.rs	壳内规则	设置草稿、数值中间态、补丁与保存归属	7
+crates/rssr-app/src/pages/settings_page/preferences.rs	含待抽规则	选择值与标签、数值提示和原生控件绑定	7
+crates/rssr-app/src/pages/settings_page/request_lifecycle.rs	壳内规则	设置草稿、数值中间态、补丁与保存归属	7
+crates/rssr-app/src/pages/settings_page/save/mod.rs	宿主	设置控件、页面与分区装配	—
+crates/rssr-app/src/pages/settings_page/save/session.rs	含待抽规则	加载、保存、拉取互斥、草稿恢复与全局回执	7
+crates/rssr-app/src/pages/settings_page/save/state.rs	壳内规则	设置保存待处理标志	7
+crates/rssr-app/src/pages/settings_page/save_policy.rs	壳内规则	设置草稿、数值中间态、补丁与保存归属	7
+crates/rssr-app/src/pages/settings_page/session.rs	含待抽规则	加载、保存、拉取互斥、草稿恢复与全局回执	7
+crates/rssr-app/src/pages/settings_page/sync/mod.rs	含待抽规则	WebDAV 已保存资料、手动传输、追踪和离页回执	9
+crates/rssr-app/src/pages/settings_page/sync/session.rs	含待抽规则	WebDAV 已保存资料、手动传输、追踪和离页回执	9
+crates/rssr-app/src/pages/settings_page/sync/state.rs	壳内规则	远端配置草稿、地址变更与下载确认	9
+crates/rssr-app/src/pages/settings_page/themes/lab.rs	含待抽规则	导入请求是否仍有效、文件选择及主题实验区视图	8
+crates/rssr-app/src/pages/settings_page/themes/mod.rs	含待抽规则	预览草稿、文件读写的请求归属与呈现	8
+crates/rssr-app/src/pages/settings_page/themes/presets.rs	含待抽规则	默认、退役和自定义预设的动作标签与视图	8
+crates/rssr-app/src/pages/settings_page/themes/theme_android_export.rs	宿主	系统文件选择、字节读写、Android 请求与回调	—
+crates/rssr-app/src/pages/settings_page/themes/theme_android_import.rs	宿主	系统文件选择、字节读写、Android 请求与回调	—
+crates/rssr-app/src/pages/settings_page/themes/theme_android_import/bridge.rs	宿主	系统文件选择、字节读写、Android 请求与回调	—
+crates/rssr-app/src/pages/settings_page/themes/theme_apply.rs	宿主	将预览请求转交已有设置页面操作	—
+crates/rssr-app/src/pages/settings_page/themes/theme_file_io.rs	库入口待开放	桌面原生的 UTF-8 文件读写，以及现有浏览器选择器与下载适配	8
+crates/rssr-app/src/pages/settings_page/themes/theme_io.rs	含待抽规则	预览草稿、文件读写的请求归属与呈现	8
+crates/rssr-app/src/pages/settings_page/themes/theme_preset.rs	壳内规则	主题预设识别与旧主题的原文保留	8
+crates/rssr-app/src/router.rs	宿主	Dioxus 路由映射与导航执行	—
+crates/rssr-app/src/status.rs	宿主	将已有消息和语气写入 Dioxus 信号	—
+crates/rssr-app/src/theme.rs	含待抽规则	主题的已保存状态、预览所有者与宿主发布	8
+crates/rssr-app/src/theme/preview.rs	壳内规则	主题预览范围与草稿变动	8
+crates/rssr-app/src/ui/commands/entries.rs	壳内规则	现有五类命令与各功能载荷	12
+crates/rssr-app/src/ui/commands/feeds.rs	壳内规则	现有五类命令与各功能载荷	12
+crates/rssr-app/src/ui/commands/mod.rs	壳内规则	现有五类命令与各功能载荷	12
+crates/rssr-app/src/ui/commands/reader.rs	壳内规则	现有五类命令与各功能载荷	12
+crates/rssr-app/src/ui/commands/settings.rs	壳内规则	现有五类命令与各功能载荷	12
+crates/rssr-app/src/ui/commands/shell.rs	壳内规则	现有五类命令与各功能载荷	10,11,12
+crates/rssr-app/src/ui/drafts.rs	含待抽规则	恢复优先级、只读重读、离开前的设置草稿	7,11
+crates/rssr-app/src/ui/failure.rs	壳内规则	错误结果与远端同步文案、提示条件	11,12,13
+crates/rssr-app/src/ui/helpers.rs	含待抽规则	结果按序选取与应用、Dioxus 任务接线	12
+crates/rssr-app/src/ui/mod.rs	宿主	UI 入口、Dioxus 响应式任务与接线	—
+crates/rssr-app/src/ui/reader_shortcuts/mod.rs	宿主	快捷键输入过滤、事件捕获和绑定	—
+crates/rssr-app/src/ui/reader_shortcuts/policy.rs	壳内规则	阅读快捷键定义、标准化与动作	5
+crates/rssr-app/src/ui/reader_shortcuts/shortcut_input.js	含待抽规则	捕获与派发的输入条件，以及焦点、输入法等 DOM 事实	5
+crates/rssr-app/src/ui/reader_shortcuts/webview.rs	宿主	快捷键输入过滤、事件捕获和绑定	—
+crates/rssr-app/src/ui/reading_position.js	含待抽规则	页面访问身份、锚点和宿主位置采样与恢复	5
+crates/rssr-app/src/ui/reading_position.rs	含待抽规则	页面访问身份、锚点和宿主位置采样与恢复	5
+crates/rssr-app/src/ui/reading_position/controller.rs	壳内规则	阅读位置的保存、恢复、访问代次与取消	5
+crates/rssr-app/src/ui/recovery.rs	含待抽规则	恢复优先级、只读重读、离开前的设置草稿	11,12
+crates/rssr-app/src/ui/remote_sync_text.rs	壳内规则	错误结果与远端同步文案、提示条件	9,13
+crates/rssr-app/src/ui/reread_triggers.js	宿主	设备与标签页偏好、浏览器恢复和系统事件	—
+crates/rssr-app/src/ui/runtime/backend.rs	含待抽规则	Backend 获得方式、调用、类型化结果与既有反馈	12
+crates/rssr-app/src/ui/runtime/characterization.rs	测试	命令调用序列、只读重读及故障类型回归	—
+crates/rssr-app/src/ui/runtime/entries.rs	含待抽规则	Backend 获得方式、调用、类型化结果与既有反馈	12
+crates/rssr-app/src/ui/runtime/entry_flags.rs	壳内规则	标记变动和阅读正文的选用	3,4,13
+crates/rssr-app/src/ui/runtime/failure_classes.rs	测试	命令调用序列、只读重读及故障类型回归	—
+crates/rssr-app/src/ui/runtime/fake_backend.rs	测试	命令调用序列、只读重读及故障类型回归	—
+crates/rssr-app/src/ui/runtime/feeds.rs	含待抽规则	Backend 获得方式、调用、类型化结果与既有反馈	12
+crates/rssr-app/src/ui/runtime/mod.rs	含待抽规则	命令结果、页面意图分派与启动路由	12,13
+crates/rssr-app/src/ui/runtime/reader.rs	含待抽规则	Backend 获得方式、调用、类型化结果与既有反馈	12
+crates/rssr-app/src/ui/runtime/reader/body.rs	壳内规则	标记变动和阅读正文的选用	4
+crates/rssr-app/src/ui/runtime/reread.rs	测试	命令调用序列、只读重读及故障类型回归	—
+crates/rssr-app/src/ui/runtime/settings.rs	含待抽规则	Backend 获得方式、调用、类型化结果与既有反馈	12
+crates/rssr-app/src/ui/runtime/shell.rs	含待抽规则	Backend 获得方式、调用、类型化结果与既有反馈	10,11,12
+crates/rssr-app/src/ui/shell.rs	含待抽规则	全局导航、刷新、通知、设置读取与状态清理	10,11
+crates/rssr-app/src/ui/shell/settings_read_lifecycle.rs	壳内规则	全局设置读取的请求归属与合并	11
+crates/rssr-app/src/ui/shell_browser.rs	宿主	设备与标签页偏好、浏览器恢复和系统事件	—
+crates/rssr-app/src/ui/shell_prefs.rs	库入口待开放	搜索词首帧读取、现有 Rust 文件适配与 Web 设备存储	10
+crates/rssr-app/src/ui/shell_state.rs	含待抽规则	全局导航、刷新、通知、设置读取与状态清理	10,11
+crates/rssr-app/src/ui/snapshot.rs	含待抽规则	命令结果、页面意图分派与启动路由	12
+crates/rssr-application/src/app_state_service.rs	已有库	资料库中的应用状态	—
+crates/rssr-application/src/composition.rs	已有库	共享用例的组装	—
+crates/rssr-application/src/content_identity.rs	已有库	文章内容身份	—
+crates/rssr-application/src/entries_list_service.rs	已有库	列表、筛选、归档与查询范围	—
+crates/rssr-application/src/entries_workspace_service.rs	已有库	浏览偏好按字段读取、更新与回执	—
+crates/rssr-application/src/entry_batch_service.rs	已有库	批量文章标记和结果	—
+crates/rssr-application/src/entry_flags_service.rs	已有库	单篇文章已读、收藏与条件写入	—
+crates/rssr-application/src/error.rs	已有库	用例错误分类	—
+crates/rssr-application/src/feed_catalog_service.rs	已有库	订阅目录	—
+crates/rssr-application/src/feed_edit_service.rs	已有库	订阅改址与相关资料	—
+crates/rssr-application/src/feed_service.rs	已有库	订阅管理用例	—
+crates/rssr-application/src/feeds_snapshot_service.rs	已有库	一次读取订阅摘要	—
+crates/rssr-application/src/import_export_service.rs	已有库	配置导入导出与远端同步	—
+crates/rssr-application/src/import_export_service/remote_sync.rs	已有库	自动同步、冲突和文章删除保护	—
+crates/rssr-application/src/import_export_service/rules.rs	已有库	配置及远端地址相关规则	—
+crates/rssr-application/src/import_export_service/tests.rs	测试	既有测试或测试资料	—
+crates/rssr-application/src/lib.rs	已有库	应用服务库入口	—
+crates/rssr-application/src/library_queries.rs	已有库	资料库查询端口	—
+crates/rssr-application/src/persistence_mutation.rs	已有库	跨仓储的原子写入约定与激活回执	—
+crates/rssr-application/src/reader_service.rs	已有库	阅读快照和读取用例	—
+crates/rssr-application/src/refresh_service.rs	已有库	订阅刷新候选、已签发请求与发布或失败回执	—
+crates/rssr-application/src/result_bounds.rs	已有库	结果大小、展示数量与截断反馈	—
+crates/rssr-application/src/settings_service.rs	已有库	设置校验、补丁与最新值合并	—
+crates/rssr-application/src/startup_service.rs	已有库	启动目的地	—
+crates/rssr-application/src/subscription_discovery.rs	已有库	订阅候选发现	—
+crates/rssr-application/src/subscription_workflow.rs	已有库	添加、激活、首刷与移除订阅	—
+crates/rssr-cli/src/main.rs	含待抽规则	CLI 命令、退出状态与可复用的结果投影	13
+crates/rssr-domain/src/app_state.rs	已有库	工作区、来源与启动状态及补丁	—
+crates/rssr-domain/src/config_fingerprint.rs	已有库	配置内容身份	—
+crates/rssr-domain/src/entry.rs	已有库	文章、正文与列表模型	—
+crates/rssr-domain/src/feed.rs	已有库	订阅身份与材料	—
+crates/rssr-domain/src/lib.rs	已有库	领域库入口	—
+crates/rssr-domain/src/listed.rs	已有库	列表标题长度边界	—
+crates/rssr-domain/src/repository.rs	已有库	应用用到的仓储端口	—
+crates/rssr-domain/src/search.rs	已有库	搜索词与匹配约定	—
+crates/rssr-domain/src/settings.rs	已有库	偏好、主题与约束	—
+crates/rssr-domain/src/url_guard.rs	已有库	链接和地址的纯规则	—
+crates/rssr-domain/src/validation.rs	已有库	设置值与输入约束	—
+crates/rssr-infra/src/application_adapters.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/application_adapters/non_refresh.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/application_adapters/refresh.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/composition.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/config_sync.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/config_sync/file_format.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/config_sync/profile_file.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/config_sync/webdav.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/feed_body.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-infra/src/feed_normalization.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-infra/src/feed_structure.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-infra/src/feed_structure/preflight.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-infra/src/fetch.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/fetch/client.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/fetch/client/body_asset_localizer.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/fetch/client/feed_http.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/fetch/client/feed_http_tests.rs	测试	既有测试或测试资料	—
+crates/rssr-infra/src/fetch/client/feed_response.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/html.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-infra/src/html/live_display.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-infra/src/html/math.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-infra/src/html/parse_budget.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-infra/src/html/plain_text.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-infra/src/html/reader.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-infra/src/html/url_guard.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-infra/src/http_backend.rs	库内适配	平台能力或传输，按目标使用现有实现	—
+crates/rssr-infra/src/lib.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/local_backend.rs	已有库	本地 Backend 装配与有展示上限的刷新失败名称补全	13
+crates/rssr-infra/src/local_backend/auto_refresh.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/local_backend/image_localization.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/local_backend/image_localization/background.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/local_backend/image_localization/tests.rs	测试	既有测试或测试资料	—
+crates/rssr-infra/src/local_backend/native_host.rs	库内适配	平台能力或传输，按目标使用现有实现	—
+crates/rssr-infra/src/local_backend/refresh_flight.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/opml.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-infra/src/outbound.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/outbound/address.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/outbound/policy_file.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/parser.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-infra/src/parser/feed_parser.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-infra/src/platform_clock.rs	库内适配	平台能力或传输，按目标使用现有实现	—
+crates/rssr-infra/src/remote_failure.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/store.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/backup.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/codec.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/connection.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/documents.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/entries.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/error.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/executor.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/feeds.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/files.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/fixture.rs	测试	既有测试或测试资料	—
+crates/rssr-infra/src/store/import.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/local.rs	库内适配	平台能力或传输，按目标使用现有实现	—
+crates/rssr-infra/src/store/local/android_storage.rs	库内适配	平台能力或传输，按目标使用现有实现	—
+crates/rssr-infra/src/store/local/android_storage/tests.rs	测试	既有测试或测试资料	—
+crates/rssr-infra/src/store/migrate.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/mutations.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/options.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/queries.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/query_plans.rs	测试	既有测试或测试资料	—
+crates/rssr-infra/src/store/refresh.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/store/wasm_executor.rs	库内适配	平台能力或传输，按目标使用现有实现	—
+crates/rssr-infra/src/store/workspace_edits.rs	已有库	资料库、SQL 与事务内写入	—
+crates/rssr-infra/src/subscription_probe.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/subscription_probe/html.rs	已有库	已有基础设施实现，按构建目标和能力复用	—
+crates/rssr-infra/src/xml_declaration.rs	已有库	订阅、正文、资源的解析与内容规则	—
+crates/rssr-web/src/api.rs	宿主	正式 Web 的 HTTP、认证、任务与服务器配置	—
+crates/rssr-web/src/api_tests.rs	测试	既有测试或测试资料	—
+crates/rssr-web/src/auth.rs	宿主	正式 Web 的 HTTP、认证、任务与服务器配置	—
+crates/rssr-web/src/auth/config.rs	宿主	正式 Web 的 HTTP、认证、任务与服务器配置	—
+crates/rssr-web/src/auth/credentials.rs	宿主	正式 Web 的 HTTP、认证、任务与服务器配置	—
+crates/rssr-web/src/auth/legacy_state.rs	宿主	正式 Web 的 HTTP、认证、任务与服务器配置	—
+crates/rssr-web/src/auth/login_flow.rs	宿主	正式 Web 的 HTTP、认证、任务与服务器配置	—
+crates/rssr-web/src/auth/login_page.rs	宿主	正式 Web 的 HTTP、认证、任务与服务器配置	—
+crates/rssr-web/src/auth/origin.rs	宿主	正式 Web 的 HTTP、认证、任务与服务器配置	—
+crates/rssr-web/src/auth/rate_limit.rs	宿主	正式 Web 的 HTTP、认证、任务与服务器配置	—
+crates/rssr-web/src/auth/session.rs	宿主	正式 Web 的 HTTP、认证、任务与服务器配置	—
+crates/rssr-web/src/auth/store.rs	宿主	正式 Web 的 HTTP、认证、任务与服务器配置	—
+crates/rssr-web/src/client_tests.rs	测试	既有测试或测试资料	—
+crates/rssr-web/src/http_tests.rs	测试	既有测试或测试资料	—
+crates/rssr-web/src/jobs.rs	宿主	正式 Web 的 HTTP、认证、任务与服务器配置	—
+crates/rssr-web/src/main.rs	宿主	正式 Web 的 HTTP、认证、任务与服务器配置	—

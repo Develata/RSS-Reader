@@ -1,6 +1,6 @@
 # 原生界面前置模块边界
 
-核对日期：2026-10-31。页面生命周期等模块已通过 PR #40 进入 main；返回导航与提示策略已通过 PR #46 合入 `6a75fb83`；App 设置读取通过 PR #47 合入 `663ef4ee`。版本与验证状态统一见[维护状态](../current-status.md)。本文件不代表已替换 WebView，也不改变七个 crate 的职责。
+核对日期：2026-10-31。页面生命周期等模块已通过 PR #40 进入 main；返回导航与提示策略已通过 PR #46 合入 `6a75fb83`；App 设置读取通过 PR #47 合入 `663ef4ee`。版本与验证状态统一见[维护状态](../current-status.md)。目录现由独立的 `rssr-presentation` 库提供给宿主。[目录共享契约](./entries-directory-follow.md#共享-rust-的定位与重置)
 
 ## 近期目标与推进顺序
 
@@ -110,7 +110,7 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 | `ui/reading_position/controller.rs` | 本次运行的位置保存、访问代次、锚点回退、恢复期限、用户输入取消 | 页面测量、时钟、实际滚动、导航前捕获、生命周期 |
 | `pages/entries_page/pull_refresh/gesture.rs` | 触点历史、方向、嵌套消费、阈值、释放和取消 | 触摸监听与 DOM 滚动余量测量 |
 | `components/entry_filters` 的 `SourceFilterDraft` | 来源草稿、搜索、选择、取消、来源集合变化 | 表单、焦点、弹窗、原生半选外观 |
-| `pages/entries_page/directory/controller.rs` | 上下文重置、活动路径、展开集合、跟随/手动、消息校验、回复和导航请求 | presenter 身份、Dioxus signal、事件桥接、渲染确认、滚动执行 |
+| [`rssr-presentation::directory`](../../crates/rssr-presentation/src/directory/controller.rs) | 上下文重置、活动路径、展开集合、跟随/手动、消息校验、回复和导航请求 | presenter 身份、Dioxus signal、事件桥接、渲染确认、滚动执行 |
 | `pages/entries_page/directory/window.rs` | 可变行高缓存、可见范围、占位高度、测量变化时的锚点补偿、未挂载目标与焦点保留 | 当前挂载行与视口测量、同步键盘默认动作、提交确认后的滚动/聚焦 |
 | `ui/reader_shortcuts/policy.rs` | 阅读快捷键、修饰键/输入法排除 | 将平台键盘输入映射为普通 Rust 值，由 Reader 私有装配执行导航和 session 命令 |
 | `pages/feeds_page/request_policy.rs`、`off_page.rs` | 订阅请求归属、来源保存的排序要求、快照代次、离页后要应用的设置和最后一条全局提示 | 持有页面和 App 的任务作用域、工作区锁及计时器，应用设置并显示提示。[订阅命令契约](./frontend-command-reference.md#订阅相关) |

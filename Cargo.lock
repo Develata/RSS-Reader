@@ -4985,6 +4985,7 @@ dependencies = [
  "rssr-application",
  "rssr-domain",
  "rssr-infra",
+ "rssr-presentation",
  "serde",
  "serde_json",
  "time",
@@ -5087,6 +5088,15 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
+]
+
+[[package]]
+name = "rssr-presentation"
+version = "0.2.4"
+dependencies = [
+ "rssr-domain",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

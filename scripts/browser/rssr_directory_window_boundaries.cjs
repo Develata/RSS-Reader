@@ -95,12 +95,34 @@ const fixture=require('./directory_fixture.cjs');
       await wait(()=>window.__boundary.held&&document.querySelector('[data-page="entries"]').dataset.positionPage==='2');
       await page.locator('[data-action="entry-page-next"]').click();await wait(()=>document.querySelector('[data-page="entries"]').dataset.positionPage==='3');
       if(roundTrip){await page.locator('[data-action="entry-page-previous"]').click();await wait(()=>document.querySelector('[data-page="entries"]').dataset.positionPage==='2');}
+      const choice=roundTrip?'entry-page-previous':'entry-page-next';
+      const receipt=await page.evaluateHandle(()=>{
+        const focus=document.activeElement,target=window.__boundary.held.value.navigate;
+        const original=Element.prototype.scrollIntoView;
+        const result={focus,target,scrolls:0,focusChanges:0};
+        const changed=()=>{result.focusChanges++;};
+        document.addEventListener('focusin',changed,true);
+        Element.prototype.scrollIntoView=function(...args){
+          if(this.id===target) result.scrolls++;
+          return original.apply(this,args);
+        };
+        result.finish=()=>{
+          document.removeEventListener('focusin',changed,true);
+          Element.prototype.scrollIntoView=original;
+          return {target,scrolls:result.scrolls,focusChanges:result.focusChanges,
+            kept:focus===document.activeElement,action:document.activeElement?.dataset.action};
+        };
+        return result;
+      });
       await page.evaluate(()=>window.__boundary.release());
       const settled=await idle().then(()=>true).catch(()=>false),before=await snapshot();
+      const focus=await receipt.evaluate(probe=>probe.finish());
+      await receipt.dispose();
+      if(!focus.kept||focus.action!==choice||focus.focusChanges||focus.scrolls)throw Error(JSON.stringify(focus));
       if(!roundTrip){await page.locator('[data-action="entry-page-previous"]').click();await wait(()=>document.querySelector('[data-page="entries"]').dataset.positionPage==='2');}
       await idle();const after=await snapshot();
       if(!settled||after.hash!==''||after.hash!==before.hash)throw Error(JSON.stringify({settled,before,after}));
-      return {settled,before,after};
+      return {settled,focus,before,after};
     });
     await scenario('A new search cancels the pending directory jump',async()=>{
       await reset();await page.locator(rows).first().focus();await page.keyboard.press('End');

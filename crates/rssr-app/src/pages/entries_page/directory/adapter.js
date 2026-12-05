@@ -143,11 +143,15 @@ function finishCommand() {
     if (navigation) {
         // Watch the requested page transition even before its reply arrives.
         // Once another page/context supersedes it, the old ack cannot revive it.
-        if (navigation.contextKey !== root.dataset.positionKey ||
-            (page !== navigation.page && (navigation.arrived || page !== navigation.originPage))) navigation = null;
-        else if (page === navigation.page) navigation.arrived = true;
+        let displayedPage = 'elsewhere';
+        if (navigation.contextKey === root.dataset.positionKey) {
+            if (page === navigation.page) displayedPage = 'target';
+            else if (page === navigation.originPage) displayedPage = 'origin';
+        }
+        navigation.progress = jumpTransitions[navigation.progress][displayedPage];
+        if (navigation.progress === 'cancelled') navigation = null;
     }
-    if (navigation?.approved && page === navigation.page && root.dataset.positionReady === 'true') {
+    if (navigation?.approved && navigation.progress === 'arrived' && root.dataset.positionReady === 'true') {
         const element = document.getElementById(navigation.anchor);
         if (element && root.contains(element)) {
             input = {source: null, serial: input.serial + 1, at: 0};
@@ -250,7 +254,7 @@ function onClick(event) {
         const contextKey = root.dataset.positionKey;
         const request = queue('navigate', 'navigate', {anchor, page, rendered_group, rendered_item,
             epoch: renderedEpoch, context_key: contextKey});
-        navigation = request ? {sequence: request, anchor, page, originPage, contextKey, arrived: page === originPage, approved: false} : null;
+        navigation = request ? {sequence: request, anchor, page, originPage, contextKey, progress: page === originPage ? 'arrived' : 'waiting', approved: false} : null;
     }
 }
 function cleanup() {
@@ -293,7 +297,7 @@ const observer = new MutationObserver(records => {
     finishCommand();
 });
 observer.observe(root, {subtree: true, childList: true, attributes: true,
-    attributeFilter: ['data-directory-epoch','data-directory-revision','data-position-page','data-position-ready',
+    attributeFilter: ['data-directory-epoch','data-directory-revision','data-position-page','data-position-key','data-position-ready',
         'data-directory-collapsed','data-mobile-directory-open']});
 const resizeObserver = new ResizeObserver(() => scheduleUpdate());
 listen(window, 'scroll', onScroll, {capture: true, passive: true});

@@ -24,6 +24,7 @@ crates/
 ├── rssr-web/
 ├── rssr-application/
 ├── rssr-domain/
+├── rssr-presentation/
 └── rssr-infra/
 
 build-support/   # 构建脚本共用的片段（构建标识）
@@ -56,7 +57,7 @@ specs/
 
 ## 当前架构与入口
 
-- 七个 crate：UI、CLI 和 Web 部署服务为入口；application 统一用例语义，domain 定义模型与端口，`rssr-api` 定义界面与用例之间的 `Backend` 接口，infra 实现平台适配与 `LocalBackend`。
+- 八个 crate。UI、CLI 和 Web 部署服务为入口，`rssr-presentation` 提供无渲染器依赖的界面规则，application 统一用例语义，domain 定义模型与端口，`rssr-api` 定义界面与用例之间的 `Backend` 接口，infra 实现平台适配与 `LocalBackend`。
 - 原生端使用单个 SQLite 资料库 `library.sqlite3`（rusqlite），实现与基线 schema 在 `crates/rssr-infra/src/store/`；根目录的 `migrations/`、`migrations_content/` 冻结为 v0.1.x 历史，只供旧库导入核对。
 - 正式 Web 的 `HttpBackend` 经同源 `/api/v1` 读写 `rssr-web` 的 `LocalBackend` 与服务器 `library.sqlite3`；浏览器不保存文章库，正式 wasm 不含 SQLite 或 `memory-store`。登录由服务器负责，已删除本地浏览器口令门禁与 `/feed-proxy`。
 - `pages-demo` 通过 `memory-store` 复用共享 SQL 仓储与单连接内存 SQLite，每次加载预抓取 RSS，资料库操作重载即重置；旧 BrowserStore 已退役，在线订阅、WebDAV 与自动刷新禁用。正式 Web 仍可保存设备偏好，以及在重新加载或登录前保留本标签页的设置草稿（`sessionStorage`）；这些不构成离线文章库。

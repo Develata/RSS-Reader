@@ -1,6 +1,7 @@
-mod card_ref;
-
-pub(crate) use card_ref::EntryCardRef;
+pub(crate) use rssr_presentation::directory::{
+    EntryCardRef, EntryDirectoryDate, EntryDirectoryMonth, EntryDirectorySource,
+    EntryDirectorySourceMonth, EntryGroupNavItem,
+};
 use std::collections::BTreeMap;
 use time::OffsetDateTime;
 
@@ -23,9 +24,9 @@ pub(crate) struct EntryGroupKey<'a> {
     pub(crate) published_at: Option<OffsetDateTime>,
 }
 
-impl EntryCardRef {
-    fn from_key(key: &EntryGroupKey<'_>) -> Self {
-        Self { index: key.index, id: key.id }
+impl EntryGroupKey<'_> {
+    fn card_ref(&self) -> EntryCardRef {
+        EntryCardRef { index: self.index, id: self.id }
     }
 }
 
@@ -77,50 +78,6 @@ pub(crate) struct EntryDateSourceGroup {
     pub(crate) subtitle: String,
     pub(crate) target_page: u32,
     /// 指向条目的引用，按完整可见列表中的下标升序。
-    pub(crate) entry_cards: Vec<EntryCardRef>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct EntryGroupNavItem {
-    pub(crate) anchor_id: String,
-    pub(crate) title: String,
-    pub(crate) subtitle: String,
-    pub(crate) target_page: u32,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct EntryDirectoryMonth {
-    pub(crate) anchor_id: String,
-    pub(crate) title: String,
-    pub(crate) subtitle: String,
-    pub(crate) target_page: u32,
-    pub(crate) dates: Vec<EntryDirectoryDate>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct EntryDirectorySource {
-    pub(crate) anchor_id: String,
-    pub(crate) title: String,
-    pub(crate) subtitle: String,
-    pub(crate) target_page: u32,
-    pub(crate) months: Vec<EntryDirectorySourceMonth>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct EntryDirectorySourceMonth {
-    pub(crate) anchor_id: String,
-    pub(crate) title: String,
-    pub(crate) subtitle: String,
-    pub(crate) target_page: u32,
-    pub(crate) entry_cards: Vec<EntryCardRef>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct EntryDirectoryDate {
-    pub(crate) anchor_id: String,
-    pub(crate) title: String,
-    pub(crate) subtitle: String,
-    pub(crate) target_page: u32,
     pub(crate) entry_cards: Vec<EntryCardRef>,
 }
 
@@ -389,7 +346,7 @@ fn group_date_sources<'a>(
         groups
             .entry((page_for_index(entry.index, page_size), entry.feed_title, entry.feed_id))
             .or_default()
-            .push(EntryCardRef::from_key(entry));
+            .push(entry.card_ref());
     }
 
     groups
@@ -420,9 +377,9 @@ fn group_source_months(
             groups
                 .entry((published_at.year(), published_at.month() as u8))
                 .or_default()
-                .push(EntryCardRef::from_key(entry));
+                .push(entry.card_ref());
         } else {
-            undated_entries.push(EntryCardRef::from_key(entry));
+            undated_entries.push(entry.card_ref());
         }
     }
 

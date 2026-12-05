@@ -6,9 +6,9 @@
 
 | 修改内容 | 入口 | 保持的边界 |
 | --- | --- | --- |
-| 展示快照、文章身份、全局页码 | [../directory.rs](../directory.rs) 的 `DirectoryModel` | 借用既有 presenter / entries 的 Arc；不复制正文或建立第二份列表 |
+| 展示快照、文章身份、全局页码 | [共享目录模型](../../../../../rssr-presentation/src/directory/mod.rs) | 复用当前页、完整目录与最新文章的 Arc |
 | 分组树与控件结构 | [view.rs](view.rs) | `article_branch` 共用标签→展开按钮→文章的结构；读取状态，不写控制器 |
-| 展开、跟随／手动、上下文失效 | [controller.rs](controller.rs) | 纯 Rust 状态转移；不读取 DOM 或执行 I/O |
+| 展开、跟随／手动、上下文失效 | [共享控制器](../../../../../rssr-presentation/src/directory/controller.rs) | 纯 Rust 状态转移；不读取 DOM 或执行 I/O |
 | Dioxus 生命周期与页面命令 | [../directory.rs](../directory.rs) 的 `DirectoryBridge` | `set_page` 仍经 session / intent；保留 epoch / revision 提交顺序 |
 | 点击／键盘归因、测量、实际滚动 | [adapter.js](adapter.js) | 只提供宿主事实和执行能力；不另存业务状态 |
 | 消息解码与通道结束 | [transport.rs](transport.rs) | 区分单条坏消息和传输关闭，不把解码失败当作正常状态 |
@@ -18,7 +18,7 @@
 
 ## 修改时必须守住的关系
 
-- `DirectoryModel` 的 `presenter` 与 `entries` 是不同身份：渲染 props 用 Arc 身份比较，交互重置使用较窄的 `DirectoryResetIdentity`，不要把任意 presenter 变化都变成目录重置。
+- `DirectoryModel` 的 `page` 与 `entries` 是不同身份：渲染 props 用 Arc 身份比较，交互重置使用较窄的 `DirectoryResetIdentity`，不要把任意 presenter 变化都变成目录重置。
 - `resolve_article` 同时校验全局 `(index, id)`，再计算目标页。过期或越界引用返回 `None`；普通和虚拟分支都跳过它，不能按下标误展示另一篇文章。不要使用窗口内下标计算页码。
 - 阅读顺序由 `groups.rs` 统一负责：时间树的日期下按（全局页号、来源名称、来源 ID）建立页内来源段，目录仅拍平这些段，不维护自己的排序规则。两种模式都必须满足“分支的完整目录顺序 = 各页对应分支阅读顺序依次拼接”；保留所有全局引用。
 - `ArticleBranch` 只是借用两种投影中已有字段的显示描述，不持有状态，不克隆树。分支类型替代语义不明的 `true / false` 参数。

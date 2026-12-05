@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Each key names the corresponding rssr-app/tests/<name>_rules.rs harness.
 SUITES = {
     "entries": ("rssr-domain", ("rssr_domain",)),
-    "entries_state": ("rssr-api", ("rssr_api", "rssr_domain", "time")),
+    "entries_state": (("rssr-api", "rssr-presentation"), ("rssr_api", "rssr_domain", "rssr_presentation", "time")),
     "feeds": ("rssr-api", ("rssr_api", "rssr_application", "rssr_domain", "url")),
     "settings": ("rssr-api", ("rssr_api", "rssr_application", "rssr_domain")),
     "reader": ("rssr-infra", ("rssr_api", "rssr_domain", "rssr_infra", "serde", "url")),
@@ -19,8 +19,10 @@ SUITES = {
 
 
 def build_dependencies(package, target):
+    packages = (package,) if isinstance(package, str) else package
+    selection = [arg for name in packages for arg in ("-p", name)]
     build = subprocess.run(
-        ["cargo", "build", "--lib", "-p", package, "--locked", "--target-dir", str(target),
+        ["cargo", "build", "--lib", *selection, "--locked", "--target-dir", str(target),
          "--message-format=json-render-diagnostics"],
         cwd=ROOT, text=True, encoding="utf-8", stdout=subprocess.PIPE, check=True,
     )

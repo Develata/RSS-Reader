@@ -22,6 +22,7 @@
 
 ## 长期方向与历史计划
 
+- [原生端可复用的 Rust 逻辑清单](./native-shared-logic-inventory.md)给出当前主线上的共享库、十三项候选工作、各端职责和逐批验收条件。
 - [Headless Active Interface](./headless-active-interface.md)：长期方向和重构门禁，不意味着已更换渲染器。
 - [Use Case 初期收敛计划](./application-use-case-consolidation-plan.md)：保留历史职责拆分及验证，现行调用入口和存储以架构与边界检查为准。
 - [v0.2 阶段 B2 契约](./v0.2-phase-b2-contracts.md)、[阶段 C 实施计划](./v0.2-phase-c-plan.md)：保留阶段决定与偏差记录；当前架构以 v0.2 架构和源码为准。

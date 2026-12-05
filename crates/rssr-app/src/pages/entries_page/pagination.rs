@@ -2,11 +2,7 @@ use std::ops::Range;
 
 pub(super) const FIRST_PAGE_NUMBER: u32 = 1;
 
-/// Directory references carry a zero-based index in the entire result.
-pub(super) fn page_for_index(index: usize, page_size: usize) -> u32 {
-    let zero_based = index / page_size.max(1);
-    u32::try_from(zero_based).unwrap_or(u32::MAX).saturating_add(1)
-}
+pub(super) use rssr_presentation::directory::page_for_index;
 
 pub(super) fn page_count(entry_count: usize, page_size: usize) -> u32 {
     entry_count.checked_sub(1).map_or(0, |last| page_for_index(last, page_size))

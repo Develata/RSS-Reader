@@ -1,13 +1,14 @@
 use std::{collections::BTreeSet, ops::Range, sync::Arc};
 
 use rssr_domain::{EntrySummary, FeedSummary};
+use rssr_presentation::directory::{DirectoryPage, EntriesDirectory};
 
 use super::{
     groups::{
-        EntryDirectoryMonth, EntryDirectorySource, EntryGroupKey, EntryGroupNavItem,
-        EntryMonthGroup, EntrySourceGroup, build_directory_months, build_directory_sources,
-        build_group_nav_items, build_month_nav_items, find_active_source_anchors,
-        find_active_time_anchors, group_entries_by_source_tree, group_entries_by_time_tree,
+        EntryGroupKey, EntryMonthGroup, EntrySourceGroup, build_directory_months,
+        build_directory_sources, build_group_nav_items, build_month_nav_items,
+        find_active_source_anchors, find_active_time_anchors, group_entries_by_source_tree,
+        group_entries_by_time_tree,
     },
     pagination::{clamp_page, page_count, page_range},
     state::{EntriesPageState, EntryGroupingMode},
@@ -131,14 +132,6 @@ struct DirectoryInput {
     mode: EntryGroupingMode,
 }
 
-/// Complete, page-independent directory. Article leaves carry absolute references.
-#[derive(Clone, Default, PartialEq, Eq)]
-pub(crate) struct EntriesDirectory {
-    pub(crate) months: Vec<EntryDirectoryMonth>,
-    pub(crate) sources: Vec<EntryDirectorySource>,
-    pub(crate) nav_items: Vec<EntryGroupNavItem>,
-}
-
 impl DirectoryInput {
     fn build(&self) -> EntriesDirectory {
         let keys = self.entries.grouping_keys(0..self.entries.len());
@@ -186,18 +179,12 @@ pub(crate) struct EntriesPagePresenter {
     /// 透传，同 `archived_count`。
     pub(crate) truncated: bool,
     pub(crate) visible_entries_len: usize,
-    pub(crate) page_size: usize,
-    pub(crate) current_page: u32,
     pub(crate) total_pages: u32,
-    pub(crate) page_start: usize,
-    pub(crate) page_end: usize,
     pub(crate) source_filter_options: Vec<(i64, String, String, u64)>,
     pub(crate) source_grouped_entries: Vec<EntrySourceGroup>,
     pub(crate) time_grouped_entries: Vec<EntryMonthGroup>,
-    pub(crate) directory: Arc<EntriesDirectory>,
     pub(crate) default_expanded_directory_sections: BTreeSet<String>,
-    pub(crate) active_group_anchor: Option<String>,
-    pub(crate) active_directory_anchor: Option<String>,
+    pub(crate) directory_page: Arc<DirectoryPage>,
 }
 
 impl EntriesPagePresenter {
@@ -249,18 +236,20 @@ impl EntriesPagePresenter {
             archived_count,
             truncated: input.truncated,
             visible_entries_len,
-            page_size,
-            current_page,
             total_pages,
-            page_start,
-            page_end,
             source_filter_options,
             source_grouped_entries: grouping.source_grouped_entries,
             time_grouped_entries: grouping.time_grouped_entries,
-            directory,
             default_expanded_directory_sections: grouping.default_expanded_directory_sections,
-            active_group_anchor: grouping.active_group_anchor,
-            active_directory_anchor: grouping.active_directory_anchor,
+            directory_page: Arc::new(DirectoryPage {
+                current_page,
+                page_size,
+                page_start,
+                page_end,
+                active_group_anchor: grouping.active_group_anchor,
+                active_directory_anchor: grouping.active_directory_anchor,
+                directory,
+            }),
         }
     }
 }
@@ -395,20 +384,21 @@ mod tests {
             let presenter =
                 EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
             assert_eq!(
-                presenter.directory.sources.len(),
+                presenter.directory_page.directory.sources.len(),
                 2,
                 "different feed IDs keep separate source groups"
             );
             assert_ne!(
-                presenter.directory.sources[0].anchor_id, presenter.directory.sources[1].anchor_id,
+                presenter.directory_page.directory.sources[0].anchor_id,
+                presenter.directory_page.directory.sources[1].anchor_id,
                 "display-name slugs cannot collide"
             );
-            let first_anchor = presenter.directory.sources[0].anchor_id.clone();
+            let first_anchor = presenter.directory_page.directory.sources[0].anchor_id.clone();
             Arc::make_mut(&mut Arc::make_mut(&mut state.entries)[0]).feed_title = "Renamed".into();
             let renamed =
                 EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
             assert_eq!(
-                first_anchor, renamed.directory.sources[0].anchor_id,
+                first_anchor, renamed.directory_page.directory.sources[0].anchor_id,
                 "renaming keeps the navigation identity"
             );
         }
@@ -454,36 +444,40 @@ mod tests {
         updated.is_read = true;
         updated.is_starred = true;
         let second = present(&state);
-        assert!(Arc::ptr_eq(&first.directory, &second.directory));
-        assert_ne!(first.active_directory_anchor, second.active_directory_anchor);
+        assert!(Arc::ptr_eq(&first.directory_page.directory, &second.directory_page.directory));
+        assert_ne!(
+            first.directory_page.active_directory_anchor,
+            second.directory_page.active_directory_anchor
+        );
         assert_eq!(second.archived_count, 3);
         assert_eq!(second.source_filter_options.len(), 1);
-        let cards = &second.directory.months[1].dates[0].entry_cards;
+        let cards = &second.directory_page.directory.months[1].dates[0].entry_cards;
         assert_eq!(cards[0].resolve(&state.entries).unwrap().title, "New title");
-        assert_eq!(second.directory.months[1].target_page, 2);
+        assert_eq!(second.directory_page.directory.months[1].target_page, 2);
 
         // The same instant in UTC falls in February. The month and its destination change.
         let updated = Arc::make_mut(&mut Arc::make_mut(&mut state.entries)[0]);
         updated.published_at = Some(updated.published_at.unwrap().to_offset(time::UtcOffset::UTC));
         let moved = present(&state);
-        assert!(!Arc::ptr_eq(&second.directory, &moved.directory));
-        assert_eq!(moved.directory.months.len(), 1);
-        assert_eq!(moved.directory.months[0].dates[1].target_page, 2);
+        assert!(!Arc::ptr_eq(&second.directory_page.directory, &moved.directory_page.directory));
+        assert_eq!(moved.directory_page.directory.months.len(), 1);
+        assert_eq!(moved.directory_page.directory.months[0].dates[1].target_page, 2);
         state.entries_page_size = 2;
         let resized = present(&state);
-        assert_eq!(resized.directory.months[0].dates[1].target_page, 1);
+        assert_eq!(resized.directory_page.directory.months[0].dates[1].target_page, 1);
 
         state.grouping_mode = EntryGroupingMode::Source;
         let sources = present(&state);
-        assert_eq!(sources.directory.sources.len(), 2);
-        assert!(sources.directory.months.is_empty());
+        assert_eq!(sources.directory_page.directory.sources.len(), 2);
+        assert!(sources.directory_page.directory.months.is_empty());
         Arc::make_mut(&mut state.entries).swap(0, 1);
         let reordered = present(&state);
-        let first_source_card = reordered.directory.sources[0].months[0].entry_cards[0];
+        let first_source_card =
+            reordered.directory_page.directory.sources[0].months[0].entry_cards[0];
         assert_eq!((first_source_card.index, first_source_card.id), (1, 10));
         let updated = Arc::make_mut(&mut Arc::make_mut(&mut state.entries)[1]);
         updated.feed_title = "Renamed".into();
-        assert_eq!(present(&state).directory.sources[0].title, "Renamed");
+        assert_eq!(present(&state).directory_page.directory.sources[0].title, "Renamed");
     }
 
     /// Reproducible CPU projection probe; excludes storage, browser layout and network.
@@ -747,13 +741,16 @@ mod tests {
 
             assert_eq!(presenter.visible_entries_len, 0);
             assert_eq!(presenter.total_pages, 0);
-            assert_eq!(presenter.current_page, 1, "空列表必须把越界的当前页夹回第 1 页");
-            assert_eq!(presenter.page_start, 0);
-            assert_eq!(presenter.page_end, 0);
+            assert_eq!(
+                presenter.directory_page.current_page, 1,
+                "空列表必须把越界的当前页夹回第 1 页"
+            );
+            assert_eq!(presenter.directory_page.page_start, 0);
+            assert_eq!(presenter.directory_page.page_end, 0);
             assert!(leaf_cards(&presenter).is_empty());
-            assert!(presenter.directory.nav_items.is_empty());
-            assert!(presenter.active_group_anchor.is_none());
-            assert!(presenter.active_directory_anchor.is_none());
+            assert!(presenter.directory_page.directory.nav_items.is_empty());
+            assert!(presenter.directory_page.active_group_anchor.is_none());
+            assert!(presenter.directory_page.active_directory_anchor.is_none());
         }
     }
 
@@ -824,10 +821,10 @@ mod tests {
             EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
 
         assert_eq!(presenter.visible_entries_len, 4);
-        assert_eq!(presenter.current_page, 2);
+        assert_eq!(presenter.directory_page.current_page, 2);
         assert_eq!(presenter.total_pages, 2);
-        assert_eq!(presenter.page_start, 3);
-        assert_eq!(presenter.page_end, 4);
+        assert_eq!(presenter.directory_page.page_start, 3);
+        assert_eq!(presenter.directory_page.page_end, 4);
         assert!(
             presenter
                 .default_expanded_directory_sections
@@ -841,7 +838,7 @@ mod tests {
             .map(|source| source.entry_cards.len())
             .sum::<usize>();
         assert_eq!(rendered_total, 2);
-        assert!(!presenter.directory.months.is_empty());
+        assert!(!presenter.directory_page.directory.months.is_empty());
     }
 
     #[test]
@@ -859,20 +856,14 @@ mod tests {
         let presenter =
             EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
 
-        assert_eq!(presenter.active_group_anchor.as_deref(), Some("entry-source-2"));
+        assert_eq!(presenter.directory_page.active_group_anchor.as_deref(), Some("entry-source-2"));
         assert!(
-            presenter
-                .directory
-                .nav_items
-                .iter()
-                .any(|item| Some(&item.anchor_id) == presenter.active_group_anchor.as_ref())
+            presenter.directory_page.directory.nav_items.iter().any(|item| Some(&item.anchor_id)
+                == presenter.directory_page.active_group_anchor.as_ref())
         );
         assert!(
-            presenter
-                .directory
-                .sources
-                .iter()
-                .any(|item| Some(&item.anchor_id) == presenter.active_group_anchor.as_ref())
+            presenter.directory_page.directory.sources.iter().any(|item| Some(&item.anchor_id)
+                == presenter.directory_page.active_group_anchor.as_ref())
         );
         assert!(presenter.default_expanded_directory_sections.contains("entry-source-2"));
     }
@@ -890,18 +881,24 @@ mod tests {
         state.grouping_mode = EntryGroupingMode::Source;
         let presenter =
             EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
-        let month = &presenter.directory.sources[0].months[0];
+        let month = &presenter.directory_page.directory.sources[0].months[0];
         assert_eq!(month.anchor_id, presenter.source_grouped_entries[0].months[0].anchor_id);
-        assert_eq!(presenter.active_directory_anchor.as_deref(), Some(month.anchor_id.as_str()));
+        assert_eq!(
+            presenter.directory_page.active_directory_anchor.as_deref(),
+            Some(month.anchor_id.as_str())
+        );
         assert_eq!(month.entry_cards.len(), 2);
         assert_eq!(month.entry_cards[1].index, 1);
         assert_eq!(month.entry_cards[1].id, 12);
         state.grouping_mode = EntryGroupingMode::Time;
         let presenter =
             EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
-        let date = &presenter.directory.months[0].dates[0];
+        let date = &presenter.directory_page.directory.months[0].dates[0];
         assert_eq!(date.anchor_id, presenter.time_grouped_entries[0].dates[0].anchor_id);
-        assert_eq!(presenter.active_directory_anchor.as_deref(), Some(date.anchor_id.as_str()));
+        assert_eq!(
+            presenter.directory_page.active_directory_anchor.as_deref(),
+            Some(date.anchor_id.as_str())
+        );
         assert_eq!(date.entry_cards.len(), 2);
         assert_eq!(date.entry_cards[0].id, 11);
         assert_eq!(date.entry_cards[1].id, 12);
@@ -925,8 +922,8 @@ mod tests {
             state.current_page = page;
             let presenter =
                 EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
-            assert_eq!(presenter.directory.months.len(), 2);
-            let directory = &presenter.directory.months[(page - 1) as usize];
+            assert_eq!(presenter.directory_page.directory.months.len(), 2);
+            let directory = &presenter.directory_page.directory.months[(page - 1) as usize];
             assert_eq!((directory.title.as_str(), directory.target_page), (month, page));
             let day = &directory.dates[0];
             assert_eq!((day.title.as_str(), day.target_page), (date, page));
@@ -941,7 +938,7 @@ mod tests {
         state.grouping_mode = EntryGroupingMode::Source;
         let presenter =
             EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(&state, None));
-        let months = &presenter.directory.sources[0].months;
+        let months = &presenter.directory_page.directory.sources[0].months;
         let jumps: Vec<_> = months.iter().map(|m| (m.title.as_str(), m.target_page)).collect();
         assert_eq!(jumps, [("2026 年 03 月", 1), ("2026 年 02 月", 2)]);
     }
@@ -956,6 +953,7 @@ mod tests {
         type Branches = BTreeMap<String, Vec<EntryCardRef>>;
         fn directory(presenter: &EntriesPagePresenter) -> Branches {
             presenter
+                .directory_page
                 .directory
                 .months
                 .iter()
@@ -963,6 +961,7 @@ mod tests {
                 .map(|date| (date.anchor_id.clone(), date.entry_cards.clone()))
                 .chain(
                     presenter
+                        .directory_page
                         .directory
                         .sources
                         .iter()
@@ -1010,7 +1009,10 @@ mod tests {
                             &EntriesPresenterInput::from_state(&state, None),
                             &mut cache,
                         );
-                        assert!(Arc::ptr_eq(&baseline.directory, &presenter.directory));
+                        assert!(Arc::ptr_eq(
+                            &baseline.directory_page.directory,
+                            &presenter.directory_page.directory
+                        ));
                         assert_eq!(
                             directory(&presenter),
                             expected,
