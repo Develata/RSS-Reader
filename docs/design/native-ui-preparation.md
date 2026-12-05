@@ -74,7 +74,7 @@
 - `use_image_activations` 仍在 Reader 页作用域运行；`image_viewer.rs` 独占现有图片状态，换文章时关闭。资源引用与替代文本沿用原规则，不复制正文或另建浮层状态。
 - `use_image_dialog` 仍在图片组件挂载后启动，负责原生 HTML dialog 的取消/背景输入、焦点、body 滚动锁与恢复。`use_listener_cleanup` 仅复用原 `use_drop` 停止消息，保留页面/组件任务作用域及等待中卸载的清理，不新加取消语义、代次或重试。
 - `use_shortcut_keys` 仍在宿主同步过滤输入、阻止默认动作，并在切文前通过既有阅读位置入口捕获。普通 Rust 策略和共享脚本生成归 `ui/reader_shortcuts/`，session/navigation 派发归页面私有 `shortcuts.rs`；具体依赖见下节。
-- 阅读位置继续复用 `ui/reading_position`，不为 Reader 再包装一套位置服务。该适配模块仍依赖 Dioxus 和 DOM，不是跨渲染器接口；独立性证据继续来自同一生产规则的无框架编译。
+- 阅读位置由共享 Rust 保存与恢复。现有 `ui/reading_position` 负责连接应用生命周期、采集位置和执行滚动。
 
 验收覆盖真实 Windows WebView2、Android 真机和正式 Web 的反复进入、键盘激活图片、关闭后回焦与恢复滚动、带浮层离页清理。离页后 Reader 监听和 observer 归零；受控路由切换、物理键盘/系统 IME 等边界见[宿主提取交接](../handoffs/2026-10-30-reader-host-boundary.md)。
 
@@ -107,7 +107,7 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 
 | 模块 | 负责的规则 | 当前界面适配职责 |
 | --- | --- | --- |
-| `ui/reading_position/controller.rs` | 本次运行的位置保存、访问代次、锚点回退、恢复期限、用户输入取消 | 页面测量、时钟、实际滚动、导航前捕获、生命周期 |
+| `rssr-presentation::reading_position` | 本次运行的位置保存、访问代次、锚点回退、恢复期限、用户输入取消 | 页面测量、时钟、实际滚动、导航前捕获、生命周期 |
 | `pages/entries_page/pull_refresh/gesture.rs` | 触点历史、方向、嵌套消费、阈值、释放和取消 | 触摸监听与 DOM 滚动余量测量 |
 | `components/entry_filters` 的 `SourceFilterDraft` | 来源草稿、搜索、选择、取消、来源集合变化 | 表单、焦点、弹窗、原生半选外观 |
 | [`rssr-presentation::directory`](../../crates/rssr-presentation/src/directory/controller.rs) | 上下文重置、活动路径、展开集合、跟随/手动、消息校验、回复和导航请求 | presenter 身份、Dioxus signal、事件桥接、渲染确认、滚动执行 |
@@ -215,3 +215,14 @@ Android 展开一个包含 597 篇文章的来源月份时，渲染 trace 显示
 - Settings 的 draft_edits.rs 独占 submitted/pending 补丁转换和失败恢复，request_lifecycle.rs 独占读取身份、写入门禁和暂存读取；状态字段私有，session 仅经转换方法装配副作用。save_policy.rs 只准备逐字段补丁和汇总回执；stored → submitted → pending 规则不变。旧分支的整份草稿替换策略已退役。
 - 保留 main 的主题卡片、导入与恢复默认仅预览、统一显式保存和离页撤销预览；主题文件归属、严格 UTF-8、可恢复文件错误和原生 BOM 传输兼容保留。数值解析提示改为字段投影代次，不影响逐字段保存。
 - 验收与未来控件输入/取消边界见[适配契约](./native-control-adapter-contracts.md)和[验收入口](../testing/native-control-acceptance.md)。旧 BrowserStore 场景由当前真实服务器入口替换。
+
+## 列表到正文再返回
+
+`rssr-presentation::article_list` 定义列表查询和当前页勾选。`rssr-presentation::reading_position` 接受每次访问的采集与布局事实，返回带访问号和消息序号的滚动指令。现有应用和普通 Rust 调用者使用这两个入口。
+
+- **筛选范围。** 全库查询按所选来源 URL 匹配现存订阅 ID，保留订阅的原顺序。未限定来源时查询全库，所选来源全部消失时匹配零篇。单订阅页按路由的订阅 ID 查询。来源选择器里的搜索只控制可见选项，全选和应用仍以全部可用来源为范围。清除筛选清空标题搜索，显式重置已读、收藏和来源字段，保留分组与显示归档偏好。
+- **归档时钟与页码。** 查询条件、资料库修订或显式重载改变时重新采样归档时钟。切页、勾选和布局重绘沿用已有采样。页码从 1 开始，以有效行数和页大小限制上下界。更换筛选时回到首页并清除勾选。实际切页后清空勾选，同页更新仅保留仍在本页的 ID。批量操作忙时忽略新的勾选操作。
+- **列表位置。** 身份沿用全库或单订阅范围、已读及收藏条件、分组、归档开关及期限、页大小、所选来源与去除两端空白的搜索词。正文沿用文章 ID。初次读到该列表时可以恢复记住的页码，待当前查询成功返回文章后再应用。后续重读沿用用户当前页。
+- **返回定位。** 同一次运行内按列表身份和页码恢复卡片，优先用锚点及其相对于视口的偏移，失去锚点时用保存的滚动坐标并限于当前可滚动范围。首次访问正文从顶部开始。输入、上下文改变、采集或经过两秒会结束本次恢复。真实行高、路由、事件时序和指令执行前的访问号与序号核对归宿主。
+
+验收使用同一资料库样本在桌面宽度和窄屏上依次筛选、勾选、翻页、打开正文、返回和清除，比较页码、勾选、文章 ID、视口偏移以及读写请求。共享库另用独立 Rust 调用覆盖来源消失、同页重读、错页与迟到布局。
