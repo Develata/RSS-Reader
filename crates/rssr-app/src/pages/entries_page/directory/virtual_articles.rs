@@ -77,7 +77,7 @@ pub(super) fn VirtualArticles(
     active: Option<String>,
 ) -> Element {
     let cache: Cache = use_context();
-    let count = model.article_cards(&anchor).len();
+    let count = model.page.directory.article_cards(&anchor).len();
     let window = use_hook(|| cache.get(epoch, &anchor, count));
     let mut rendered = use_signal(|| Rendered { view: window.borrow().view(), revision: 0 });
     let bridge = use_hook(|| Rc::new(Cell::new(None::<document::Eval>)));
@@ -106,7 +106,7 @@ pub(super) fn VirtualArticles(
             div { key: "space-{start}", "data-window-spacer": "true", aria_hidden: "true",
                 style: "height: {height}px; min-height: {height}px; pointer-events: none;" }
         }),
-        Part::Row(index) => model.article_cards(&anchor).get(*index)
+        Part::Row(index) => model.page.directory.article_cards(&anchor).get(*index)
             .and_then(|card| model.resolve_article(card))
             .map(|article| rsx! { super::view::DirectoryArticle {
                 key: "{article.entry.id}", entry: article.entry.clone(), active: active.as_deref() == Some(&super::super::groups::entry_anchor_id(article.entry.id)),
@@ -140,8 +140,8 @@ pub(super) fn VirtualArticles(
                                 }
                                 Input::Reveal {sequence, anchor: target, index, focus} => {
                                     reply.sequence = sequence;
-                                    let index = index.or_else(|| target.as_deref().and_then(|target| target.strip_prefix("entry-card-")?.parse::<i64>().ok())
-                                        .and_then(|id| model.article_cards(&anchor).iter().position(|card| card.id == id)));
+                                    let entry_id = target.as_deref().and_then(|target| target.strip_prefix("entry-card-")?.parse().ok());
+                                    let index = model.page.directory.reveal_index(&anchor, index, entry_id);
                                     reply.top = index.and_then(|index| window.reveal(index, focus));
                                     reply.found = reply.top.is_some();
                                     if focus && reply.found { reply.focus = index; }

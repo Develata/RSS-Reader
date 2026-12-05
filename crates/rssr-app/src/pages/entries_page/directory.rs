@@ -1,99 +1,35 @@
 //! Directory model and Dioxus binding for the renderer-independent controller.
 //! See `directory/README.md` for ownership, DOM contracts, and validation entrypoints.
-use std::{cell::Cell, rc::Rc, sync::Arc};
+use std::{cell::Cell, rc::Rc};
 
 use dioxus::prelude::*;
 
-use super::{
-    groups::EntryCardRef, intent::EntriesPageIntent, pagination::page_for_index,
-    presenter::EntriesPagePresenter, session::EntriesPageSession,
-};
+use super::{intent::EntriesPageIntent, session::EntriesPageSession};
 use crate::ui::use_reactive_side_effect;
+pub(super) use rssr_presentation::directory::{DirectoryModel, DirectoryState};
+use rssr_presentation::directory::{JumpPage, JumpProgress};
 
-mod controller;
 mod transport;
 mod view;
 mod virtual_articles;
 mod window;
-pub(super) use controller::DirectoryState;
 pub(super) use view::DirectoryRail;
 
-// Cheap view-prop identity. Presenter metadata can change without changing the
-// directory; resetting interaction state requires the narrower identity below.
-#[derive(Clone)]
-pub(crate) struct DirectoryModel {
-    presenter: Arc<EntriesPagePresenter>,
-    entries: Arc<Vec<Arc<rssr_domain::EntrySummary>>>,
-}
-
-struct ResolvedDirectoryArticle<'a> {
-    entry: &'a Arc<rssr_domain::EntrySummary>,
-    page: u32,
-}
-
-impl PartialEq for DirectoryModel {
-    fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.presenter, &other.presenter) && Arc::ptr_eq(&self.entries, &other.entries)
-    }
-}
-
-impl std::ops::Deref for DirectoryModel {
-    type Target = EntriesPagePresenter;
-    fn deref(&self) -> &Self::Target {
-        &self.presenter
-    }
-}
-
-impl DirectoryModel {
-    pub(super) fn new(
-        presenter: Arc<EntriesPagePresenter>,
-        entries: Arc<Vec<Arc<rssr_domain::EntrySummary>>>,
-    ) -> Self {
-        Self { presenter, entries }
-    }
-
-    /// Both small and windowed branches resolve against the same full snapshot.
-    /// A stale index must never render or navigate to a different article.
-    fn resolve_article(&self, card: &EntryCardRef) -> Option<ResolvedDirectoryArticle<'_>> {
-        let entry = self.entries.get(card.index).filter(|entry| entry.id == card.id)?;
-        Some(ResolvedDirectoryArticle { entry, page: page_for_index(card.index, self.page_size) })
-    }
-
-    fn article_cards(&self, anchor: &str) -> &[EntryCardRef] {
-        self.directory
-            .months
-            .iter()
-            .flat_map(|month| &month.dates)
-            .find(|date| date.anchor_id == anchor)
-            .map(|date| date.entry_cards.as_slice())
-            .or_else(|| {
-                self.directory
-                    .sources
-                    .iter()
-                    .flat_map(|source| &source.months)
-                    .find(|month| month.anchor_id == anchor)
-                    .map(|month| month.entry_cards.as_slice())
-            })
-            .unwrap_or_default()
-    }
-}
-
-#[derive(Clone)]
-struct DirectoryResetIdentity(DirectoryModel);
-
-impl PartialEq for DirectoryResetIdentity {
-    fn eq(&self, other: &Self) -> bool {
-        let left = &self.0;
-        let right = &other.0;
-        Arc::ptr_eq(&left.presenter, &right.presenter)
-            || (left.current_page == right.current_page
-                && left.page_size == right.page_size
-                && left.page_start == right.page_start
-                && left.page_end == right.page_end
-                && left.active_group_anchor == right.active_group_anchor
-                && left.active_directory_anchor == right.active_directory_anchor
-                && left.directory == right.directory)
-    }
+// Project the Rust transitions once. A committed DOM page must be observed even
+// while its navigation acknowledgement is held by the transport.
+fn adapter_script() -> String {
+    let transitions = |progress: JumpProgress| {
+        serde_json::json!({
+            "origin": progress.observe(JumpPage::Origin),
+            "target": progress.observe(JumpPage::Target),
+            "elsewhere": progress.observe(JumpPage::Elsewhere),
+        })
+    };
+    let policy = serde_json::json!({
+        "waiting": transitions(JumpProgress::Waiting),
+        "arrived": transitions(JumpProgress::Arrived),
+    });
+    format!("const jumpTransitions = {policy};\n{}", include_str!("directory/adapter.js"))
 }
 
 #[derive(Clone, Copy)]
@@ -106,11 +42,8 @@ pub(super) fn DirectoryBridge(
     session: EntriesPageSession,
 ) -> Element {
     let DirectoryStore(mut state) = use_context();
-    use_reactive_side_effect((context_key, DirectoryResetIdentity(model)), move |(_, identity)| {
-        let model = identity.0;
-        state
-            .write()
-            .reset(model.active_group_anchor.clone(), model.active_directory_anchor.clone());
+    use_reactive_side_effect(model.reset_identity(context_key), move |identity| {
+        state.write().set_page(identity);
     });
     let bridge = use_hook(|| Rc::new(Cell::new(None::<document::Eval>)));
     let cleanup = bridge.clone();
@@ -122,7 +55,7 @@ pub(super) fn DirectoryBridge(
     use_future(move || {
         let bridge = bridge.clone();
         async move {
-            let mut eval = document::eval(include_str!("directory/adapter.js"));
+            let mut eval = document::eval(&adapter_script());
             bridge.set(Some(eval));
             // Within an epoch this copy is the only writer. The reset effect is
             // the only other writer and always advances the epoch. Publish only
@@ -157,6 +90,10 @@ pub(super) fn DirectoryBridge(
 mod tests {
     use super::*;
 
+    use crate::pages::entries_page::presenter::EntriesPagePresenter;
+    use rssr_presentation::directory::EntryCardRef;
+    use std::sync::Arc;
+
     #[test]
     fn reset_identity_ignores_feed_summary_but_tracks_page_and_directory_structure() {
         use crate::pages::entries_page::{
@@ -166,33 +103,25 @@ mod tests {
             &EntriesPageState::new(),
             None,
         ));
-        let before = DirectoryResetIdentity(DirectoryModel::new(
-            Arc::new(presenter.clone()),
-            Arc::default(),
-        ));
+        let identity = |presenter: &EntriesPagePresenter| {
+            DirectoryModel::new(Arc::clone(&presenter.directory_page), Arc::default())
+                .reset_identity("all".into())
+        };
+        let mut state = DirectoryState::default();
+        assert!(state.set_page(identity(&presenter)));
         let mut after = presenter.clone();
         after.source_filter_options.push((1, "Feed".into(), "https://feed.test".into(), 11));
-        assert!(
-            before
-                == DirectoryResetIdentity(DirectoryModel::new(
-                    Arc::new(after.clone()),
-                    Arc::default()
-                ))
-        );
-        after.current_page += 1;
-        assert!(
-            before != DirectoryResetIdentity(DirectoryModel::new(Arc::new(after), Arc::default()))
-        );
-        let mut after = presenter;
-        Arc::make_mut(&mut after.directory).nav_items.push(EntryGroupNavItem {
+        assert!(!state.set_page(identity(&after)));
+        Arc::make_mut(&mut after.directory_page).current_page += 1;
+        assert!(state.set_page(identity(&after)));
+        let page = Arc::make_mut(&mut after.directory_page);
+        Arc::make_mut(&mut page.directory).nav_items.push(EntryGroupNavItem {
             anchor_id: "new-group".into(),
             title: "New group".into(),
             subtitle: "1".into(),
             target_page: 1,
         });
-        assert!(
-            before != DirectoryResetIdentity(DirectoryModel::new(Arc::new(after), Arc::default()))
-        );
+        assert!(state.set_page(identity(&after)));
     }
 
     fn article_model(page_size: usize) -> DirectoryModel {
@@ -203,7 +132,7 @@ mod tests {
             &EntriesPageState::new(),
             None,
         ));
-        presenter.page_size = page_size;
+        Arc::make_mut(&mut presenter.directory_page).page_size = page_size;
         let entries = (1..=5)
             .map(|id| {
                 Arc::new(rssr_domain::EntrySummary {
@@ -217,7 +146,7 @@ mod tests {
                 })
             })
             .collect();
-        DirectoryModel::new(Arc::new(presenter), Arc::new(entries))
+        DirectoryModel::new(presenter.directory_page, Arc::new(entries))
     }
 
     #[test]
@@ -226,7 +155,7 @@ mod tests {
         assert!(model.resolve_article(&EntryCardRef { index: 0, id: 99 }).is_none());
         assert!(model.resolve_article(&EntryCardRef { index: 5, id: 6 }).is_none());
         let resolved = model.resolve_article(&EntryCardRef { index: 4, id: 5 }).unwrap();
-        assert!(Arc::ptr_eq(resolved.entry, &model.entries[4]));
+        assert_eq!(resolved.entry.title, "Article 5");
     }
 
     #[test]

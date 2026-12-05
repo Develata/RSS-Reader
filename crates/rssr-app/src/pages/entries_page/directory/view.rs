@@ -76,7 +76,7 @@ pub(crate) fn DirectoryRail(
             if state.is_visible() {
               nav { "data-layout": "entry-directory-nav", "aria-label": "文章目录导航",
                 if grouping_mode == EntryGroupingMode::Time {
-                    for month in &model.directory.months {
+                    for month in &model.page.directory.months {
                         div { "data-layout": "entry-directory-section", key: "{month.anchor_id}",
                             { group_toggle(&state, &month.anchor_id, &month.title, &month.subtitle, EntryGroupingMode::Time) }
                             div { "data-layout": "entry-directory-children", "data-directory-section-body": "true",
@@ -88,7 +88,7 @@ pub(crate) fn DirectoryRail(
                         }
                     }
                 } else {
-                    for source in &model.directory.sources {
+                    for source in &model.page.directory.sources {
                         div { "data-layout": "entry-directory-section", key: "{source.anchor_id}",
                             { group_toggle(&state, &source.anchor_id, &source.title, &source.subtitle, EntryGroupingMode::Source) }
                             div { "data-layout": "entry-directory-grandchildren", "data-directory-section-body": "true",

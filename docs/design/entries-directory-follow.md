@@ -31,7 +31,9 @@
 
 ## 共享 Rust 的定位与重置
 
-现有应用与独立 Rust 程序通过 Cargo 调用 `rssr-presentation::directory`。输入是同一份完整目录、当前页范围与活动路径、查询上下文，以及最新的文章快照。完整目录使用 `Arc` 跨页共享。当前页的卡片布局、来源筛选器和数据库连接各自遵循原有分层。
+现有应用与独立 Rust 程序通过 Cargo 调用 `rssr-presentation::directory`。可运行 `cargo run --locked -p rssr-presentation --example directory_navigation` 验证使用方式。[共享接口](../../crates/rssr-presentation/src/directory/mod.rs) · [独立程序](../../crates/rssr-presentation/examples/directory_navigation.rs)
+
+输入是同一份完整目录、当前页范围与活动路径、查询上下文，以及最新的文章快照。完整目录使用 `Arc` 跨页共享。当前页的卡片布局、来源筛选器和数据库连接各自遵循原有分层。
 
 - 目录文章同时匹配全局下标与文章 ID，再据全局下标计算目标页。引用失效时跳过该文章。列表卡片保留按 ID 回查最新快照的行为。虚拟窗口揭示行时优先使用显式行号，按 ID 查找只在指定分支内进行，行号边界由窗口模型核对。
 - 目录控制器按查询上下文、当前页、页大小、页首尾、活动路径和完整目录的值决定是否重置。内容相同的新目录可保留手动展开，文章标题、标记与来源摘要从最新资料读取。首次装入和实际重置建立新的代次，旧输入只能得到失效回执。

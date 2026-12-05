@@ -6,6 +6,7 @@ members = [
     "crates/rssr-web",
     "crates/rssr-application",
     "crates/rssr-domain",
+    "crates/rssr-presentation",
     "crates/rssr-infra",
 ]
 exclude = ["vendor/url", "vendor/html5ever"]

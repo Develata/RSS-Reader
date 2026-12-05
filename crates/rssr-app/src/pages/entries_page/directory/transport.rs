@@ -3,7 +3,7 @@ use dioxus::prelude::document::{Eval, EvalError};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use super::controller::Fact;
+use rssr_presentation::directory::Fact;
 
 #[derive(Serialize)]
 struct Rejected {
@@ -80,13 +80,12 @@ mod tests {
                 json!(null),
                 json!([1, 2]),
                 json!({}),
-                json!({"epoch":1,"sequence":2,"kind":"visibility","visible":true}),
+                json!({"epoch":0,"sequence":2,"kind":"visibility","visible":true}),
             ]),
             replies: replies.clone(),
             reject_send: false,
         }) as Box<dyn Evaluator>));
-        let mut state = super::super::controller::DirectoryState::default();
-        state.reset(None, None);
+        let mut state = rssr_presentation::directory::DirectoryState::default();
         let before = state.clone();
         let fact = receive_fact(&mut eval).await.unwrap();
         assert!(state == before);

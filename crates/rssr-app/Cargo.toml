@@ -12,6 +12,7 @@ build = "build.rs"
 pages-demo = ["rssr-infra/memory-store"]
 
 [dependencies]
+rssr-presentation = { path = "../rssr-presentation" }
 anyhow.workspace = true
 async-trait.workspace = true
 base64.workspace = true

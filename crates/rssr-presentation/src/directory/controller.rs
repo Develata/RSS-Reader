@@ -1,6 +1,7 @@
 //! Renderer-independent directory state and adapter replies.
+use super::DirectoryResetIdentity;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, sync::Arc};
 
 #[derive(Clone, Default, PartialEq, Eq)]
 struct Path {
@@ -10,7 +11,8 @@ struct Path {
 }
 
 #[derive(Clone, Default, PartialEq, Eq)]
-pub(crate) struct DirectoryState {
+pub struct DirectoryState {
+    page: Option<Arc<DirectoryResetIdentity>>,
     epoch: u64,
     revision: u64,
     initial: Path,
@@ -22,35 +24,48 @@ pub(crate) struct DirectoryState {
 }
 
 impl DirectoryState {
-    pub(super) fn epoch(&self) -> u64 {
+    pub fn epoch(&self) -> u64 {
         self.epoch
     }
 
-    pub(super) fn revision(&self) -> u64 {
+    pub fn revision(&self) -> u64 {
         self.revision
     }
 
-    pub(super) fn is_manual(&self) -> bool {
+    pub fn is_manual(&self) -> bool {
         self.manual
     }
 
-    pub(super) fn is_visible(&self) -> bool {
+    pub fn is_visible(&self) -> bool {
         self.visible
     }
 
-    pub(super) fn active_group(&self) -> Option<&str> {
+    pub fn active_group(&self) -> Option<&str> {
         self.active().group.as_deref()
     }
 
-    pub(super) fn active_item(&self) -> Option<&str> {
+    pub fn active_item(&self) -> Option<&str> {
         self.active().item.as_deref()
     }
 
-    pub(super) fn active_leaf(&self) -> Option<&str> {
+    pub fn active_leaf(&self) -> Option<&str> {
         self.active().leaf.as_deref()
     }
 
-    pub(super) fn reset(&mut self, group: Option<String>, item: Option<String>) {
+    /// Begin a new epoch only when the query, page or logical directory changes.
+    pub fn set_page(&mut self, identity: DirectoryResetIdentity) -> bool {
+        if self.page.as_deref() == Some(&identity) {
+            return false;
+        }
+        self.reset(
+            identity.page.active_group_anchor.clone(),
+            identity.page.active_directory_anchor.clone(),
+        );
+        self.page = Some(Arc::new(identity));
+        true
+    }
+
+    fn reset(&mut self, group: Option<String>, item: Option<String>) {
         *self = Self {
             epoch: self.epoch + 1,
             revision: self.revision + 1,
@@ -63,7 +78,7 @@ impl DirectoryState {
     /// Every fact receives an acknowledgement, including stale facts. The DOM
     /// adapter keeps only one message in flight and needs its original sequence
     /// back to continue; stale input must never trigger navigation or scrolling.
-    pub(super) fn receive(&mut self, fact: &Fact) -> Reply {
+    pub fn receive(&mut self, fact: &Fact) -> Reply {
         let revision = self.revision;
         let valid = fact.epoch == self.epoch && fact.sequence > self.sequence;
         let align = if valid {
@@ -100,7 +115,7 @@ impl DirectoryState {
         self.observed.as_ref().unwrap_or(&self.initial)
     }
 
-    pub(super) fn is_open(&self, anchor: &str) -> bool {
+    pub fn is_open(&self, anchor: &str) -> bool {
         if self.manual {
             self.expanded.contains(anchor)
         } else {
@@ -180,7 +195,7 @@ impl DirectoryState {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum Kind {
+pub enum Kind {
     Visibility,
     Observe,
     Manual,
@@ -190,43 +205,64 @@ enum Kind {
 }
 
 #[derive(Deserialize)]
-pub(super) struct Fact {
-    epoch: u64,
-    sequence: u64,
-    kind: Kind,
-    group: Option<String>,
-    item: Option<String>,
-    leaf: Option<String>,
-    rendered_group: Option<String>,
-    rendered_item: Option<String>,
-    anchor: Option<String>,
+pub struct Fact {
+    pub epoch: u64,
+    pub sequence: u64,
+    pub kind: Kind,
+    pub group: Option<String>,
+    pub item: Option<String>,
+    pub leaf: Option<String>,
+    pub rendered_group: Option<String>,
+    pub rendered_item: Option<String>,
+    pub anchor: Option<String>,
     #[serde(default)]
-    open: bool,
-    page: Option<u32>,
+    pub open: bool,
+    pub page: Option<u32>,
     #[serde(default)]
-    reflow: bool,
+    pub reflow: bool,
     #[serde(default)]
-    visible: bool,
+    pub visible: bool,
+}
+
+impl Fact {
+    /// A host fills only the observations associated with this input.
+    pub fn new(epoch: u64, sequence: u64, kind: Kind) -> Self {
+        Self {
+            epoch,
+            sequence,
+            kind,
+            group: None,
+            item: None,
+            leaf: None,
+            rendered_group: None,
+            rendered_item: None,
+            anchor: None,
+            open: false,
+            page: None,
+            reflow: false,
+            visible: false,
+        }
+    }
 }
 
 #[derive(Serialize)]
-pub(super) struct Command {
-    epoch: u64,
-    sequence: u64,
-    revision: u64,
-    align: bool,
-    group: Option<String>,
-    item: Option<String>,
-    leaf: Option<String>,
-    navigate: Option<String>,
-    page: Option<u32>,
-    restore_scroll: bool,
+pub struct Command {
+    pub epoch: u64,
+    pub sequence: u64,
+    pub revision: u64,
+    pub align: bool,
+    pub group: Option<String>,
+    pub item: Option<String>,
+    pub leaf: Option<String>,
+    pub navigate: Option<String>,
+    pub page: Option<u32>,
+    pub restore_scroll: bool,
 }
 
-pub(super) struct Reply {
-    pub(super) command: Command,
-    pub(super) set_page: Option<u32>,
-    pub(super) publish: bool,
+pub struct Reply {
+    pub command: Command,
+    pub set_page: Option<u32>,
+    pub publish: bool,
 }
 
 #[cfg(test)]

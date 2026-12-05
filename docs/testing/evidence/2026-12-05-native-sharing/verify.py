@@ -64,6 +64,13 @@ def check_map():
 
 def test_rules():
     # The inventory is frozen. The tests always use the actual files in the current checkout.
+    modules_in_app = list(MODULES)
+    controller = "pages/entries_page/directory/controller.rs"
+    if not (APP / controller).is_file():
+        # The first extraction moved these same tests into the linkable presentation library.
+        subprocess.run(["cargo", "test", "--locked", "-p", "rssr-presentation", "--lib",
+                        "directory::controller::tests"], cwd=ROOT, check=True)
+        modules_in_app.remove(controller)
     inputs = [str((APP / path).relative_to(ROOT)) for path in MODULES]
     changed = subprocess.check_output(
         ["git", "diff", "--name-only", BASE, "--", *inputs, "crates/rssr-api",
@@ -81,7 +88,7 @@ def test_rules():
         source = Path(scratch) / "supplementary.rs"
         exe = Path(scratch) / ("supplementary.exe" if os.name == "nt" else "supplementary")
         modules = []
-        for relative in MODULES:
+        for relative in modules_in_app:
             path = APP / relative
             literal = json.dumps(path.as_posix(), ensure_ascii=False)
             modules.append(f"#[path = {literal}] mod {path.parent.name}_{path.stem};")

@@ -44,7 +44,8 @@ impl EntriesPageFacade {
     }
 
     pub(crate) fn positions_ready(&self) -> bool {
-        self.snapshot.entries_loaded && self.snapshot.current_page == self.presenter.current_page
+        self.snapshot.entries_loaded
+            && self.snapshot.current_page == self.presenter.directory_page.current_page
     }
 
     pub(crate) fn bulk_busy(&self) -> bool {
@@ -151,7 +152,7 @@ impl EntriesPageFacade {
     }
 
     pub(crate) fn current_page(&self) -> u32 {
-        self.presenter.current_page
+        self.presenter.directory_page.current_page
     }
 
     pub(crate) fn total_pages(&self) -> u32 {
@@ -159,11 +160,11 @@ impl EntriesPageFacade {
     }
 
     pub(crate) fn page_start(&self) -> usize {
-        self.presenter.page_start
+        self.presenter.directory_page.page_start
     }
 
     pub(crate) fn page_end(&self) -> usize {
-        self.presenter.page_end
+        self.presenter.directory_page.page_end
     }
 
     pub(crate) fn can_go_previous_page(&self) -> bool {
@@ -176,7 +177,7 @@ impl EntriesPageFacade {
 
     pub(super) fn directory_model(&self) -> super::directory::DirectoryModel {
         super::directory::DirectoryModel::new(
-            Arc::clone(&self.presenter),
+            Arc::clone(&self.presenter.directory_page),
             Arc::clone(&self.snapshot.entries),
         )
     }
@@ -199,7 +200,7 @@ impl EntriesPageFacade {
     }
 
     pub(crate) fn group_nav_items(&self) -> &[EntryGroupNavItem] {
-        &self.presenter.directory.nav_items
+        &self.presenter.directory_page.directory.nav_items
     }
 
     pub(crate) fn time_grouped_entries(&self) -> &[EntryMonthGroup] {
