@@ -7,7 +7,7 @@ const chrome = '[data-layout="app-nav-shell"], [data-layout="reader-bottom-bar"]
 const interactive = 'a, button, input, textarea, select, label, summary, img, video, audio, iframe, [role="button"], [contenteditable]:not([contenteditable="false"])';
 const scrollKeys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 let tap, tapTimer, lastTextClick, scroll, scrollTimer;
-let lastY = window.scrollY;
+let lastY = window.scrollY, lastEdge = edge(lastY);
 const visible = show => {
     const state = show ? 'visible' : 'hidden';
     if (reader.dataset.readerControls !== state) reader.dataset.readerControls = state;
@@ -20,7 +20,7 @@ const protectedFocus = () => {
 };
 const cancelTap = () => { tap = null; clearTimeout(tapTimer); };
 const endScroll = () => { scroll = null; clearTimeout(scrollTimer); };
-const reset = () => { cancelTap(); endScroll(); lastTextClick = null; lastY = window.scrollY; visible(true); };
+const reset = () => { cancelTap(); endScroll(); lastTextClick = null; lastY = window.scrollY; lastEdge = edge(lastY); visible(true); };
 const ready = () => reader.dataset.positionReady === 'true';
 const plain = node => (reader.contains(node) || node === reader.parentElement || node === document.body) &&
     !node.closest(chrome + ', ' + interactive);
@@ -64,8 +64,8 @@ listen(document, 'selectionchange', () => { if (selected()) cancelTap(); });
 function edge(y) {
     const max = document.scrollingElement.scrollHeight - document.documentElement.clientHeight;
     if (max <= 2) return 'short';
-    if (y <= 1) return 'start';
-    return y >= max - 1 ? 'end' : 'middle';
+    if (y <= 2) return 'start';
+    return y >= max - 2 ? 'end' : 'middle';
 }
 function renewScroll(delay) {
     clearTimeout(scrollTimer);
@@ -78,7 +78,7 @@ function armScroll() {
     if (!scroll) {
         const body = reader.querySelector('[data-layout="reader-body"]');
         // Passive wheel/touch listeners can run after the compositor moved the viewport.
-        scroll = {from: lastY, edge: edge(lastY), line: parseFloat(getComputedStyle(body).lineHeight)};
+        scroll = {from: lastY, line: parseFloat(getComputedStyle(body).lineHeight)};
     }
     renewScroll(1000);
 }
@@ -95,14 +95,18 @@ listen(window, 'focusin', event => {
 });
 listen(window, 'scroll', () => {
     lastY = window.scrollY;
-    if (!scroll || selected() || protectedFocus()) return;
     const next = edge(lastY);
-    if (next !== 'middle' && next !== scroll.edge) {
+    const arrived = next !== lastEdge && (next === 'start' || next === 'end');
+    lastEdge = next;
+    if (selected() || protectedFocus()) return;
+    // Long native flings and Home/End may reach an edge long after the input event.
+    if (arrived) {
         visible(true);
-        scroll.from = window.scrollY;
-    } else if (next === 'middle' && Math.abs(window.scrollY - scroll.from) >= scroll.line) visible(false);
-    scroll.edge = next;
-    renewScroll(240);
+        if (scroll) scroll.from = lastY;
+    } else if (scroll && next === 'middle' && Math.abs(lastY - scroll.from) >= scroll.line) {
+        visible(false);
+    }
+    if (scroll) renewScroll(240);
 });
 
 await dioxus.recv();
