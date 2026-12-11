@@ -91,8 +91,11 @@ impl SettingsPageSession {
         (self.numeric_revisions)()
     }
 
-    pub(super) fn shows_numeric_hint(self, field: NumericField) -> bool {
-        self.numeric_feedback.read().shows_hint(field, self.numeric_revisions())
+    pub(super) fn invalid_numeric_input(self, field: NumericField) -> Option<String> {
+        self.numeric_feedback
+            .read()
+            .invalid_input(field, self.numeric_revisions())
+            .map(str::to_owned)
     }
 
     /// A draft kept before a reload or a sign-in becomes the pending edits, over the settings the
@@ -453,7 +456,10 @@ mod tests {
                 let import = page.begin_theme_import();
                 page.edit_numeric(NumericField::RefreshInterval, text);
                 assert!(!page.is_theme_import_current(import));
-                assert_eq!(page.shows_numeric_hint(NumericField::RefreshInterval), invalid);
+                assert_eq!(
+                    page.invalid_numeric_input(NumericField::RefreshInterval).is_some(),
+                    invalid
+                );
                 assert_eq!(page.draft(), initial);
                 assert!(page.pending_edits().is_empty());
             }

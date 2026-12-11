@@ -113,20 +113,8 @@ impl ReaderPageFacade {
         self.next_entry_target().is_some()
     }
 
-    pub(crate) fn read_toggle_icon(&self) -> &'static str {
-        if self.is_read() { "○" } else { "✓" }
-    }
-
-    pub(crate) fn read_toggle_text(&self) -> &'static str {
-        if self.is_read() { "未读" } else { "已读" }
-    }
-
     pub(crate) fn read_state(&self) -> &'static str {
         if self.is_read() { "read" } else { "unread" }
-    }
-
-    pub(crate) fn starred_toggle_icon(&self) -> &'static str {
-        if self.is_starred() { "★" } else { "☆" }
     }
 
     pub(crate) fn starred_state(&self) -> &'static str {

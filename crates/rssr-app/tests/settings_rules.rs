@@ -48,10 +48,13 @@ fn stored_projection_retires_only_hints_for_fields_it_supplies() {
 
         let projection = project_stored(&edits, &stored, "", revisions, ProjectionSource::Stored);
         for field in NumericField::ALL {
-            assert_eq!(feedback.shows_hint(field, projection.numeric_revisions), field == edited);
+            assert_eq!(
+                feedback.invalid_input(field, projection.numeric_revisions),
+                (field == edited).then_some("")
+            );
         }
         assert!(feedback.input(edited, "2", projection.numeric_revisions).is_some());
-        assert!(!feedback.shows_hint(edited, projection.numeric_revisions));
+        assert_eq!(feedback.invalid_input(edited, projection.numeric_revisions), None);
     }
 }
 

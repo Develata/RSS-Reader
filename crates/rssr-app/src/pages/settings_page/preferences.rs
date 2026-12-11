@@ -17,6 +17,11 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
         numeric_facade.edit_numeric(field, &text)
     });
 
+    let refresh_interval_minutes_error =
+        facade.invalid_numeric_input(NumericField::RefreshInterval);
+    let archive_after_months_error = facade.invalid_numeric_input(NumericField::ArchiveAfterMonths);
+    let entries_page_size_error = facade.invalid_numeric_input(NumericField::EntriesPageSize);
+    let reader_font_scale_error = facade.invalid_numeric_input(NumericField::ReaderFontScale);
     rsx! {
         div { "data-layout": "settings-card-section", "data-section": "reading-preferences",
             div { "data-slot": "settings-card-section-header",
@@ -69,11 +74,13 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         max: "{MAX_REFRESH_INTERVAL_MINUTES}",
                         step: "1",
                         "data-field": "refresh-interval",
-                        value: "{draft.refresh_interval_minutes}",
+                        aria_invalid: refresh_interval_minutes_error.is_some(),
+                        aria_describedby: refresh_interval_minutes_error.as_ref().map(|_| "refresh-interval-error"),
+                        value: refresh_interval_minutes_error.as_deref().map_or_else(|| draft.refresh_interval_minutes.to_string(), str::to_owned),
                         oninput: move |event| edit_numeric.call((NumericField::RefreshInterval, event.value())),
                     }
-                    if facade.shows_numeric_hint(NumericField::RefreshInterval) {
-                        p { "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
+                    if refresh_interval_minutes_error.is_some() {
+                        p { id: "refresh-interval-error", role: "status", "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
                     }
                 }
                 div { "data-slot": "settings-form-grid-item",
@@ -87,11 +94,13 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         max: "{MAX_ARCHIVE_AFTER_MONTHS}",
                         step: "1",
                         "data-field": "archive-after-months",
-                        value: "{draft.archive_after_months}",
+                        aria_invalid: archive_after_months_error.is_some(),
+                        aria_describedby: archive_after_months_error.as_ref().map(|_| "archive-after-months-error"),
+                        value: archive_after_months_error.as_deref().map_or_else(|| draft.archive_after_months.to_string(), str::to_owned),
                         oninput: move |event| edit_numeric.call((NumericField::ArchiveAfterMonths, event.value())),
                     }
-                    if facade.shows_numeric_hint(NumericField::ArchiveAfterMonths) {
-                        p { "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
+                    if archive_after_months_error.is_some() {
+                        p { id: "archive-after-months-error", role: "status", "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
                     }
                 }
                 div { "data-slot": "settings-form-grid-item",
@@ -105,13 +114,15 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         max: "{MAX_ENTRIES_PAGE_SIZE}",
                         step: "1",
                         "data-field": "entries-page-size",
-                        value: "{draft.entries_page_size}",
+                        aria_invalid: entries_page_size_error.is_some(),
+                        aria_describedby: if entries_page_size_error.is_some() { "entries-page-size-error entries-page-size-help" } else { "entries-page-size-help" },
+                        value: entries_page_size_error.as_deref().map_or_else(|| draft.entries_page_size.to_string(), str::to_owned),
                         oninput: move |event| edit_numeric.call((NumericField::EntriesPageSize, event.value())),
                     }
-                    if facade.shows_numeric_hint(NumericField::EntriesPageSize) {
-                        p { "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
+                    if entries_page_size_error.is_some() {
+                        p { id: "entries-page-size-error", role: "status", "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
                     }
-                    p { "data-slot": "page-intro",
+                    p { id: "entries-page-size-help", "data-slot": "page-intro",
                         "建议设置为 80 到 100；输入 0 时保存会自动回退到默认值 {DEFAULT_ENTRIES_PAGE_SIZE}。"
                     }
                 }
@@ -126,11 +137,13 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         max: format!("{MAX_READER_FONT_SCALE}"),
                         step: "0.05",
                         "data-field": "reader-font-scale",
-                        value: format!("{}", draft.reader_font_scale),
+                        aria_invalid: reader_font_scale_error.is_some(),
+                        aria_describedby: reader_font_scale_error.as_ref().map(|_| "reader-font-scale-error"),
+                        value: reader_font_scale_error.as_deref().map_or_else(|| draft.reader_font_scale.to_string(), str::to_owned),
                         oninput: move |event| edit_numeric.call((NumericField::ReaderFontScale, event.value())),
                     }
-                    if facade.shows_numeric_hint(NumericField::ReaderFontScale) {
-                        p { "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
+                    if reader_font_scale_error.is_some() {
+                        p { id: "reader-font-scale-error", role: "status", "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
                     }
                 }
             }

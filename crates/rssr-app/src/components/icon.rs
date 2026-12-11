@@ -9,6 +9,7 @@ pub(crate) fn Icon(name: &'static str, #[props(default)] filled: bool) -> Elemen
         "star" => "m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z",
         "archive" => "M4 8h16v12H4ZM3 4h18v4H3Zm6 8h6",
         "chevron-down" => "m6 9 6 6 6-6",
+        "chevron-left" => "m15 5-7 7 7 7",
         "chevron-right" => "m9 5 7 7-7 7",
         "close" => "m6 6 12 12M6 18 18 6",
         "edit" => "m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z",

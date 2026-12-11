@@ -40,8 +40,8 @@ impl SettingsPageFacade {
         self.page.edit_numeric(field, text);
     }
 
-    pub(super) fn shows_numeric_hint(&self, field: NumericField) -> bool {
-        self.page.shows_numeric_hint(field)
+    pub(super) fn invalid_numeric_input(&self, field: NumericField) -> Option<String> {
+        self.page.invalid_numeric_input(field)
     }
 
     pub(crate) fn begin_theme_import(&self) -> ThemeImportRequest {

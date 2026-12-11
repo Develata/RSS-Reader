@@ -216,24 +216,6 @@
     padding-top: 18px;
   }
 
-  /* 窄屏底栏 74px 高、离底 10px。 */
-  .app-shell:has([data-layout="reader-bottom-bar"]) {
-    padding-bottom: calc(100px + var(--safe-area-bottom));
-  }
-
-  [data-layout="reader-bottom-bar"] {
-    width: calc(100% - 22px);
-    bottom: calc(10px + var(--safe-area-bottom));
-    gap: 8px;
-    padding: 8px;
-    border-radius: 20px;
-  }
-
-  [data-layout="reader-bottom-bar"] .reader-bottom-bar__button {
-    min-height: 56px;
-    padding: 10px 6px;
-  }
-
   [data-slot="theme-card-swatches"] {
     flex-wrap: wrap;
   }
@@ -263,24 +245,18 @@
   }
 
   [data-layout="reader-body"] {
-    font-size: calc(0.97rem * var(--reader-font-scale, 1));
+    font-size: calc(1rem * var(--reader-font-scale, 1));
   }
 
   [data-slot="reader-title"] {
     font-size: 1.6rem;
   }
 
-  [data-layout="reader-bottom-bar"] {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  [data-layout="settings-save-region"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
   }
-
-  [data-slot="reader-bottom-bar-icon"] {
-    font-size: 1.16rem;
-  }
-
-  [data-slot="reader-bottom-bar-label"] {
-    font-size: 0.76rem;
-  }
+  [data-layout="settings-save-region"] .button { justify-self: end; }
 
   [data-layout="entry-top-directory"] {
     grid-auto-columns: minmax(144px, 76vw);
