@@ -22,6 +22,7 @@ use crate::{
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct AppShellState {
     entry_search: Signal<String>,
+    search_replacement: Signal<u64>,
     nav_mode: Signal<NavMode>,
     refresh: Signal<ManualRefreshState>,
     /// Manual refreshes finished; their feedback is dismissed only while no later one finished.
@@ -62,9 +63,15 @@ impl AppShellState {
         (self.entry_search)()
     }
 
-    pub(crate) fn set_entry_search(mut self, value: String) {
+    fn record_entry_search(mut self, value: String) {
         remember_entry_search(&value);
         self.entry_search.set(value);
+    }
+
+    /// Filter commands can replace the draft while the search editor is open.
+    pub(crate) fn set_entry_search(mut self, value: String) {
+        self.record_entry_search(value);
+        self.search_replacement.with_mut(|revision| *revision = revision.wrapping_add(1));
     }
 
     pub(crate) fn refresh_state(self) -> ManualRefreshState {
@@ -323,6 +330,7 @@ pub(crate) struct JobNotice {
 pub(crate) fn use_app_shell_state() -> AppShellState {
     AppShellState {
         entry_search: use_signal(initial_entry_search),
+        search_replacement: use_signal(|| 0),
         nav_mode: use_signal(NavMode::default),
         refresh: use_signal(ManualRefreshState::default),
         refresh_revision: use_signal(|| 0),
@@ -370,8 +378,11 @@ impl AppNavShell {
     pub(crate) fn entry_search(&self) -> String {
         self.shell.entry_search()
     }
-    pub(crate) fn set_entry_search(&self, value: String) {
-        self.shell.set_entry_search(value);
+    pub(crate) fn record_entry_search(&self, value: String) {
+        self.shell.record_entry_search(value);
+    }
+    pub(crate) fn search_replacement(&self) -> u64 {
+        (self.shell.search_replacement)()
     }
     pub(crate) fn refresh_state(&self) -> ManualRefreshState {
         self.shell.refresh_state()
