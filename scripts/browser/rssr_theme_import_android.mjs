@@ -52,10 +52,14 @@ const snapshot=async(name,component)=>{
  const xml=adb('exec-out','cat',remote+'/ui.xml').toString('utf8');await fs.writeFile(path.join(output,name+'.xml'),xml);
  foreground(component);await fs.writeFile(path.join(output,name+'.png'),adb('exec-out','screencap','-p'));return xml;
 };
+const boundsOf=(xml,predicate)=>{
+ const node=[...xml.matchAll(/<node\b[^>]*>/g)].map(m=>m[0]).find(predicate);assert.ok(node,'expected accessible system control');
+ const match=node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(match);
+ return match.slice(1).map(Number);
+};
 const tapNode=(xml,predicate,component=picker)=>{
- const node=[...xml.matchAll(/<node\b[^>]*>/g)].map(m=>m[0]).find(predicate);assert.ok(node,'expected picker node');
- const b=node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(b);
- nativeInput(component,'tap',String(Math.floor((+b[1]+ +b[3])/2)),String(Math.floor((+b[2]+ +b[4])/2)));
+ const [left,top,right,bottom]=boundsOf(xml,predicate);
+ nativeInput(component,'tap',String(Math.floor((left+right)/2)),String(Math.floor((top+bottom)/2)));
 };
 const click=async selector=>{await evaluate(client,`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center',behavior:'instant'})`);await sleep(100);await pointerClick(client,selector)};
 const status=()=>evaluate(client,`document.querySelector('[data-layout="settings-save-region"]')?.innerText||''`);
@@ -165,7 +169,21 @@ try{
     save.addEventListener('click',e=>{window.__nativeSaveClick=e.isTrusted},{once:true,capture:true});
   })()`);
   const saveTree=await snapshot('before-explicit-save',activity);
-  tapNode(saveTree,n=>n.includes('class="android.widget.Button"') && /(?:text|content-desc)="保存设置"/.test(n),activity);
+  const saveButton=n=>n.includes('class="android.widget.Button"') && /(?:text|content-desc)="保存设置"/.test(n);
+  const bounds=boundsOf(saveTree,saveButton);
+  const displays=text('shell','dumpsys','window','displays');
+  const bars={};
+  for(const m of displays.matchAll(/InsetsSource id=\w+ type=(navigationBars|statusBars) frame=\[(\d+),(\d+)\]\[(\d+),(\d+)\] visible=true/g)){
+   bars[m[1]]=m.slice(2).map(Number);
+  }
+  report.saveHit = {bounds, bars};
+  if (Number(report.sdk) === 35) assert.ok(bars.navigationBars, 'API 35 must expose the visible system navigation bar');
+  const [left, top, right, bottom] = bounds;
+  for (const [name, [barLeft, barTop, barRight, barBottom]] of Object.entries(bars)) {
+   const outside = right <= barLeft || left >= barRight || bottom <= barTop || top >= barBottom;
+   assert.ok(outside, 'save bounds intersect ' + name + ': ' + JSON.stringify(report.saveHit));
+  }
+  tapNode(saveTree,saveButton,activity);
   await waitFor(client,'window.__nativeSaveClick === true',5000);
   await waitFor(client,`document.querySelector('[data-layout="settings-save-region"]').dataset.state==='clean'`,10000);
   assert.match(await status(),/设置已保存/);

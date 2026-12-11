@@ -96,7 +96,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
     page.on('console', message => { if (message.type() === 'error') report.consoleErrors.push(message.text()); });
     report.webViewVersion = browser.version();
     const click = selector => page.locator(selector).first().click();
-    const entries = () => page.locator('[data-page="entries"][data-position-ready="true"]').waitFor();
+    const entries = (options) => page.locator('[data-page="entries"][data-position-ready="true"]').waitFor(options);
     const reader = () => page.locator('[data-page="reader"][data-state="loaded"][data-position-ready="true"]').waitFor();
     const settle = () => page.waitForTimeout(350);
     const home = async () => { await click(action('activate-home')); await entries(); await settle(); };
@@ -108,7 +108,8 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
     };
     const closeOverlay = async selector => { if (android) systemBack(); else await click(selector); await settle(); };
     const screenshot = async name => { await settle(); await page.screenshot({ path: path.join(output, name + '.png'), animations: 'disabled' }); };
-    await entries();
+    // The first launch after installing a native runtime can take longer than a route change.
+    await entries({ timeout: 30000 });
     assert.ok((await page.locator('[data-slot="entry-card-title"]').allTextContents()).every(title => /^阅读基线文章 \d{5} — Reading baseline$/.test(title.trim())), 'isolated fixture titles');
     // Count only the extra native capture round trip, not the existing DOM click capture.
     await page.evaluate(android => {

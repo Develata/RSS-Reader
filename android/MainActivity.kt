@@ -3,10 +3,13 @@ package dev.dioxus.main
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicBoolean
@@ -117,11 +120,21 @@ class MainActivity : WryActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // targetSdk 仍为 34；仅 debug/API 35+ 主动进入 edge-to-edge，提前验证未来行为。
-        if (BuildConfig.DEBUG && Build.VERSION.SDK_INT >= 35) {
+        val edgeToEdge = Build.VERSION.SDK_INT >= 35 && (BuildConfig.DEBUG || applicationInfo.targetSdkVersion >= 35)
+        if (edgeToEdge) {
             enableEdgeToEdge()
         }
         super.onCreate(savedInstanceState)
+        if (edgeToEdge) {
+            // Keep both the WebView's hit targets and its accessibility bounds inside the usable window.
+            val content = findViewById<View>(android.R.id.content)
+            ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+                val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+                insets.inset(safe.left, safe.top, safe.right, safe.bottom)
+            }
+            ViewCompat.requestApplyInsets(content)
+        }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (!dispatchSystemBack()) moveTaskToBack(true)
