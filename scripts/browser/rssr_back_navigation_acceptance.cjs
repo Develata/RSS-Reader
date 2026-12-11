@@ -7,6 +7,7 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const { execFile, execFileSync, spawn } = require('node:child_process');
 const { chromium, expect } = require('playwright/test');
+const { readerControls, tapVisible } = require('./reader_controls_scenarios.cjs');
 const args = process.argv.slice(2);
 assert.equal(args.length % 2, 0);
 const options = Object.fromEntries(args.reduce((pairs, key, i) => {
@@ -95,6 +96,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
     page.on('pageerror', error => report.pageErrors.push(String(error)));
     page.on('console', message => { if (message.type() === 'error') report.consoleErrors.push(message.text()); });
     report.webViewVersion = browser.version();
+    const touchSession = android ? await page.context().newCDPSession(page) : null;
     const click = selector => page.locator(selector).first().click();
     const entries = (options) => page.locator('[data-page="entries"][data-position-ready="true"]').waitFor(options);
     const reader = () => page.locator('[data-page="reader"][data-state="loaded"][data-position-ready="true"]').waitFor();
@@ -168,7 +170,10 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         const text = await title.textContent();
         for (let i = 0; i < 3; i++) {
           await page.locator('[data-slot="entry-card-title"]').filter({ hasText: text }).first().click(); await reader(); await settle();
-          await page.evaluate(() => scrollTo(0, 900)); await settle();
+          // Let the current reader take over from any in-flight route restoration.
+          await page.keyboard.press('Tab');
+          await page.locator('[data-layout="reader-shortcut-scope"]').evaluate(el => el.focus({preventScroll: true}));
+          await page.evaluate(() => scrollTo({top: 900, behavior: 'instant'})); await settle();
           if (i === 0) {
             await screenshot(width + '-reader');
             const image = page.locator('[data-page="reader"] img').first();
@@ -189,12 +194,29 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
             assert.ok(Math.abs(imagePosition.restored - imagePosition.activated) <= 3, 'modal restores the position at actual image activation');
             await page.evaluate(() => scrollTo(0, 900)); await settle();
           }
+          const point = () => page.evaluate(() => {
+            const nodes = Array.from(document.querySelectorAll('[data-layout="reader-body"] p'));
+            const p = nodes.find(node => node.textContent.trim() && node.getBoundingClientRect().bottom > 120);
+            return {y: scrollY, index: nodes.indexOf(p), top: p?.getBoundingClientRect().top};
+          });
+          const observation = {width, attempt: i, before: await point()};
+          await page.locator('[data-nav="back"]').evaluate(el => {
+            el.addEventListener('click', () => { window.__toolbarActivationY = scrollY; }, {once:true, capture:true});
+          });
+          (report.toolbarPositions ??= []).push(observation);
           await page.evaluate(() => { window.__backProbe.count = 0; });
-          await click('[data-nav="back"]'); await entries();
+          // A visible sticky button is already under the finger. Locator.click
+          // can first scroll its layout box, changing the very position under test.
+          await tapVisible(page, page.locator('[data-nav="back"]'), touchSession); await entries();
           assert.equal(await page.evaluate(() => window.__backProbe.count), 0, 'toolbar remains synchronous');
           await page.locator('[data-slot="entry-card-title"]').filter({ hasText: text }).first().click(); await reader(); await settle();
-          assert.ok(Math.abs(await page.evaluate(() => scrollY) - 900) <= 3, 'reader position restored');
-          await click('[data-nav="back"]'); await entries(); await settle();
+          observation.atClick = await page.evaluate(() => window.__toolbarActivationY);
+          observation.after = await point();
+          const {before, atClick, after} = observation;
+          assert.ok(Math.abs(before.y - 900) <= 3 && Math.abs(atClick - before.y) <= 1 &&
+            Math.abs(after.y - atClick) <= 3 && after.index === before.index && Math.abs(after.top - before.top) <= 3,
+          'same paragraph at toolbar activation and on return: ' + JSON.stringify(observation));
+          await tapVisible(page, page.locator('[data-nav="back"]'), touchSession); await entries(); await settle();
         }
       });
       if (readerOnly) await check('reader-shortcuts-flags-and-return-' + width, async () => {
@@ -232,7 +254,6 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await click('[data-nav="back"]'); await entries(); await settle();
       });
       if (options['reader-host'] === 'true') {
-        const { readerControls } = require('./reader_controls_scenarios.cjs');
         await readerControls({page, entries, ready: reader, touch: android,
           openReader: () => click('[data-slot="entry-card-title"]'),
           check: (name, run) => check(name + '-' + width, async () => {

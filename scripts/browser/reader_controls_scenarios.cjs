@@ -28,6 +28,14 @@ async function pointOn(node) {
   });
 }
 
+async function tapVisible(page, node, touchSession) {
+  const pt = await pointOn(node);
+  if (touchSession) {
+    await touchSession.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [pt]});
+    await touchSession.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+  } else await page.mouse.click(pt.x, pt.y);
+}
+
 async function readerControls({page, openReader, ready, entries, check, capture, touch = false}) {
   await openReader();
   await ready();
@@ -37,13 +45,7 @@ async function readerControls({page, openReader, ready, entries, check, capture,
   const key = () => page.locator('[data-page="reader"]').getAttribute('data-position-key');
   const touchSession = touch ? await page.context().newCDPSession(page) : null;
   const finger = (type, points) => touchSession.send('Input.dispatchTouchEvent', {type, touchPoints: points});
-  const tap = async node => {
-    const pt = await pointOn(node);
-    if (touch) {
-      await finger('touchStart', [pt]);
-      await finger('touchEnd', []);
-    } else await page.mouse.click(pt.x, pt.y);
-  };
+  const tap = node => tapVisible(page, node, touchSession);
   try {
     await check('controls-tap', async () => {
       await expectBars(page, true);
@@ -161,4 +163,4 @@ async function readerControls({page, openReader, ready, entries, check, capture,
   await entries();
 }
 
-module.exports = { readerControls, expectBars };
+module.exports = { readerControls, expectBars, tapVisible };

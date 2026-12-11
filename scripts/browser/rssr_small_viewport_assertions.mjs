@@ -570,12 +570,17 @@ async function checkPrimaryWorkflow(client) {
     await Promise.all([...document.querySelectorAll('[data-layout="reader-body"] img')].map(image=>image.decode()));
     window.__actionBody = document.querySelector('[data-layout="reader-body"]');
     window.__actionAnchor = window.__actionBody.querySelectorAll('p')[15];
+    window.__actionAnchor.dataset.acceptanceTarget = 'reading-position';
     window.__actionAnchor.scrollIntoView({block:'center',behavior:'instant'});
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     window.__actionPosition = window.__actionAnchor.getBoundingClientRect().top;
     window.__actionScroll = scrollY;
     window.__actionStatus = document.querySelector('[data-page="reader"] [data-layout="status-banner"][role="status"]');
   })()`);
+  if (await evaluate(client, `document.querySelector('[data-page="reader"]').dataset.readerControls === 'hidden'`)) {
+    await tapSelector(client, '[data-acceptance-target="reading-position"]');
+  }
+  await waitFor(client, `document.querySelector('[data-reader-controls="visible"]')`);
   for (const action of ['toggle-starred','mark-read']) {
     const selector = `[data-action="${action}"]`;
     const before = await evaluate(client, `document.querySelector(${JSON.stringify(selector)}).dataset.state`);
@@ -1058,6 +1063,10 @@ async function checkReaderImagesAndSelection(client) {
 }
 
 async function checkImageViewerLifecycle(client) {
+  if (await evaluate(client, `!!document.querySelector('[data-reader-controls="hidden"]')`)) {
+    await key(client, 'Tab', 'Tab');
+    await waitFor(client, `document.querySelector('[data-reader-controls="visible"]')`);
+  }
   await tapSelector(client, '[data-action="activate-home"]');
   await selectorExists(client, '[data-slot="entry-card-title"]');
   // Auto-refresh inserts newer text-only entries. Find the seeded image article

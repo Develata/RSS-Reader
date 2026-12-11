@@ -1,7 +1,7 @@
 # 阅读页玻璃工具栏与沉浸阅读
 
 - 日期为 2026-12-12，分支为 `codex/ui-experience-acceptance`，目标为 [PR #85](https://github.com/Develata/RSS-Reader/pull/85)。
-- 开工时主线为 `9cb28cc3`，PR 分支为 `5e41aa9d`。提交状态为 commit: pending。发布状态为 draft。
+- 开工时主线为 `9cb28cc3`，PR 分支为 `5e41aa9d`。阅读交互与矩阵提交为 `1550ee64`，主题能力检测提交为 `2d061a93`。PR 状态为草稿。
 
 ## 工作摘要与影响范围
 
@@ -19,8 +19,10 @@
 - `rssr_ui_feedback_acceptance.cjs readerSurfaces reader` 通过四套配色的玻璃、实色回退、短文切换和五种宽度两档字号的文末命中检查。预检首次发现浅色底栏标签最低对比度为 4.11∶1，修正后达到矩阵门槛。
 - `python3 scripts/check_ui_feedback_matrix.py` 识别 63 条流程和 80 个公开 UI 入口，判定器 14 项单测通过。R04–R07、W04、B08 逐项定义操作与反馈。详见[验收矩阵](../testing/release-ui-coverage-matrix.md)。
 
+- Android 返回用例在读取坐标后调用自动滚入视野的点击，记录到控件激活前从 900px 移至 565.45px。改用屏幕命中后的真实触摸，并校验实际激活坐标、段落和偏移。三次返回均在点击时与返回后保持 900px。浏览器端的收藏和返回流程也显式完成操作前的工具栏唤回。
+
 ## 设计与实机验收
 
-设计目标为 RSS Reader 文件的「07 · 正文」页。连接器当前选中了另一个项目，远端 Chromium 要求登录。版本、画板与回读结果以该文件的实际同步记录为准。
+[Penpot「07 · 阅读详情」](https://penpot.develata.me/?screen=workspace&team-id=f154fe8d-b0f4-80be-8008-d6e9bdc70b86&file-id=cadc1646-c70c-8009-8008-d6f40c2d8fdc&page-id=63fc74ca-8324-800c-8008-d948cbbc4faf) 已保存四张可编辑画板及一张交互说明。桌面和手机各有一条双向点按原型。回读核对了两态每行正文的文字和坐标、上下栏背景模糊 12px、四条连线目的地以及命名版本，文件验证为零错误。[同步记录](../testing/evidence/2026-12-12-reader-controls/penpot.json) · [离线画稿](../design/reader-controls.svg) · [实际应用截图](../testing/evidence/2026-12-12-reader-controls/)。
 
 H01–H06 的语音、实体屏幕边缘及中文输入法候选窗按[实机操作表](../testing/release-ui-coverage-matrix.md#原生-ci-与实机留证)逐步核对。

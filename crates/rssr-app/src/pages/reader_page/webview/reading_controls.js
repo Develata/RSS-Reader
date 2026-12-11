@@ -7,6 +7,7 @@ const chrome = '[data-layout="app-nav-shell"], [data-layout="reader-bottom-bar"]
 const interactive = 'a, button, input, textarea, select, label, summary, img, video, audio, iframe, [role="button"], [contenteditable]:not([contenteditable="false"])';
 const scrollKeys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 let tap, tapTimer, scroll, scrollTimer;
+let lastY = window.scrollY;
 const visible = show => {
     const state = show ? 'visible' : 'hidden';
     if (reader.dataset.readerControls !== state) reader.dataset.readerControls = state;
@@ -19,7 +20,7 @@ const protectedFocus = () => {
 };
 const cancelTap = () => { tap = null; clearTimeout(tapTimer); };
 const endScroll = () => { scroll = null; clearTimeout(scrollTimer); };
-const reset = () => { cancelTap(); endScroll(); visible(true); };
+const reset = () => { cancelTap(); endScroll(); lastY = window.scrollY; visible(true); };
 const ready = () => reader.dataset.positionReady === 'true';
 const plain = node => (reader.contains(node) || node === reader.parentElement || node === document.body) &&
     !node.closest(chrome + ', ' + interactive);
@@ -52,24 +53,25 @@ listen(window, 'click', event => {
 });
 listen(document, 'selectionchange', () => { if (selected()) cancelTap(); });
 
-function edge() {
+function edge(y) {
     const max = document.scrollingElement.scrollHeight - document.documentElement.clientHeight;
     if (max <= 2) return 'short';
-    if (window.scrollY <= 1) return 'start';
-    return window.scrollY >= max - 1 ? 'end' : 'middle';
+    if (y <= 1) return 'start';
+    return y >= max - 1 ? 'end' : 'middle';
 }
-function renewScroll() {
+function renewScroll(delay) {
     clearTimeout(scrollTimer);
-    scrollTimer = setTimeout(endScroll, 240);
+    scrollTimer = setTimeout(endScroll, delay);
 }
 function armScroll() {
     if (!ready() || selected() || protectedFocus()) return;
     cancelTap();
     if (!scroll) {
         const body = reader.querySelector('[data-layout="reader-body"]');
-        scroll = {from: window.scrollY, edge: edge(), line: parseFloat(getComputedStyle(body).lineHeight)};
+        // Passive wheel/touch listeners can run after the compositor moved the viewport.
+        scroll = {from: lastY, edge: edge(lastY), line: parseFloat(getComputedStyle(body).lineHeight)};
     }
-    renewScroll();
+    renewScroll(1000);
 }
 listen(window, 'wheel', event => { if (event.deltaY && !event.ctrlKey) armScroll(); });
 listen(window, 'touchmove', event => { if (event.touches.length === 1) armScroll(); else endScroll(); });
@@ -83,14 +85,15 @@ listen(window, 'focusin', event => {
     if (event.target.closest(chrome)) { cancelTap(); visible(true); }
 });
 listen(window, 'scroll', () => {
+    lastY = window.scrollY;
     if (!scroll || selected() || protectedFocus()) return;
-    const next = edge();
+    const next = edge(lastY);
     if (next !== 'middle' && next !== scroll.edge) {
         visible(true);
         scroll.from = window.scrollY;
     } else if (next === 'middle' && Math.abs(window.scrollY - scroll.from) >= scroll.line) visible(false);
     scroll.edge = next;
-    renewScroll();
+    renewScroll(240);
 });
 
 await dioxus.recv();
