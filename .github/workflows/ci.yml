@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       acceptance_long:
-        description: Include the server acceptance scenarios that wait 30 seconds or more
+        description: Run long server cases (required for a complete UI matrix)
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -37,8 +37,8 @@ jobs:
         with:
           # A pull request checks out its merge commit; the first parent is the base.
           fetch-depth: 2
-      # Documentation alone (Markdown anywhere, or anything under docs/, which no build or
-      # test reads) cannot change a result, so the other jobs are skipped and the gate
+      # The workflow matrix is executable input. Other documentation-only changes
+      # cannot change a result, so the other jobs are skipped and the gate
       # accepts that. Only a pull request may skip: it is compared as a whole with its
       # base, so an earlier cancelled run cannot hide code. A push to main always runs
       # everything, because a documentation push can cancel the run still testing the
@@ -62,7 +62,7 @@ jobs:
                   capture_output=True, timeout=120, check=True)
               # Paths stay bytes: Git file names need not be UTF-8.
               files = [name for name in diff.stdout.split(b'\0') if name]
-              docs = bool(files) and all(
+              docs = b'docs/testing/release-ui-coverage-matrix.md' not in files and bool(files) and all(
                   name.endswith(b'.md') or name.startswith(b'docs/') for name in files)
               print(f'{len(files)} changed files; documentation only: {docs}')
               return docs
@@ -137,7 +137,9 @@ jobs:
         with:
           node-version: 24
       - name: Check user workflows and their executable acceptance scenarios
-        run: python3 scripts/check_ui_feedback_matrix.py
+        run: |
+          python3 scripts/check_ui_feedback_matrix.py
+          python3 scripts/test_ui_feedback_matrix.py
       - name: Check browser traffic tracking and acceptance error reporting
         run: node --test scripts/browser/api_traffic.test.mjs scripts/browser/server_acceptance.test.mjs scripts/browser/workspace_response_probe.test.cjs
       - uses: dtolnay/rust-toolchain@stable
@@ -357,7 +359,7 @@ jobs:
   web-ui:
     needs: web-smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -370,7 +372,7 @@ jobs:
     env:
       PRESET: ${{ matrix.preset }}
       EXTRA_SUITES: ${{ matrix.extra-suites && 'true' || 'false' }}
-      ACCEPTANCE_LONG: ${{ inputs.acceptance_long && 'true' || 'false' }}
+      ACCEPTANCE_LONG: ${{ (github.event_name != 'workflow_dispatch' || inputs.acceptance_long) && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -419,7 +421,7 @@ jobs:
         if: ${{ !cancelled() && env.EXTRA_SUITES == 'true' && steps.shared-build.outcome == 'success' }}
         run: |
           read -r -a args <<< "$UI_ARGS"
-          # 常规 CI 跑短场景；手动运行可选择纳入等待 30 秒以上的长场景。
+          # PR 和主分支运行完整矩阵，手动短跑会在汇总中显示跳过的见证。
           acceptance_args=()
           if [[ "$ACCEPTANCE_LONG" == true ]]; then acceptance_args=(--long); fi
           bash scripts/run_server_web_regression.sh "${args[@]}" --suite acceptance "${acceptance_args[@]}" --log-dir target/ci-ui/acceptance
@@ -467,19 +469,7 @@ jobs:
           export RSSR_WEB_BIN="$PWD/target/ci-server/rssr-web"
           export RSSR_FIXTURE_BIN="$PWD/target/ci-server/examples/browser_fixture_library"
           chmod +x "$RSSR_WEB_BIN" "$RSSR_FIXTURE_BIN"
-          export ARTIFACT_DIR="$PWD/target/ci-workspace/response_probe"
-          mkdir -p "$ARTIFACT_DIR"
-          node scripts/browser/workspace_response_probe.browser.cjs > "$ARTIFACT_DIR/run.log" 2>&1 || { cat "$ARTIFACT_DIR/run.log"; exit 1; }
-          for suite in workspace ui_feedback entries_lifecycle directory_window directory_window_boundaries directory_window_review directory_page_order native_preparation reader_host; do
-            script="rssr_${suite}_acceptance.cjs"
-            if [[ "$suite" == directory_window_boundaries || "$suite" == directory_window_review ]]; then script="rssr_${suite}.cjs"; fi
-            export ARTIFACT_DIR="$PWD/target/ci-workspace/$suite"
-            mkdir -p "$ARTIFACT_DIR"
-            node "scripts/browser/$script" > "$ARTIFACT_DIR/run.log" 2>&1 || { cat "$ARTIFACT_DIR/run.log"; exit 1; }
-          done
-          export ARTIFACT_DIR="$PWD/target/ci-workspace/transport"
-          mkdir -p "$ARTIFACT_DIR"
-          node scripts/browser/rssr_directory_transport_acceptance.cjs --offline-fixture true --artifact-dir "$ARTIFACT_DIR" > "$ARTIFACT_DIR/run.log" 2>&1 || { cat "$ARTIFACT_DIR/run.log"; exit 1; }
+          bash scripts/run_ui_workflows.sh workspace target/ci-workspace
       - name: Preserve workspace evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -490,6 +480,35 @@ jobs:
             target/ci-workspace/*/*.log
             target/ci-workspace/*/*.png
             target/ci-workspace/*/*.html
+          retention-days: 7
+
+  ui-workflow-results:
+    needs: [workspace, web-ui, reading-workspace]
+    if: ${{ !cancelled() && needs.workspace.outputs.docs-only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ci-ui-*
+          merge-multiple: true
+          path: target/matrix/web
+      - uses: actions/download-artifact@v8
+        if: ${{ !cancelled() }}
+        with:
+          name: ci-reading-workspace
+          path: target/matrix/workspace
+      - name: Grade every formal Web workflow against this checkout
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_ui_feedback_matrix.py --profile web --evidence target/matrix \
+            --output target/matrix/workflow-results.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ci-ui-workflow-results
+          path: target/matrix/workflow-results.json
           retention-days: 7
 
   # One job builds every harness once and runs them in turn: per-harness jobs spent
@@ -700,7 +719,7 @@ jobs:
   # Keep the former required-check name stable, now aggregating every module.
   lint-and-test:
     if: always()
-    needs: [workspace, format, test-tools, release-ui-runner, native-module, web-smoke, web-ui, reading-workspace, wasm-browser-contract, android-smoke]
+    needs: [workspace, format, test-tools, release-ui-runner, native-module, web-smoke, web-ui, reading-workspace, ui-workflow-results, wasm-browser-contract, android-smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

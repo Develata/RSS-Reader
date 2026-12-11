@@ -1,59 +1,261 @@
-"""Fail CI when a public UI entry or the scenario named by a matrix row goes missing."""
+"""Check the UI inventory, then grade the requested host using its actual execution reports."""
+import argparse
+from collections import defaultdict
+from dataclasses import dataclass
+from hashlib import sha256
+from itertools import product
+import json
+import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = ROOT / "docs/testing/release-ui-coverage-matrix.md"
-ATTRIBUTE = r"data-(?:action|nav|field)"
+
+
+@dataclass(frozen=True)
+class Source:
+    path: str
+    suite: str
+    records: str
+    preset: str | None = None
+    profile: str = "web"
+
+
+SOURCES = {
+    "WEB": Source("web/default/assertions.json", "regression", "assertions", "default"),
+    "GLASS": Source("web/amethyst-glass/assertions.json", "regression", "assertions", "amethyst-glass"),
+    "THEME": Source("web/theme-matrix/assertions.json", "theme-matrix", "assertions", "default"),
+    "FEED": Source("web/feed-smoke/assertions.json", "feed-smoke", "assertions", "default"),
+    "SERVER": Source("web/acceptance/assertions.json", "acceptance", "scenarios"),
+    "UI": Source("workspace/ui_feedback/feedback.json", "ui_feedback", "cases"),
+    "WS": Source("workspace/workspace/acceptance.json", "workspace", "results"),
+    "LIFE": Source("workspace/entries_lifecycle/acceptance.json", "entries_lifecycle", "results"),
+    "PREF": Source("workspace/native_preparation/acceptance.json", "native_preparation", "results"),
+    "HOST": Source("workspace/reader_host/acceptance.json", "reader_host", "checks"),
+    "WINDOW": Source("workspace/directory_window_review/review.json", "directory_window_review", "results"),
+    "PAGE": Source("workspace/directory_page_order/acceptance.json", "directory_page_order", "results"),
+    "ORACLE": Source("workspace/feedback_oracles/controls.json", "feedback_oracles", "results"),
+    "MAC": Source("macos/acceptance.json", "macos_wkwebview", "cases", profile="macos"),
+    "DEMO": Source("result.json", "pages", "cases", profile="pages"),
+}
+AXES = {
+    "palette": ("default-light", "default-dark", "amethyst-glass-light", "amethyst-glass-dark"),
+    "width": ("320", "480", "720", "1000", "1001", "1440"),
+    "scale": ("100%", "200%"),
+    "workspaceWidth": ("1536", "390"),
+    "readerWidth": ("1280", "390"),
+    "orderView": ("1278-light", "1278-dark", "760-light", "390-dark"),
+}
+CASE_ID = re.compile(r"[A-Z]\d{2}")
+ATTRIBUTE = r"data-(action|nav|field)"
 PUBLIC_RSX = re.compile(r'"' + ATTRIBUTE + r'"\s*:\s*"([a-z][a-z0-9-]+)"')
 PUBLIC_JS = re.compile(r"""setAttribute\(['"]""" + ATTRIBUTE + r"""['"],\s*['"]([a-z][a-z0-9-]+)['"]""")
-CASE = re.compile(r"[A-Z]\d{2}")
 
 
-def main():
-    suites, entries, covered, cases, errors = {}, set(), set(), set(), []
+def expand(name):
+    axes = re.findall(r"\{(\w+)\}", name)
+    if len(axes) != len(set(axes)) or any(axis not in AXES for axis in axes):
+        raise ValueError(f"unknown or repeated matrix dimension in {name!r}")
+    for values in product(*(AXES[axis] for axis in axes)):
+        yield name.format(**dict(zip(axes, values)))
+
+
+def inventory():
+    entries = set()
+    for file in (ROOT / "crates/rssr-app/src").rglob("*"):
+        if file.suffix in {".rs", ".js"}:
+            pattern = PUBLIC_RSX if file.suffix == ".rs" else PUBLIC_JS
+            entries.update(f"{kind}/{name}" for kind, name in pattern.findall(file.read_text(encoding="utf-8")))
+    return entries
+
+
+def declared_entries(cells):
+    return set(re.findall(r"`((?:action|nav|field)/[a-z][a-z0-9-]+)`", cells))
+
+
+def load_matrix():
+    cases, covered = {}, set()
     for line in MATRIX.read_text(encoding="utf-8").splitlines():
-        suite = re.fullmatch(r"\| `([A-Z]+)` \| \[[^]]+\]\(([^)]+)\) \|", line)
-        if suite:
-            name, link = suite.groups()
-            path = (MATRIX.parent / link).resolve()
-            if not path.is_file() or not path.is_relative_to(ROOT):
-                errors.append(f"{name}: cannot read {link}")
-            elif name in suites:
-                errors.append(f"duplicate suite {name}")
-            else:
-                suites[name] = path.read_text(encoding="utf-8")
-            continue
         cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if not CASE.fullmatch(cells[0]):
+        key = cells[0]
+        if not CASE_ID.fullmatch(key):
             continue
-        case = cells[0]
-        if case in cases or len(cells) != 6 or not all(cells):
-            errors.append(f"{case}: duplicate or incomplete workflow row")
+        if key in cases or len(cells) != 6 or not all(cells):
+            raise ValueError(f"{key}: duplicate or incomplete workflow")
+        covered.update(declared_entries(cells[1]))
+        if key == "P02" and cells[-1] == "实机专项":
+            cases[key] = ("device", [])
             continue
-        cases.add(case)
-        covered.update(re.findall(r"`([a-z][a-z0-9-]+)`", cells[1]))
-        refs = re.findall(r"`([A-Z]+)/([^`]+)`", cells[-1])
-        if not refs:
-            errors.append(f"{case}: missing executable scenario")
-        for name, scenario in refs:
-            if scenario not in suites.get(name, ""):
-                errors.append(f"{case}: cannot find {name}/{scenario}")
+        refs = []
+        for item in cells[-1].split("、"):
+            match = re.fullmatch(r"`([A-Z]+)/([^`]+)`", item)
+            if not match or match[1] not in SOURCES:
+                raise ValueError(f"{key}: invalid witness {item}")
+            refs.extend((match[1], name) for name in expand(match[2]))
+        if len(set(refs)) != len(refs):
+            raise ValueError(f"{key}: duplicate witness")
+        profiles = {SOURCES[alias].profile for alias, _ in refs}
+        if len(profiles) != 1:
+            raise ValueError(f"{key}: use one execution host per row")
+        cases[key] = (profiles.pop(), refs)
+    missing = inventory() - covered
+    if missing:
+        raise ValueError("unmapped UI entries: " + ", ".join(sorted(missing)))
+    if {profile for profile, _ in cases.values()} != {"device", "pages", "macos", "web"}:
+        raise ValueError("missing host workflows")
+    return cases, covered
 
-    for source in (ROOT / "crates/rssr-app/src").rglob("*"):
-        if source.suffix in {".rs", ".js"}:
-            pattern = PUBLIC_RSX if source.suffix == ".rs" else PUBLIC_JS
-            entries.update(pattern.findall(source.read_text(encoding="utf-8")))
-    for entry in sorted(entries - covered):
-        errors.append(f"unmapped UI entry: {entry}")
-    if errors:
-        print("\n".join(errors), file=sys.stderr)
-        return 1
-    print(f"{len(cases)} workflows, {len(entries)} literal UI entry names, {len(suites)} executable sources")
-    return 0
+
+PASS = ("pass", "passed")
+
+
+def build_identity(root, source, data, commit):
+    if source.profile == "pages":
+        package = json.loads((root / "pages-build.json").read_text())
+        digest = package["wasm"][data["wasmPath"]]
+        for actual, expected in [(data["indexSha256"], package["indexSha256"]), (data["wasmSha256"], digest)]:
+            if not re.fullmatch("[0-9a-f]{64}", actual) or actual != expected:
+                raise ValueError("Pages entry document or WASM digest mismatch")
+        if package["commit"] != commit:
+            raise ValueError("Pages packaging commit mismatch")
+        return {"indexSha256": data["indexSha256"], "wasmSha256": digest, "wasmPath": data["wasmPath"]}
+    if source.profile == "macos":
+        if data["commit"] != commit or not re.fullmatch("[0-9a-f]{64}", data["binarySha256"]):
+            raise ValueError("macOS build identity missing or mismatched")
+        return {"binarySha256": data["binarySha256"], "host": data["host"]}
+    expected = f"dev-{commit[:12]}"
+    if data.get("serverBuild") != expected:
+        raise ValueError(f"expected {expected}, received {data.get('serverBuild')!r}")
+    return {"serverBuild": expected}
+
+
+def check_status(row):
+    if isinstance(row.get("pass"), bool):
+        return "passed" if row["pass"] else "failed"
+    if row.get("status") in PASS:
+        return "passed"
+    if row.get("status") in ("fail", "failed"):
+        return "failed"
+    if row.get("status") == "skipped":
+        return "skipped"
+    raise ValueError(f"invalid result for {row['name']!r}")
+
+
+def read_source(root, source, commit, entries):
+    path = root / source.path
+    if not path.exists():
+        return {"path": source.path, "status": "missing", "reason": "report absent"}, {}
+    meta = {"path": source.path}
+    records = defaultdict(list)
+    try:
+        raw = path.read_bytes()
+        meta["sha256"] = sha256(raw).hexdigest()
+        data = json.loads(raw)
+        if data["suite"] != source.suite or (source.preset and data["preset"] != source.preset):
+            raise ValueError("wrong suite or theme")
+        meta.update(build_identity(root, source, data, commit))
+        if source.suite == "ui_feedback":
+            observed = data["observedEntries"]
+            if not observed or not isinstance(observed, list):
+                raise ValueError("no rendered UI entry inventory")
+            unknown = set(observed) - entries
+            if unknown:
+                raise ValueError("unmapped rendered UI entries: " + ", ".join(sorted(unknown)))
+        for row in data[source.records]:
+            name = row["name"]
+            status = check_status(row)
+            if source.suite == "acceptance" and status == "passed":
+                if not row["checks"] or not all(check["ok"] is True for check in row["checks"]):
+                    raise ValueError(f"scenario without successful assertions: {name}")
+            if records[name] and source.suite != "regression":
+                raise ValueError(f"duplicate result for {name!r}")
+            records[name].append(status)
+        if data["status"] not in PASS or any(data.get(k) for k in ("consoleErrors", "pageErrors", "errors")):
+            meta.update(status="failed", reason=data.get("error") or "suite failed or reported unexpected errors")
+        else:
+            meta["status"] = "passed"
+    except (ValueError, TypeError, KeyError, OSError) as error:
+        meta.update(status="invalid", reason=str(error))
+    return meta, records
+
+
+def grade(cases, entries, profile, root, commit):
+    sources, results = {}, {}
+    rows = {}
+    for key, (host, refs) in cases.items():
+        if host != profile:
+            rows[key] = {"host": host, "status": "manual" if host == "device" else "other-host"}
+            continue
+        checks = []
+        for alias, name in refs:
+            if alias not in sources:
+                sources[alias], results[alias] = read_source(root, SOURCES[alias], commit, entries)
+            status = sources[alias]["status"]
+            if status in ("passed", "failed"):
+                status = "passed"
+                matches = results[alias].get(name, [])
+                if not matches:
+                    status = "missing"
+                elif "failed" in matches:
+                    status = "failed"
+                elif "skipped" in matches:
+                    status = "skipped"
+            checks.append({"source": alias, "name": name, "status": status})
+        statuses = {item["status"] for item in checks}
+        verdict = next((s for s in ("invalid", "failed", "missing", "skipped") if s in statuses), "passed")
+        unhealthy = sorted({c["source"] for c in checks if sources[c["source"]]["status"] == "failed"})
+        if unhealthy and verdict == "passed":
+            verdict = "failed"
+        rows[key] = {"host": host, "status": verdict, "checks": checks}
+        if unhealthy:
+            rows[key]["failedSuites"] = unhealthy
+    return {"commit": commit, "profile": profile, "sources": sources, "workflows": rows}
+
+
+def run():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profile", choices=("web", "pages", "macos"))
+    parser.add_argument("--evidence", type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--commit", help="full commit of the tested build (defaults to checkout HEAD)")
+    args = parser.parse_args()
+    cases, entries = load_matrix()
+    if args.profile is None and args.evidence is None and args.output is None and args.commit is None:
+        print(f"{len(cases)} workflow definitions, {len(inventory())} literal UI entries; execution not graded")
+        return 0
+    if not (args.profile and args.evidence and args.output):
+        parser.error("grading requires --profile, --evidence and --output")
+    commit = args.commit or subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    if not re.fullmatch("[0-9a-f]{40}", commit):
+        parser.error("expected a full Git commit")
+    receipt = grade(cases, entries, args.profile, args.evidence, commit)
+    if run_id := os.environ.get("GITHUB_RUN_ID"):
+        receipt["ci"] = {"workflow": os.environ.get("GITHUB_WORKFLOW"), "runId": run_id,
+                         "attempt": os.environ.get("GITHUB_RUN_ATTEMPT")}
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"### UI 流程验收 · {args.profile} · `{commit[:12]}`\n\n| 流程 | 平台 | 结果 | 明细 |\n| --- | --- | --- | --- |")
+    passed = True
+    for key, row in receipt["workflows"].items():
+        checks = row.get("checks", [])
+        issues = [c["source"] + "/" + c["name"] for c in checks if c["status"] != "passed"]
+        issues.extend(row.get("failedSuites", []))
+        label = "；".join(issues) if issues else (str(len(checks)) if checks else "—")
+        print(f"| {key} | {row['host']} | {row['status']} | {label} |")
+        if row["host"] == args.profile and row["status"] != "passed":
+            passed = False
+    for alias, source in receipt["sources"].items():
+        if "reason" in source:
+            print(f"\n{alias} {source['status']} · {source['reason']}")
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(run())
+    except (OSError, ValueError) as err:
+        sys.exit(str(err))

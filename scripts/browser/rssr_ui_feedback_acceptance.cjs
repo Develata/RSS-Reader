@@ -5,20 +5,22 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium, expect } = require('playwright/test');
 const fixture = require('./directory_fixture.cjs');
+const { openSeed: seed } = fixture;
+const feedScenarios = require('./feed_feedback_scenarios.cjs');
 
 const action = name => '[data-action="' + name + '"]';
 const field = name => '[data-field="' + name + '"]';
 const row = '[data-layout="entry-card"]';
 const dock = '[data-layout="reader-bottom-bar"]';
 const artifacts = path.resolve(process.env.ARTIFACT_DIR || 'target/ui-feedback');
-const report = { cases: [], measurements: [], pageErrors: [] };
+const report = { suite: 'ui_feedback', status: 'failed', cases: [], measurements: [], pageErrors: [] };
 
-async function seed(page, entry, route, preset, edit) {
-  await page.goto('about:blank');
-  const { cookie } = await fixture.get(page).server.useSeed(entry, { preset, edit });
-  const split = cookie.indexOf('=');
-  await page.context().addCookies([{ name: cookie.slice(0, split), value: cookie.slice(split + 1), url: fixture.origin }]);
-  await page.goto(fixture.origin + route);
+// Sample actual renderings as well as checking the literal RSX/JS inventory in CI.
+const observedEntries = new Set();
+async function observeEntries(page) {
+  const entries = await page.evaluate(() => ['action', 'nav', 'field'].flatMap(kind =>
+    Array.from(document.querySelectorAll('[data-' + kind + ']'), el => kind + '/' + el.getAttribute('data-' + kind))));
+  for (const entry of entries) observedEntries.add(entry);
 }
 
 async function viewport(page, width, scale) {
@@ -144,6 +146,7 @@ async function directory(page) {
       await opener.focus(); await page.keyboard.press('Enter');
       await expect(modal).toHaveAttribute('aria-modal', 'true');
       await expect(close).toBeFocused();
+      await observeEntries(page);
       const lastGroup = modal.locator('[data-directory-kind="group"]').last();
       await expect(lastGroup).toBeVisible();
       await page.keyboard.press('Shift+Tab');
@@ -258,79 +261,36 @@ async function fieldErrors(page) {
   await expect(page.locator(field('reader-font-scale'))).toHaveValue('1.25');
 }
 
-async function discovery(page) {
-  await seed(page, 'directory-contract', '/feeds');
-  const url = fixture.get(page).feeds.base + '/discover/two-feeds.html';
-  const cards = page.locator('[data-layout="feed-card"]');
-  await expect(cards.first()).toBeVisible();
-  const initial = await cards.count();
-  const input = page.locator('#feed-url-input');
-  const candidate = page.locator(action('select-feed-candidate'));
-  await input.fill(url);
-  await page.locator(action('add-feed')).click();
-  await expect(candidate).toHaveCount(2);
-  await expect(page.getByText('发现多个订阅，请选择一个地址。')).toBeVisible();
-  await page.locator(action('cancel-feed-discovery')).click();
-  await expect(candidate).toHaveCount(0); await expect(cards).toHaveCount(initial); await expect(input).toHaveValue(url);
-  await page.locator(action('add-feed')).click();
-  const reviews = candidate.filter({ hasText: '/new/reviews.xml' });
-  await reviews.click();
-  await expect(candidate).toHaveCount(0); await expect(cards).toHaveCount(initial + 1);
-  await expect(page.locator('[data-page="feeds"] [role="status"]').filter({ hasText: '订阅已保存并完成首次刷新。' })).toBeVisible();
-  await page.reload();
-  await expect(cards.filter({ hasText: '/new/reviews.xml' })).toHaveCount(1);
-  await expect(cards.filter({ hasText: '/new/news.xml' })).toHaveCount(0);
-}
-
-// Use a separate authenticated read so retaining the old DOM cannot mask a partial import.
-async function importRecovery(page) {
-  await seed(page, 'directory-contract', '/feeds');
-  const banner = page.locator('[data-page="feeds"] [data-layout="status-banner"][role="status"]');
-  const read = async resource => {
-    const response = await page.request.get(fixture.origin + '/api/v1/' + resource);
-    assert.equal(response.status(), 200, resource);
+async function saveRangeAndDefault(page) {
+  await seed(page, 'reader-demo', '/settings');
+  const load = async () => {
+    const response = await page.request.get(fixture.origin + '/api/v1/settings');
+    assert.equal(response.status(), 200);
     return response.json();
   };
-  const library = () => Promise.all(['feeds', 'settings'].map(read));
-  await expect(page.locator('[data-feed-id]').first()).toBeVisible();
-  const before = await library();
-  for (const [format, bad, reason, success] of [
-    ['config', '{', '配置包不是有效的 JSON', '配置包已导入'],
-    ['opml', '<opml', 'OPML 无法解析', 'OPML 已导入'],
-  ]) {
-    const input = page.locator(field(format + '-text'));
-    const submit = page.locator(action('import-' + format));
-    await page.locator(action('export-' + format)).click();
-    await expect(input).not.toHaveValue('');
-    const valid = await input.inputValue();
-    await input.fill(bad);
-    if (format === 'config') {
-      await submit.click();
-      await expect(submit).toHaveAccessibleName('确认覆盖导入');
-      await expect(banner).toContainText('再次点击');
-      await input.fill(bad + ' ');
-      await expect(submit).toHaveAccessibleName('导入配置');
-      await expect(banner).not.toContainText('再次点击');
-      assert.deepEqual(await library(), before, 'changing the draft revoked confirmation');
-      await submit.click();
-    }
-    await submit.click();
-    await expect(banner).toHaveAttribute('data-state', 'error');
-    await expect(banner).toContainText(reason);
-    await expect(input).toHaveValue(format === 'config' ? bad + ' ' : bad);
-    assert.deepEqual(await library(), before, format + ' failure changed the library');
-    await input.fill(valid);
-    await submit.click();
-    if (format === 'config') {
-      await expect(banner).toContainText('再次点击');
-      await submit.click();
-    }
-    await expect(banner).toContainText(success);
-    await expect(banner).toHaveAttribute('data-state', 'info');
-    await page.reload();
-    await expect(page.locator('[data-feed-id]').first()).toBeVisible();
-    assert.deepEqual(await library(), before, format + ' retry did not round trip');
-  }
+  const before = await load();
+  const interval = page.locator(field('refresh-interval'));
+  const size = page.locator(field('entries-page-size'));
+  const save = page.locator(action('save-settings'));
+  const banner = page.locator('[data-layout="settings-save-region"] [role="status"]');
+  await expect(interval).toHaveValue(String(before.refresh_interval_minutes));
+  const max = Number(await interval.getAttribute('max'));
+  await interval.fill(String(max + 1));
+  await save.click();
+  await expect(banner).toHaveAttribute('data-state', 'error');
+  await expect(banner).toContainText('刷新间隔必须在 1 到 ' + max + ' 分钟之间');
+  await expect(interval).toHaveValue(String(max + 1));
+  assert.deepEqual(await load(), before);
+  await interval.fill(String(before.refresh_interval_minutes + 1));
+  await size.fill('0');
+  await save.click();
+  await expect(banner).toContainText('设置已保存');
+  await expect(banner).toContainText('已回退为默认值 100');
+  await expect(size).toHaveValue('100');
+  await page.reload();
+  await expect(interval).toHaveValue(String(before.refresh_interval_minutes + 1));
+  await expect(size).toHaveValue('100');
+  assert.deepEqual(await load(), { ...before, refresh_interval_minutes: before.refresh_interval_minutes + 1, entries_page_size: 100 });
 }
 
 async function repositoryLink(page) {
@@ -348,6 +308,8 @@ async function repositoryLink(page) {
 
 async function login(page) {
   await seed(page, 'reader-demo', '/settings');
+  await expect(page.locator('[data-page="settings"]')).toBeVisible();
+  await page.goto('about:blank');
   await page.context().clearCookies();
   await page.goto(fixture.origin + '/settings');
   const username = page.getByLabel('用户名');
@@ -369,23 +331,27 @@ async function login(page) {
   await fs.mkdir(artifacts, { recursive: true });
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, channel: process.env.CHROME_BIN ? undefined : 'chrome' });
   const context = await browser.newContext();
+  let page;
   try {
     await fixture.install(context, path.resolve(__dirname, '../..'));
-    const page = await context.newPage();
+    page = await context.newPage();
     page.on('pageerror', error => report.pageErrors.push(error.message));
     const palettes = async () => {
       for (const preset of [null, 'amethyst-glass']) for (const mode of ['light', 'dark'])
         await record('paint ' + (preset || 'default') + ' ' + mode, () => appearance(page, preset, mode));
     };
-    const suites = { appearance: palettes, directory, reader, fieldErrors, discovery, importRecovery, login, repositoryLink };
+    const suites = { appearance: palettes, directory, reader, fieldErrors, saveRangeAndDefault, ...feedScenarios, login, repositoryLink };
     for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(suites)) {
       assert.ok(Object.hasOwn(suites, name), 'unknown UI suite ' + name);
       await record(name, () => suites[name](page));
+      await observeEntries(page);
     }
     report.browser = browser.version();
-    report.serverBuild = fixture.get(page).server.buildId;
     assert.deepEqual(report.pageErrors, []);
+    report.status = 'passed';
   } finally {
+    report.serverBuild = page && fixture.get(page).server.buildId;
+    report.observedEntries = [...observedEntries].sort();
     await fs.writeFile(path.join(artifacts, 'feedback.json'), JSON.stringify(report, null, 2) + '\n');
     await context.close(); await browser.close();
   }

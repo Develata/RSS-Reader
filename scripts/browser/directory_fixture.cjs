@@ -82,3 +82,11 @@ exports.install = async (context, repo) => {
     await route.fulfill({contentType:'text/html; charset=utf-8', body:`<!doctype html><meta charset="utf-8"><script>localStorage.removeItem('rssr-entry-search');location.replace(${JSON.stringify(next)});</script>`});
   });
 };
+
+exports.openSeed = async function (page, entry, route, preset, edit) {
+  await page.goto('about:blank');
+  const { cookie } = await exports.get(page).server.useSeed(entry, { preset, edit });
+  const split = cookie.indexOf('=');
+  await page.context().addCookies([{ name: cookie.slice(0, split), value: cookie.slice(split + 1), url: origin }]);
+  await page.goto(origin + route);
+};

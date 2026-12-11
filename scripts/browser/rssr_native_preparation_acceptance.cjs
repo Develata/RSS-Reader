@@ -12,14 +12,17 @@ const action = name => `[data-action="${name}"]`;
 (async () => {
   const output = path.resolve(process.env.ARTIFACT_DIR || 'target/native-preparation-acceptance');
   await fs.mkdir(output, { recursive: true });
-  const report = { status: 'running', results: [], pageErrors: [], consoleErrors: [], patches: [] };
+  const report = { suite: 'native_preparation', status: 'running', results: [], pageErrors: [], consoleErrors: [], patches: [] };
   await fs.writeFile(path.join(output, 'acceptance.json'), JSON.stringify(report, null, 2));
   let browser, context, page, dav, releasePull = () => {}, releasePatch = () => {};
+  let rejectUpload = false, uploads = 0;
   let remote, pullGate = Promise.resolve(), pullCount = 0;
   try {
     dav = http.createServer(async (request, response) => {
       try {
         if (request.method === 'PUT') {
+          uploads++;
+          if (rejectUpload) { request.resume(); response.writeHead(403).end(); return; }
           const chunks = []; for await (const chunk of request) chunks.push(chunk);
           remote = JSON.parse(Buffer.concat(chunks).toString('utf8'));
           response.writeHead(201).end(); return;
@@ -224,6 +227,68 @@ const action = name => `[data-action="${name}"]`;
       await expect(page.locator(field('webdav-endpoint'))).toBeVisible();
       await expect(page.locator(field('webdav-password'))).toHaveValue('');
     });
+    await record('webdav-upload-denied-and-retried', async () => {
+      const endpoint = 'http://127.0.0.1:' + dav.address().port + '/';
+      await page.locator(field('webdav-endpoint')).fill(endpoint);
+      const local = await settings(), oldRemote = structuredClone(remote);
+      const size = page.locator(field('entries-page-size'));
+      const draft = String(local.entries_page_size + 1);
+      await size.fill(draft);
+      const count = uploads;
+      rejectUpload = true;
+      try {
+        await page.locator(action('push-webdav')).click();
+        const feedback = page.locator('[data-layout="settings-save-region"] [role="status"]');
+        await expect(feedback).toHaveAttribute('data-state', 'error');
+        await expect(feedback).toContainText('上传配置失败');
+        assert.equal(uploads, count + 1);
+        assert.deepEqual(remote, oldRemote);
+        await stored(local);
+        await expect(size).toHaveValue(draft);
+      } finally { rejectUpload = false; }
+      await page.locator(action('push-webdav')).click();
+      await status('配置已上传到 WebDAV');
+      assert.equal(uploads, count + 2, 'one request per explicit attempt');
+      assert.deepEqual(remote.settings, local);
+      await expect(size).toHaveValue(draft);
+      await save();
+      await stored({ ...local, entries_page_size: Number(draft) });
+    });
+
+    await record('webdav-conflict-and-explicit-resolution', async () => {
+      const endpoint = 'http://127.0.0.1:' + dav.address().port + '/';
+      await page.locator(field('webdav-endpoint')).fill(endpoint);
+      await page.locator(action('save-webdav-sync')).click();
+      await status('已记住 WebDAV 端点');
+      await page.locator(action('push-webdav')).click();
+      await status('配置已上传到 WebDAV');
+      const base = await settings();
+      const count = uploads;
+      remote.settings.refresh_interval_minutes = base.refresh_interval_minutes + 2;
+      const remoteEdit = structuredClone(remote);
+      const localEdit = { ...base, refresh_interval_minutes: base.refresh_interval_minutes + 1 };
+      await page.locator(field('refresh-interval')).fill(String(localEdit.refresh_interval_minutes));
+      await save(); await stored(localEdit);
+      await expect.poll(async () => {
+        const response = await context.request.get(fixture.origin + '/api/v1/remote-sync');
+        assert.equal(response.status(), 200);
+        return JSON.stringify(await response.json());
+      }, { timeout: 15000 }).toMatch(/"conflict"/i);
+      await page.reload();
+      const sync = page.locator(field('webdav-sync-status'));
+      await expect(sync).toContainText('本机和远端都改过配置');
+      await expect(sync).toContainText('请手动选择上传或下载');
+      assert.equal(uploads, count);
+      assert.deepEqual(remote, remoteEdit);
+      await stored(localEdit);
+      await page.locator(action('push-webdav')).click();
+      await status('配置已上传到 WebDAV');
+      assert.equal(uploads, count + 1);
+      assert.deepEqual(remote.settings, localEdit);
+      await page.reload();
+      await expect(sync).not.toContainText('本机和远端都改过配置');
+      await stored(localEdit);
+    });
     assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.consoleErrors, []);
     assert.equal(report.serverError, undefined);
     report.status = 'passed';
@@ -233,6 +298,7 @@ const action = name => `[data-action="${name}"]`;
     process.exitCode = 1;
   } finally {
     releasePatch(); releasePull();
+    if (page) report.serverBuild = fixture.get(page).server.buildId;
     if (context) await fixture.get({ context: () => context })?.close();
     await browser?.close();
     if (dav) await new Promise(resolve => dav.close(resolve));

@@ -1,0 +1,130 @@
+"""Counterexamples to a green UI workflow result. No browser or network is required."""
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from check_ui_feedback_matrix import SOURCES, expand, grade, load_matrix
+
+
+class WorkflowResultsTests(unittest.TestCase):
+    commit = "0123456789abcdef" * 2 + "01234567"
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.cases = {"A01": ("web", [("WEB", "correct feedback")]),
+                      "P01": ("pages", [("DEMO", "deep-link-reader")]), "P02": ("device", [])}
+        self.report = {"suite": "regression", "preset": "default",
+                       "serverBuild": "dev-" + self.commit[:12], "status": "pass",
+                       "assertions": [{"name": "correct feedback", "status": "pass"}]}
+
+    def write(self, alias, report):
+        path = self.root / SOURCES[alias].path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(report))
+        return path
+
+    def receipt(self, profile="web"):
+        return grade(self.cases, set(), profile, self.root, self.commit)
+
+    def test_matching_run_records_source_bytes_and_separates_hosts(self):
+        raw = self.write("WEB", self.report).read_bytes()
+        receipt = self.receipt()
+        self.assertEqual(receipt["sources"]["WEB"]["sha256"], hashlib.sha256(raw).hexdigest())
+        rows = receipt["workflows"]
+        self.assertEqual([rows[key]["status"] for key in self.cases], ["passed", "other-host", "manual"])
+
+    def test_absent_report_and_scenario_are_missing(self):
+        self.assertEqual(self.receipt()["workflows"]["A01"]["status"], "missing")
+        for name in ["correct feedback extra", "prefix correct feedback"]:
+            with self.subTest(name=name):
+                self.report["assertions"][0].update(name=name, details="correct feedback")
+                self.write("WEB", self.report)
+                self.assertEqual(self.receipt()["workflows"]["A01"]["status"], "missing")
+
+    def test_wrong_candidate_preset_suite_and_dirty_build_are_invalid(self):
+        for key, value in [("serverBuild", "dev-aabbccddeeff"), ("preset", "amethyst-glass"),
+                           ("suite", "feed-smoke"), ("serverBuild", self.report["serverBuild"] + "-dirty-abcdef")]:
+            with self.subTest(key=key, value=value):
+                self.write("WEB", {**self.report, key: value})
+                self.assertEqual(self.receipt()["workflows"]["A01"]["status"], "invalid")
+
+    def test_one_failed_repetition_or_one_skipped_check_blocks_the_row(self):
+        for label, expected in [("fail", "failed"), ("skipped", "skipped")]:
+            with self.subTest(label=label):
+                other = {"name": "correct feedback", "status": label}
+                self.write("WEB", {**self.report, "assertions": self.report["assertions"] + [other]})
+                self.assertEqual(self.receipt()["workflows"]["A01"]["status"], expected)
+
+    def test_unexpected_page_error_or_aborted_suite_blocks_green_checks(self):
+        for change in [{"pageErrors": ["TypeError"]}, {"status": "failed"}]:
+            with self.subTest(change=change):
+                self.write("WEB", {**self.report, **change})
+                self.assertEqual(self.receipt()["workflows"]["A01"]["status"], "failed")
+
+    def test_aborted_suite_keeps_unattempted_witness_distinct_from_failure(self):
+        self.cases["A02"] = ("web", [("WEB", "not reached")])
+        self.write("WEB", {**self.report, "status": "fail"})
+        rows = self.receipt()["workflows"]
+        self.assertEqual(rows["A01"]["checks"][0]["status"], "passed")
+        self.assertEqual(rows["A01"]["failedSuites"], ["WEB"])
+        self.assertEqual(rows["A02"]["checks"][0]["status"], "missing")
+        self.assertEqual(rows["A02"]["status"], "missing")
+
+    def test_native_witness_requires_its_own_host_report_and_binary_digest(self):
+        self.cases["P03"] = ("macos", [("MAC", "directory-modal")])
+        self.write("WEB", self.report)
+        self.assertEqual(self.receipt("macos")["workflows"]["P03"]["status"], "missing")
+        report = {"suite": "macos_wkwebview", "commit": self.commit, "host": "macOS fixture",
+                  "binarySha256": "a" * 64, "status": "passed",
+                  "cases": [{"name": "directory-modal", "status": "passed"}]}
+        for change, expected in [({}, "passed"), ({"commit": "f" * 40}, "invalid"), ({"binarySha256": ""}, "invalid")]:
+            with self.subTest(change=change):
+                self.write("MAC", {**report, **change})
+                self.assertEqual(self.receipt("macos")["workflows"]["P03"]["status"], expected)
+
+    def test_named_server_case_requires_actual_successful_checks(self):
+        self.cases["A01"] = ("web", [("SERVER", "recovery")])
+        for checks in [[], [{"ok": False}]]:
+            with self.subTest(checks=checks):
+                self.write("SERVER", {"suite": "acceptance", "serverBuild": self.report["serverBuild"],
+                                      "status": "pass", "scenarios": [{"name": "recovery", "status": "pass", "checks": checks}]})
+                self.assertEqual(self.receipt()["workflows"]["A01"]["status"], "invalid")
+
+    def test_ui_rejects_unregistered_rendered_controls_and_duplicate_records(self):
+        self.cases["A01"] = ("web", [("UI", "reader")])
+        self.write("UI", {"suite": "ui_feedback", "serverBuild": self.report["serverBuild"], "status": "passed",
+                          "cases": [{"name": "reader", "status": "passed"}], "observedEntries": ["field/new"]})
+        self.assertEqual(self.receipt()["workflows"]["A01"]["status"], "invalid")
+        self.write("UI", {"suite": "ui_feedback", "serverBuild": self.report["serverBuild"], "status": "passed",
+                          "cases": [{"name": "reader", "status": "passed"}] * 2, "observedEntries": ["field/new"]})
+        receipt = grade(self.cases, {"field/new"}, "web", self.root, self.commit)
+        self.assertEqual(receipt["workflows"]["A01"]["status"], "invalid")
+
+    def test_pages_needs_matching_entry_document_wasm_and_packaging_commit(self):
+        wasm, index = "a" * 64, "b" * 64
+        package = {"commit": self.commit, "indexSha256": index, "wasm": {"assets/app.wasm": wasm}}
+        path = self.root / "pages-build.json"
+        self.write("DEMO", {"suite": "pages", "status": "pass", "wasmPath": "assets/app.wasm",
+                            "wasmSha256": wasm, "indexSha256": index, "cases": [{"name": "deep-link-reader", "status": "passed"}]})
+        for change, expected in [({}, "passed"), ({"wasm": {"assets/app.wasm": "c" * 64}}, "invalid"),
+                                 ({"commit": "d" * 40}, "invalid"), ({"indexSha256": "e" * 64}, "invalid")]:
+            with self.subTest(change=change):
+                path.write_text(json.dumps({**package, **change}))
+                self.assertEqual(self.receipt("pages")["workflows"]["P01"]["status"], expected)
+
+    def test_every_required_geometry_cell_is_distinct(self):
+        cells = set(expand("LIST {palette} {width} {scale}"))
+        self.assertEqual(len(cells), 48)
+        cases, entries = load_matrix()
+        self.assertTrue({("UI", cell) for cell in cells} <= set(cases["L04"][1]))
+        self.assertIn("action/open-directory", entries)
+        with self.assertRaises(ValueError):
+            list(expand("LIST {any}"))
+
+
+if __name__ == "__main__":
+    unittest.main()

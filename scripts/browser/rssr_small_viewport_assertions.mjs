@@ -1945,7 +1945,7 @@ async function run() {
     assertThat('browser console has no errors', consoleErrors.length === 0, consoleErrors);
     await writeFile(
       path.join(artifactDir, 'assertions.json'),
-      JSON.stringify({ status: 'pass', assertions, consoleErrors, ignoredConsoleErrors, nativeEvidence }, null, 2),
+      JSON.stringify({ status: 'pass', suite, preset: preset || 'default', serverBuild: harness?.server.buildId, assertions, consoleErrors, ignoredConsoleErrors, nativeEvidence }, null, 2),
       'utf8',
     );
     if (!nativeTarget) await client.send('Page.close');
@@ -1955,7 +1955,7 @@ async function run() {
       path.join(artifactDir, 'assertions.json'),
       JSON.stringify(
         {
-          status: 'fail',
+          status: 'fail', suite, preset: preset || 'default', serverBuild: harness?.server.buildId,
           error: error.stack ?? String(error),
           assertions,
           consoleErrors,

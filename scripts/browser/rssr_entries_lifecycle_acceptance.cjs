@@ -172,6 +172,7 @@ async function searchRefreshReturn(page, width) {
   page.setDefaultTimeout(15000);
   const results = [], pageErrors = [], consoleErrors = [], expectedConsoleErrors = [];
   let currentScenario;
+  let status = 'failed';
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
     if (message.type() !== 'error') return;
@@ -216,9 +217,10 @@ async function searchRefreshReturn(page, width) {
     assert.deepEqual(pageErrors, [], 'no uncaught page errors');
     assert.deepEqual(consoleErrors, [], 'no unexpected console errors');
     assert.equal(expectedConsoleErrors.length, 1, 'the one explicitly refused write is recorded');
+    status = 'passed';
     console.log(JSON.stringify({ passed: results.length, pageErrors, consoleErrors }));
   } finally {
-    await fs.writeFile(path.join(output, 'acceptance.json'), JSON.stringify({ results, pageErrors, consoleErrors, expectedConsoleErrors }, null, 2));
+    await fs.writeFile(path.join(output, 'acceptance.json'), JSON.stringify({ suite: 'entries_lifecycle', serverBuild: fixture.get(page).server.buildId, status, results, pageErrors, consoleErrors, expectedConsoleErrors }, null, 2));
     await browser.close();
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });

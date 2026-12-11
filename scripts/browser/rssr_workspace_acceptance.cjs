@@ -971,30 +971,45 @@ async function dialogComposition(page) {
   }
 }
 
-module.exports = { seed, selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, markingWhilePaging, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes };
+const scenarios = { selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, markingWhilePaging, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes };
+
+module.exports = { seed, ...scenarios };
+
 if (require.main === module) (async () => {
+  const fs = require('node:fs/promises');
+  const path = require('node:path');
   const { chromium } = require('playwright');
+  const output = path.resolve(process.env.ARTIFACT_DIR || 'target/workspace-server-regression');
+  const report = { suite: 'workspace', status: 'failed', results: [], pageErrors: [] };
+  await fs.mkdir(output, { recursive: true });
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN });
+  let page;
   try {
     const context = await browser.newContext({ viewport: { width: 1536, height: 864 } });
-    const errors = [];
-    context.on('page', opened => opened.on('pageerror', error => errors.push(error.message)));
-    const page = await context.newPage();
+    context.on('page', opened => opened.on('pageerror', error => report.pageErrors.push(error.message)));
+    page = await context.newPage();
     page.setDefaultTimeout(15000);
-    await fixture.install(context, require('node:path').resolve(__dirname,'../..'));
+    await fixture.install(context, path.resolve(__dirname, '../..'));
     await seed(page, fixture.origin);
-    for (const [name, run] of Object.entries({ selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, markingWhilePaging, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes })) {
-      try { console.log(`START ${name}`); await run(page); console.log(`PASS ${name}`); }
-      catch (error) {
-        const fs = require('node:fs/promises'), path = require('node:path');
-        const output = path.resolve(process.env.ARTIFACT_DIR || 'target/workspace-server-regression');
-        await fs.mkdir(output, {recursive:true});
-        await fs.writeFile(path.join(output, `failure-${name}.html`), await page.content());
-        await page.screenshot({path:path.join(output, `failure-${name}.png`)});
+    for (const [name, run] of Object.entries(scenarios)) {
+      console.log('START ' + name);
+      try {
+        await run(page);
+        report.results.push({ name, pass: true });
+        console.log('PASS ' + name);
+      } catch (error) {
+        report.results.push({ name, pass: false, error: String(error.stack) });
+        await fs.writeFile(path.join(output, 'failure-' + name + '.html'), await page.content());
+        await page.screenshot({ path: path.join(output, 'failure-' + name + '.png') });
         throw error;
       }
     }
-    assert.deepEqual(errors, []);
+    assert.deepEqual(report.pageErrors, []);
+    report.status = 'passed';
     console.log('PASS no page errors');
-  } finally { await browser.close(); }
+  } finally {
+    report.serverBuild = page && fixture.get(page)?.server.buildId;
+    await fs.writeFile(path.join(output, 'acceptance.json'), JSON.stringify(report, null, 2));
+    await browser.close();
+  }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -17,7 +17,7 @@ const { readerRereadRecovery } = require('./reader_recovery_scenarios.cjs');
   assert.ok((await fs.realpath(output)).startsWith(await fs.realpath(path.join(root,'target')) + path.sep));
   const workDir = path.join(output, 'server-work');
   assert.equal(await fs.stat(workDir).then(()=>true,()=>false), false, 'use a fresh isolated server work directory');
-  const report = {status:'running',checks:[],pageErrors:[],consoleErrors:[],expectedConsoleErrors:[]};
+  const report = {suite:'reader_host',status:'running',checks:[],pageErrors:[],consoleErrors:[],expectedConsoleErrors:[]};
   let browser, harness, images, page;
   try {
     const png = await fs.readFile(path.join(root,'icons/icon.png'));
@@ -59,21 +59,21 @@ const { readerRereadRecovery } = require('./reader_recovery_scenarios.cjs');
         entries,
         screenshot:()=>page.screenshot({path:path.join(output,`${width}-cleanup.png`),animations:'disabled'}),
       });
-      report.checks.push({width,pass:true,facts});
+      report.checks.push({name:'navigation-'+width,width,pass:true,facts});
       const shortcuts=await readerShortcutInputs({page,
         openReader:()=>page.locator('[data-slot="entry-card-title"]').nth(3).click(),
         ready:()=>page.locator('[data-page="reader"][data-state="loaded"][data-position-ready="true"]').waitFor(),
         entries,
         screenshot:()=>page.screenshot({path:path.join(output,`${width}-shortcuts.png`),animations:'disabled'}),
       });
-      report.checks.push({width,pass:true,shortcuts});
+      report.checks.push({name:'shortcuts-'+width,width,pass:true,shortcuts});
       const flagWrites=await readerFlagWrites({page,
         openReader:()=>page.locator('[data-slot="entry-card-title"]').nth(3).click(),
         ready:()=>page.locator('[data-page="reader"][data-state="loaded"][data-position-ready="true"]').waitFor(),
         entries,
         storedFlag:async(id,flag)=>(await harness.server.api('GET',`/api/v1/entries/${id}`,session.cookie)).entry[`is_${flag}`],
       });
-      report.checks.push({width,pass:true,flagWrites});
+      report.checks.push({name:'writes-'+width,width,pass:true,flagWrites});
       const errorsBefore = report.consoleErrors.length;
       const recovery=await readerRereadRecovery({page,
         openReader:()=>page.locator('[data-slot="entry-card-title"]').nth(3).click(),
@@ -93,7 +93,7 @@ const { readerRereadRecovery } = require('./reader_recovery_scenarios.cjs');
       assert.deepEqual(expectedErrors,['Failed to load resource: the server responded with a status of 503 (Service Unavailable)']);
       report.expectedConsoleErrors.push(...expectedErrors);
       report.consoleErrors.length=errorsBefore;
-      report.checks.push({width,pass:true,recovery});
+      report.checks.push({name:'recovery-'+width,width,pass:true,recovery});
     }
     assert.deepEqual(report.pageErrors,[]);assert.deepEqual(report.consoleErrors,[]);
     report.status='passed';
