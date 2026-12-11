@@ -1,6 +1,6 @@
 """Run the native UI drivers against one freshly seeded candidate on each host."""
 import argparse
-from contextlib import closing
+from contextlib import closing, nullcontext
 import hashlib
 import json
 from pathlib import Path
@@ -69,8 +69,10 @@ def main():
     args = parser.parse_args()
     if args.platform == "windows":
         from windows import session
+        provision = nullcontext(lambda work, seed: session(args, work, seed))
     else:
-        from android import session
+        from android import installed_emulator
+        provision = installed_emulator(args)
     root = args.output.resolve()
     if not root.is_relative_to(ROOT / "target"):
         parser.error("use a new evidence directory under target/")
@@ -85,24 +87,25 @@ def main():
     else:
         suites.append(("files", "windows_file_workflows.cjs", []))
     failures = []
-    for name, driver, options in suites:
-        if args.suite and name not in args.suite:
-            continue
-        work = root / "processes" / name
-        work.mkdir(parents=True)
-        output = root / args.platform / name
-        output.parent.mkdir(exist_ok=True)
-        try:
-            with session(args, work, seed) as identity:
-                record = work / "process.json"
-                record.write_text(json.dumps(identity), encoding="utf-8")
-                cmd = ["node", DRIVERS / driver, "--process-file", record, "--artifact-dir", output]
-                if name in ("back", "reader"):
-                    cmd.extend(["--fixture-dir", feeds])
-                run(*cmd, *options, timeout=480)
-        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
-            failures.append(name)
-            print(f"{name}: {error}", file=sys.stderr, flush=True)
+    with provision as start:
+        for name, driver, options in suites:
+            if args.suite and name not in args.suite:
+                continue
+            work = root / "processes" / name
+            work.mkdir(parents=True)
+            output = root / args.platform / name
+            output.parent.mkdir(exist_ok=True)
+            try:
+                with start(work, seed) as identity:
+                    record = work / "process.json"
+                    record.write_text(json.dumps(identity), encoding="utf-8")
+                    cmd = ["node", DRIVERS / driver, "--process-file", record, "--artifact-dir", output]
+                    if name in ("back", "reader"):
+                        cmd.extend(["--fixture-dir", feeds])
+                    run(*cmd, *options, timeout=480)
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+                failures.append(name)
+                print(f"{name}: {error}", file=sys.stderr, flush=True)
     result = subprocess.run([sys.executable, ROOT / "scripts/check_ui_feedback_matrix.py", "--profile", args.platform,
                              "--evidence", root, "--output", root / "workflow-results.json"], cwd=ROOT)
     if failures:

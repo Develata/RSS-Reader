@@ -822,6 +822,7 @@ jobs:
         with:
           name: ci-web-server
           path: target/ci-server
+      - uses: android-actions/setup-android@v4
       - name: Exercise real system input and DocumentsUI in an isolated emulator
         run: |
           npm install --no-save --ignore-scripts --prefix target/ci-playwright playwright@1.64.1

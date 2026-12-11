@@ -98,8 +98,14 @@ def main():
             action = node.queryAction()
             if not action.doAction(0):
                 raise RuntimeError("could not activate " + node.name)
+    def content(node):
+        try:
+            return node.queryText().getText(0, -1)
+        except (NotImplementedError, RuntimeError):
+            return ""
+
     def seen(text):
-        return find(lambda n: text in (n.name or "") or (n.getRoleName() in ("text","static","paragraph") and text in n.queryText().getText(0,-1)), text)
+        return find(lambda n: text in (n.name or "") or text in content(n), text)
     def case(name, fn):
         try:
             fn()
@@ -117,7 +123,7 @@ def main():
             find(lambda n:n.name=="文章目录" and n.getRoleName()=="dialog","AT-SPI directory dialog")
             keys("Tab", "Escape")
             find(lambda n:n.name=="打开目录" and n.getState().contains(ax.STATE_FOCUSED),"directory trigger regains focus")
-            source=find(lambda n:n.getRoleName() in ("push button","button","toggle button") and "来源" in (n.name or "") and ("全部" in n.name or "筛选" in n.name),"source filter")
+            source=find(lambda n:(n.name or "").startswith("筛选来源："),"source filter")
             activate(source,True)
             find(lambda n:n.getRoleName()=="dialog" and "来源" in n.name,"source filter dialog")
             keys("Escape")
@@ -134,27 +140,35 @@ def main():
             seen(title)
         case("keyboard-overlays-reader-and-original",navigation)
         def files():
-            activate(named("设置"))
-            activate(find(lambda n:"高级" in (n.name or "") and "自定义 CSS" in n.name,"advanced CSS"))
+            activate(named("设置"),True)
+            activate(find(lambda n:"高级" in (n.name or "") and "自定义 CSS" in n.name,"advanced CSS"),True)
             trigger=named("导入主题文件")
             css=":root { --rssr-linux-picker: 17; }"
             file=work / "Linux theme.css"
             file.write_text(css)
             def chooser():
-                activate(trigger)
+                activate(trigger,True)
                 def visible():
                     return next((n for a in desktop if a and a.get_process_id()!=proc.pid for n in a if n and n.getRoleName() in ("file chooser","dialog") and n.getState().contains(ax.STATE_SHOWING)),None)
                 dialog=wait(visible,"GTK file chooser from desktop portal")
+                dialog_win=wait(lambda: subprocess.run(["xdotool","search","--onlyvisible","--pid",str(dialog.get_process_id()),"--name",dialog.name],capture_output=True,text=True).stdout.strip(),"portal X11 dialog").splitlines()[-1]
+                run("xdotool","windowactivate","--sync",dialog_win)
                 report.setdefault("dialogs",[]).append({"name":dialog.name,"role":dialog.getRoleName()})
+                return dialog
             chooser();keys("Escape")
             seen("已取消载入 CSS 文件")
             assert stored()==original
-            chooser();keys("ctrl+l")
+            dialog=chooser()
+            keys("ctrl+l")
+            entry=wait(lambda:next((n for n in walk(dialog) if n.getRoleName() in ("text","entry") and n.getState().contains(ax.STATE_FOCUSED)),None),"focused GTK location entry")
             run("xdotool","type","--clearmodifiers",str(file))
-            keys("Return")
+            wait(lambda:content(entry)==str(file),"GTK location contains the complete fixture path")
+            # Let GTK finish resolving its location entry before invoking the actual Open button.
+            opener=wait(lambda:next((n for n in walk(dialog) if n.name in ("Open","打开","_Open") and n.getRoleName() in ("button","push button") and n.getState().contains(ax.STATE_ENABLED)),None),"enabled GTK Open button")
+            opener.queryAction().doAction(0)
             seen("已从文件载入并预览")
             assert stored()==original
-            activate(named("保存设置"))
+            activate(named("保存设置"),True)
             seen("设置已保存")
             assert stored()=={**original,"custom_css":css}
         case("system-file-cancel-import-save",files)
@@ -163,7 +177,7 @@ def main():
         if report["status"]!="passed":
             app=process_tree()
             if app:
-                (output / "failure-tree.txt").write_text("\n".join(f"{n.getRoleName()} {n.name}" for n in walk(app)))
+                (output / "failure-tree.txt").write_text("\n".join(f"{n.getRoleName()} {n.name} {content(n)[:180]}" for n in walk(app)))
         (output/"acceptance.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
         proc.terminate()
         proc.wait(timeout=10)

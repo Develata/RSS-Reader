@@ -25,10 +25,11 @@ async function main() {
     return match.slice(1).map(Number);
   };
   assert.equal(shell('pidof','-s',identity.package),String(identity.pid));
-  const browser = await chromium.connectOverCDP(identity.cdp, {noDefaults: true});
-  const page = browser.contexts()[0].pages().find(p => p.url().includes('dioxus'));
+  let browser = await chromium.connectOverCDP(identity.cdp, {noDefaults: true});
+  let page = browser.contexts()[0].pages().find(p => p.url().includes('dioxus'));
   const report = {suite:'native_input',identity,viewportWidths:[await page.evaluate(()=>innerWidth)],checks:[],status:'failed',pageErrors:[]};
   const oldIme=shell('settings','get','secure','show_ime_with_hard_keyboard');
+  let extraForward;
   const oldScale=shell('settings','get','system','font_scale');
   const search=page.locator('[data-field="entry-search"]');
   const title=page.locator('[data-slot="entry-card-title"]').first();
@@ -44,21 +45,31 @@ async function main() {
       await page.locator('[data-action="toggle-search"]').click();
       await search.tap({timeout:1000}).catch(()=>search.click());
       await expect.poll(imeShown,{timeout:10000}).toBe(true);
-      input('text','baseline');
-      await expect(search).toHaveValue('baseline');
+      for (const sample of ['baseline','ReadingBaseline','baseline']) {
+        await search.fill('');
+        input('text',sample);
+        await expect(search).toHaveValue(sample);
+      }
       input('keyevent','4');
       await expect.poll(imeShown).toBe(false);
       await expect(search).toHaveValue('baseline');
       await expect(page.locator('[data-page="entries"]')).toBeVisible();
       await expect(page.locator('[data-layout="exit-hint"]')).toHaveCount(0);
-      await search.fill('');
       await search.press('Enter');
+      const options=page.locator('.entries-view-options');
+      await options.locator('summary').click();
+      await options.locator('[data-action="clear-entry-filters"]').click();
+      await expect(search).toHaveValue('');
+      if (await options.getAttribute('open') !== null) await options.locator('summary').click();
+      if (imeShown()) input('keyevent','4');
     });
     await record('long-press-copy-and-paste',async()=>{
       await title.click();
       const body=page.locator('[data-slot="reader-body-html"]');
       await expect(body).toBeVisible();
       await expect(page.locator('[data-page="reader"][data-position-ready="true"]')).toBeVisible();
+      const nodes=xml().match(/<node\b[^>]+>/g)||[];
+      const view=bounds(nodes.find(n=>n.includes('class="android.webkit.WebView"')));
       const word=await body.evaluate(async el=>{
         const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
         while(walker.nextNode()){
@@ -71,8 +82,6 @@ async function main() {
         }
         throw Error('fixture word missing');
       });
-      const nodes=xml().match(/<node\b[^>]+>/g)||[];
-      const view=bounds(nodes.find(n=>n.includes('class="android.webkit.WebView"')));
       const scale=(view[2]-view[0])/word.width;
       const x=Math.round(view[0]+word.x*scale), y=Math.round(view[1]+word.y*scale);
       // Edge-to-edge WebViews may report clipped accessibility bounds. Calibrate one OS touch.
@@ -82,9 +91,21 @@ async function main() {
       const observed=await page.evaluate(()=>window.__rssrInputPoint);
       const tx=x+Math.round((word.x-observed.x)*scale), ty=y+Math.round((word.y-observed.y)*scale);
       report.touch={word,view,observed,tx,ty};
+      await page.evaluate(()=>document.addEventListener('pointerdown',e=>{
+        window.__rssrTouchedText=document.caretRangeFromPoint(e.clientX,e.clientY);
+      },{capture:true,once:true}));
       input('swipe',tx,ty,tx,ty,950);
-      await expect.poll(()=>page.evaluate(()=>getSelection().toString().trim())).toMatch(/Reading/i);
-      const selected=await page.evaluate(()=>getSelection().toString());
+      // The OS chooses a word boundary for the device language. Check the actual glyph under the finger.
+      const selectionAtTouch=()=>page.evaluate(()=>{
+        const caret=window.__rssrTouchedText, selection=getSelection();
+        if(!caret || !selection.rangeCount || !selection.toString().trim())return '';
+        const range=selection.getRangeAt(0);
+        if(!range.startContainer.parentElement.closest('[data-slot="reader-body-html"] p'))return '';
+        return range.isPointInRange(caret.startContainer,caret.startOffset) ? selection.toString() : '';
+      });
+      await expect.poll(selectionAtTouch).not.toBe('');
+      const selected=await selectionAtTouch();
+      report.selected=selected;
       const menu=xml(true);
       await fs.writeFile(path.join(output,'selection.xml'),menu);
       const copy=bounds((menu.match(/<node\b[^>]+>/g)||[]).find(n=>/(?:text|content-desc)="(?:Copy|COPY|复制)"/.test(n)));
@@ -98,13 +119,29 @@ async function main() {
       if (imeShown()) input('keyevent','4');
     });
     await record('system-font-scale-and-action-hit-test',async()=>{
-      const glyph=()=>title.evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects()[0].height;});
+      const glyph=()=>page.locator('[data-slot="entry-card-title"]').first().evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects()[0].height;});
       const before=await glyph();
       setting('system','font_scale','2.0');
       await expect.poll(()=>Number(shell('settings','get','system','font_scale'))).toBe(2);
+      // Applying system font scale recreates the Android Activity and its WebView.
+      // Reattach only to a WebView owned by the same installed package.
+      shell('am','start','-W','-n',identity.package+'/dev.dioxus.main.MainActivity');
+      const newPid=Number(shell('pidof','-s',identity.package));
+      assert.ok(Number.isSafeInteger(newPid) && newPid>0);
+      await browser.close().catch(()=>{});
+      const newPort=Number(adb('forward','tcp:0','localabstract:webview_devtools_remote_'+newPid));
+      assert.ok(newPort>0);
+      extraForward='tcp:'+newPort;
+      const cdp='http://127.0.0.1:'+newPort;
+      await expect.poll(async()=>{
+        try{return (await (await fetch(cdp+'/json/list')).json()).some(t=>t.url.includes('dioxus'));}catch{return false;}
+      },{timeout:20000}).toBe(true);
+      browser=await chromium.connectOverCDP(cdp,{noDefaults:true});
+      page=browser.contexts()[0].pages().find(p=>p.url().includes('dioxus'));
+      page.on('pageerror',err=>report.pageErrors.push(String(err)));
       await expect.poll(glyph,{timeout:15000}).toBeGreaterThan(before*1.25);
-      report.fontHeights={before,after:await glyph()};
-      await title.click();
+      report.fontHeights={before,after:await glyph(),pid:newPid};
+      await page.locator('[data-slot="entry-card-title"]').first().click();
       const button=page.locator('[data-layout="reader-bottom-bar"] [data-action="toggle-starred"]');
       await expect(button).toBeVisible();
       assert.ok(await button.evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}));
@@ -113,6 +150,7 @@ async function main() {
     });
     assert.deepEqual(report.pageErrors,[]);report.status='passed';
   } finally {
+    if(extraForward) adb('forward','--remove',extraForward);
     try { setting('system','font_scale',oldScale);setting('secure','show_ime_with_hard_keyboard',oldIme); }
     finally { await fs.writeFile(path.join(output,'acceptance.json'),JSON.stringify(report,null,2));await browser.close(); }
   }
