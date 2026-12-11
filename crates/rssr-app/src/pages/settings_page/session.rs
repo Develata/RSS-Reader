@@ -561,6 +561,7 @@ mod tests {
         dom.in_scope(ScopeId::APP, || {
             page.edit(|draft| draft.entries_page_size = 80);
             let request = page.begin_theme_import();
+            let initial_editor = page.css_editor_revision();
             page.apply_stored_settings(UserSettings {
                 custom_css: "/* remote */".into(),
                 ..Default::default()
@@ -568,6 +569,12 @@ mod tests {
             assert!(!page.complete_theme_import(request));
             assert_eq!(page.draft().entries_page_size, 80);
             assert_eq!(page.draft().custom_css, "/* remote */");
+            let projected_editor = page.css_editor_revision();
+            assert_ne!(projected_editor, initial_editor);
+            page.edit(|draft| draft.custom_css = "/* typing */".into());
+            page.apply_stored_settings(UserSettings::default());
+            assert_eq!(page.css_editor_revision(), projected_editor);
+            assert_eq!(page.draft().custom_css, "/* typing */");
         });
     }
 }

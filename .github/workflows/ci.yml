@@ -284,18 +284,18 @@ jobs:
         if: matrix.group.gtk
         run: |
           cargo build --locked -p rssr-app --bin rssr-app -p rssr-infra --example browser_fixture_library
-          xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/ci-native-ui
+          xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh "$RUNNER_TEMP/rssr-linux-native"
       - name: Grade Linux workflow evidence
         if: ${{ !cancelled() && matrix.group.gtk }}
-        run: python3 scripts/check_ui_feedback_matrix.py --profile linux --evidence target/ci-native-ui --output target/ci-native-ui/workflow-results.json | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 scripts/check_ui_feedback_matrix.py --profile linux --evidence "$RUNNER_TEMP/rssr-linux-native" --output "$RUNNER_TEMP/rssr-linux-native/workflow-results.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && matrix.group.gtk }}
         with:
           name: ci-native-linux
           path: |
-            target/ci-native-ui/workflow-results.json
-            target/ci-native-ui/linux/
-            target/ci-native-ui/process/app.log
+            ${{ runner.temp }}/rssr-linux-native/workflow-results.json
+            ${{ runner.temp }}/rssr-linux-native/linux/
+            ${{ runner.temp }}/rssr-linux-native/process/app.log
           retention-days: 7
 
   windows-ui:
@@ -307,13 +307,15 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
       PYTHONUTF8: '1'
+      CARGO_TARGET_DIR: target/native-windows-build
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           # Share dependency builds across iterations of this PR as well as on main.
-          key: native-windows-ui
+          key: native-windows-build
+          workspaces: . -> target/native-windows-build
           cache-on-failure: true
       - uses: actions/setup-node@v7
         with:
@@ -346,7 +348,7 @@ jobs:
           npm install --no-save --ignore-scripts --prefix target/ci-playwright playwright@1.64.1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $env:NODE_PATH = (Resolve-Path target/ci-playwright/node_modules).Path
-          python scripts/native_ui/host.py windows --binary target/debug/rssr-app.exe --fixture-bin target/debug/examples/browser_fixture_library.exe --output target/ci-native-ui
+          python scripts/native_ui/host.py windows --binary target/native-windows-build/debug/rssr-app.exe --fixture-bin target/native-windows-build/debug/examples/browser_fixture_library.exe --output target/ci-native-ui
       - name: Record missing Windows flows after a failed launch or build
         if: failure()
         shell: pwsh
@@ -804,11 +806,11 @@ jobs:
       - name: Repackage the same ARM64 library for the isolated emulator
         run: |
           python3 scripts/native_ui/android_package.py --project target/dx/rssr-app/release/android/app \
-            --output target/android-ui-inputs --target aarch64-linux-android --linker "$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
+            --output "$RUNNER_TEMP/android-ui-inputs" --target aarch64-linux-android --linker "$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
       - uses: actions/upload-artifact@v7
         with:
           name: ci-android-ui-inputs
-          path: target/android-ui-inputs/
+          path: ${{ runner.temp }}/android-ui-inputs/
           compression-level: 0
           retention-days: 2
 

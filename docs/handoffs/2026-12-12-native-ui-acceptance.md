@@ -17,13 +17,13 @@
 ## 验证与验收
 
 - `cargo fmt --all --check`、工作区 Clippy 和 `cargo test --workspace --locked` 通过，工作区测试 1395 项。矩阵反例 14 项、Node 工具 17 项，以及 CI 工作流语法检查通过。
-- macOS ARM64 的 WKWebView 通过 M01、M02。Linux 本地 Debian 12、WebKitGTK、Xvfb 通过 G01、G02。实际操作包括长列表 Page Down/Up、外部处理器收到选中文章的完整 URL、取消文件选择后逐字保留原草稿、预览以及显式保存后的 SQLite 值。
+- macOS ARM64 的 WKWebView 通过 P03、P04。Linux 本地 Debian 12、WebKitGTK、Xvfb 通过 G01、G02。实际操作包括长列表 Page Down/Up、外部处理器收到选中文章的完整 URL、取消文件选择后逐字保留原草稿、预览以及显式保存后的 SQLite 值。
 - Android 15 ARM64 本地通过 B01–B07。系统输入法先消费第一次返回，系统长按选中的 `Reading` 可粘贴进搜索。字体配置从 1.0 调到 2.0 时，真实标题字形从 17.45 增至 35.27 CSS px；四个底栏操作各宽约 90.27 CSS px，中心均能命中。系统文件选择的十个分支包含取消、有效 CSS、读取失败、大小边界、迟到结果与重新进入后的持久化。
 - 本地运行命令和原始报告目录结构见[矩阵复现说明](../testing/release-ui-coverage-matrix.md#证据判定)。每个套件的 SQLite 独立于其他套件；复制种子前完成 WAL checkpoint，Android 端再核对所复制文件的 SHA-256。文件用例使用设备内独立的只读 SQLite 连接，核验 100 篇合成标题与 6 个来源后读取已提交设置。
 
 ## CI 与性能
 
-Windows 和 Linux 的原生任务并发；Linux 直接复用既有应用构建任务。Android 的模拟器任务消费 `android-smoke` 的 ARM64 应用和 Web 任务的造库工具。测试 APK 与常规 APK 的 `libmain.so` 必须逐字节相同。一次启动和安装服务所有 Android 套件，套件间独立启动应用并重置测试包。完整运行内同一宽度的阅读底栏专项只执行一次。原始与逐流程报告随 CI 上传。[CI 工作流](../../.github/workflows/ci.yml)
+Windows 和 Linux 的原生任务并发；Linux 直接复用既有应用构建任务。Android 的模拟器任务消费 `android-smoke` 的 ARM64 应用和 Web 任务的造库工具。测试 APK 与常规 APK 的 `libmain.so` 必须逐字节相同。一次启动和安装服务所有 Android 套件，套件间独立启动应用并重置测试包。完整运行内同一宽度的阅读底栏专项只执行一次。Windows 的 Cargo 缓存只含独立构建目录，Linux 图形回执和 Android 打包输入存放在 runner 临时目录。一次失败运行曾把旧证据恢复到下一轮，新的目录布局保留了拒绝复用旧回执的检查。原始与逐流程报告随 CI 上传。[CI 工作流](../../.github/workflows/ci.yml)
 
 ## 实机边界
 
