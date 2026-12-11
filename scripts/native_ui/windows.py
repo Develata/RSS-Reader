@@ -57,7 +57,12 @@ def session(args, work, seed):
             deadline = time.monotonic() + 35
             while time.monotonic() < deadline and proc.poll() is None:
                 endpoint = next(profile.rglob("DevToolsActivePort"), None) if profile.exists() else None
-                if endpoint and (contents := endpoint.read_text().splitlines()):
+                try:
+                    contents = endpoint.read_text().splitlines() if endpoint else []
+                except (PermissionError, FileNotFoundError):
+                    # Evergreen briefly holds the new port file exclusively while publishing it.
+                    contents = []
+                if contents:
                     port = int(contents[0])
                     break
                 time.sleep(0.2)

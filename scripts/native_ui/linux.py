@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import pyatspi as ax
+from gi.repository import GLib
 from host import checkout, run, seed_library, sha
 
 
@@ -20,7 +21,7 @@ def wait(fn, label, timeout=20):
             result = fn()
             if result:
                 return result
-        except (LookupError, RuntimeError, NotImplementedError):
+        except (LookupError, RuntimeError, NotImplementedError, GLib.Error):
             pass
         time.sleep(0.15)
     raise TimeoutError(label)
@@ -173,6 +174,10 @@ def main():
             activate(source, True)
             find(lambda n: n.getRoleName() == "dialog" and "来源" in n.name, "source filter dialog")
             keys("Escape")
+            find(
+                lambda n: (n.name or "").startswith("筛选来源：") and n.getState().contains(ax.STATE_FOCUSED),
+                "source trigger regains focus",
+            )
             article = find(
                 lambda n: (
                     n.getRoleName() in ("link", "button", "push button")
@@ -204,15 +209,28 @@ def main():
             )
             keys("Page_Down")
             activate(named("返回"), True)
-            seen(title)
+            # The same title is still present in the outgoing reader until routing completes.
+            find(
+                lambda n: n.name == title and n.getRoleName() in ("link", "button", "push button"),
+                "selected article in the returned list",
+            )
+            find(lambda n: (n.name or "").startswith("筛选来源："), "returned list controls")
 
         case("keyboard-overlays-reader-and-original", navigation)
 
         def files():
-            activate(named("设置"), True)
+            activate(named("设置"))
             activate(
                 find(lambda n: "高级" in (n.name or "") and "自定义 CSS" in n.name, "advanced CSS"), True
             )
+            field = find(
+                lambda n: n.name == "自定义 CSS" and n.getRoleName() in ("text", "entry"), "CSS editor"
+            )
+            before_draft = "/* unsaved GTK draft */"
+            focus_with_tab(field)
+            keys("ctrl+a")
+            run("xdotool", "type", "--clearmodifiers", before_draft)
+            wait(lambda: content(field) == before_draft, "typed CSS draft")
             trigger = named("导入主题文件")
             css = ":root { --rssr-linux-picker: 17; }"
             file = work / "Linux theme.css"
@@ -260,6 +278,7 @@ def main():
             chooser()
             keys("Escape")
             seen("已取消载入 CSS 文件")
+            assert content(field) == before_draft
             assert stored() == original
             dialog = chooser()
             keys("ctrl+l")
@@ -292,6 +311,7 @@ def main():
             )
             opener.queryAction().doAction(0)
             seen("已从文件载入并预览")
+            find(lambda n: n.name == "自定义 CSS" and content(n) == css, "imported CSS is visible in the editor")
             assert stored() == original
             activate(named("保存设置"), True)
             seen("设置已保存")

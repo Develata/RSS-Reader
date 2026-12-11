@@ -21,6 +21,7 @@ const cdp=new URL(identity.cdp);assert.equal(cdp.protocol,'http:');assert.equal(
 const port=Number(cdp.port);assert.ok(Number.isInteger(port)&&port>=1024&&port<=65535);
 const adb=(...args)=>execFileSync('adb',['-s',serial,...args],{windowsHide:true,maxBuffer:40*1024*1024,timeout:30000});
 const text=(...args)=>adb(...args).toString('utf8').trim(),sha=b=>createHash('sha256').update(b).digest('hex');
+if(identity.lockHelperSha256)assert.equal(text('shell','run-as',pkg,'sha256sum','files/native-back-save-lock').split(/\s/)[0],identity.lockHelperSha256);
 const apkHash=sha(await fs.readFile(identity.apk));assert.equal(apkHash,identity.artifactSha256);
 const installed=text('shell','pm','path',pkg).match(/^package:(\/data\/app\/[A-Za-z0-9_+~=/.-]+\/base\.apk)$/)?.[1];assert.ok(installed);
 assert.equal(text('shell','sha256sum',installed).split(/\s/)[0],apkHash);
@@ -78,6 +79,13 @@ const choose=async(name,label)=>{
  tapNode(xml,n=>n.includes(`text="${name}.css"`));await waitForeground(activity);
 };
 const stored=async name=>{
+ if(identity.lockHelperSha256){
+  // Read the committed value in SQLite on the device. A live DB/WAL file copy can span two transactions.
+  const value=JSON.parse(text('shell','run-as',pkg,'files/native-back-save-lock','--read-settings'));
+  await fs.writeFile(path.join(output,name+'.json'),JSON.stringify(value,null,2));
+  return value;
+ }
+ // Older standalone process manifests provide only the DocumentsProvider fixture.
  const dir=path.join(output,name);await fs.mkdir(dir);
  const archive=path.join(output,name+'.tar');await fs.writeFile(archive,adb('exec-out','run-as',pkg,'tar','cf','-','files/RSS-Reader'));
  execFileSync('tar',['-xf',archive,'-C',dir]);

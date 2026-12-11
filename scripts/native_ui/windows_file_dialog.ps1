@@ -13,37 +13,44 @@ do {
     if (!$dialog) { Start-Sleep -Milliseconds 150 }
 } until ($dialog -or [DateTime]::UtcNow -gt $deadline)
 if (!$dialog) { throw "No common file dialog owned by RSS Reader PID $AppPid" }
-function Find-DialogControl([scriptblock]$Predicate, [string]$Label) {
-    $until = [DateTime]::UtcNow.AddSeconds(15)
-    do {
-        $nodes = $dialog.FindAll($scope::Descendants, $all)
-        $found = $nodes | Where-Object $Predicate | Select-Object -First 1
-        if ($found) { return $found }
-        Start-Sleep -Milliseconds 150
-    } until ([DateTime]::UtcNow -gt $until)
-    $actual = $nodes | Where-Object { $_.Current.ControlType.ProgrammaticName -in 'ControlType.Button','ControlType.Edit' } |
-        ForEach-Object { "$($_.Current.Name) [$($_.Current.AutomationId)]" }
-    throw "$Label missing in '$($dialog.Current.Name)'. Available: $($actual -join ', ')"
+# Explorer's shell namespace can virtualize the footer outside its UIA subtree.
+# Drive the common dialog with its native keyboard commands on the owning window.
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class DialogWindow {
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
 }
+'@
+$handle = [IntPtr]$dialog.Current.NativeWindowHandle
+$title = $dialog.Current.Name
+[uint32]$owner = 0
+[void][DialogWindow]::GetWindowThreadProcessId($handle, [ref]$owner)
+if (!$handle -or $owner -ne $AppPid) { throw 'File picker has no native window owned by the candidate' }
 
-if ($FilePath) {
-    $field = Find-DialogControl {
-        if ($_.Current.ControlType -ne [System.Windows.Automation.ControlType]::Edit) { return $false }
-        if ($_.Current.AutomationId -eq '1148') { return $true }
-        $parent = [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($_)
-        return $parent -and $parent.Current.AutomationId -in 'FileNameControlHost','1148'
-    } 'File name'
-    $field.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($FilePath)
-    $buttonId = '1'
-    $labels = 'Open','打开'
-} else {
-    $buttonId = '2'
-    $labels = 'Cancel','取消'
+function Send-DialogKeys([string]$Keys) {
+    if ([DialogWindow]::GetForegroundWindow() -ne $handle) { throw 'File picker lost foreground before input' }
+    [System.Windows.Forms.SendKeys]::SendWait($Keys)
 }
-$button = Find-DialogControl {
-    $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and $_.Current.IsEnabled -and
-        ($_.Current.AutomationId -eq $buttonId -or $_.Current.Name.Replace('&','') -in $labels)
-} "File dialog button $buttonId"
-$receipt = @{pid=$AppPid; dialog=$dialog.Current.Name; button=$button.Current.Name; automationId=$button.Current.AutomationId}
-$button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-$receipt | ConvertTo-Json -Compress
+if ([DialogWindow]::GetForegroundWindow() -ne $handle) { [void][DialogWindow]::SetForegroundWindow($handle) }
+if ($FilePath) {
+    Send-DialogKeys '%n'
+    Send-DialogKeys '^a'
+    $literal = [regex]::Replace($FilePath, '[+^%~(){}\[\]]', {param($m) '{'+$m.Value+'}'})
+    Send-DialogKeys $literal
+    Send-DialogKeys '{ENTER}'
+    $action = 'select'
+} else {
+    Send-DialogKeys '{ESC}'
+    $action = 'cancel'
+}
+$deadline = [DateTime]::UtcNow.AddSeconds(12)
+while ([DialogWindow]::IsWindowVisible($handle) -and [DateTime]::UtcNow -lt $deadline) {
+    Start-Sleep -Milliseconds 100
+}
+if ([DialogWindow]::IsWindowVisible($handle)) { throw "System dialog remained visible after $action" }
+@{pid=$AppPid; dialog=$title; action=$action; closed=$true} | ConvertTo-Json -Compress

@@ -64,6 +64,10 @@ impl SettingsPageFacade {
         self.draft().custom_css
     }
 
+    pub(crate) fn css_editor_revision(&self) -> u64 {
+        self.page.css_editor_revision()
+    }
+
     pub(crate) fn set_custom_css(&self, value: String) {
         let preset = detect_preset_key(&value).to_string();
         self.update_draft(|next| {
@@ -109,6 +113,7 @@ impl SettingsPageFacade {
             self.set_status(format!("自定义 CSS 格式无效：{err}"), "error");
             return;
         }
+        self.page.replace_css_editor_if_changed(&raw);
         self.set_custom_css(raw.clone());
         self.page.preview_custom_css(raw);
         let mut message = message.into();

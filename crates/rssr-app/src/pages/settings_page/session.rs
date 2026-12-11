@@ -32,6 +32,7 @@ use crate::{
 pub(crate) struct SettingsPageSession {
     theme: ThemeController,
     theme_import_revision: Signal<u64>,
+    css_editor_revision: Signal<u64>,
     numeric_revisions: Signal<[u64; 4]>,
     numeric_feedback: Signal<NumericFeedback>,
     preview_owner: u64,
@@ -82,6 +83,17 @@ impl SettingsPageSession {
         })
     }
 
+    pub(crate) fn css_editor_revision(self) -> u64 {
+        (self.css_editor_revision)()
+    }
+
+    /// External replacements update the native editor. Typing leaves its selection and composition intact.
+    pub(crate) fn replace_css_editor_if_changed(mut self, css: &str) {
+        if self.draft.peek().custom_css != css {
+            self.css_editor_revision.with_mut(|revision| *revision = revision.wrapping_add(1));
+        }
+    }
+
     pub(crate) fn set_preset_choice(mut self, value: impl Into<String>) {
         self.invalidate_theme_import();
         self.preset_choice.set(value.into());
@@ -108,6 +120,7 @@ impl SettingsPageSession {
         let draft = use_signal(|| edits.peek().over(&stored.peek()));
         let requests = use_signal(SettingsRequestLifecycle::default);
         let theme_import_revision = use_signal(|| 0);
+        let css_editor_revision = use_signal(|| 0);
         let numeric_revisions = use_signal(|| [0; 4]);
         let numeric_feedback = use_signal(NumericFeedback::default);
         let preview_owner = use_hook(move || theme.begin_preview());
@@ -141,6 +154,7 @@ impl SettingsPageSession {
             status_tone,
             shell,
             theme_import_revision,
+            css_editor_revision,
             numeric_revisions,
             numeric_feedback,
         };
@@ -381,6 +395,7 @@ impl SettingsPageSession {
         if projection.clear_css_preview {
             self.preview_css.set(None);
         }
+        self.replace_css_editor_if_changed(&projection.draft.custom_css);
         self.draft.set(projection.draft);
     }
 
