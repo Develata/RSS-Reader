@@ -16,7 +16,7 @@ bash scripts/run_ui_workflows.sh
 
 ## 证据判定
 
-45 条流程分别由正式 Web（36）、Pages（1）、macOS WKWebView（2）、Windows WebView2（2）、Android（3）与实机感知专项（1）验收。下表最后一列是机器读取的必需见证，按实际 JSON 中完整的场景名或断言名匹配。同一行列出的每项都要通过。大括号表示穷举维度，工作区宽度为 1536、390，桌面阅读宿主为 1280、390，Android 在判定时把 `@width` 替换为设备报告的实际视口宽度；目录排序取 1278 浅/深、760 浅、390 深。列表几何取四套配色、六种宽度、两档字号。一次重命名要同时更新断言与矩阵。
+各流程按实际执行宿主分别判定。原 P02 的自动化部分见 W03、B04–B07、G01–G02，感知与实物检查见 H01–H06。下表最后一列是机器读取的必需见证，按实际 JSON 中完整的场景名或断言名匹配。同一行列出的每项都要通过。大括号表示穷举维度，工作区宽度为 1536、390，桌面阅读宿主为 1280、390，Android 在判定时把 `@width` 替换为设备报告的实际视口宽度；目录排序取 1278 浅/深、760 浅、390 深。列表几何取四套配色、六种宽度、两档字号。一次重命名要同时更新断言与矩阵。
 
 | 代号 | 运行产物及内容 |
 | --- | --- |
@@ -26,6 +26,7 @@ bash scripts/run_ui_workflows.sh
 | PREF、HOST | [设置、文件和 WebDAV](../../scripts/browser/rssr_native_preparation_acceptance.cjs)、[阅读会话与快捷键](../../scripts/browser/rssr_reader_host_acceptance.cjs)。两者在隔离的正式 Web 服务上运行。 |
 | ORACLE | [反馈反例](../../scripts/browser/feedback_oracles.browser.cjs)对 X05 注入单一错误，记录预期中的断言拒绝和独立读回的值。 |
 | WIN、WINREADER、ANDROID、ANDROIDREADER | [原生返回与阅读驱动](../../scripts/browser/rssr_back_navigation_acceptance.cjs)连接隔离应用进程的 WebView，记录 EXE 或已安装 APK 的 SHA-256、源码提交、视口和逐项断言。每个系统分别留存返回与阅读两份报告。 |
+| WINFILES、ANDROIDFILES、INPUT、GTK | 真实 Windows 通用文件面板、Android DocumentsUI、输入法与系统选择菜单，以及 Linux WebKitGTK / AT-SPI / XDG 文件面板。CI 留存每个宿主独立的执行报告。 |
 | MAC | [macOS 原生窗口脚本](../../scripts/test_macos_ui_workflows.py)构建当前源码，创建隔离库，通过 macOS 辅助功能树操作应用，记录二进制 SHA-256，并独立读取 SQLite。 |
 | DEMO | [真实 Pages 交互](../../scripts/browser/pages_smoke.mjs)的 `result.json`。记录页面使用的 WASM 摘要，与打包时留存的摘要和检出提交相配。 |
 
@@ -41,13 +42,21 @@ python3 scripts/check_ui_feedback_matrix.py --profile macos --evidence target/ma
 python3 scripts/check_ui_feedback_matrix.py --profile pages --evidence "$PAGES_RUN" --output "$PAGES_RUN/workflow-results.json"
 ```
 
-在 Windows 或 Android 按[原生准备说明](./native-control-acceptance.md)启动隔离候选，指定该进程的 `PROCESS_FILE`、含 `reading-baseline/` 的 `FIXTURE_DIR` 和 `PLATFORM`（`windows` 或 `android`）。在该宿主运行以下命令，保留两份报告和原始截图。缺少设备或任一报告，该平台对应流程会显示 `missing`。
+Windows 使用同一提交的原生 EXE 和造库程序；Android 从同一次打包中提取已核对摘要的 APK 和 SQLite 写锁工具。两个命令都准备新库、启动真实窗口、执行各套件并生成 `workflow-results.json`。共用设备的系统键、剪贴板和文件面板依次操作；各操作系统在不同 runner 上并发。
+
+```powershell
+cargo build --locked -p rssr-app --bin rssr-app -p rssr-infra --example browser_fixture_library
+python scripts/native_ui/host.py windows --binary target/debug/rssr-app.exe --fixture-bin target/debug/examples/browser_fixture_library.exe --output target/windows-ui-run
+```
 
 ```bash
-node scripts/browser/rssr_back_navigation_acceptance.cjs --process-file "$PROCESS_FILE" --fixture-dir "$FIXTURE_DIR" --artifact-dir "target/matrix/$PLATFORM/back"
-node scripts/browser/rssr_back_navigation_acceptance.cjs --reader-only true --reader-host true --process-file "$PROCESS_FILE" --fixture-dir "$FIXTURE_DIR" --artifact-dir "target/matrix/$PLATFORM/reader"
-python3 scripts/check_ui_feedback_matrix.py --profile "$PLATFORM" --evidence target/matrix --output "target/matrix/$PLATFORM/workflow-results.json"
+# 下载同一提交的 ci-android-ui-inputs 与 ci-web-server，并设置 NODE_PATH 到锁定版本的 Playwright。
+python3 scripts/native_ui/host.py android --serial "$EMULATOR_SERIAL" --binary target/android-ui-inputs --fixture-bin target/ci-server/examples/browser_fixture_library --output target/android-ui-run
+# Linux 使用与 CI 相同的隔离显示和会话；程序、造库工具与 GTK / portal 来自当前环境。
+xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/linux-ui-run
 ```
+
+没有指定宿主或缺少回执时，该宿主的逐行判定返回非零并标出 `missing`。Linux、Windows 和 Android 运行参数与工具版本见 [CI 工作流](../../.github/workflows/ci.yml)。
 
 默认检验当前 Git HEAD。历史候选可传 `--commit` 指定完整提交号。PR 工作流记录实际检出的合并测试提交。离线复查应同时核对 GitHub 运行编号和工件来源。
 
@@ -100,8 +109,20 @@ python3 scripts/check_ui_feedback_matrix.py --profile "$PLATFORM" --evidence tar
 | W02 | Windows 原生阅读快捷键 | 在上述两种宽度切换已读与收藏、切篇、关图、离页；在输入和组合输入中按键 | 状态随操作切换，输入时保留文本；关图回焦、切篇前保存位置 | 核对正文节点身份、文章 ID、页面回退、监听器与样式清理 | `WINREADER/reader-shortcuts-flags-and-return-{readerWidth}`、`WINREADER/reader-host-lifetime-{readerWidth}`、`WINREADER/reader-shortcut-inputs-{readerWidth}` |
 | B01 | Android 系统返回与保存门禁 | 在独立测试包中打开大图、来源、目录、订阅编辑；持有真实 SQLite 写锁时按系统返回 | 按返回优先关闭最上层，回到正确控件；保存中编辑器保持打开，解锁后关闭，重进订阅页能看到已保存的名称 | 核对原生返回事件、页面、图片位置和持久化结果；ADB 进程、已安装 APK 与 CDP 属于同一次启动 | `ANDROID/toolbar-position-and-image-priority-@width`、`ANDROID/source-directory-and-edit-dismiss-@width`、`ANDROID/saving-editor-consumes-system-back` |
 | B02 | Android 连按返回、切页与前后台 | 触发位置采集成功、失败、超时与合并输入；采集中切页；在首页测试退出时限并恢复前台 | 一次返回产生一个有效动作；首页显示退出提示，提示超时消失；恢复后旧计时器无法覆盖新提示 | 检查事件次序、目标路由、前后台状态、计时和下次返回可用性 | `ANDROID/system-capture-success-failure-timeout-and-merged-input`、`ANDROID/route-change-cancels-capture-and-allows-next-return`、`ANDROID/home-timeout-background-resume-and-stale-timer` |
-| B03 | Android 阅读状态、图片与快捷键 | 在实测视口读长文，切换已读/收藏、切篇；按系统返回关图，在输入中发送受控按键 | 阅读状态更新，关图回焦、位置恢复；输入中的快捷键不会切走文章 | 核对正文节点、文章 ID、位置和退出后的监听清理；系统输入法与物理输入进入 P02 | `ANDROIDREADER/reader-shortcuts-flags-and-return-@width`、`ANDROIDREADER/reader-host-lifetime-@width`、`ANDROIDREADER/reader-shortcut-inputs-@width` |
-| P02 | 系统读屏、文件选择、输入法、长按和 Linux 桌面 | 在对应系统依次完成下方宿主专项；取消文件面板、修正字段错误、打开软键盘、放大系统文字 | 听到控件名称、状态和字段错误；关闭后回到触发处；系统级操作后仍能读到草稿与保存结果 | 附设备、系统和读屏版本、实际播报、焦点及窗口证据；按平台记录未验项 | 实机专项 |
+| B03 | Android 阅读状态、图片与快捷键 | 在实测视口读长文，切换已读/收藏、切篇；按系统返回关图，在输入中发送受控按键 | 阅读状态更新，关图回焦、位置恢复；输入中的快捷键不会切走文章 | 核对正文节点、文章 ID、位置和退出后的监听清理；真实系统输入法见 B04，第三方输入法和物理输入见 H06 | `ANDROIDREADER/reader-shortcuts-flags-and-return-@width`、`ANDROIDREADER/reader-host-lifetime-@width`、`ANDROIDREADER/reader-shortcut-inputs-@width` |
+| W03 | Windows 通用文件面板 | 编辑 CSS 草稿，实际打开面板取消；重新打开并选择带空格的文件，保存后重进 | 取消提示可见且原草稿保留；选择后显示已载入并预览，显式保存才显示保存成功 | 用 UI Automation 核对原生对话框所属 PID、取消和打开按钮；分别读 SQLite 与重进字段 | `WINFILES/cancel-keeps-draft-and-library`、`WINFILES/select-preview-save-reopen` |
+| B04 | Android 系统输入法 | 点开搜索，系统键入文本后按一次 Android 返回 | 输入法出现并先关闭，搜索页与输入仍在，不出现首页退出提示 | 独立读取系统输入法状态、页面、文本和退出提示 | `INPUT/system-keyboard-back-keeps-search` |
+| B05 | Android 正文长按、复制与粘贴 | 在长文中长按单词，从系统浮动菜单复制，返回列表在搜索框粘贴 | 长按产生文字选择；系统菜单提供复制；粘贴内容与刚选的文字完全相同 | ADB 实际触摸和粘贴键；记录系统控件树并对照两处文本 | `INPUT/long-press-copy-and-paste` |
+| B06 | Android 系统字号与操作区 | 在系统设置将文字调整为 200%，进入正文并切换收藏 | 设备字体配置改变，列表实际字形变大；放大后阅读按钮仍能命中且有反馈 | 记录前后字形高度和按钮命中，结束恢复原设置 | `INPUT/system-font-scale-and-action-hit-test` |
+| B07 | Android 系统文件选择、失败重试与持久化 | 用 DocumentsUI 取消、选择有效 CSS、读错误文件及边界大小文件；离页、重开、保存 | 取消/失败保留草稿和预览；成功先预览，迟到读取无法覆盖新编辑，保存后重进一致 | 真实 ContentResolver 与测试文档提供器；核对独立 SQLite 及每条状态 | `ANDROIDFILES/system-picker-cancel-preserves-draft-preview-and-storage`、`ANDROIDFILES/utf8-bom-crlf-import-previews-exact-text-without-saving`、`ANDROIDFILES/invalid-utf8-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/oversize-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/invalid-css-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/read-failure-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/exact-65536-byte-file-is-admitted`、`ANDROIDFILES/later-edit-rejects-delayed-file-and-feedback`、`ANDROIDFILES/page-disposal-releases-waiter-and-old-provider-cannot-revive`、`ANDROIDFILES/explicit-save-persists-only-current-import-and-reopens` |
+| G01 | Linux 键盘、目录、来源、正文和原文 | 720px 原生窗口中用键盘打开目录和来源；Esc 返回。打开合成文章、滚动、打开原文并返回 | AT-SPI 暴露具名对话框；关闭后回到入口；系统获得当前文章的完整 URL | 在独立 X11 / D-Bus 会话观察窗口、焦点与系统 URI 处理器；重返列表看到同一文章 | `GTK/keyboard-overlays-reader-and-original` |
+| G02 | Linux 桌面文件面板 | 从自定义 CSS 打开系统文件面板，先取消后选文件，再保存 | 取消显示提示；选中后显示已从文件载入并预览；显式保存显示成功 | AT-SPI 识别实际文件面板；取消及预览保持 SQLite 原值，确认后只改 CSS | `GTK/system-file-cancel-import-save` |
+| H01 | macOS VoiceOver 实听 | 开启 VoiceOver，仅用 VO 键浏览来源筛选、已选数、目录和设置数值错误 | 听到控件名、选择数、对话框名、错误与字段；关闭目录后续读触发按钮 | 记录系统/VoiceOver 版本、键序、实际播报及录音时间点 | 实机专项 |
+| H02 | Windows NVDA 实听 | 使用 Tab/Shift+Tab、Space 操作选择/半选、无效数值、来源和目录；从浏览模式转焦点模式再返回 | 听到已选/半选、错误所属字段和模态边界；后台条目不混入，返回后能继续操作 | 记录 Windows、WebView2、NVDA 版本以及 Speech Viewer 顺序，标注重复/漏读 | 实机专项 |
+| H03 | Android TalkBack 实听、触摸探索 | 单指滑动浏览目录、双击来源筛选、修正设置错误；系统返回关层 | 语音和触摸焦点落在同一控件；报出选择与错误；关闭后读回触发处 | 记录设备、Android、TalkBack、输入法及逐步播报；截图配录音时间点 | 实机专项 |
+| H04 | Linux Orca 实听 | 用 Orca 浏览与焦点模式走过来源、目录、字段错误和系统文件取消 | 听到弹层名称、回焦位置、错误描述与取消反馈 | 记录发行版、桌面会话、WebKitGTK、Orca 和语音输出 | 实机专项 |
+| H05 | 真机边缘手势与物理安全区 | 刘海/手势导航真机上竖横屏各滚到文末，开启系统大字，触摸四个阅读操作并做边缘返回 | 操作标签和焦点可见，手指能触达；系统返回先关当前层，一次手势仅生效一次 | 留存设备型号、导航方式、方向、字体档位、屏幕录像和实际触摸反馈 | 实机专项 |
+| H06 | 实体键盘、候选词与第三方输入法 | 用硬件键盘和实际中文输入法在搜索/编辑中组合、选词、取消，随后退出输入并用阅读快捷键 | 组合期间不切篇、不提前提交；确认后文本和结果相符，离开输入后快捷键恢复 | 记录键盘布局、输入法和版本、候选窗口及按键序列，逐步记录屏幕反馈 | 实机专项 |
 
 ## 错误反馈的反例
 
@@ -112,14 +133,9 @@ python3 scripts/check_ui_feedback_matrix.py --profile "$PLATFORM" --evidence tar
 | 已新增 1 个来源 | 把 OPML 成功回执替换为“配置包已导入” | 用户看到了错误操作名称；X05 的状态栏断言必须失败，同时服务器能读到新来源。 |
 | 新来源未写入 | 正常显示“OPML 已导入” | X05 的重载后订阅数断言必须失败；独立读数确认没有新来源。 |
 
-## 宿主专项验收
+## 原生 CI 与实机留证
 
-| 专项 | 准备和操作 | 必须得到的反馈、状态和证据 |
-| --- | --- | --- |
-| Linux 桌面 | 在隔离资料库启动原生候选，使用系统键盘依次打开来源和目录，操作长列表、打开原文链接和文件选择器。 | 核对窗口焦点、滚动位置、系统打开结果、取消文件后草稿。记录发行版、桌面会话、WebKitGTK 版本和真实窗口证据。 |
-| Windows WebView2 | 使用隔离资料库启动原生发行候选，通过实际 WebView2 CDP 进入阅读、切篇、关闭大图、返回列表与未保存的设置。执行[返回导航脚本](../../scripts/browser/rssr_back_navigation_acceptance.cjs)及[发行 UI 回归](./release-ui-regression-checklist.md)。 | 对比弹层关闭前后、返回目标、文章 ID 与位置；保存门禁保留草稿，明确放弃后才离开。记录 Windows / WebView2 版本、二进制摘要、截图及脚本输出。 |
-| Android 系统交互 | 在原生应用打开目录、来源、图片及有草稿的设置，各按一次系统返回；打开输入法、放大系统文字，尝试打开文件与长按正文。 | 先关闭当前浮层或输入法，再返回正确页面；门禁、文末链接、保存反馈和导航都可达。逐项记录 API 级别、设备、系统字号、返回事件和屏幕证据。[Android 宿主检查](./release-ui-regression-checklist.md) |
-| 读屏及文件面板 | 使用 VoiceOver、NVDA 或 TalkBack 浏览来源/筛选、读已选数、开关目录、提交无效数字并修复；导入 CSS 时取消，再选有效文件。 | 听到名称、当前状态和对应字段的错误；关闭回触发处；取消保持草稿，有效文件显示预览并能显式保存。记录系统和读屏版本、操作顺序及实际播报。 |
+Windows、Android、Linux 使用各自的原生窗口和隔离资料库。Windows 和 Linux 可在不同 runner 同时构建，Android 的测试包复用同一提交的打包结果。一个系统会话内的按键、剪贴板和前台窗口由一个流程独占。每个手工项 H01–H06 单独记录候选提交、设备/系统/辅助技术版本、操作、实听或触摸结果、证据位置和通过/失败/未执行。自动化结果与手工状态独立计数。
 
 ## 环境与判定
 

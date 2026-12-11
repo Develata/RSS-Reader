@@ -43,6 +43,10 @@ SOURCES = {
     "WINREADER": Source("windows/reader/acceptance.json", "native_reader", "checks", profile="windows"),
     "ANDROID": Source("android/back/acceptance.json", "native_back", "checks", profile="android"),
     "ANDROIDREADER": Source("android/reader/acceptance.json", "native_reader", "checks", profile="android"),
+    "WINFILES": Source("windows/files/acceptance.json", "native_files", "checks", profile="windows"),
+    "ANDROIDFILES": Source("android/files/acceptance.json", "native_files", "checks", profile="android"),
+    "INPUT": Source("android/input/acceptance.json", "native_input", "checks", profile="android"),
+    "GTK": Source("linux/acceptance.json", "linux_webkitgtk", "cases", profile="linux"),
     "MAC": Source("macos/acceptance.json", "macos_wkwebview", "cases", profile="macos"),
     "DEMO": Source("result.json", "pages", "cases", profile="pages"),
 }
@@ -91,7 +95,7 @@ def load_matrix():
         if key in cases or len(cells) != 6 or not all(cells):
             raise ValueError(f"{key}: duplicate or incomplete workflow")
         covered.update(declared_entries(cells[1]))
-        if key == "P02" and cells[-1] == "实机专项":
+        if key.startswith("H") and cells[-1] == "实机专项":
             cases[key] = ("device", [])
             continue
         refs = []
@@ -109,7 +113,7 @@ def load_matrix():
     missing = inventory() - covered
     if missing:
         raise ValueError("unmapped UI entries: " + ", ".join(sorted(missing)))
-    if {profile for profile, _ in cases.values()} != {"device", "pages", "macos", "web", "windows", "android"}:
+    if {profile for profile, _ in cases.values()} != {"device", "pages", "macos", "web", "windows", "android", "linux"}:
         raise ValueError("missing host workflows")
     return cases, covered
 
@@ -139,9 +143,9 @@ def build_identity(root, source, data, commit):
         if source.profile == "android" and (len(widths) != 1 or identity["package"] != "io.github.develata.rssreader.backpolicytest"):
             raise ValueError("unexpected Android test package or viewport")
         return {"artifactSha256": identity["artifactSha256"], "viewportWidths": widths, "platform": identity["platform"]}
-    if source.profile == "macos":
+    if source.profile in ("linux", "macos"):
         if data["commit"] != commit or not re.fullmatch("[0-9a-f]{64}", data["binarySha256"]):
-            raise ValueError("macOS build identity missing or mismatched")
+            raise ValueError(f"{source.profile} build identity missing or mismatched")
         return {"binarySha256": data["binarySha256"], "host": data["host"]}
     expected = f"dev-{commit[:12]}"
     if data.get("serverBuild") != expected:
@@ -238,7 +242,7 @@ def grade(cases, entries, profile, root, commit):
 
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", choices=("web", "pages", "macos", "windows", "android"))
+    parser.add_argument("--profile", choices=("web", "pages", "macos", "windows", "android", "linux"))
     parser.add_argument("--evidence", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--commit", help="full commit of the tested build (defaults to checkout HEAD)")

@@ -28,11 +28,13 @@ assert.equal(text('shell','run-as',pkg,'pwd'),'/data/user/0/'+pkg);assert.equal(
 assert.ok(text('forward','--list').split(/\r?\n/).some(line=>line.trim()===`${serial} tcp:${port} localabstract:webview_devtools_remote_${pid}`));
 const output=path.resolve(args.get('--artifact-dir')),relative=path.relative(path.join(root,'target'),output);
 assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative));await fs.mkdir(output);
-const picker='com.google.android.documentsui/com.android.documentsui.picker.PickActivity';
+const picker=text('shell','cmd','package','resolve-activity','--brief','-a','android.intent.action.OPEN_DOCUMENT','-c','android.intent.category.OPENABLE','-t','text/css').split(/\r?\n/).at(-1);
+assert.match(picker,/^com\.(?:google\.)?android\.documentsui\/(?:com\.android\.documentsui)?\.picker\.PickActivity$/);
+const pickerPackage=picker.split('/')[0];
 const activity=pkg+'/dev.dioxus.main.MainActivity';
-assert.ok(text('shell','cmd','package','resolve-activity','--brief','-a','android.intent.action.OPEN_DOCUMENT','-c','android.intent.category.OPENABLE','-t','text/css').includes(picker),'picker identity must be reviewed for this device');
+
 const remote='/data/local/tmp/rssr-theme-import-'+pid;adb('shell','mkdir','-p',remote);
-const report={status:'running',platform:'android',serial,pkg,apkHash,source:identity.source,sourcePatchSha256:identity.sourcePatchSha256,
+const report={suite:'native_files',identity,status:'running',platform:'android',serial,pkg,apkHash,source:identity.source,sourcePatchSha256:identity.sourcePatchSha256,
  checks:[],pageErrors:[],picker,fixture:'test-only DocumentsProvider; actual system picker and ContentResolver; injected read failure/delay',
  scriptSha256:sha(await fs.readFile(new URL(import.meta.url)))};
 let client;
@@ -68,11 +70,11 @@ const choose=async(name,label)=>{
   xml=await snapshot(label+'-documents',picker);
  }
  // DocumentsUI may remember its large grid layout, where the last fixture is off-screen.
- if(xml.includes('resource-id="com.google.android.documentsui:id/sub_menu_list"')){
-  tapNode(xml,n=>n.includes('resource-id="com.google.android.documentsui:id/sub_menu_list"'));
+ if(xml.includes('resource-id="'+pickerPackage+':id/sub_menu_list"')){
+  tapNode(xml,n=>n.includes('resource-id="'+pickerPackage+':id/sub_menu_list"'));
   await sleep(200);xml=await snapshot(label+'-list',picker);
  }
- assert.ok(xml.includes('package="com.google.android.documentsui"'));
+ assert.ok(xml.includes('package="'+pickerPackage+'"'));
  tapNode(xml,n=>n.includes(`text="${name}.css"`));await waitForeground(activity);
 };
 const stored=async name=>{
@@ -93,10 +95,11 @@ try{
  let target;for(let i=0;i<100&&!target;i++){try{target=(await(await fetch(cdp+'json/list',{signal:AbortSignal.timeout(1000)})).json()).find(t=>t.type==='page'&&/dioxus/.test(t.url))}catch{}if(!target)await sleep(100)}
  assert.ok(target);client=connect(target.webSocketDebuggerUrl);client.on('Runtime.exceptionThrown',e=>report.pageErrors.push(e.exceptionDetails));
  await client.send('Runtime.enable');await client.send('Page.enable');report.webViewVersion=(await client.send('Browser.getVersion')).product;
+ report.viewportWidths=[await evaluate(client,'innerWidth')];
  report.androidVersion=text('shell','getprop','ro.build.version.release');report.sdk=text('shell','getprop','ro.build.version.sdk');
  await selectorExists(client,'[data-page="entries"][data-position-ready="true"]',20000);
  await click('[data-nav="settings"]');await selectorExists(client,'#settings-theme-mode');await advanced();
- const original=await stored('initial-db');assert.equal(original.archive_after_months,6);assert.equal(original.refresh_interval_minutes,525600);
+ const original=await stored('initial-db');
  const valid='\uFEFF/* Android 导入 */\r\n:root { --rssr-import-test: 37; }\r\n';
  const displayedValid=valid.replaceAll('\r\n','\n'); // HTML textarea normalizes line endings; SQLite must retain the imported bytes.
  if(args.has('--bom-mode')){

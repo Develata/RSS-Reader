@@ -234,7 +234,7 @@ jobs:
         timeout-minutes: 10
         uses: ./.github/actions/install-apt-packages
         with:
-          packages: pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libssl-dev libxdo-dev
+          packages: pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libssl-dev libxdo-dev xvfb xauth dbus-x11 at-spi2-core python3-pyatspi xdotool openbox xdg-desktop-portal-gtk xdg-utils fonts-noto-cjk
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -279,6 +279,64 @@ jobs:
             echo "::error::${#failed[@]} of ${#packages[@]} crates failed: ${failed[*]}"
             exit 1
           fi
+
+      - name: Exercise the Linux candidate in its own graphical session
+        if: matrix.group.gtk
+        run: |
+          cargo build --locked -p rssr-app --bin rssr-app -p rssr-infra --example browser_fixture_library
+          xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/ci-native-ui
+      - name: Grade Linux workflow evidence
+        if: ${{ !cancelled() && matrix.group.gtk }}
+        run: python3 scripts/check_ui_feedback_matrix.py --profile linux --evidence target/ci-native-ui --output target/ci-native-ui/workflow-results.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && matrix.group.gtk }}
+        with:
+          name: ci-native-linux
+          path: |
+            target/ci-native-ui/workflow-results.json
+            target/ci-native-ui/linux/
+            target/ci-native-ui/process/app.log
+          retention-days: 7
+
+  windows-ui:
+    needs: workspace
+    if: needs.workspace.outputs.docs-only != 'true'
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: native-windows-ui
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Build the native host and the matching fixture tool once
+        run: cargo build --locked -p rssr-app --bin rssr-app -p rssr-infra --example browser_fixture_library
+      - name: Exercise WebView2 and the Windows file dialog
+        shell: pwsh
+        run: |
+          npm install --no-save --ignore-scripts --prefix target/ci-playwright playwright@1.64.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:NODE_PATH = (Resolve-Path target/ci-playwright/node_modules).Path
+          python scripts/native_ui/host.py windows --binary target/debug/rssr-app.exe --fixture-bin target/debug/examples/browser_fixture_library.exe --output target/ci-native-ui
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ci-native-windows
+          path: |
+            target/ci-native-ui/workflow-results.json
+            target/ci-native-ui/windows/*/*.json
+            target/ci-native-ui/windows/*/*.png
+            target/ci-native-ui/processes/*/app.log
+          retention-days: 7
 
   web-smoke:
     needs: workspace
@@ -716,10 +774,63 @@ jobs:
           grep -F "versionCode='98765'" badging-ci.txt
           grep -F "versionName='9.87.65'" badging-ci.txt
 
+      - name: Repackage the same ARM64 library for the isolated emulator
+        run: |
+          python3 scripts/native_ui/android_package.py --project target/dx/rssr-app/release/android/app \
+            --output target/android-ui-inputs --target aarch64-linux-android --linker "$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ci-android-ui-inputs
+          path: target/android-ui-inputs/
+          compression-level: 0
+          retention-days: 2
+
+  android-ui:
+    needs: [android-smoke, web-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-android-ui-inputs
+          path: target/android-ui-inputs
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-web-server
+          path: target/ci-server
+      - name: Exercise real system input and DocumentsUI in an isolated emulator
+        run: |
+          npm install --no-save --ignore-scripts --prefix target/ci-playwright playwright@1.64.1
+          export NODE_PATH="$PWD/target/ci-playwright/node_modules"
+          chmod +x target/ci-server/examples/browser_fixture_library
+          bash scripts/native_ui/run_android_emulator.sh --binary target/android-ui-inputs --fixture-bin target/ci-server/examples/browser_fixture_library --output target/ci-native-ui
+      - name: Collect emulator boot log
+        if: always()
+        run: |
+          mkdir -p target/ci-native-ui
+          if [[ -f "$RUNNER_TEMP/rssr-emulator.log" ]]; then cp "$RUNNER_TEMP/rssr-emulator.log" target/ci-native-ui/; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ci-native-android
+          path: |
+            target/ci-native-ui/workflow-results.json
+            target/ci-native-ui/android/*/*.json
+            target/ci-native-ui/android/*/*.png
+            target/ci-native-ui/android/*/*.xml
+            target/ci-native-ui/processes/*/app.log
+            target/ci-native-ui/rssr-emulator.log
+          retention-days: 7
+
   # Keep the former required-check name stable, now aggregating every module.
   lint-and-test:
     if: always()
-    needs: [workspace, format, test-tools, release-ui-runner, native-module, web-smoke, web-ui, reading-workspace, ui-workflow-results, wasm-browser-contract, android-smoke]
+    needs: [workspace, format, test-tools, release-ui-runner, native-module, web-smoke, web-ui, reading-workspace, ui-workflow-results, wasm-browser-contract, android-smoke, windows-ui, android-ui]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
