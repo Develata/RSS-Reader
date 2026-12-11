@@ -80,7 +80,7 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         oninput: move |event| edit_numeric.call((NumericField::RefreshInterval, event.value())),
                     }
                     if refresh_interval_minutes_error.is_some() {
-                        p { id: "refresh-interval-error", role: "status", "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
+                        NumericError { id: "refresh-interval-error" }
                     }
                 }
                 div { "data-slot": "settings-form-grid-item",
@@ -100,7 +100,7 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         oninput: move |event| edit_numeric.call((NumericField::ArchiveAfterMonths, event.value())),
                     }
                     if archive_after_months_error.is_some() {
-                        p { id: "archive-after-months-error", role: "status", "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
+                        NumericError { id: "archive-after-months-error" }
                     }
                 }
                 div { "data-slot": "settings-form-grid-item",
@@ -120,7 +120,7 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         oninput: move |event| edit_numeric.call((NumericField::EntriesPageSize, event.value())),
                     }
                     if entries_page_size_error.is_some() {
-                        p { id: "entries-page-size-error", role: "status", "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
+                        NumericError { id: "entries-page-size-error" }
                     }
                     p { id: "entries-page-size-help", "data-slot": "page-intro",
                         "建议设置为 80 到 100；输入 0 时保存会自动回退到默认值 {DEFAULT_ENTRIES_PAGE_SIZE}。"
@@ -143,7 +143,7 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         oninput: move |event| edit_numeric.call((NumericField::ReaderFontScale, event.value())),
                     }
                     if reader_font_scale_error.is_some() {
-                        p { id: "reader-font-scale-error", role: "status", "data-slot": "page-intro", "data-state": "invalid", "{NUMERIC_INPUT_HINT}" }
+                        NumericError { id: "reader-font-scale-error" }
                     }
                 }
             }
@@ -152,6 +152,32 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
 }
 
 /// 只在输入无法解析时出现，复用 `page-intro` 槽位，不引入新的样式面。
+#[component]
+fn NumericError(id: &'static str) -> Element {
+    rsx! {
+        p {
+            id, role: "status", "data-slot": "page-intro", "data-state": "invalid",
+            onmounted: move |_| {
+                let _ = document::eval(&format!(r#"
+                    requestAnimationFrame(() => {{
+                        const hint = document.getElementById({id:?});
+                        const input = document.activeElement;
+                        if (!hint?.parentElement.contains(input)) return;
+                        const page = hint.closest('[data-page="settings"]');
+                        const footer = page.querySelector('[data-layout="settings-save-region"]');
+                        const nav = page.querySelector('[data-layout="app-nav-shell"]');
+                        const overlap = hint.getBoundingClientRect().bottom - footer.getBoundingClientRect().top + 8;
+                        const spaceAbove = input.getBoundingClientRect().top - nav.getBoundingClientRect().bottom - 8;
+                        const distance = Math.min(overlap, spaceAbove);
+                        if (distance > 0) window.scrollBy({{top: distance, behavior: 'instant'}});
+                    }});
+                "#));
+            },
+            "{NUMERIC_INPUT_HINT}"
+        }
+    }
+}
+
 const NUMERIC_INPUT_HINT: &str = "当前输入不是有效数字，尚未记入草稿；保存时会沿用上一次的有效值。";
 
 fn theme_value(value: ThemeMode) -> &'static str {
