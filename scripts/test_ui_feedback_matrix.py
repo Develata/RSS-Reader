@@ -152,7 +152,7 @@ class WorkflowResultsTests(unittest.TestCase):
         cases, entries = load_matrix()
         self.assertEqual({k for k, (host, _) in cases.items() if host == "device"},
                          {f"H{i:02}" for i in range(1, 7)})
-        expected = {"windows": {"W01", "W02", "W03"}, "android": {f"B{i:02}" for i in range(1, 8)},
+        expected = {"windows": {"W01", "W02", "W03", "W04"}, "android": {f"B{i:02}" for i in range(1, 9)},
                     "linux": {"G01", "G02"}}
         for host, keys in expected.items():
             with self.subTest(host=host):

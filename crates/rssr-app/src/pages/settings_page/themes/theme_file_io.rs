@@ -135,20 +135,24 @@ mod tests {
     use super::*;
     use std::{
         path::PathBuf,
-        time::{SystemTime, UNIX_EPOCH},
+        sync::atomic::{AtomicUsize, Ordering},
     };
 
     struct Fixture(PathBuf);
 
     impl Fixture {
         fn new() -> Self {
-            let dir = std::env::temp_dir().join(format!(
-                "rssr-theme-file-{}-{}",
-                std::process::id(),
-                SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
-            ));
-            std::fs::create_dir(&dir).unwrap();
-            Self(dir)
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            loop {
+                let id = NEXT.fetch_add(1, Ordering::Relaxed);
+                let dir = std::env::temp_dir()
+                    .join(format!("rssr-theme-file-{}-{id}", std::process::id()));
+                match std::fs::create_dir(&dir) {
+                    Ok(()) => return Self(dir),
+                    Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => panic!("create theme file fixture: {error}"),
+                }
+            }
         }
 
         fn file(&self) -> PathBuf {

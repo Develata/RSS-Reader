@@ -163,7 +163,9 @@ App 任务的回执只交给发起它的页面实例。若该实例已卸载，�
 
 四个主要页面的主标题为 `h1`，应用自身的小节标题按层级递进；Reader 正文中的来源 HTML 保留内容标题语义，不作为应用导航层级改写。字号由稳定的 `data-slot` 样式控制。
 
-`data-layout="reader-shortcut-scope"` 是可用 Tab 进入的具名 `region`，提供 M / F / J / K / 左右方向键说明和可见焦点。快捷键监听整个阅读页，不要求焦点在阅读区（`pages/reader_page/webview/reader_shortcuts.js`）；输入框与可编辑区域内、带修饰键、输入法组合中、自动重复以及图片查看器打开时的事件放行。四项快捷操作渲染在阅读页面板之外。窄屏采用流内吸底的不透明工具栏，宽屏（至少 80em 宽、34em 高）在正文外侧预留空间显示工具栏。已读开关同时提供当前状态、`aria-pressed` 和下一步操作的提示。收藏按钮的固定名称与 `aria-pressed` 搭配，底栏四个装饰图标均为 `aria-hidden="true"`。
+`data-layout="reader-shortcut-scope"` 是可用 Tab 进入的具名 `region`，提供 M / F / J / K / 左右方向键说明和可见焦点。快捷键监听整个阅读页，不要求焦点在阅读区（`pages/reader_page/webview/reader_shortcuts.js`）；输入框与可编辑区域内、带修饰键、输入法组合中、自动重复以及图片查看器打开时的事件放行。四项快捷操作渲染在阅读页面板之外。各屏宽均采用四列流内吸底工具栏，桌面居中，手机贴底并预留安全区。已读开关同时提供当前状态、`aria-pressed` 和下一步操作的提示。收藏按钮的固定名称与 `aria-pressed` 搭配，底栏四个装饰图标均为 `aria-hidden="true"`。
+
+进入文章时上下栏可见。轻点正文或阅读区空白切换两栏，滚动约一行收起，到达页首或页尾重新显示。短文停在原地时仍可点按切换。展开搜索、在工具栏内用键盘操作、选字、激活链接和图片时保留原交互。Tab 先显示两栏再移动焦点。几何占位与文末预留始终相同，进入下一篇时重新显示。Reader WebView 适配器持有本次访问的显隐和手势监听，正文位置、图片查看器、业务命令各自沿用原有责任边界。
 
 按键与动作统一定义在普通 Rust `ui/reader_shortcuts/policy.rs` 的 `BINDINGS`，当前 WebView 由同模块的适配代码生成静态配置并共用 `shortcut_input.js`。页面专用 hook 归 `pages/reader_page/shortcuts.rs`，共享阅读位置不引用页面模块。切文位置仍在捕获阶段测量，保留对已被阻止事件的原采集行为；冒泡阶段才检查 `defaultPrevented` 并同步阻止默认动作。此区别、作用域及受控输入验收见[快捷键适配边界](./native-ui-preparation.md#reader-快捷键定义与同步边界2026-10-30)。
 

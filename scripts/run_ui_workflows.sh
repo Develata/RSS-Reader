@@ -15,27 +15,42 @@ fi
 echo "UI evidence: $root"
 failed=0
 
-workspace_suite() {
-  local name="$1" file="$2"
-  shift 2
-  export ARTIFACT_DIR="$workspace/$name"
-  mkdir -p "$ARTIFACT_DIR"
-  if ! node "scripts/browser/$file" "$@" > "$ARTIFACT_DIR/run.log" 2>&1; then
-    cat "$ARTIFACT_DIR/run.log" >&2
-    failed=1
-  fi
-}
-
 workspace="$root"
 if [[ "$mode" == web ]]; then workspace="$root/workspace"; fi
-workspace_suite response_probe workspace_response_probe.browser.cjs
-workspace_suite feedback_oracles feedback_oracles.browser.cjs
-for suite in workspace ui_feedback entries_lifecycle directory_window directory_window_boundaries directory_window_review directory_page_order native_preparation reader_host; do
-  file="rssr_${suite}_acceptance.cjs"
-  case "$suite" in directory_window_boundaries|directory_window_review) file="rssr_${suite}.cjs" ;; esac
-  workspace_suite "$suite" "$file"
-done
-workspace_suite transport rssr_directory_transport_acceptance.cjs --offline-fixture true --artifact-dir "$workspace/transport"
+
+workspace_suite() {
+  local name="$1" file="rssr_${1}_acceptance.cjs"
+  local options=()
+  case "$name" in
+    response_probe) file=workspace_response_probe.browser.cjs ;;
+    feedback_oracles) file=feedback_oracles.browser.cjs ;;
+    directory_window_boundaries|directory_window_review) file="rssr_${name}.cjs" ;;
+    transport) file=rssr_directory_transport_acceptance.cjs
+      options=(--offline-fixture true --artifact-dir "$workspace/transport") ;;
+  esac
+  local output="$workspace/$name"
+  mkdir -p "$output"
+  ARTIFACT_DIR="$output" node "scripts/browser/$file" ${options[@]+"${options[@]}"} > "$output/run.log" 2>&1 || {
+    cat "$output/run.log" >&2
+    return 1
+  }
+}
+
+# Each lane owns a server port. Suites already have separate profiles, SQLite
+# libraries and evidence directories. Keep both failure reports if either fails.
+workspace_lane() (
+  export RSSR_WORKSPACE_PORT="$1"
+  shift
+  local status=0 suite
+  for suite in "$@"; do workspace_suite "$suite" || status=1; done
+  return "$status"
+)
+
+base_port="${RSSR_WORKSPACE_PORT:-8119}"
+workspace_lane "$((base_port + 1))" reader_host ui_feedback native_preparation directory_window_boundaries directory_page_order &
+reader_lane=$!
+workspace_lane "$base_port" response_probe feedback_oracles workspace entries_lifecycle directory_window directory_window_review transport || failed=1
+wait "$reader_lane" || failed=1
 
 if [[ "$mode" == web ]]; then
   args=(--skip-build --server-bin "${RSSR_WEB_BIN:-target/debug/rssr-web}"

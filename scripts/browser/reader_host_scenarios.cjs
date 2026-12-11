@@ -9,12 +9,12 @@ exports.readerHostLifetime = async ({page, openReader, ready, entries, systemBac
     const remove = EventTarget.prototype.removeEventListener;
     const Observer = window.MutationObserver;
     const listeners = [], observers = new Set();
-    const kind = target => target === document ? 'document'
+    const kind = target => target === window ? 'window' : target === document ? 'document'
       : target instanceof Element && target.matches('[data-page="reader"]') ? 'reader'
       : target instanceof Element && target.matches('[data-layout="reader-image-viewer"]') ? 'dialog' : null;
     const wrappedAdd = function(type, callback, options) {
       const owner = kind(this);
-      if (owner && (owner !== 'document' || type === 'keydown') && options?.signal) {
+      if (owner && (owner !== 'window' || type === 'pointercancel') && (owner !== 'document' || type === 'keydown') && options?.signal) {
         listeners.push({target:this, owner, page:document.querySelector('[data-page]')?.getAttribute('data-page'),
           type, callback, signal:options.signal, removed:false});
       }
@@ -35,6 +35,7 @@ exports.readerHostLifetime = async ({page, openReader, ready, entries, systemBac
       snapshot() {
         const active = listeners.filter(entry => !entry.removed && !entry.signal.aborted);
         return {keys:active.filter(entry=>entry.owner==='document' && entry.page==='reader').length,
+          readingGestures:active.filter(entry=>entry.owner==='window' && entry.page==='reader').length,
           images:active.filter(entry=>entry.owner==='reader').length,
           dialogs:active.filter(entry=>entry.owner==='dialog').length, observers:observers.size};
       },
@@ -51,8 +52,8 @@ exports.readerHostLifetime = async ({page, openReader, ready, entries, systemBac
   });
   const facts = [];
   const snapshot = () => page.evaluate(() => window.__readerHostProbe.snapshot());
-  const idle = {keys:0,images:0,dialogs:0,observers:0};
-  const reading = {keys:1,images:2,dialogs:0,observers:1};
+  const idle = {keys:0,readingGestures:0,images:0,dialogs:0,observers:0};
+  const reading = {keys:1,readingGestures:1,images:2,dialogs:0,observers:2};
   const styles = () => page.evaluate(() => {
     const {position, top, left, width} = document.body.style;
     return {position,top,left,width};
@@ -120,6 +121,7 @@ exports.readerHostLifetime = async ({page, openReader, ready, entries, systemBac
         const restoredY = await page.evaluate(() => scrollY);
         facts.push({mode,beforeKey,activatedY,lockedY,restoredY});
         assert.ok(Math.abs(restoredY - lockedY) <= 3, 'closing restores the position saved when the modal opens: '+JSON.stringify(facts.at(-1)));
+        await page.keyboard.press('Tab');
         await page.locator('[data-nav="back"]').click(); await entries();
       }
       await expect.poll(snapshot).toEqual(idle);

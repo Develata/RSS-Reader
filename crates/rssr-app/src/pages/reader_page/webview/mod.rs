@@ -22,6 +22,14 @@ fn use_listener_cleanup() -> Rc<Cell<Option<document::Eval>>> {
     bridge
 }
 
+/// Reading gestures only change the current document's presentation.
+pub(super) fn use_reading_controls() -> Callback<()> {
+    let bridge = use_listener_cleanup();
+    use_callback(move |()| {
+        bridge.set(Some(document::eval(include_str!("reading_controls.js"))));
+    })
+}
+
 pub(super) fn use_image_activations(on_image: Callback<ReaderImageActivation>) {
     let bridge = use_listener_cleanup();
     use_future(move || {

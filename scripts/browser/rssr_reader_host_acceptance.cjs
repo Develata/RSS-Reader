@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const http = require('node:http');
 const { chromium } = require('playwright/test');
+const { readerControls } = require('./reader_controls_scenarios.cjs');
 const { readerHostLifetime } = require('./reader_host_scenarios.cjs');
 const { readerShortcutInputs } = require('./reader_shortcut_scenarios.cjs');
 const { readerFlagWrites } = require('./reader_write_scenarios.cjs');
@@ -32,7 +33,7 @@ const { readerRereadRecovery } = require('./reader_recovery_scenarios.cjs');
       fixtureBin:process.env.RSSR_FIXTURE_BIN || path.join(target,'debug/examples/browser_fixture_library'+suffix),
       staticDir:path.resolve(root,process.env.PUBLIC_DIR || 'target/dx/rssr-app/release/web/public'),
       seedsDir:path.join(root,'tests/fixtures/browser_state'),themesDir:path.join(root,'assets/themes'),
-      workDir,artifactDir:output,port:8119,username:'smoke',password:'smoke-pass-123',
+      workDir,artifactDir:output,port:Number(process.env.RSSR_WORKSPACE_PORT || 8119),username:'smoke',password:'smoke-pass-123',
     });
     const session = await harness.server.useSeed('directory-contract',{edit:({core,entry_content:content,app_state:app})=>{
       core.settings.entries_page_size=8; core.settings.archive_after_months=120;
@@ -53,6 +54,12 @@ const { readerRereadRecovery } = require('./reader_recovery_scenarios.cjs');
     await entries();
     for(const width of [1280,390]) {
       await page.setViewportSize({width,height:844});
+      await readerControls({page, entries,
+        openReader: () => page.locator('[data-slot="entry-card-title"]').first().click(),
+        ready: () => page.locator('[data-page="reader"][data-position-ready="true"]').waitFor(),
+        check: async (name, run) => report.checks.push({name: name + '-' + width, width, facts: await run(), pass: true}),
+        capture: state => page.screenshot({path: path.join(output, width + '-' + state + '.png')}),
+      });
       const facts=await readerHostLifetime({page,
         openReader:()=>page.locator('[data-slot="entry-card-title"]').first().click(),
         ready:()=>page.locator('[data-page="reader"][data-state="loaded"][data-position-ready="true"]').waitFor(),

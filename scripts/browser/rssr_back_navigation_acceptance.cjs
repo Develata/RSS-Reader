@@ -231,6 +231,16 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await page.evaluate(() => { delete window.__readerRuleBody; });
         await click('[data-nav="back"]'); await entries(); await settle();
       });
+      if (options['reader-host'] === 'true') {
+        const { readerControls } = require('./reader_controls_scenarios.cjs');
+        await readerControls({page, entries, ready: reader, touch: android,
+          openReader: () => click('[data-slot="entry-card-title"]'),
+          check: (name, run) => check(name + '-' + width, async () => {
+            (report.readingControls ??= []).push({name, width, facts: await run()});
+          }),
+          capture: state => screenshot(width + '-' + state),
+        });
+      }
       if (options['reader-host'] === 'true') await check('reader-host-lifetime-' + width, async () => {
         const { readerHostLifetime } = require('./reader_host_scenarios.cjs');
         const facts = await readerHostLifetime({page,

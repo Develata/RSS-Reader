@@ -35,6 +35,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
         viewer.write().close()
     });
 
+    let reading_controls = webview::use_reading_controls();
     let navigator = use_navigator();
     let facade = use_reader_page_workspace(entry_id, state);
     let previous_facade = facade.clone();
@@ -51,6 +52,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
     rsx! {
         article {
             class: "reader-page",
+            onmounted: move |_| reading_controls.call(()),
             "data-page": "reader",
             "data-position-key": rssr_presentation::reading_position::reader_key(entry_id),
             "data-reader-generation": "{facade.load_generation()}",
@@ -70,7 +72,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                 aria_describedby: "reader-shortcuts-help",
                 tabindex: 0,
             p { id: "reader-shortcuts-help", class: "sr-only",
-                "阅读页可用 J、K 或左右方向键切换未读文章，M 切换已读，F 切换收藏；在输入框里不生效。"
+                "轻点正文可显示或隐藏工具栏，按 Tab 可显示工具栏并移动焦点。阅读页可用 J、K 或左右方向键切换未读文章，M 切换已读，F 切换收藏；在输入框里不生效。"
             }
             header { class: "reader-header", "data-layout": "reader-header",
                 h1 { class: "reader-title", "data-slot": "reader-title", "{title}" }

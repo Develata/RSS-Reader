@@ -6,6 +6,7 @@ const path = require('node:path');
 const { chromium, expect } = require('playwright/test');
 const fixture = require('./directory_fixture.cjs');
 const { openSeed: seed } = fixture;
+const { readerSurfaces } = require('./reader_surface_scenarios.cjs');
 const feedScenarios = require('./feed_feedback_scenarios.cjs');
 
 const action = name => '[data-action="' + name + '"]';
@@ -196,14 +197,15 @@ async function reader(page) {
       window.scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' });
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
-    const article = await body.boundingBox();
     const tools = await bar.boundingBox();
     assert.ok(tools.x >= -1 && tools.x + tools.width <= width + 1, 'four controls stay on screen at ' + width);
-    if (width === 1440) assert.ok(tools.x >= article.x + article.width, 'side rail clears the article');
-    else assert.ok(Math.abs(tools.y + tools.height - 800) <= 1, 'mobile dock touches bottom');
+    const bottomGap = 800 - tools.y - tools.height;
+    assert.ok(bottomGap >= -1 && bottomGap <= (width <= 600 ? 1 : 17), 'dock near the bottom at ' + width);
+    assert.ok(Math.abs(tools.x + tools.width / 2 - width / 2) <= 1, 'dock centered at ' + width);
     for (const button of await bar.getByRole('button').all()) {
       const r = await button.boundingBox();
       assert.ok(r.width >= 44 && r.height >= 44);
+      assert.ok(Math.abs(r.y - (await bar.locator('button').first().boundingBox()).y) <= 1, 'four actions share one row');
     }
     await body.getByRole('link', { name: '倒数第二个链接' }).focus();
     await page.keyboard.press('Tab');
@@ -340,7 +342,7 @@ async function login(page) {
       for (const preset of [null, 'amethyst-glass']) for (const mode of ['light', 'dark'])
         await record('paint ' + (preset || 'default') + ' ' + mode, () => appearance(page, preset, mode));
     };
-    const suites = { appearance: palettes, directory, reader, fieldErrors, saveRangeAndDefault, ...feedScenarios, login, repositoryLink };
+    const suites = { appearance: palettes, directory, reader, readerSurfaces: page => readerSurfaces(page, record), fieldErrors, saveRangeAndDefault, ...feedScenarios, login, repositoryLink };
     for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(suites)) {
       assert.ok(Object.hasOwn(suites, name), 'unknown UI suite ' + name);
       await record(name, () => suites[name](page));

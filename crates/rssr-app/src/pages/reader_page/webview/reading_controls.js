@@ -1,0 +1,100 @@
+// Both bars keep their layout boxes. Only this visit's input can change their visibility.
+const reader = document.querySelector('[data-page="reader"]');
+if (!reader) return;
+const controller = new AbortController();
+const listen = (node, type, fn) => node.addEventListener(type, fn, {signal: controller.signal, passive: true});
+const chrome = '[data-layout="app-nav-shell"], [data-layout="reader-bottom-bar"]';
+const interactive = 'a, button, input, textarea, select, label, summary, img, video, audio, iframe, [role="button"], [contenteditable]:not([contenteditable="false"])';
+const scrollKeys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+let tap, tapTimer, scroll, scrollTimer;
+const visible = show => {
+    const state = show ? 'visible' : 'hidden';
+    if (reader.dataset.readerControls !== state) reader.dataset.readerControls = state;
+};
+const selected = () => !window.getSelection()?.isCollapsed;
+const protectedFocus = () => {
+    const active = document.activeElement;
+    return document.querySelector('dialog[open]') || reader.querySelector('[data-layout="app-nav-search"]') ||
+        (active?.closest(chrome) && active.matches('input, textarea, select, :focus-visible'));
+};
+const cancelTap = () => { tap = null; clearTimeout(tapTimer); };
+const endScroll = () => { scroll = null; clearTimeout(scrollTimer); };
+const reset = () => { cancelTap(); endScroll(); visible(true); };
+const ready = () => reader.dataset.positionReady === 'true';
+const plain = node => (reader.contains(node) || node === reader.parentElement || node === document.body) &&
+    !node.closest(chrome + ', ' + interactive);
+const observer = new MutationObserver(reset);
+observer.observe(reader, {attributes: true, attributeFilter: ['data-position-key']});
+reset();
+
+listen(window, 'pointerdown', event => {
+    cancelTap();
+    endScroll();
+    if (event.target === document.documentElement) armScroll(); // Dragging the page scrollbar.
+    if (ready() && event.isPrimary && event.button === 0 && plain(event.target) &&
+        !selected() && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {
+        tap = {id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp};
+    }
+});
+listen(window, 'pointermove', event => {
+    if (tap && event.pointerId === tap.id && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 8) cancelTap();
+});
+listen(window, 'pointercancel', cancelTap);
+listen(window, 'contextmenu', cancelTap);
+listen(window, 'click', event => {
+    const start = tap;
+    cancelTap();
+    if (!start || event.detail !== 1 || !plain(event.target) || event.timeStamp - start.time > 450 || selected()) return;
+    // Allow native double-click word selection to supersede the first click.
+    tapTimer = setTimeout(() => {
+        if (ready() && !selected() && !protectedFocus()) visible(reader.dataset.readerControls === 'hidden');
+    }, 280);
+});
+listen(document, 'selectionchange', () => { if (selected()) cancelTap(); });
+
+function edge() {
+    const max = document.scrollingElement.scrollHeight - document.documentElement.clientHeight;
+    if (max <= 2) return 'short';
+    if (window.scrollY <= 1) return 'start';
+    return window.scrollY >= max - 1 ? 'end' : 'middle';
+}
+function renewScroll() {
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(endScroll, 240);
+}
+function armScroll() {
+    if (!ready() || selected() || protectedFocus()) return;
+    cancelTap();
+    if (!scroll) {
+        const body = reader.querySelector('[data-layout="reader-body"]');
+        scroll = {from: window.scrollY, edge: edge(), line: parseFloat(getComputedStyle(body).lineHeight)};
+    }
+    renewScroll();
+}
+listen(window, 'wheel', event => { if (event.deltaY && !event.ctrlKey) armScroll(); });
+listen(window, 'touchmove', event => { if (event.touches.length === 1) armScroll(); else endScroll(); });
+listen(window, 'keydown', event => {
+    if (event.key === 'Tab') { reset(); return; }
+    if (!event.defaultPrevented && !event.isComposing && !event.altKey && !event.metaKey &&
+        scrollKeys.has(event.key) && !event.target.closest?.(interactive)) armScroll();
+});
+listen(window, 'focusin', event => {
+    endScroll();
+    if (event.target.closest(chrome)) { cancelTap(); visible(true); }
+});
+listen(window, 'scroll', () => {
+    if (!scroll || selected() || protectedFocus()) return;
+    const next = edge();
+    if (next !== 'middle' && next !== scroll.edge) {
+        visible(true);
+        scroll.from = window.scrollY;
+    } else if (next === 'middle' && Math.abs(window.scrollY - scroll.from) >= scroll.line) visible(false);
+    scroll.edge = next;
+    renewScroll();
+});
+
+await dioxus.recv();
+controller.abort();
+observer.disconnect();
+cancelTap();
+endScroll();

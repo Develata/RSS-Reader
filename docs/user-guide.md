@@ -62,7 +62,7 @@ Reader 左上角是返回按钮。阅读页可直接使用快捷键，无需先�
 
 CLI：`rssr-cli mark-read --all --search Rust --read-filter unread --starred-filter all --archive-filter active` 只预览；添加 `--yes` 执行。也可用 `--feed-id <id>` 替换 `--all`。归档可选 `active|all|archived`，已读可选 `all|unread|read`，收藏可选 `all|starred|unstarred`。
 
-窄屏读长文时，四项阅读操作位于不透明的底栏，文末保留底栏实际占用的空间。宽屏有足够空间时，四项操作移到正文右侧。手机打开目录时，焦点先到“收起目录”，可用 Tab 浏览，也可按 Esc 回到“打开目录”。
+打开文章时，顶部导航和底部四项阅读操作同时显示。轻点正文或空白可以收起两栏，再点一次即可显示。滚动约一行后，两栏会收起，滚到页首或页尾会再次显示。短文也能点按切换。按 Tab 可随时找到工具栏，选字、点链接、看大图和搜索都沿用原来的操作。手机打开目录时，焦点先到“收起目录”，可用 Tab 浏览，也可按 Esc 回到“打开目录”。
 
 ## 设置、主题与配置交换
 

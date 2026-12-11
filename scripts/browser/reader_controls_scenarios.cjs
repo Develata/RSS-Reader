@@ -1,0 +1,164 @@
+// Run against the same article in the served app, WebView2 and Android WebView.
+const assert = require('node:assert/strict');
+const { expect } = require('playwright/test');
+
+const top = '[data-layout="app-nav-shell"]';
+const bottom = '[data-layout="reader-bottom-bar"]';
+
+async function expectBars(page, shown) {
+  await expect(page.locator('[data-page="reader"]')).toHaveAttribute('data-reader-controls', shown ? 'visible' : 'hidden');
+  for (const selector of [top, bottom]) {
+    const bar = page.locator(selector);
+    await expect(bar).toHaveCSS('opacity', shown ? '1' : '0');
+    await expect(bar).toHaveCSS('pointer-events', shown ? 'auto' : 'none');
+    const hit = await bar.evaluate(node => {
+      const b = node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
+    });
+    assert.equal(hit, shown, 'bar hit-testing matches its paint: ' + selector);
+  }
+}
+
+async function pointOn(node) {
+  return node.evaluate(el => {
+    const b = el.getBoundingClientRect();
+    const x = b.left + b.width / 2, y = b.top + b.height / 2;
+    if (!el.contains(document.elementFromPoint(x, y))) throw Error('reading target is covered');
+    return {x, y};
+  });
+}
+
+async function readerControls({page, openReader, ready, entries, check, capture, touch = false}) {
+  await openReader();
+  await ready();
+  const scope = page.locator('[data-layout="reader-shortcut-scope"]');
+  const paragraph = scope.locator('[data-layout="reader-body"] p').filter({hasText: /\S/}).nth(8);
+  const paragraphTop = () => paragraph.evaluate(el => el.getBoundingClientRect().top);
+  const key = () => page.locator('[data-page="reader"]').getAttribute('data-position-key');
+  const touchSession = touch ? await page.context().newCDPSession(page) : null;
+  const finger = (type, points) => touchSession.send('Input.dispatchTouchEvent', {type, touchPoints: points});
+  const tap = async node => {
+    const pt = await pointOn(node);
+    if (touch) {
+      await finger('touchStart', [pt]);
+      await finger('touchEnd', []);
+    } else await page.mouse.click(pt.x, pt.y);
+  };
+  try {
+    await check('controls-tap', async () => {
+      await expectBars(page, true);
+      // Opening search with real input also retires any route-position restoration.
+      await page.locator('[data-action="toggle-search"]').click();
+      await page.locator('[data-field="entry-search"]').press('Escape');
+      await paragraph.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
+      await capture('bars-visible');
+      const before = await paragraphTop();
+      const y = await page.evaluate(() => scrollY);
+      await tap(paragraph);
+      await expectBars(page, false);
+      await capture('bars-hidden');
+      const hidden = await paragraphTop();
+      await tap(paragraph);
+      await expectBars(page, true);
+      assert.ok(Math.abs(before - hidden) <= 1 && Math.abs(before - await paragraphTop()) <= 1);
+      assert.ok(Math.abs(y - await page.evaluate(() => scrollY)) <= 1, 'taps preserve the viewport');
+      return {input: touch ? 'touch' : 'mouse', before, hidden, y};
+    });
+    await check('controls-scroll', async () => {
+      const pt = await pointOn(paragraph);
+      const start = await page.evaluate(() => scrollY);
+      if (touch) {
+        await finger('touchStart', [pt]);
+        for (const offset of [12, 32, 56, 88, 120]) {
+          await finger('touchMove', [{x: pt.x, y: pt.y - offset}]);
+          await page.evaluate(() => new Promise(requestAnimationFrame));
+        }
+        await finger('touchEnd', []);
+      } else {
+        await page.mouse.move(pt.x, pt.y);
+        await page.mouse.wheel(0, 2);
+        await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(start);
+        await expectBars(page, true);
+        await page.mouse.wheel(0, 140);
+      }
+      await expectBars(page, false);
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(start + 20);
+      await scope.evaluate(el => el.focus({preventScroll: true}));
+      const at = edge => page.evaluate(which => which === 'top' ? Math.abs(scrollY) :
+        Math.abs(document.scrollingElement.scrollHeight - document.documentElement.clientHeight - scrollY), edge);
+      await page.keyboard.press('End');
+      await expect.poll(() => at('bottom')).toBeLessThanOrEqual(2);
+      await expectBars(page, true);
+      await page.keyboard.press('PageUp');
+      await expectBars(page, false);
+      await page.keyboard.press('Home');
+      await expect.poll(() => at('top')).toBeLessThanOrEqual(2);
+      await expectBars(page, true);
+      return {start, bottomReached: true, topReached: true};
+    });
+    await check('controls-focus', async () => {
+      await tap(page.locator('[data-slot="reader-title"]'));
+      await expectBars(page, false);
+      const article = await key();
+      await page.keyboard.press('Tab');
+      await expectBars(page, true);
+      assert.ok(await page.evaluate(() => document.activeElement.matches(':focus-visible')));
+      await page.locator('[data-action="toggle-search"]').click();
+      const search = page.locator('[data-field="entry-search"]');
+      await search.fill('j 阅读');
+      await page.mouse.wheel(0, 160);
+      await expect(search).toBeFocused();
+      await expect(search).toHaveValue('j 阅读');
+      await expectBars(page, true);
+      assert.equal(await key(), article);
+      await search.fill('');
+      await search.press('Escape');
+      await expect(search).toHaveCount(0);
+      return {article, query: 'j 阅读'};
+    });
+    await check('controls-content', async () => {
+      await paragraph.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
+      if (!touch) {
+        const word = await paragraph.evaluate(el => {
+          const text = el.firstChild;
+          const range = document.createRange();
+          range.setStart(text, 0); range.setEnd(text, 1);
+          const r = range.getBoundingClientRect();
+          return {x: r.x + r.width / 2, y: r.y + r.height / 2};
+        });
+        await page.mouse.dblclick(word.x, word.y);
+        await expect.poll(() => page.evaluate(() => getSelection().toString().trim().length)).toBeGreaterThan(0);
+        // A queued single click must not fire after native word selection.
+        await page.waitForTimeout(400);
+        await expectBars(page, true);
+        await page.evaluate(() => getSelection().removeAllRanges());
+      }
+      await tap(paragraph);
+      await expectBars(page, false);
+      const image = page.locator('[data-action="open-reader-image"]').first();
+      await image.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
+      await tap(image);
+      const dialog = page.locator('[data-layout="reader-image-viewer"]');
+      await expect(dialog).toBeVisible();
+      await dialog.locator('[data-action="close-reader-image"]').click();
+      await expect(dialog).toHaveCount(0);
+      await expect(image).toBeFocused();
+      await expectBars(page, false);
+      const previous = await key();
+      await scope.evaluate(el => el.focus({preventScroll: true}));
+      await page.keyboard.press('j');
+      await expect(page.locator('[data-page="reader"]')).not.toHaveAttribute('data-position-key', previous);
+      await ready(); await expectBars(page, true);
+      await page.locator('[data-nav="back"]').click();
+      await ready(); await expectBars(page, true);
+      assert.equal(await key(), previous);
+      return {previous, imageFocusRestored: true, freshControlsOnNavigation: true};
+    });
+  } finally {
+    if (touchSession) await touchSession.detach();
+  }
+  await page.locator('[data-nav="back"]').click();
+  await entries();
+}
+
+module.exports = { readerControls, expectBars };
