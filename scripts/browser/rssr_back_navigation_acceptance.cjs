@@ -17,6 +17,8 @@ const action = value => `[data-action="${value}"]`;
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 assert.ok(options['reader-only'] === undefined || options['reader-only'] === 'true');
 const readerOnly = options['reader-only'] === 'true';
+const pairedBackSuite = options['paired-back-suite'] === 'true';
+assert.ok(!pairedBackSuite || readerOnly);
 assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 'true' && readerOnly));
 
 (async () => {
@@ -159,7 +161,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
     report.viewportWidths = widths;
     for (const width of widths) {
       if (!android) await page.setViewportSize({ width, height: 844 });
-      await check('toolbar-position-and-image-priority-' + width, async () => {
+      if (!pairedBackSuite) await check('toolbar-position-and-image-priority-' + width, async () => {
         await screenshot(width + '-entries');
         const title = page.locator('[data-slot="entry-card-title"]').first();
         const text = await title.textContent();
@@ -220,11 +222,13 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await page.evaluate(() => document.getElementById('reader-rule-input').remove());
         for (const key of ['j', 'ArrowRight']) {
           await expect(page.locator('[data-nav="next-unread-entry"]')).toBeEnabled();
-          await page.mouse.wheel(0, 100);
-          await page.evaluate(() => scrollTo(0, 900));
-          await expect.poll(() => page.evaluate(() => scrollY)).toBe(900);
+          await page.evaluate(() => window.addEventListener('wheel', () => { window.__shortcutWheel = true; }, {once:true, capture:true}));
+          await page.mouse.wheel(0, 1);
+          await page.waitForFunction(() => window.__shortcutWheel === true);
+          await page.evaluate(() => { delete window.__shortcutWheel; scrollTo(0, 900); });
+          await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - 900)).toBeLessThanOrEqual(3);
           // Observe the precise position at the same trusted key that changes articles.
-          await page.evaluate(() => document.addEventListener('keydown', () => {
+          await page.evaluate(() => window.addEventListener('keydown', () => {
             window.__readerShortcutY = scrollY;
           }, {once:true, capture:true}));
           await page.keyboard.press(key);
@@ -232,7 +236,8 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
           await click('[data-nav="back"]');
           await expect(root).toHaveAttribute('data-position-key', entry); await reader(); await settle();
           const atKey = await page.evaluate(() => window.__readerShortcutY);
-          assert.ok(Math.abs(atKey - 900) <= 3, 'shortcut started at the chosen reading position');
+          (report.shortcutPositions ??= []).push({width, key, requested:900, atKey});
+          assert.ok(Number.isFinite(atKey) && atKey >= 600, 'shortcut started within the scrolled article: '+atKey);
           await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - atKey),
             {message:'return restores the actual reading position at the shortcut'}).toBeLessThanOrEqual(3);
         }

@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,6 +23,20 @@ class Emulator:
     def read(self, *args):
         return self.adb(*args, capture_output=True, text=True).stdout.strip()
 
+    def wait_for_process(self):
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            pid = subprocess.run(
+                ["adb", "-s", self.serial, "shell", "pidof", "-s", PACKAGE],
+                capture_output=True,
+                text=True,
+                check=False,
+            ).stdout.strip()
+            if pid.isdigit():
+                return int(pid)
+            time.sleep(0.25)
+        raise TimeoutError("Android Activity did not start its process")
+
     def write_private(self, path, data):
         self.adb("shell", "-T", f"run-as {PACKAGE} sh -c 'cat > {path}'", input=data)
 
@@ -39,7 +54,7 @@ class Emulator:
         self.write_private("files/native-back-save-lock", (self.inputs / "save-lock").read_bytes())
         self.adb("shell", "run-as", PACKAGE, "chmod", "500", "files/native-back-save-lock")
         self.adb("shell", "am", "start", "-W", "-n", PACKAGE + "/dev.dioxus.main.MainActivity")
-        pid = int(self.read("shell", "pidof", "-s", PACKAGE))
+        pid = self.wait_for_process()
         port = int(self.read("forward", "tcp:0", f"localabstract:webview_devtools_remote_{pid}"))
         cdp = f"http://127.0.0.1:{port}"
         try:

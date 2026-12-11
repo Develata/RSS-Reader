@@ -82,6 +82,15 @@ async function main() {
         await advanced.click();
         await expect(field).toHaveValue(css);
         report.checks.push({ name: 'select-preview-save-reopen', pass: true });
+        await field.fill('/* unsaved Windows draft */');
+        await expect(page.locator('#settings-save-hint')).toContainText('离开此页会放弃未保存修改');
+        await page.locator('[data-action="activate-home"]').click();
+        await expect(page.locator('[data-page="entries"]')).toBeVisible();
+        await page.locator('[data-nav="settings"]').click();
+        await advanced.click();
+        await expect(field).toHaveValue(css);
+        assert.deepEqual(stored(), { ...original, custom_css: css });
+        report.checks.push({ name: 'departure-discards-only-unsaved-draft', pass: true });
         assert.deepEqual(report.pageErrors, []);
         report.status = 'passed';
     } catch (error) {

@@ -124,6 +124,9 @@ def main():
                     cmd = ["node", DRIVERS / driver, "--process-file", record, "--artifact-dir", output]
                     if name in ("back", "reader"):
                         cmd.extend(["--fixture-dir", feeds])
+                    # The sibling back suite owns the complete image/toolbar witness at each width.
+                    if name == "reader" and (not args.suite or "back" in args.suite):
+                        cmd.extend(["--paired-back-suite", "true"])
                     run(*cmd, *options, timeout=480)
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
                 failures.append(name)

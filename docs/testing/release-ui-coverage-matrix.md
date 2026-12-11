@@ -110,12 +110,12 @@ xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/linux
 | B01 | Android 系统返回与保存门禁 | 在独立测试包中打开大图、来源、目录、订阅编辑；持有真实 SQLite 写锁时按系统返回 | 按返回优先关闭最上层，回到正确控件；保存中编辑器保持打开，解锁后关闭，重进订阅页能看到已保存的名称 | 核对原生返回事件、页面、图片位置和持久化结果；ADB 进程、已安装 APK 与 CDP 属于同一次启动 | `ANDROID/toolbar-position-and-image-priority-@width`、`ANDROID/source-directory-and-edit-dismiss-@width`、`ANDROID/saving-editor-consumes-system-back` |
 | B02 | Android 连按返回、切页与前后台 | 触发位置采集成功、失败、超时与合并输入；采集中切页；在首页测试退出时限并恢复前台 | 一次返回产生一个有效动作；首页显示退出提示，提示超时消失；恢复后旧计时器无法覆盖新提示 | 检查事件次序、目标路由、前后台状态、计时和下次返回可用性 | `ANDROID/system-capture-success-failure-timeout-and-merged-input`、`ANDROID/route-change-cancels-capture-and-allows-next-return`、`ANDROID/home-timeout-background-resume-and-stale-timer` |
 | B03 | Android 阅读状态、图片与快捷键 | 在实测视口读长文，切换已读/收藏、切篇；按系统返回关图，在输入中发送受控按键 | 阅读状态更新，关图回焦、位置恢复；输入中的快捷键不会切走文章 | 核对正文节点、文章 ID、位置和退出后的监听清理；真实系统输入法见 B04，第三方输入法和物理输入见 H06 | `ANDROIDREADER/reader-shortcuts-flags-and-return-@width`、`ANDROIDREADER/reader-host-lifetime-@width`、`ANDROIDREADER/reader-shortcut-inputs-@width` |
-| W03 | Windows 通用文件面板 | 编辑 CSS 草稿，实际打开面板取消；重新打开并选择带空格的文件，保存后重进 | 取消提示可见且原草稿保留；选择后显示已载入并预览，显式保存才显示保存成功 | 用 UI Automation 核对原生对话框所属 PID、取消和打开按钮；分别读 SQLite 与重进字段 | `WINFILES/cancel-keeps-draft-and-library`、`WINFILES/select-preview-save-reopen` |
+| W03 | Windows 通用文件面板 | 编辑 CSS 草稿，实际打开面板取消；重新打开并选择带空格的文件，保存后重进 | 取消提示可见且原草稿保留；选择后显示已载入并预览，显式保存才显示保存成功 | 用 UI Automation 核对原生对话框所属 PID、取消和打开按钮；分别读 SQLite 与重进字段。再编辑后看见离页提示，主动离页重开时恢复已保存值 | `WINFILES/cancel-keeps-draft-and-library`、`WINFILES/select-preview-save-reopen`、`WINFILES/departure-discards-only-unsaved-draft` |
 | B04 | Android 系统输入法 | 点开搜索，系统键入文本后按一次 Android 返回 | 输入法出现并先关闭，搜索页与输入仍在，不出现首页退出提示 | 独立读取系统输入法状态、页面、文本和退出提示 | `INPUT/system-keyboard-back-keeps-search` |
 | B05 | Android 正文长按、复制与粘贴 | 在长文中长按单词，从系统浮动菜单复制，返回列表在搜索框粘贴 | 长按产生文字选择；系统菜单提供复制；粘贴内容与刚选的文字完全相同 | ADB 实际触摸和粘贴键；记录系统控件树并对照两处文本 | `INPUT/long-press-copy-and-paste` |
-| B06 | Android 系统字号与操作区 | 在系统设置将文字调整为 200%，进入正文并切换收藏 | 设备字体配置改变，列表实际字形变大；放大后阅读按钮仍能命中且有反馈 | 记录前后字形高度和按钮命中，结束恢复原设置 | `INPUT/system-font-scale-and-action-hit-test` |
+| B06 | Android 系统字号与操作区 | 在文章列表把系统文字调到 200%，保留当前页面，进入正文并切换收藏 | 同一 Activity 和 WebView 保持响应，列表字形变大；四个阅读操作均在屏内、点击区至少 44px，切换收藏有反馈 | 记录前后字形高度和按钮命中，结束恢复原设置 | `INPUT/system-font-scale-and-action-hit-test` |
 | B07 | Android 系统文件选择、失败重试与持久化 | 用 DocumentsUI 取消、选择有效 CSS、读错误文件及边界大小文件；离页、重开、保存 | 取消/失败保留草稿和预览；成功先预览，迟到读取无法覆盖新编辑，保存后重进一致 | 真实 ContentResolver 与测试文档提供器；核对独立 SQLite 及每条状态 | `ANDROIDFILES/system-picker-cancel-preserves-draft-preview-and-storage`、`ANDROIDFILES/utf8-bom-crlf-import-previews-exact-text-without-saving`、`ANDROIDFILES/invalid-utf8-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/oversize-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/invalid-css-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/read-failure-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/exact-65536-byte-file-is-admitted`、`ANDROIDFILES/later-edit-rejects-delayed-file-and-feedback`、`ANDROIDFILES/page-disposal-releases-waiter-and-old-provider-cannot-revive`、`ANDROIDFILES/explicit-save-persists-only-current-import-and-reopens` |
-| G01 | Linux 键盘、目录、来源、正文和原文 | 720px 原生窗口中用键盘打开目录和来源；Esc 返回。打开合成文章、滚动、打开原文并返回 | AT-SPI 暴露具名对话框；关闭后回到入口；系统获得当前文章的完整 URL | 在独立 X11 / D-Bus 会话观察窗口、焦点与系统 URI 处理器；重返列表看到同一文章 | `GTK/keyboard-overlays-reader-and-original` |
+| G01 | Linux 键盘、目录、来源、正文和原文 | 720px 原生窗口中用键盘打开目录和来源；Esc 返回。Page Down/Up 滚动长列表后打开同一文章，打开原文并返回 | AT-SPI 暴露具名对话框；关闭后回到入口；系统获得当前文章的完整 URL | 在独立 X11 / D-Bus 会话观察窗口、焦点与系统 URI 处理器；重返列表看到同一文章 | `GTK/keyboard-overlays-reader-and-original` |
 | G02 | Linux 桌面文件面板 | 从自定义 CSS 打开系统文件面板，先取消后选文件，再保存 | 取消显示提示；选中后显示已从文件载入并预览；显式保存显示成功 | AT-SPI 识别实际文件面板；取消及预览保持 SQLite 原值，确认后只改 CSS | `GTK/system-file-cancel-import-save` |
 | H01 | macOS VoiceOver 实听 | 开启 VoiceOver，仅用 VO 键浏览来源筛选、已选数、目录和设置数值错误 | 听到控件名、选择数、对话框名、错误与字段；关闭目录后续读触发按钮 | 记录系统/VoiceOver 版本、键序、实际播报及录音时间点 | 实机专项 |
 | H02 | Windows NVDA 实听 | 使用 Tab/Shift+Tab、Space 操作选择/半选、无效数值、来源和目录；从浏览模式转焦点模式再返回 | 听到已选/半选、错误所属字段和模态边界；后台条目不混入，返回后能继续操作 | 记录 Windows、WebView2、NVDA 版本以及 Speech Viewer 顺序，标注重复/漏读 | 实机专项 |
@@ -135,7 +135,18 @@ xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/linux
 
 ## 原生 CI 与实机留证
 
-Windows、Android、Linux 使用各自的原生窗口和隔离资料库。Windows 和 Linux 可在不同 runner 同时构建，Android 的测试包复用同一提交的打包结果。一个系统会话内的按键、剪贴板和前台窗口由一个流程独占。每个手工项 H01–H06 单独记录候选提交、设备/系统/辅助技术版本、操作、实听或触摸结果、证据位置和通过/失败/未执行。自动化结果与手工状态独立计数。
+Windows、Android、Linux 使用各自的原生窗口和隔离资料库。Windows 与 Linux 在不同 runner 同时构建；Linux 复用原有应用检查任务。Android 复用打包任务产出的 ARM64 库和 Web 任务产出的造库工具，测试 APK 与常规 APK 的 `libmain.so` 须逐字节相同。每次只启动一个模拟器、安装一次应用，各套件独立造库；相同宽度的返回与图片场景只执行一次。一个系统会话内的按键、剪贴板和前台窗口由一个流程独占。每个手工项 H01–H06 单独记录候选提交、设备/系统/辅助技术版本、操作、实听或触摸结果、证据位置和通过/失败/未执行。自动化结果与手工状态独立计数。
+
+实机使用同一套含两篇以上文章及两个来源的隔离资料库。每一步记录实际听到的文字或触到的控件；任何一步与预期不符，该项记为失败，并标出最早出现差异的一步。
+
+| 项目 | 操作与可观察反馈 | 随结果留存 |
+| --- | --- | --- |
+| H01 · VoiceOver | ① 打开来源，逐项选两个来源，应读出名称、选中态与数量。② 打开目录并在首尾导航，再按 Esc，应听到对话框名并回读目录入口。③ 清空刷新间隔，读回字段时应听到错误；改为有效值后再次读回，旧错误消失。 | macOS、VoiceOver 语言、键序和关键播报时间点。 |
+| H02 · NVDA | ① 选中一行，回到全选框，应听到半选。② 切换浏览/焦点模式，打开来源并将焦点移过末项，应停在弹层。③ 关闭后进入设置，制造数值错误，应读到具体字段和修正提示。 | Windows、WebView2、NVDA 版本以及 Speech Viewer 顺序。 |
+| H03 · TalkBack | ① 左右滑动探索目录，在触发项双击，焦点应进入有名称的弹层。② 操作来源并返回，应读到更新的摘要与触发项。③ 将设置错误修正，复查字段应读到新值。 | Android 版本、设备、TalkBack、触摸焦点位置和语音录音。 |
+| H04 · Orca | ① 用 Tab 打开来源，切换阅读和焦点模式，应能听清来源名与选中态。② 在设置输入无效值后修正，应先有字段说明，修正后错误消失。③ 在目录按 Esc，应继续从入口操作。 | Linux 发行版、桌面、WebKitGTK、Orca、语音输出与键序。 |
+| H05 · 实体屏幕边缘 | ① 在有挖孔或系统手势条的手机打开长文并转为横屏。② 系统字体调到最大，聚焦文末链接并逐一轻触阅读操作，应看得到焦点、命中正确操作。③ 打开大图，从系统边缘返回一次，应关图并留在原文位置。 | 机型、系统、方向、字体档位、导航方式，以及能看清手指落点的录像。 |
+| H06 · 中文输入法与实体键盘 | ① 在搜索输入拼音，候选窗内用左右键与 Esc，应只编辑或取消组词，文章和查询保持原状。② 重输后选择候选并提交，应得到完整汉字和对应结果。③ 在订阅编辑框重复，随后关闭编辑并在阅读页按 J，应只切到下一篇。 | 键盘布局、输入法及版本、组合串、按键序列与候选窗口录像。 |
 
 ## 环境与判定
 

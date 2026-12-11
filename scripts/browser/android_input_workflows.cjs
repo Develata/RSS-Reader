@@ -88,8 +88,13 @@ async function main() {
         page.on('pageerror', (err) => report.pageErrors.push(String(err)));
         await record('system-keyboard-back-keeps-search', async () => {
             setting('secure', 'show_ime_with_hard_keyboard', '1');
+            await expect(page.locator('[data-page="entries"][data-position-ready="true"]')).toBeVisible({
+                timeout: 20000,
+            });
+            await expect(title).toContainText('Reading baseline');
             await page.locator('[data-action="toggle-search"]').click();
-            await search.tap({ timeout: 1000 }).catch(() => search.click());
+            await expect(search).toBeVisible();
+            await search.click();
             await expect.poll(imeShown, { timeout: 10000 }).toBe(true);
             for (const sample of ['baseline', 'ReadingBaseline', 'baseline']) {
                 await search.fill('');
@@ -212,18 +217,33 @@ async function main() {
             await expect.poll(glyph, { timeout: 15000 }).toBeGreaterThan(before * 1.25);
             report.fontHeights = { before, after: await glyph(), pid: identity.pid };
             await page.locator('[data-slot="entry-card-title"]').first().click();
-            const button = page.locator('[data-layout="reader-bottom-bar"] [data-action="toggle-starred"]');
-            await expect(button).toBeVisible();
-            assert.ok(
-                await button.evaluate((el) => {
+            const bar = page.locator('[data-layout="reader-bottom-bar"]');
+            const controls = bar.getByRole('button');
+            await expect(controls).toHaveCount(4);
+            report.readerActions = await controls.evaluateAll((buttons) =>
+                buttons.map((el) => {
                     const r = el.getBoundingClientRect();
-                    return (
-                        r.width >= 44 &&
-                        r.height >= 44 &&
-                        el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
-                    );
+                    return {
+                        label: el.innerText.trim(),
+                        width: r.width,
+                        height: r.height,
+                        onScreen:
+                            r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight,
+                        hit: el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)),
+                    };
                 })
             );
+            for (const action of report.readerActions) {
+                assert.ok(
+                    action.label &&
+                        action.onScreen &&
+                        action.hit &&
+                        action.width >= 44 &&
+                        action.height >= 44,
+                    'visible 44px reading action: ' + JSON.stringify(action)
+                );
+            }
+            const button = bar.locator('[data-action="toggle-starred"]');
             const previous = await button.getAttribute('data-state');
             await button.click();
             await expect(button).not.toHaveAttribute('data-state', previous);

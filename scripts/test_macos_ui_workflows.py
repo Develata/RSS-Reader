@@ -55,7 +55,7 @@ class Window:
 
     def observe(self, step, predicate, absent=None):
         def read():
-            snap = desktop("snapshot", *self.scope, "--max-depth", "28")
+            snap = desktop("snapshot", *self.scope, "--max-depth", "28", "--timeout-ms", "12000")
             elements = list(nodes(snap["tree"]))
             if absent and (not snap["complete"] or any(absent(node) for node in elements)):
                 return None

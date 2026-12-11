@@ -16,13 +16,21 @@ if adb devices | awk '{print $1}' | grep -qx emulator-5572; then echo "emulator 
     -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/rssr-emulator.log" 2>&1 &
 emu_pid=$!
 trap 'kill "$emu_pid" 2>/dev/null || true; wait "$emu_pid" 2>/dev/null || true' EXIT
+device_prop() { adb -s emulator-5572 shell getprop "$1" 2>/dev/null | tr -d '\r' || true; }
 for ((attempt=0; attempt<120; attempt++)); do
     kill -0 "$emu_pid" || { tail -40 "$RUNNER_TEMP/rssr-emulator.log"; exit 1; }
-    boot="$(adb -s emulator-5572 shell getprop sys.boot_completed 2>/dev/null || true)"
-    if [[ "${boot//$'\r'/}" == 1 ]]; then break; fi
+    if [[ "$(device_prop sys.boot_completed)" == 1 && "$(device_prop init.svc.bootanim)" == stopped ]]; then break; fi
     sleep 2
 done
-[[ "${boot//$'\r'/}" == 1 ]]
+[[ "$(device_prop sys.boot_completed)" == 1 && "$(device_prop init.svc.bootanim)" == stopped ]]
+adb -s emulator-5572 shell settings put global device_provisioned 1
+adb -s emulator-5572 shell settings put secure user_setup_complete 1
+adb -s emulator-5572 shell settings put system screen_off_timeout 1800000
+adb -s emulator-5572 shell svc power stayon true
+adb -s emulator-5572 shell cmd connectivity airplane-mode enable
+for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+    adb -s emulator-5572 shell settings put global "$scale" 0
+done
 adb -s emulator-5572 shell input keyevent KEYCODE_WAKEUP
 adb -s emulator-5572 shell wm dismiss-keyguard
 python3 scripts/native_ui/host.py android --serial emulator-5572 "$@"

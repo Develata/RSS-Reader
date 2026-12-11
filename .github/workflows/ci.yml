@@ -314,6 +314,7 @@ jobs:
         with:
           # Share dependency builds across iterations of this PR as well as on main.
           key: native-windows-ui
+          cache-on-failure: true
       - uses: actions/setup-node@v7
         with:
           node-version: '22'

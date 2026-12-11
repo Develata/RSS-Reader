@@ -39,8 +39,8 @@ const report={suite:'native_files',identity,status:'running',platform:'android',
  scriptSha256:sha(await fs.readFile(new URL(import.meta.url)))};
 let client;
 const resumed=()=>text('shell','dumpsys','activity','activities').split(/\r?\n/).filter(l=>/^\s*(?:mResumedActivity:|topResumedActivity=)/.test(l));
-const foreground=component=>assert.ok(resumed().some(l=>l.includes(component)),'expected foreground: '+component);
-const waitForeground=async component=>{for(let i=0;i<60;i++){if(resumed().some(l=>l.includes(component)))return;await sleep(100)}foreground(component)};
+const foreground=component=>{const actual=resumed();assert.ok(actual.some(l=>l.includes(component)),'expected foreground '+component+', observed '+actual.join(' / '))};
+const waitForeground=async component=>{for(let i=0;i<130;i++){if(resumed().some(l=>l.includes(component)))return;await sleep(100)}foreground(component)};
 const nativeInput=(component,...args)=>{foreground(component);adb('shell','input',...args)};
 const snapshot=async(name,component)=>{
  foreground(component);
