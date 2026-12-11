@@ -241,11 +241,11 @@ html:has([data-layout="reader-bottom-bar"]) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-@supports (background: rgb(from white r g b / .86)) and ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports (background: color(from Canvas srgb r g b / .86)) and ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   @media not (prefers-reduced-transparency: reduce) {
     [data-page="reader"] > [data-layout="app-nav-shell"]:not([data-state="collapsed"]),
     [data-layout="reader-bottom-bar"] {
-      background: rgb(from var(--panel-strong) r g b / .86);
+      background: color(from var(--panel-strong) srgb r g b / .86);
       -webkit-backdrop-filter: blur(12px);
       backdrop-filter: blur(12px);
     }
