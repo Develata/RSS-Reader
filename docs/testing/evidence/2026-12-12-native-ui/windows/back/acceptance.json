@@ -1,0 +1,54 @@
+{
+  "suite": "native_back",
+  "status": "passed",
+  "identity": {
+    "platform": "windows",
+    "pid": 8840,
+    "exe": "D:\\a\\RSS-Reader\\RSS-Reader\\target\\ci-native-ui\\processes\\back\\rssr-ui-bfe1bd9f6fe74820ba972cf46ed03f24.exe",
+    "profile": "D:\\a\\RSS-Reader\\RSS-Reader\\target\\ci-native-ui\\processes\\back\\webview",
+    "source": "61dda5150a9fdfd6e3afc68e1e6a9b746c976141",
+    "cdp": "http://127.0.0.1:56273",
+    "artifactSha256": "bc8ebc47efbbbec3fa454b8ba5d8423c56e864d91c7b50e56df5b943cd963c38",
+    "fixtureEntries": 100
+  },
+  "scriptSha256": "fbc49d45f6caeec9f6a1cf51d1eb9cd20eccf522e1705b68664ae089c9258c87",
+  "checks": [
+    {
+      "name": "toolbar-position-and-image-priority-1280",
+      "pass": true
+    },
+    {
+      "name": "source-directory-and-edit-dismiss-1280",
+      "pass": true
+    },
+    {
+      "name": "toolbar-position-and-image-priority-390",
+      "pass": true
+    },
+    {
+      "name": "source-directory-and-edit-dismiss-390",
+      "pass": true
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "webViewVersion": "158.0.4370.61",
+  "viewportWidths": [
+    1280,
+    390
+  ],
+  "imagePositions": [
+    {
+      "width": 1280,
+      "beforeClick": 0,
+      "activated": 0,
+      "restored": 0
+    },
+    {
+      "width": 390,
+      "beforeClick": 207,
+      "activated": 207,
+      "restored": 207
+    }
+  ]
+}
