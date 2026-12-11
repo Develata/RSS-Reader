@@ -108,7 +108,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
     );
     let pagination = render_entry_pagination_controls(&facade);
     let rail = rsx! {
-        directory::DirectoryRail { model: facade.directory_model(), grouping_mode: facade.grouping_mode(),
+        directory::DirectoryRail { model: facade.directory_model(), grouping_mode: facade.grouping_mode(), modal: mobile_directory_open(),
             on_close: move |_| {
                 if narrow_directory() { mobile_directory_open.set(false); }
                 else { directory_collapsed.set(true); browser_interactions::focus_directory_control("open-directory"); }
