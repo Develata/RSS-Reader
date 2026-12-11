@@ -46,20 +46,29 @@ async function androidHomeExit({page, adb, pkg, check, report, systemBack, scree
     shell('am', 'start', '-W', '-n', component);
     await expect.poll(() => shell('dumpsys', 'window').split('\n')
       .some(line => line.includes('mCurrentFocus=Window') && line.includes(component))).toBe(true);
-    await expect.poll(() => page.evaluate(() => document.visibilityState === 'visible' && document.hasFocus())).toBe(true);
+    // Android routes Back to the focused Activity even when a touch-only page has no focused DOM element.
+    await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe('visible');
     assert.equal(state().foregroundTask, original.foregroundTask);
     await expect(hint).toHaveCount(0);
   };
 
   await check('home-hint-expires-and-rearms', async () => {
+    await page.evaluate(() => {
+      let shownAt;
+      const observer = new MutationObserver(() => {
+        if (document.querySelector('[data-layout="exit-hint"]')) shownAt ??= performance.now();
+        else if (shownAt !== undefined) {
+          window.__homeHintDurationMs = performance.now() - shownAt;
+          observer.disconnect();
+        }
+      });
+      observer.observe(document.documentElement, {childList: true, subtree: true});
+    });
     systemBack(); await expect(hint).toHaveText('再按一次返回键退出'); await expect(hint).toBeVisible();
     assert.deepEqual(state(), original);
     await screenshot('home-exit-hint');
     await expect(hint).toHaveCount(0, {timeout: 6500});
-    const lifetime = await page.evaluate(() => {
-      const events = window.__backProbe.hintTransitions.slice(-2);
-      return events[1].at - events[0].at;
-    });
+    const lifetime = await page.evaluate(() => window.__homeHintDurationMs);
     assert.ok(lifetime >= 4500 && lifetime < 6500, 'five-second visible prompt: ' + lifetime);
     systemBack(); await expect(hint).toBeVisible();
     assert.deepEqual(state(), original);

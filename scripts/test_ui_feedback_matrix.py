@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from check_ui_feedback_matrix import SOURCES, expand, grade, load_matrix
+from check_ui_feedback_matrix import SOURCES, expand, grade, load_matrix, release_hint_evidence
 
 
 class WorkflowResultsTests(unittest.TestCase):
@@ -106,6 +106,24 @@ class WorkflowResultsTests(unittest.TestCase):
                 if expected == "passed":
                     self.assertEqual(row["checks"][0]["name"], "directory-392")
 
+    def test_rapid_exit_needs_both_the_home_session_and_release(self):
+        cases, _ = load_matrix()
+        self.cases = {"B11": cases["B11"]}
+        witnesses = dict(cases["B11"][1])
+        self.assertEqual(set(witnesses), {"ANDROIDHOME", "ANDROIDREL"})
+        identity = {"platform": "android", "source": self.commit, "artifactSha256": "a" * 64}
+        home = {"suite": "native_home_exit", "status": "passed",
+                "identity": {**identity, "package": "io.github.develata.rssreader.backpolicytest"}, "viewportWidths": [393], "checks": [{"name": witnesses["ANDROIDHOME"], "pass": True}]}
+        release = {"suite": "android_release_exit", "status": "passed", "identity": {
+            **identity, "package": "io.github.develata.rssreader", "debuggable": False, "r8MappingSha256": "b" * 64},
+            "checks": [{"name": witnesses["ANDROIDREL"], "pass": True}]}
+        self.write("ANDROIDREL", release)
+        self.assertEqual(self.receipt("android")["workflows"]["B11"]["status"], "missing")
+        self.write("ANDROIDHOME", {**home, "suite": "native_back"})
+        self.assertEqual(self.receipt("android")["workflows"]["B11"]["status"], "invalid")
+        self.write("ANDROIDHOME", home)
+        self.assertEqual(self.receipt("android")["workflows"]["B11"]["status"], "passed")
+
     def test_release_exit_requires_the_installed_non_debuggable_production_apk(self):
         name = "release-confirmed-exit-removes-task"
         self.cases["B10"] = ("android", [("ANDROIDREL", name)])
@@ -122,6 +140,25 @@ class WorkflowResultsTests(unittest.TestCase):
             with self.subTest(change=change):
                 self.write("ANDROIDREL", {**report, **change})
                 self.assertEqual(self.receipt("android")["workflows"]["B10"]["status"], expected)
+
+    def test_archived_first_back_requires_new_pixels_and_the_complete_new_message(self):
+        prefix = b"\x89PNG\r\n\x1a\n"
+        for label in ("release-before-back", "release-first-back"):
+            (self.root / (label + ".png")).write_bytes(prefix + label.encode())
+        before, after = (self.root / (label + ".ocr.txt") for label in ("release-before-back", "release-first-back"))
+        before.write_text("文章", encoding="utf-8")
+        after.write_text("再按一次返回键", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            release_hint_evidence(self.root)
+        after.write_text("再 按 一 次 返 回 键 退 出", encoding="utf-8")
+        self.assertEqual(len(release_hint_evidence(self.root)), 2)
+        before.write_bytes(after.read_bytes())
+        with self.assertRaises(ValueError):
+            release_hint_evidence(self.root)
+        before.write_text("文章", encoding="utf-8")
+        (self.root / "release-first-back.png").write_bytes((self.root / "release-before-back.png").read_bytes())
+        with self.assertRaises(ValueError):
+            release_hint_evidence(self.root)
 
     def test_windows_reader_requires_both_viewports_and_reader_suite(self):
         refs = [("WINREADER", name) for name in expand("reader-{readerWidth}")]

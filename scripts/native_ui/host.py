@@ -80,7 +80,7 @@ def main():
     parser.add_argument(
         "--suite",
         action="append",
-        choices=("back", "reader", "files", "input", "release-exit"),
+        choices=("back", "reader", "files", "input", "home", "release-exit"),
         help="only run selected suites locally; overall grading still reports missing evidence",
     )
     parser.add_argument("--serial", help="fresh Android emulator")
@@ -105,6 +105,7 @@ def main():
         ("reader", "rssr_back_navigation_acceptance.cjs", ["--reader-only", "true", "--reader-host", "true"]),
     ]
     if args.platform == "android":
+        suites.append(("home", "rssr_back_navigation_acceptance.cjs", ["--home-only", "true"]))
         suites.append(("input", "android_input_workflows.cjs", []))
         suites.append(("files", "rssr_theme_import_android.mjs", []))
     else:
@@ -129,7 +130,7 @@ def main():
                     record = work / "process.json"
                     record.write_text(json.dumps(identity), encoding="utf-8")
                     cmd = ["node", DRIVERS / driver, "--process-file", record, "--artifact-dir", output]
-                    if name in ("back", "reader"):
+                    if name in ("back", "reader", "home"):
                         cmd.extend(["--fixture-dir", feeds])
                     # The sibling back suite owns the complete image/toolbar witness at each width.
                     if name == "reader" and (not args.suite or "back" in args.suite):

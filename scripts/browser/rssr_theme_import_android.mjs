@@ -11,6 +11,7 @@ import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {connect,evaluate,waitFor,selectorExists,sleep} from './cdp_session.mjs';
 import {pointerClick} from './server_page.mjs';
+import {readAndroidTree} from './android_accessibility_tree.cjs';
 const args=new Map();for(let i=2;i<process.argv.length;i+=2)args.set(process.argv[i],process.argv[i+1]);
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const identity=JSON.parse((await fs.readFile(path.resolve(args.get('--process-file')),'utf8')).replace(/^\uFEFF/,''));
@@ -40,8 +41,14 @@ const report={suite:'native_files',identity,status:'running',platform:'android',
  scriptSha256:sha(await fs.readFile(new URL(import.meta.url)))};
 let client;
 const resumed=()=>text('shell','dumpsys','activity','activities').split(/\r?\n/).filter(l=>/^\s*(?:mResumedActivity:|topResumedActivity=)/.test(l));
-const foreground=component=>{const actual=resumed();assert.ok(actual.some(l=>l.includes(component)),'expected foreground '+component+', observed '+actual.join(' / '))};
-const waitForeground=async component=>{for(let i=0;i<130;i++){if(resumed().some(l=>l.includes(component)))return;await sleep(100)}foreground(component)};
+// Android's activity and window services can print the same class as ".picker.X" or "pkg.picker.X".
+const fullComponent = value => value.replace(/([\w.]+)\/\./, '$1/$1.');
+const hasComponent = (line, component) => {
+ const observed = line?.match(/\bu\d+ ([\w.]+\/[\w.$]+)/)?.[1];
+ return Boolean(observed) && fullComponent(observed) === fullComponent(component);
+};
+const foreground=component=>{const actual=resumed();assert.ok(actual.some(l=>hasComponent(l,component)),'expected foreground '+component+', observed '+actual.join(' / '))};
+const waitForeground=async component=>{for(let i=0;i<130;i++){if(resumed().some(l=>hasComponent(l,component)))return;await sleep(100)}foreground(component)};
 const nativeInput=(component,...args)=>{foreground(component);adb('shell','input',...args)};
 const accessibleNodes = xml => Array.from(xml.matchAll(/<node\b[^>]*>/g), match => match[0]);
 const waitForInputWindow = async component => {
@@ -49,20 +56,21 @@ const waitForInputWindow = async component => {
  let focus;
  do {
   focus = text('shell', 'dumpsys', 'window', 'displays').split(/\r?\n/).find(line => line.includes('mCurrentFocus='));
-  if (focus?.includes(component)) return;
+  if (hasComponent(focus, component)) return;
   await sleep(125);
  } while (Date.now() < deadline);
  throw new Error('expected focused input window ' + component + ', observed ' + focus);
 };
+let dumpSequence = 0;
 const snapshot=async(name,component,requiredNode)=>{
  foreground(component);
- if (requiredNode) await waitForInputWindow(component);
+ await waitForInputWindow(component);
  // A resumed Activity can expose only the WebView root while DocumentsUI returns input focus.
  let xml;
  for (let attempt = 0; attempt < 3; attempt++) {
   try {
-   adb('shell', 'uiautomator', 'dump', '--compressed', remote + '/ui.xml');
-   xml = adb('exec-out', 'cat', remote + '/ui.xml').toString('utf8');
+   xml = readAndroidTree(text, remote + '/ui-' + ++dumpSequence + '.xml');
+   assert.ok(xml.includes('package="' + component.split('/')[0] + '"'), 'expected the current window in ' + name);
    if (requiredNode) assert.ok(accessibleNodes(xml).some(requiredNode), 'waiting for ' + name + ' in the accessibility tree');
    break;
   } catch (error) {
@@ -98,7 +106,22 @@ const click=async selector=>{await evaluate(client,`document.querySelector(${JSO
 const status=()=>evaluate(client,`document.querySelector('[data-layout="settings-save-region"]')?.innerText||''`);
 const form=()=>evaluate(client,`({draft:document.querySelector('#settings-custom-css')?.value,preview:getComputedStyle(document.documentElement).getPropertyValue('--rssr-import-test').trim(),status:document.querySelector('[data-layout="settings-save-region"]')?.innerText})`);
 const setCss=async raw=>{await evaluate(client,`(()=>{const e=document.querySelector('#settings-custom-css');e.value=${JSON.stringify(raw)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);await sleep(150)};
-const open=async()=>{foreground(activity);await click('[data-action="import-custom-css-file"]');await waitForeground(picker)};
+let opened = 0;
+const open = async () => {
+ await waitForInputWindow(activity);
+ await evaluate(client, `(() => {
+   const button=document.querySelector('[data-action="import-custom-css-file"]');
+   if (!button || button.disabled) throw Error('CSS import must be enabled before opening DocumentsUI');
+   button.scrollIntoView({block:'center',behavior:'instant'});
+   window.__importActivated=false;
+   button.addEventListener('click', e=>{window.__importActivated=e.isTrusted}, {once:true,capture:true});
+ })()`);
+ const button = node => node.includes('class="android.widget.Button"') && /(?:text|content-desc)="导入主题文件"/.test(node);
+ const xml = await snapshot('import-trigger-' + ++opened, activity, button);
+ tapNode(xml, button, activity);
+ await waitFor(client, 'window.__importActivated === true', 5000);
+ await waitForeground(picker);
+};
 const choose=async(name,label)=>{
  await open();let xml=await snapshot(label+'-picker',picker);
  if(!xml.includes(`text="${name}.css"`)){

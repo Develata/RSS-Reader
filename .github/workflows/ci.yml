@@ -833,6 +833,11 @@ jobs:
           name: ci-web-server
           path: target/ci-server
       - uses: android-actions/setup-android@v4
+      - name: Install Chinese text recognition for release screenshots
+        uses: ./.github/actions/install-apt-packages
+        with:
+          packages: tesseract-ocr tesseract-ocr-chi-sim
+          no-install-recommends: 'true'
       - name: Exercise system input, DocumentsUI and release task exit in one emulator
         run: |
           npm install --no-save --ignore-scripts --prefix target/ci-playwright playwright@1.64.1
@@ -856,6 +861,7 @@ jobs:
             target/ci-native-ui/android/*/*.json
             target/ci-native-ui/android/*/*.png
             target/ci-native-ui/android/*/*.xml
+            target/ci-native-ui/android/release-exit/*.ocr.txt
             target/ci-native-ui/processes/*/app.log
             target/ci-native-ui/rssr-emulator.log
           retention-days: 7

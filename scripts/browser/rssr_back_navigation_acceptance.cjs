@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const http = require('node:http');
 const crypto = require('node:crypto');
-const { execFile, execFileSync, spawn } = require('node:child_process');
+const { execFileSync, spawn } = require('node:child_process');
 const { chromium, expect } = require('playwright/test');
 const { androidHomeExit } = require('./android_home_exit_workflows.cjs');
 const { readerControls, tapVisible } = require('./reader_controls_scenarios.cjs');
@@ -19,6 +19,8 @@ const action = value => `[data-action="${value}"]`;
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 assert.ok(options['reader-only'] === undefined || options['reader-only'] === 'true');
 const readerOnly = options['reader-only'] === 'true';
+const homeOnly = options['home-only'] === 'true';
+assert.ok(!homeOnly || !readerOnly);
 const pairedBackSuite = options['paired-back-suite'] === 'true';
 assert.ok(!pairedBackSuite || readerOnly);
 assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 'true' && readerOnly));
@@ -29,6 +31,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
   assert.ok(Number.isSafeInteger(Number(identity.pid)) && Number(identity.pid) > 0);
   const android = identity.platform === 'android';
   assert.ok(android || identity.platform === 'windows');
+  assert.ok(!homeOnly || android);
   const endpoint = new URL(identity.cdp);
   assert.equal(endpoint.hostname, '127.0.0.1');
   assert.equal(endpoint.protocol, 'http:');
@@ -72,7 +75,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
   }
   const output = path.resolve(options['artifact-dir']);
   await fs.mkdir(output, { recursive: true });
-  const report = { suite: readerOnly ? 'native_reader' : 'native_back', status: 'running', identity, scriptSha256: sha(await fs.readFile(__filename)), checks: [], pageErrors: [], consoleErrors: [] };
+  const report = { suite: homeOnly ? 'native_home_exit' : readerOnly ? 'native_reader' : 'native_back', status: 'running', identity, scriptSha256: sha(await fs.readFile(__filename)), checks: [], pageErrors: [], consoleErrors: [] };
   const reportPath = path.join(output, 'acceptance.json');
   await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
   let browser, page, server, releaseSave = async () => {};
@@ -105,30 +108,28 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
     const home = async () => { await click(action('activate-home')); await entries(); await settle(); };
     const assertForeground = () => assert.ok(adb('shell', 'dumpsys', 'activity', 'activities').split('\n').some(line => /mResumedActivity|topResumedActivity/.test(line) && line.includes(identity.package + '/')), 'test package must own system input');
     const systemBack = () => { assertForeground(); return adb('shell', 'input', 'keyevent', '4'); };
-    const systemBackPending = () => {
-      assertForeground();
-      return new Promise(resolve => execFile('adb', ['-s', identity.serial, 'shell', 'input', 'keyevent', '4'], { windowsHide: true }, error => resolve(error)));
-    };
     const closeOverlay = async selector => { if (android) systemBack(); else await click(selector); await settle(); };
     const screenshot = async name => { await settle(); await page.screenshot({ path: path.join(output, name + '.png'), animations: 'disabled' }); };
     // The first launch after installing a native runtime can take longer than a route change.
     await entries({ timeout: 30000 });
     assert.ok((await page.locator('[data-slot="entry-card-title"]').allTextContents()).every(title => /^阅读基线文章 \d{5} — Reading baseline$/.test(title.trim())), 'isolated fixture titles');
+    if (homeOnly) {
+      report.viewportWidths = [await page.evaluate(() => innerWidth)];
+      await androidHomeExit({page, adb, pkg: identity.package, check, report, systemBack, screenshot});
+      assert.deepEqual(report.pageErrors, []);
+      assert.deepEqual(report.consoleErrors, []);
+      report.status = 'passed';
+      return;
+    }
     // Count only the extra native capture round trip, not the existing DOM click capture.
     await page.evaluate(android => {
-      window.__backProbe = { count: 0, mode: 'normal', intercepted: 0, hintTransitions: [] };
+      window.__backProbe = { count: 0, mode: 'normal', intercepted: 0 };
       const dispatch = document.dispatchEvent;
       const ipc = window.ipc;
       const post = ipc.postMessage.bind(ipc);
-      let hintVisible = false;
       const observer = new MutationObserver(() => {
         const probe = window.__backProbe;
         if (probe.started && !probe.leftReaderAt && !document.querySelector('[data-page="reader"]')) probe.leftReaderAt = performance.now();
-        const visible = !!document.querySelector('[data-layout="exit-hint"]');
-        if (visible !== hintVisible) {
-          hintVisible = visible;
-          probe.hintTransitions.push({ visible, at: performance.now() });
-        }
       });
       observer.observe(document.documentElement, { subtree: true, childList: true });
       document.dispatchEvent = function (event) {
@@ -145,7 +146,10 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         const parsed = typeof message === 'string' ? JSON.parse(message) : message;
         if (parsed.method === 'query' && parsed.params?.data?.data?.__backProbe) {
           window.__backProbe.intercepted++;
-          if (window.__backProbe.mode === 'hold') return;
+          if (window.__backProbe.mode === 'hold') {
+            window.__backProbe.onHeld?.();
+            return;
+          }
           parsed.params.data = { method: 'return_error', data: 'intentional capture failure for acceptance' };
           return post(typeof message === 'string' ? JSON.stringify(parsed) : parsed);
         }
@@ -359,17 +363,33 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
       });
       await check('route-change-cancels-capture-and-allows-next-return', async () => {
         await click('[data-slot="entry-card-title"]'); await reader(); await settle();
-        await page.evaluate(() => { window.__backProbe.mode = 'hold'; window.__backProbe.count = 0; });
-        const pendingBack = systemBackPending();
-        await expect.poll(() => page.evaluate(() => window.__backProbe.count), { intervals: [10] }).toBe(1);
-        assert.equal(await page.evaluate(() => !!window.__backProbe.leftReaderAt), false, 'leave the route while capture is still pending');
-        await home(); assert.equal(await pendingBack, null); await page.waitForTimeout(600); await entries();
-        report.cancelledCapture = await page.evaluate(() => ({ intercepted: window.__backProbe.intercepted, routeDelayMs: window.__backProbe.leftReaderAt - window.__backProbe.started }));
-        assert.ok(report.cancelledCapture.routeDelayMs < 450, 'route changed before the capture timeout');
-        await page.evaluate(() => { window.__backProbe.mode = 'normal'; });
-        await click('[data-slot="entry-card-title"]'); await reader(); systemBack(); await entries();
+        await expect(page.locator('[data-nav="settings"]')).toBeVisible();
+        await page.evaluate(() => {
+          const probe = window.__backProbe;
+          probe.mode = 'hold'; probe.count = 0; probe.intercepted = 0;
+          probe.onHeld = () => {
+            delete probe.onHeld;
+            // Dispatch the competing navigation on the same turn as the held reply.
+            // A different destination reveals any stale navigation after the 500 ms timeout.
+            probe.settingsClickDelayMs = performance.now() - probe.started;
+            document.querySelector('[data-nav="settings"]').click();
+          };
+        });
+        systemBack();
+        const settings = page.locator('[data-page="settings"]');
+        await expect(settings).toBeVisible();
+        await page.waitForTimeout(600);
+        await expect(settings).toBeVisible();
+        report.cancelledCapture = await page.evaluate(() => {
+          const {count, intercepted, settingsClickDelayMs} = window.__backProbe;
+          window.__backProbe.mode = 'normal';
+          return {count, intercepted, settingsClickDelayMs};
+        });
+        assert.equal(report.cancelledCapture.count, 1);
+        assert.equal(report.cancelledCapture.intercepted, 1);
+        assert.ok(report.cancelledCapture.settingsClickDelayMs < 500, 'requested Settings while the capture was held');
+        systemBack(); await reader(); systemBack(); await entries();
       });
-      await androidHomeExit({page, adb, pkg: identity.package, check, report, systemBack, screenshot});
     }
     assert.deepEqual(report.pageErrors, []);
     assert.deepEqual(report.consoleErrors, []);

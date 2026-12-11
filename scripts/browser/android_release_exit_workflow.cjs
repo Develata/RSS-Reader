@@ -4,7 +4,6 @@ const {execFileSync} = require('node:child_process');
 const {createHash} = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const {setTimeout: delay} = require('node:timers/promises');
 const {expect} = require('playwright/test');
 const {readAndroidTree} = require('./android_accessibility_tree.cjs');
 const {taskState, expectTaskRemoved} = require('./android_task_state.cjs');
@@ -36,12 +35,30 @@ async function main() {
     await fs.writeFile(path.join(output, label + '.xml'), xml);
     return xml;
   };
+  const waitForText = async (label, text, timeout) => {
+    // New windows can temporarily expose an empty hierarchy or only the WebView root.
+    // Resample the accessibility tree, keeping each system key a single user action.
+    await expect(async () => {
+      const xml = await tree(label);
+      assert.ok(xml.includes('text="' + text + '"') || xml.includes('content-desc="' + text + '"'),
+        'visible Android accessibility node: ' + text);
+    }).toPass({timeout, intervals: [200, 400]});
+  };
+  const hint = '再按一次返回键退出';
+  const screenshotText = async label => {
+    const png = execFileSync('adb', ['-s', serial, 'exec-out', 'screencap', '-p'], {maxBuffer: 16 * 1024 * 1024});
+    const text = execFileSync('tesseract', ['stdin', 'stdout', '-l', 'chi_sim', '--psm', '11'], {
+      input: png, encoding: 'utf8', timeout: 15000, stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    await fs.writeFile(path.join(output, label + '.png'), png);
+    await fs.writeFile(path.join(output, label + '.ocr.txt'), text);
+    return text.split(/\r?\n/).map(line => line.replace(/\s+/gu, ''));
+  };
   const launch = async label => {
     shell('am', 'start', '-W', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER', '-n', component);
-    await expect.poll(async () => /(?:text|content-desc)="文章"/.test(await tree(label)),
-      {timeout: 30000, message: 'visible home page after launcher start'}).toBe(true);
     await expect.poll(() => shell('dumpsys', 'window').split('\n')
       .some(line => line.includes('mCurrentFocus=Window') && line.includes(component))).toBe(true);
+    await waitForText(label, '文章', 45000);
     const observed = state();
     assert.equal(observed.foreground, component);
     assert.deepEqual(observed.activities, [observed.foregroundTask]);
@@ -66,19 +83,16 @@ async function main() {
     report.identity.debuggable = false;
     const before = await launch('release-home');
     await check('release-first-back-shows-exit-hint', async () => {
+      assert.ok(!(await screenshotText('release-before-back')).includes(hint));
       back('4');
-      // A tree dump takes an accessibility snapshot at the start of its synchronous device call.
-      // Allow the WebView's first rendered frame to reach the system before capturing it.
-      await delay(500);
-      await fs.writeFile(path.join(output, 'release-first-back.png'),
-        execFileSync('adb', ['-s', serial, 'exec-out', 'screencap', '-p'], {maxBuffer: 16 * 1024 * 1024}));
-      await expect.poll(async () => (await tree('release-exit-hint')).includes('再按一次返回键退出'),
-        {timeout: 12000, message: 'visible exit confirmation in the Android accessibility tree'}).toBe(true);
+      // A cold UIAutomator dump can outlast the prompt. Read the actual screen frames from this one press.
+      await expect.poll(() => screenshotText('release-first-back'), {timeout: 8000, intervals: [100, 200]})
+        .toContain(hint);
       assert.deepEqual(state(), before);
-      return before;
+      return {...before, visibleText: hint};
     });
     await check('release-confirmed-exit-removes-task', async () => {
-      // Inspecting accessibility can consume the first round. Start a fresh confirmation.
+      // Start a fresh confirmation so evidence collection cannot consume its five-second window.
       shell('input', 'keyevent', '3');
       await expect.poll(() => state().foreground).not.toBe(component);
       assert.equal((await launch('release-resume')).foregroundTask, before.foregroundTask);

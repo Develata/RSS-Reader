@@ -42,6 +42,7 @@ SOURCES = {
     "WIN": Source("windows/back/acceptance.json", "native_back", "checks", profile="windows"),
     "WINREADER": Source("windows/reader/acceptance.json", "native_reader", "checks", profile="windows"),
     "ANDROID": Source("android/back/acceptance.json", "native_back", "checks", profile="android"),
+    "ANDROIDHOME": Source("android/home/acceptance.json", "native_home_exit", "checks", profile="android"),
     "ANDROIDREL": Source("android/release-exit/acceptance.json", "android_release_exit", "checks", profile="android"),
     "ANDROIDREADER": Source("android/reader/acceptance.json", "native_reader", "checks", profile="android"),
     "WINFILES": Source("windows/files/acceptance.json", "native_files", "checks", profile="windows"),
@@ -122,6 +123,23 @@ def load_matrix():
 PASS = ("pass", "passed")
 
 
+def release_hint_evidence(directory):
+    hint = "再按一次返回键退出"
+    digests = {}
+    for label, visible in [("release-before-back", False), ("release-first-back", True)]:
+        image = (directory / (label + ".png")).read_bytes()
+        transcript = (directory / (label + ".ocr.txt")).read_bytes()
+        if not image.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise ValueError("missing Android system screenshot: " + label)
+        lines = {"".join(line.split()) for line in transcript.decode("utf-8").splitlines()}
+        if (hint in lines) != visible:
+            raise ValueError("exit hint in captured screen disagrees with the first Back: " + label)
+        digests[label] = {"png": sha256(image).hexdigest(), "ocr": sha256(transcript).hexdigest()}
+    if digests["release-before-back"]["png"] == digests["release-first-back"]["png"]:
+        raise ValueError("first Back reused the unchanged screen")
+    return digests
+
+
 def build_identity(root, source, data, commit):
     if source.profile == "pages":
         package = json.loads((root / "pages-build.json").read_text())
@@ -185,6 +203,10 @@ def read_source(root, source, commit, entries):
         if data["suite"] != source.suite or (source.preset and data["preset"] != source.preset):
             raise ValueError("wrong suite or theme")
         meta.update(build_identity(root, source, data, commit))
+        if source.suite == "android_release_exit" and any(
+            c.get("name") == "release-first-back-shows-exit-hint" and c.get("pass") is True for c in data["checks"]
+        ):
+            meta["hintEvidence"] = release_hint_evidence(path.parent)
         if source.suite == "ui_feedback":
             observed = data["observedEntries"]
             if not observed or not isinstance(observed, list):

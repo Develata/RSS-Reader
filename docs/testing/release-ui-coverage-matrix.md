@@ -26,7 +26,8 @@ bash scripts/run_ui_workflows.sh
 | PREF、HOST | [设置、文件和 WebDAV](../../scripts/browser/rssr_native_preparation_acceptance.cjs)、[阅读会话与快捷键](../../scripts/browser/rssr_reader_host_acceptance.cjs)。两者在隔离的正式 Web 服务上运行。 |
 | ORACLE | [反馈反例](../../scripts/browser/feedback_oracles.browser.cjs)对 X05 注入单一错误，记录预期中的断言拒绝和独立读回的值。 |
 | WIN、WINREADER、ANDROID、ANDROIDREADER | [原生返回与阅读驱动](../../scripts/browser/rssr_back_navigation_acceptance.cjs)连接隔离应用进程的 WebView，记录 EXE 或已安装 APK 的 SHA-256、源码提交、视口和逐项断言。每个系统分别留存返回与阅读两份报告。 |
-| ANDROIDREL | [Release 退出验收](../../scripts/browser/android_release_exit_workflow.cjs)直接驱动正式包名的不可调试 APK。以临时测试密钥签名，核对已安装 APK、R8 映射的 SHA-256 与提交；首次提示取自 Android 辅助功能树，退出取自系统任务记录。 |
+| ANDROIDHOME | 在单独的应用会话验证首页提示、任务结束、重新启动和收藏读回，生成 `android/home/acceptance.json`。其他导航场景失败时，此会话仍会运行。 |
+| ANDROIDREL | [Release 退出验收](../../scripts/browser/android_release_exit_workflow.cjs)直接驱动正式包名的不可调试 APK。以临时测试密钥签名，核对已安装 APK、R8 映射的 SHA-256 与提交；启动页用 Android 辅助功能树确认。首按前后用系统截屏与简体中文 OCR 逐字比对提示，退出取自系统任务记录。 |
 | WINFILES、ANDROIDFILES、INPUT、GTK | 真实 Windows 通用文件面板、Android DocumentsUI、输入法与系统选择菜单，以及 Linux WebKitGTK / AT-SPI / XDG 文件面板。CI 留存每个宿主独立的执行报告。 |
 | MAC | [macOS 原生窗口脚本](../../scripts/test_macos_ui_workflows.py)构建当前源码，创建隔离库，通过 macOS 辅助功能树操作应用，记录二进制 SHA-256，并独立读取 SQLite。 |
 | DEMO | [真实 Pages 交互](../../scripts/browser/pages_smoke.mjs)的 `result.json`。记录页面使用的 WASM 摘要，与打包时留存的摘要和检出提交相配。 |
@@ -45,7 +46,7 @@ python3 scripts/check_ui_feedback_matrix.py --profile macos --evidence target/ma
 python3 scripts/check_ui_feedback_matrix.py --profile pages --evidence "$PAGES_RUN" --output "$PAGES_RUN/workflow-results.json"
 ```
 
-Windows 使用同一提交的原生 EXE 和造库程序；Android 从同一次打包中提取已核对摘要的 APK 和 SQLite 写锁工具。两个命令都准备新库、启动真实窗口、执行各套件并生成 `workflow-results.json`。共用设备的系统键、剪贴板和文件面板依次操作；各操作系统在不同 runner 上并发。
+Windows 使用同一提交的原生 EXE 和造库程序；Android 从同一次打包中提取已核对摘要的 APK 和 SQLite 写锁工具。本地运行 Release 退出套件时，`tesseract --list-langs` 应包含 `chi_sim`，CI 通过 Ubuntu 软件包提供该语言。两个命令都准备新库、启动真实窗口、执行各套件并生成 `workflow-results.json`。共用设备的系统键、剪贴板和文件面板依次操作；各操作系统在不同 runner 上并发。
 
 ```powershell
 cargo build --locked -p rssr-app --bin rssr-app -p rssr-infra --example browser_fixture_library
@@ -124,9 +125,9 @@ xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/linux
 | B06 | Android 系统字号与操作区 | 在文章列表把系统文字调到 200%，保留当前页面，进入正文并切换收藏 | 同一 Activity 和 WebView 保持响应，列表字形变大；四个阅读操作均在屏内、点击区至少 44px，切换收藏有反馈 | 记录前后字形高度和按钮命中，结束恢复原设置 | `INPUT/system-font-scale-and-action-hit-test` |
 | B07 | Android 系统文件选择、失败重试与持久化 | 用 DocumentsUI 取消、选择有效 CSS、读错误文件及边界大小文件；离页、重开、保存 | 取消/失败保留草稿和预览；成功先预览，迟到读取无法覆盖新编辑，保存后重进一致 | 真实 ContentResolver 与测试文档提供器；核对独立 SQLite 及每条状态。显式保存由系统无障碍树取按钮位置，实际触摸必须送达；同时记录可见系统栏边界、成功提示和独立读库值 | `ANDROIDFILES/system-picker-cancel-preserves-draft-preview-and-storage`、`ANDROIDFILES/utf8-bom-crlf-import-previews-exact-text-without-saving`、`ANDROIDFILES/invalid-utf8-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/oversize-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/invalid-css-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/read-failure-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/exact-65536-byte-file-is-admitted`、`ANDROIDFILES/later-edit-rejects-delayed-file-and-feedback`、`ANDROIDFILES/page-disposal-releases-waiter-and-old-provider-cannot-revive`、`ANDROIDFILES/explicit-save-persists-only-current-import-and-reopens` |
 | B08 | Android WebView 沉浸阅读 | 在安装的测试 APK 内用触摸点按和纵向滑动，翻到两端、Tab 唤回、输入搜索词、触摸打开图片并返回，最后切换文章 | 两栏同步显隐，正文偏差至多 1px。焦点可见，图层和输入不会误触收栏 | 记录实际视口、APK 摘要及两态截图。长按复制的系统菜单另由 B05 验证 | `ANDROIDREADER/controls-tap-@width`、`ANDROIDREADER/controls-scroll-@width`、`ANDROIDREADER/controls-focus-@width`、`ANDROIDREADER/controls-content-@width` |
-| B09 | Android 首页的第一次返回、超时与恢复前台 | 首次按系统返回，等满 5 秒后再次按；提示期间按系统 Home 键，回到原任务后再按一次 | 首页和最近任务保留，提示逐字显示“再按一次返回键退出”。超时或恢复前台后，从第一次提示重新开始；旧计时器不会提前清除新提示 | 同时核对提示可见时长、原任务 ID；Release 另从系统辅助功能树读取实际文案 | `ANDROID/home-hint-expires-and-rearms`、`ANDROID/home-resume-cancels-exit-and-old-timeout`、`ANDROIDREL/release-first-back-shows-exit-hint` |
-| B10 | Android 确认退出并重开 | 改变一篇文章的收藏状态，在首页按返回，提示显示后于 5 秒内再按一次，再从启动器打开 | 系统切换到其他前台，原 Activity 结束，最近任务卡片消失。重开显示首页，收藏状态仍是刚保存的值，退出提示已清除 | 比对退出前后的 Activity 栈和最近任务，以及新旧任务 ID、同一文章 ID 和收藏值。正式包名的 R8 Release APK 单独验证退出 | `ANDROID/home-confirmed-back-removes-activity-and-recents`、`ANDROID/launcher-opens-new-task-with-saved-article`、`ANDROIDREL/release-confirmed-exit-removes-task` |
-| B11 | Android 首页快速连按两次返回 | 在新启动的首页用一条 ADB 命令发送两次独立的系统返回；两次按键之间没有等待或 UI 查询 | 两次输入足以退出，系统栈与最近任务都找不到该任务 | 在可调试测试包和 R8 Release APK 中各执行一次。Release 还须从启动器取得新任务 ID 并读到首页 | `ANDROID/home-two-immediate-system-backs-remove-new-task`、`ANDROIDREL/release-relaunch-and-immediate-double-back` |
+| B09 | Android 首页的第一次返回、超时与恢复前台 | 首次按系统返回，等满 5 秒后再次按；提示期间按系统 Home 键，回到原任务后再按一次 | 首页和最近任务保留，提示逐字显示“再按一次返回键退出”。超时或恢复前台后，从第一次提示重新开始；旧计时器不会提前清除新提示 | 同时核对提示可见时长、原任务 ID；Release 另从首次按键前后的系统截图检查文案确实出现，保留图片与识别文本 | `ANDROIDHOME/home-hint-expires-and-rearms`、`ANDROIDHOME/home-resume-cancels-exit-and-old-timeout`、`ANDROIDREL/release-first-back-shows-exit-hint` |
+| B10 | Android 确认退出并重开 | 改变一篇文章的收藏状态，在首页按返回，提示显示后于 5 秒内再按一次，再从启动器打开 | 系统切换到其他前台，原 Activity 结束，最近任务卡片消失。重开显示首页，收藏状态仍是刚保存的值，退出提示已清除 | 比对退出前后的 Activity 栈和最近任务，以及新旧任务 ID、同一文章 ID 和收藏值。正式包名的 R8 Release APK 单独验证退出 | `ANDROIDHOME/home-confirmed-back-removes-activity-and-recents`、`ANDROIDHOME/launcher-opens-new-task-with-saved-article`、`ANDROIDREL/release-confirmed-exit-removes-task` |
+| B11 | Android 首页快速连按两次返回 | 在新启动的首页用一条 ADB 命令发送两次独立的系统返回；两次按键之间没有等待或 UI 查询 | 两次输入足以退出，系统栈与最近任务都找不到该任务 | 在可调试测试包和 R8 Release APK 中各执行一次。Release 还须从启动器取得新任务 ID 并读到首页 | `ANDROIDHOME/home-two-immediate-system-backs-remove-new-task`、`ANDROIDREL/release-relaunch-and-immediate-double-back` |
 | G01 | Linux 键盘、目录、来源、正文和原文 | 720px 原生窗口中用键盘打开目录和来源；Esc 返回。Page Down/Up 滚动长列表后打开同一文章，打开原文并返回 | AT-SPI 暴露具名对话框；关闭后回到入口；系统获得当前文章的完整 URL | 在独立 X11 / D-Bus 会话观察窗口、焦点与系统 URI 处理器；重返列表看到同一文章 | `GTK/keyboard-overlays-reader-and-original` |
 | G02 | Linux 桌面文件面板 | 在自定义 CSS 快速键入一段带空格的草稿，打开系统文件面板，先取消后选文件，再保存 | 取消显示提示并逐字保留草稿；选中后显示文件内容及已载入预览提示；显式保存显示成功 | AT-SPI 识别实际文件面板；取消及预览保持 SQLite 原值，确认后只改 CSS | `GTK/system-file-cancel-import-save` |
 | H01 | macOS VoiceOver 实听 | 开启 VoiceOver，仅用 VO 键浏览来源筛选、已选数、目录和设置数值错误 | 听到控件名、选择数、对话框名、错误与字段；关闭目录后续读触发按钮 | 记录系统/VoiceOver 版本、键序、实际播报及录音时间点 | 实机专项 |
