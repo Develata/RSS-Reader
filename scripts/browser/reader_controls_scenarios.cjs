@@ -128,7 +128,10 @@ async function readerControls({page, openReader, ready, entries, check, capture,
           const r = range.getBoundingClientRect();
           return {x: r.x + r.width / 2, y: r.y + r.height / 2};
         });
-        await page.mouse.dblclick(word.x, word.y);
+        // A native double-click may finish after the single-tap feedback delay.
+        await page.mouse.click(word.x, word.y);
+        await expectBars(page, false);
+        await page.mouse.click(word.x, word.y, {clickCount: 2});
         await expect.poll(() => page.evaluate(() => getSelection().toString().trim().length)).toBeGreaterThan(0);
         // A queued single click must not fire after native word selection.
         await page.waitForTimeout(400);

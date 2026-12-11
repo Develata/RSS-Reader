@@ -6,7 +6,7 @@ const listen = (node, type, fn) => node.addEventListener(type, fn, {signal: cont
 const chrome = '[data-layout="app-nav-shell"], [data-layout="reader-bottom-bar"]';
 const interactive = 'a, button, input, textarea, select, label, summary, img, video, audio, iframe, [role="button"], [contenteditable]:not([contenteditable="false"])';
 const scrollKeys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
-let tap, tapTimer, scroll, scrollTimer;
+let tap, tapTimer, lastTextClick, scroll, scrollTimer;
 let lastY = window.scrollY;
 const visible = show => {
     const state = show ? 'visible' : 'hidden';
@@ -20,7 +20,7 @@ const protectedFocus = () => {
 };
 const cancelTap = () => { tap = null; clearTimeout(tapTimer); };
 const endScroll = () => { scroll = null; clearTimeout(scrollTimer); };
-const reset = () => { cancelTap(); endScroll(); lastY = window.scrollY; visible(true); };
+const reset = () => { cancelTap(); endScroll(); lastTextClick = null; lastY = window.scrollY; visible(true); };
 const ready = () => reader.dataset.positionReady === 'true';
 const plain = node => (reader.contains(node) || node === reader.parentElement || node === document.body) &&
     !node.closest(chrome + ', ' + interactive);
@@ -45,7 +45,15 @@ listen(window, 'contextmenu', cancelTap);
 listen(window, 'click', event => {
     const start = tap;
     cancelTap();
+    // The browser owns the double-click interval, including extended OS settings.
+    if (event.detail === 2 && lastTextClick?.target === event.target && selected()) {
+        visible(lastTextClick.shown);
+        lastTextClick = null;
+        return;
+    }
+    lastTextClick = null;
     if (!start || event.detail !== 1 || !plain(event.target) || event.timeStamp - start.time > 450 || selected()) return;
+    lastTextClick = {target: event.target, shown: reader.dataset.readerControls === 'visible'};
     // Allow native double-click word selection to supersede the first click.
     tapTimer = setTimeout(() => {
         if (ready() && !selected() && !protectedFocus()) visible(reader.dataset.readerControls === 'hidden');
@@ -66,6 +74,7 @@ function renewScroll(delay) {
 function armScroll() {
     if (!ready() || selected() || protectedFocus()) return;
     cancelTap();
+    lastTextClick = null;
     if (!scroll) {
         const body = reader.querySelector('[data-layout="reader-body"]');
         // Passive wheel/touch listeners can run after the compositor moved the viewport.

@@ -2,7 +2,7 @@
 
 核对日期：2026-10-29；整体采集完成于 2026-10-26。用户授权以代码为准更新 Penpot，并整理分类、层级和组件。本文保留整体采集及后续复核的各自基准；旧稿见 [历史交互约定](./reading-workspace-penpot-contract.md)。
 
-2026-12-12 阅读页在 [07 · 阅读详情](https://penpot.develata.me/?screen=workspace&team-id=f154fe8d-b0f4-80be-8008-d6e9bdc70b86&file-id=cadc1646-c70c-8009-8008-d6f40c2d8fdc&page-id=63fc74ca-8324-800c-8008-d948cbbc4faf) 增加桌面与手机的两态原型和交互说明。两套宽度均可从可见态点入沉浸态并点按返回，同一段落的位置已逐行回读。设计版本为 `Reader · 阅读工具栏双向原型 · PR 85 · 2026-12-12`。[画板、原型与验证记录](../testing/evidence/2026-12-12-reader-controls/penpot.json)。
+2026-12-12 阅读页在 [07 · 阅读详情](https://penpot.develata.me/?screen=workspace&team-id=f154fe8d-b0f4-80be-8008-d6e9bdc70b86&file-id=cadc1646-c70c-8009-8008-d6f40c2d8fdc&page-id=63fc74ca-8324-800c-8008-d948cbbc4faf) 增加桌面与手机的两态原型和交互说明。两套宽度均可从可见态点入沉浸态并点按返回，同一段落的位置已逐行回读。设计版本为 `Reader · 沉浸阅读与控件状态 · PR 85 · 2026-12-12`。[画板、原型与验证记录](../testing/evidence/2026-12-12-reader-controls/penpot.json)。
 
 2026-11-13 WebDAV 状态画板：在 08 页新增 6 张卡片级状态画板（沿用完整设置画板的页面底色与 page-main 面板，卡片为既有卡片的克隆）：`04 · Desktop / WebDAV / 已记住 · 最近一次成功`、`05 · Desktop / WebDAV / 需要处理 · 两边都改过`（结果行 `--status-error-fg`）、`06 · Desktop / WebDAV / 显示密码`（`type="text"`、睁眼图标）、`07 · Desktop / WebDAV / 档案无法读取`（只提供停用）、`08 / 09 · Mobile` 对应 04 / 05。尺寸取自本地正式 Web 实测（已记住：结果行在端点行下 32px、停用按钮再下 36px，手机按钮满宽），沿用画布 +7～8px 的输入框／按钮约定。画布惯例不变：状态用画板表达，交互写在 `frontend-command-reference.md`，不加原型连线。rev 498，完整性 0 错误，命名版本 `WebDAV state boards · 012ee973 · 2026-11-13` 已保存并回读。
 

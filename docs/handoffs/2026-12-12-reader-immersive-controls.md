@@ -23,6 +23,6 @@
 
 ## 设计与实机验收
 
-[Penpot「07 · 阅读详情」](https://penpot.develata.me/?screen=workspace&team-id=f154fe8d-b0f4-80be-8008-d6e9bdc70b86&file-id=cadc1646-c70c-8009-8008-d6f40c2d8fdc&page-id=63fc74ca-8324-800c-8008-d948cbbc4faf) 已保存四张可编辑画板及一张交互说明。桌面和手机各有一条双向点按原型。回读核对了两态每行正文的文字和坐标、上下栏背景模糊 12px、四条连线目的地以及命名版本，文件验证为零错误。[同步记录](../testing/evidence/2026-12-12-reader-controls/penpot.json) · [离线画稿](../design/reader-controls.svg) · [实际应用截图](../testing/evidence/2026-12-12-reader-controls/)。
+[Penpot「07 · 阅读详情」](https://penpot.develata.me/?screen=workspace&team-id=f154fe8d-b0f4-80be-8008-d6e9bdc70b86&file-id=cadc1646-c70c-8009-8008-d6f40c2d8fdc&page-id=63fc74ca-8324-800c-8008-d948cbbc4faf) 已保存四张可编辑画板及一张交互说明。桌面和手机各有一条双向点按原型。回读核对了两态每行正文的文字和坐标、上下栏背景模糊 12px、四条连线目的地以及命名版本、禁用操作 42% 不透明度，文件验证为零错误。[同步记录](../testing/evidence/2026-12-12-reader-controls/penpot.json) · [离线画稿](../design/reader-controls.svg) · [实际应用截图](../testing/evidence/2026-12-12-reader-controls/)。
 
 H01–H06 的语音、实体屏幕边缘及中文输入法候选窗按[实机操作表](../testing/release-ui-coverage-matrix.md#原生-ci-与实机留证)逐步核对。

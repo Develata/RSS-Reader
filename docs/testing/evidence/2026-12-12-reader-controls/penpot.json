@@ -1,8 +1,8 @@
 {
   "file": "cadc1646-c70c-8009-8008-d6f40c2d8fdc",
   "page": "63fc74ca-8324-800c-8008-d948cbbc4faf",
-  "version": "Reader · 阅读工具栏双向原型 · PR 85 · 2026-12-12",
-  "savedAt": "2026-12-11T20:26:06.793Z",
+  "version": "Reader · 沉浸阅读与控件状态 · PR 85 · 2026-12-12",
+  "savedAt": "2026-12-11T20:30:14.289Z",
   "errors": 0,
   "platforms": [
     {
@@ -39,5 +39,10 @@
         12
       ]
     }
-  ]
+  ],
+  "disabledOpacity": 0.42,
+  "disabledLayers": {
+    "desktop": 8,
+    "mobile": 6
+  }
 }
