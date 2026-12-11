@@ -16,7 +16,7 @@ class WorkflowResultsTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         self.cases = {"A01": ("web", [("WEB", "correct feedback")]),
-                      "P01": ("pages", [("DEMO", "deep-link-reader")]), "P02": ("device", [])}
+                      "P01": ("pages", [("DEMO", "deep-link-reader")]), "H01": ("device", [])}
         self.report = {"suite": "regression", "preset": "default",
                        "serverBuild": "dev-" + self.commit[:12], "status": "pass",
                        "assertions": [{"name": "correct feedback", "status": "pass"}]}
@@ -147,6 +147,20 @@ class WorkflowResultsTests(unittest.TestCase):
             with self.subTest(change=change):
                 path.write_text(json.dumps({**package, **change}))
                 self.assertEqual(self.receipt("pages")["workflows"]["P01"]["status"], expected)
+
+    def test_native_matrix_requires_specific_host_and_separate_manual_receipts(self):
+        cases, entries = load_matrix()
+        self.assertEqual({k for k, (host, _) in cases.items() if host == "device"},
+                         {f"H{i:02}" for i in range(1, 7)})
+        expected = {"windows": {"W01", "W02", "W03"}, "android": {f"B{i:02}" for i in range(1, 8)},
+                    "linux": {"G01", "G02"}}
+        for host, keys in expected.items():
+            with self.subTest(host=host):
+                rows = grade(cases, entries, host, self.root, self.commit)["workflows"]
+                self.assertEqual({k for k, row in rows.items() if row["status"] == "missing"}, keys)
+                self.assertEqual(rows["H01"]["status"], "manual")
+        self.assertEqual({source for source, _ in cases["B07"][1]}, {"ANDROIDFILES"})
+        self.assertEqual({source for source, _ in cases["W03"][1]}, {"WINFILES"})
 
     def test_every_required_geometry_cell_is_distinct(self):
         cells = set(expand("LIST {palette} {width} {scale}"))

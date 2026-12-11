@@ -2,12 +2,14 @@
 # Boot a fresh AVD in the job's temporary directory; keep every other ADB target untouched.
 set -euo pipefail
 : "${ANDROID_HOME:?}" "${RUNNER_TEMP:?}"
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 export ANDROID_AVD_HOME
 ANDROID_AVD_HOME="$(mktemp -d "$RUNNER_TEMP/rssr-avd.XXXXXX")"
 image="system-images;android-35;google_apis;x86_64"
 if [[ ! -c /dev/kvm ]]; then echo "Android UI requires a KVM runner" >&2; exit 1; fi
 if [[ ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
-sdkmanager "emulator" "$image"
+sdkmanager "platform-tools" "emulator" "$image"
+adb version
 avdmanager create avd -n rssr-ci -k "$image" --device pixel_5 < /dev/null
 if adb devices | awk '{print $1}' | grep -qx emulator-5572; then echo "emulator port occupied" >&2; exit 1; fi
 "$ANDROID_HOME/emulator/emulator" -avd rssr-ci -port 5572 -no-window -no-audio -no-boot-anim -no-snapshot \

@@ -81,7 +81,7 @@ const stored=async name=>{
  const dir=path.join(output,name);await fs.mkdir(dir);
  const archive=path.join(output,name+'.tar');await fs.writeFile(archive,adb('exec-out','run-as',pkg,'tar','cf','-','files/RSS-Reader'));
  execFileSync('tar',['-xf',archive,'-C',dir]);
- const db=new DatabaseSync(path.join(dir,'files/RSS-Reader/library.sqlite3'));
+ const db=new DatabaseSync(path.join(dir,'files/RSS-Reader/library.sqlite3'),{readOnly:true});
  assert.equal(db.prepare('SELECT COUNT(*) n FROM entries').get().n,100);assert.equal(db.prepare('SELECT COUNT(*) n FROM feeds').get().n,6);
  assert.ok(db.prepare('SELECT url FROM feeds').all().every(f=>new URL(f.url).hostname==='127.0.0.1'));
  const value=JSON.parse(db.prepare("SELECT value FROM app_settings WHERE key='user_settings'").get().value);db.close();return value;

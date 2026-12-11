@@ -1,14 +1,15 @@
 """Run the native UI drivers against one freshly seeded candidate on each host."""
+
 import argparse
-from contextlib import closing, nullcontext
 import hashlib
 import json
-from pathlib import Path
 import sqlite3
 import subprocess
 import sys
 import time
 import urllib.request
+from contextlib import closing, nullcontext
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DRIVERS = ROOT / "scripts/browser"
@@ -46,8 +47,19 @@ def wait_page(url, alive):
 
 
 def seed_library(fixture_bin, library, feeds):
-    run(sys.executable, ROOT / "scripts/seed_reading_native.py", library, "--fixture-bin", fixture_bin.resolve(),
-        "--fixture-dir", feeds, "--fixture-base", "http://127.0.0.1:9299", "--entries", "100")
+    run(
+        sys.executable,
+        ROOT / "scripts/seed_reading_native.py",
+        library,
+        "--fixture-bin",
+        fixture_bin.resolve(),
+        "--fixture-dir",
+        feeds,
+        "--fixture-base",
+        "http://127.0.0.1:9299",
+        "--entries",
+        "100",
+    )
     # Native launchers copy just the closed main file. Commit and checkpoint the seed's WAL first.
     with closing(sqlite3.connect(library / "library.sqlite3")) as db:
         with db:
@@ -62,16 +74,24 @@ def main():
     parser.add_argument("platform", choices=["windows", "android"])
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--fixture-bin", type=Path, required=True)
-    parser.add_argument("--binary", type=Path, required=True, help="Windows EXE or directory of verified Android inputs")
-    parser.add_argument("--suite", action="append", choices=("back", "reader", "files", "input"),
-                        help="only run selected suites locally; overall grading still reports missing evidence")
+    parser.add_argument(
+        "--binary", type=Path, required=True, help="Windows EXE or directory of verified Android inputs"
+    )
+    parser.add_argument(
+        "--suite",
+        action="append",
+        choices=("back", "reader", "files", "input"),
+        help="only run selected suites locally; overall grading still reports missing evidence",
+    )
     parser.add_argument("--serial", help="fresh Android emulator")
     args = parser.parse_args()
     if args.platform == "windows":
         from windows import session
+
         provision = nullcontext(lambda work, seed: session(args, work, seed))
     else:
         from android import installed_emulator
+
         provision = installed_emulator(args)
     root = args.output.resolve()
     if not root.is_relative_to(ROOT / "target"):
@@ -79,8 +99,10 @@ def main():
     root.mkdir(parents=True, exist_ok=False)
     seed, feeds = root / "seed", root / "feeds"
     seed_library(args.fixture_bin, seed, feeds)
-    suites = [("back", "rssr_back_navigation_acceptance.cjs", []),
-              ("reader", "rssr_back_navigation_acceptance.cjs", ["--reader-only", "true", "--reader-host", "true"])]
+    suites = [
+        ("back", "rssr_back_navigation_acceptance.cjs", []),
+        ("reader", "rssr_back_navigation_acceptance.cjs", ["--reader-only", "true", "--reader-host", "true"]),
+    ]
     if args.platform == "android":
         suites.append(("input", "android_input_workflows.cjs", []))
         suites.append(("files", "rssr_theme_import_android.mjs", []))
@@ -106,8 +128,20 @@ def main():
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
                 failures.append(name)
                 print(f"{name}: {error}", file=sys.stderr, flush=True)
-    result = subprocess.run([sys.executable, ROOT / "scripts/check_ui_feedback_matrix.py", "--profile", args.platform,
-                             "--evidence", root, "--output", root / "workflow-results.json"], cwd=ROOT)
+    result = subprocess.run(
+        [
+            sys.executable,
+            ROOT / "scripts/check_ui_feedback_matrix.py",
+            "--profile",
+            args.platform,
+            "--evidence",
+            root,
+            "--output",
+            root / "workflow-results.json",
+        ],
+        cwd=ROOT,
+        check=False,
+    )
     if failures:
         sys.exit("failed native suites: " + ", ".join(failures))
     sys.exit(result.returncode)

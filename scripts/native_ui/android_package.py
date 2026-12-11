@@ -1,12 +1,14 @@
 """Package the already built Android library with a private application ID and test DocumentsProvider."""
+
 import argparse
-from pathlib import Path
+import json
 import re
 import shutil
 import zipfile
+from hashlib import sha256
+from pathlib import Path
 
 from host import ROOT, checkout, run, sha
-import json
 
 PACKAGE = "io.github.develata.rssreader.backpolicytest"
 
@@ -32,8 +34,11 @@ def main():
         raise ValueError("expected a fresh packaging project")
     original_gradle = gradle.read_bytes()
     original_manifest = manifest.read_bytes()
-    updated, count = re.subn(rb'(applicationId\s*=\s*")io\.github\.develata\.rssreader(")',
-                             rb'\g<1>' + PACKAGE.encode() + rb'\2', original_gradle)
+    updated, count = re.subn(
+        rb'(applicationId\s*=\s*")io\.github\.develata\.rssreader(")',
+        rb"\g<1>" + PACKAGE.encode() + rb"\2",
+        original_gradle,
+    )
     if count != 1:
         raise ValueError("unexpected generated applicationId")
     apk = module / "build/outputs/apk/debug/app-debug.apk"
@@ -54,14 +59,39 @@ def main():
         manifest.write_bytes(original_manifest)
         provider.unlink(missing_ok=True)
     profile = ROOT / "target" / args.target / "android-release/build"
-    libs = sorted(p for p in profile.rglob("libsqlite3.a") if any(n.startswith("libsqlite3-sys") for n in p.parts))
+    libs = sorted(
+        p for p in profile.rglob("libsqlite3.a") if any(n.startswith("libsqlite3-sys") for n in p.parts)
+    )
     if len({sha(p) for p in libs}) != 1:
         raise ValueError("missing or ambiguous candidate SQLite archive: " + str(profile))
-    run("rustc", "--edition=2024", "--target", args.target, "-C", "linker=" + args.linker, "-C", "strip=symbols",
-        "-L", "native=" + str(libs[0].parent), ROOT / "scripts/native_back_save_lock.rs", "-o", out / "save-lock")
-    (out / "build.json").write_text(json.dumps({
-        "commit": checkout(), "package": PACKAGE, "abi": abi, "apk": sha(out / "host.apk"),
-        "lock": sha(out / "save-lock")}, indent=2))
+    run(
+        "rustc",
+        "--edition=2024",
+        "--target",
+        args.target,
+        "-C",
+        "linker=" + args.linker,
+        "-C",
+        "strip=symbols",
+        "-L",
+        "native=" + str(libs[0].parent),
+        ROOT / "scripts/native_back_save_lock.rs",
+        "-o",
+        out / "save-lock",
+    )
+    (out / "build.json").write_text(
+        json.dumps(
+            {
+                "commit": checkout(),
+                "package": PACKAGE,
+                "abi": abi,
+                "apk": sha(out / "host.apk"),
+                "lock": sha(out / "save-lock"),
+                "libmain": sha256(original_lib).hexdigest(),
+            },
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

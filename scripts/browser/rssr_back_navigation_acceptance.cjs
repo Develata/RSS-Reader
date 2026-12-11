@@ -220,12 +220,21 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await page.evaluate(() => document.getElementById('reader-rule-input').remove());
         for (const key of ['j', 'ArrowRight']) {
           await expect(page.locator('[data-nav="next-unread-entry"]')).toBeEnabled();
-          await page.evaluate(() => scrollTo(0, 900)); await settle();
+          await page.mouse.wheel(0, 100);
+          await page.evaluate(() => scrollTo(0, 900));
+          await expect.poll(() => page.evaluate(() => scrollY)).toBe(900);
+          // Observe the precise position at the same trusted key that changes articles.
+          await page.evaluate(() => document.addEventListener('keydown', () => {
+            window.__readerShortcutY = scrollY;
+          }, {once:true, capture:true}));
           await page.keyboard.press(key);
           await expect(root).not.toHaveAttribute('data-position-key', entry); await reader();
           await click('[data-nav="back"]');
           await expect(root).toHaveAttribute('data-position-key', entry); await reader(); await settle();
-          assert.ok(Math.abs(await page.evaluate(() => scrollY) - 900) <= 3, 'key navigation captured position before switching');
+          const atKey = await page.evaluate(() => window.__readerShortcutY);
+          assert.ok(Math.abs(atKey - 900) <= 3, 'shortcut started at the chosen reading position');
+          await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - atKey),
+            {message:'return restores the actual reading position at the shortcut'}).toBeLessThanOrEqual(3);
         }
         await screenshot(width + '-reader-after-shortcuts');
         await page.evaluate(() => { delete window.__readerRuleBody; });

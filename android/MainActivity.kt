@@ -1,17 +1,37 @@
 package dev.dioxus.main
 
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.roundToInt
 
 typealias BuildConfig = io.github.develata.rssreader.BuildConfig
 
 class MainActivity : WryActivity() {
+    private var readerWebView: WebView? = null
+
+    override fun onWebViewCreate(webView: WebView) {
+        super.onWebViewCreate(webView)
+        readerWebView = webView
+        applySystemTextSize(resources.configuration)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applySystemTextSize(newConfig)
+    }
+
+    private fun applySystemTextSize(configuration: Configuration) {
+        readerWebView?.settings?.textZoom = (configuration.fontScale * 100).roundToInt()
+    }
+
     private data class PendingThemeExport(val css: String)
 
     private var pendingThemeExport: PendingThemeExport? = null

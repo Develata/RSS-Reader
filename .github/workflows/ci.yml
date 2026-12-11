@@ -346,6 +346,13 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $env:NODE_PATH = (Resolve-Path target/ci-playwright/node_modules).Path
           python scripts/native_ui/host.py windows --binary target/debug/rssr-app.exe --fixture-bin target/debug/examples/browser_fixture_library.exe --output target/ci-native-ui
+      - name: Record missing Windows flows after a failed launch or build
+        if: failure()
+        shell: pwsh
+        run: |
+          if (!(Test-Path target/ci-native-ui/workflow-results.json)) {
+            python scripts/check_ui_feedback_matrix.py --profile windows --evidence target/ci-native-ui --output target/ci-native-ui/workflow-results.json
+          }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -834,6 +841,9 @@ jobs:
         run: |
           mkdir -p target/ci-native-ui
           if [[ -f "$RUNNER_TEMP/rssr-emulator.log" ]]; then cp "$RUNNER_TEMP/rssr-emulator.log" target/ci-native-ui/; fi
+          if [[ ! -f target/ci-native-ui/workflow-results.json ]]; then
+            python3 scripts/check_ui_feedback_matrix.py --profile android --evidence target/ci-native-ui --output target/ci-native-ui/workflow-results.json
+          fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
