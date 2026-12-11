@@ -3,9 +3,38 @@
 const assert = require('node:assert/strict');
 const { expect } = require('playwright/test');
 
+const paragraphSelector = '[data-layout="reader-body"] p';
+
+async function captureNextParagraph(page) {
+  await page.evaluate(selector => {
+    delete window.__shortcutParagraph;
+    window.addEventListener('keydown', event => {
+      const nodes = [...document.querySelectorAll(selector)];
+      const index = nodes.findIndex(node => node.textContent.trim() && node.getBoundingClientRect().bottom > 120);
+      const node = nodes[index];
+      window.__shortcutParagraph = {
+        key: event.key, trusted: event.isTrusted, index, text: node?.textContent,
+        top: node?.getBoundingClientRect().top, y: scrollY, viewport: innerHeight
+      };
+    }, {once: true, capture: true});
+  }, paragraphSelector);
+}
+
+async function expectParagraphReturn(page, before, observation, tolerance = 3) {
+  assert.ok(before.index >= 0 && before.top < before.viewport, 'a readable paragraph was visible at the key');
+  const paragraph = page.locator(paragraphSelector).nth(before.index);
+  await expect(paragraph).toHaveText(before.text);
+  await expect.poll(async () => {
+    const after = await paragraph.evaluate(node => ({top: node.getBoundingClientRect().top, y: scrollY}));
+    observation.after = after;
+    observation.documentShift = (after.y + after.top) - (before.y + before.top);
+    return Math.abs(after.top - before.top);
+  }, {message: 'return restores the same paragraph at its original viewport offset'}).toBeLessThanOrEqual(tolerance);
+}
+
 exports.readerShortcutInputs = async ({page, openReader, ready, entries, screenshot}) => {
   await openReader(); await ready();
-  await page.mouse.wheel(0,100);
+  await page.locator('[data-slot="reader-title"]').click();
   const origin = await page.locator('[data-page="reader"]').getAttribute('data-position-key');
   await page.evaluate(() => {
     const query = Element.prototype.querySelectorAll;
@@ -21,8 +50,7 @@ exports.readerShortcutInputs = async ({page, openReader, ready, entries, screens
         if (blocked) event.preventDefault();
         scans=0; let atTarget=0;
         target.addEventListener('keydown',e=>{atTarget=scans;if(stop)e.stopPropagation();},{once:true});
-        // A wheel/layout update may land while Playwright awaits locator facts.
-        // Compare restoration with the viewport at this synchronous input boundary.
+        // Capture the raw diagnostic coordinate in the same turn as the input.
         const positionY=scrollY;
         target.dispatchEvent(event);
         return {key,prevented:event.defaultPrevented,scans,atTarget,positionY};
@@ -78,16 +106,19 @@ exports.readerShortcutInputs = async ({page, openReader, ready, entries, screens
       await page.evaluate(()=>scrollTo(0,600));
       const button=page.locator(command?`[data-layout="reader-bottom-bar"] [data-action="${command}"]`:`[data-nav="${nav}"]`);
       const enabled=await button.isEnabled(), before=await button.getAttribute('data-state');
+      if (nav && enabled) await captureNextParagraph(page);
       const row=await page.evaluate(key=>window.__readerShortcutProbe.dispatch(key),key);
       assert.equal(row.prevented,true,'default must be blocked before dispatch returns: '+key);
       assert.equal(row.scans,nav?1:0,key);assert.equal(row.atTarget,nav?1:0,key);
       if(nav&&enabled) {
+        row.before = await page.evaluate(() => window.__shortcutParagraph);
+        assert.equal(row.before.key, key);
+        assert.equal(row.before.y, row.positionY);
         await expect(page.locator('[data-page="reader"]')).not.toHaveAttribute('data-position-key',origin);await ready();
         await page.locator('[data-nav="back"]').click();await ready();
         await expect(page.locator('[data-page="reader"]')).toHaveAttribute('data-position-key',origin);
-        await expect.poll(()=>page.evaluate(()=>scrollY),{message:'restore the position at key dispatch: '+key})
-          .toBeCloseTo(row.positionY,0);
-        row.restoredY=await page.evaluate(()=>scrollY);
+        await expectParagraphReturn(page, row.before, row, 0.5);
+        row.restoredY = row.after.y;
       } else if(command) {
         await expect(button).not.toHaveAttribute('data-state',before);
         await page.evaluate(key=>window.__readerShortcutProbe.dispatch(key),key);
@@ -103,5 +134,37 @@ exports.readerShortcutInputs = async ({page, openReader, ready, entries, screens
     return result;
   } finally {
     await page.evaluate(()=>window.__readerShortcutProbe.restore());
+  }
+};
+
+/** Measure the paragraph the reader sees, including a return with different content height above it. */
+exports.readerShortcutReturn = async ({page, key, entry, ready, observation}) => {
+  const reader = page.locator('[data-page="reader"]');
+  await expect(page.locator('[data-nav="next-unread-entry"]')).toBeEnabled();
+  // A plain title click cancels an earlier restoration without starting a wheel animation.
+  await reader.locator('[data-slot="reader-title"]').click();
+  await page.evaluate(() => scrollTo({top: 900, behavior: 'instant'}));
+  await expect.poll(() => page.evaluate(() => Math.abs(scrollY - 900))).toBeLessThanOrEqual(3);
+  await captureNextParagraph(page);
+  await page.keyboard.press(key);
+  const before = await page.evaluate(() => window.__shortcutParagraph);
+  Object.assign(observation, {atKey: before.y, before});
+  assert.equal(before.key, key);
+  assert.ok(before.trusted && before.y >= 600, 'trusted shortcut in a scrolled article');
+  await expect(reader).not.toHaveAttribute('data-position-key', entry);
+  await ready();
+
+  // This branch must restore the same text even when raw document scrollY would move it.
+  const reflow = key === 'ArrowRight' ? await page.addStyleTag({content:
+    '[data-position-key=' + JSON.stringify(entry) + '] [data-layout="reader-body"]::before {content:"";display:block;height:96px}'
+  }) : null;
+  try {
+    await page.locator('[data-nav="back"]').click();
+    await expect(reader).toHaveAttribute('data-position-key', entry);
+    await ready();
+    await expectParagraphReturn(page, before, observation);
+    if (reflow) assert.ok(observation.documentShift >= 32, 'controlled reflow must change the paragraph document position');
+  } finally {
+    if (reflow) await reflow.evaluate(node => node.remove());
   }
 };

@@ -221,26 +221,11 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await page.keyboard.press('ArrowRight'); await settle();
         await expect(root).toHaveAttribute('data-position-key', entry);
         await page.evaluate(() => document.getElementById('reader-rule-input').remove());
+        const { readerShortcutReturn } = require('./reader_shortcut_scenarios.cjs');
         for (const key of ['j', 'ArrowRight']) {
-          await expect(page.locator('[data-nav="next-unread-entry"]')).toBeEnabled();
-          await page.evaluate(() => window.addEventListener('wheel', () => { window.__shortcutWheel = true; }, {once:true, capture:true}));
-          await page.mouse.wheel(0, 1);
-          await page.waitForFunction(() => window.__shortcutWheel === true);
-          await page.evaluate(() => { delete window.__shortcutWheel; scrollTo(0, 900); });
-          await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - 900)).toBeLessThanOrEqual(3);
-          // Observe the precise position at the same trusted key that changes articles.
-          await page.evaluate(() => window.addEventListener('keydown', () => {
-            window.__readerShortcutY = scrollY;
-          }, {once:true, capture:true}));
-          await page.keyboard.press(key);
-          await expect(root).not.toHaveAttribute('data-position-key', entry); await reader();
-          await click('[data-nav="back"]');
-          await expect(root).toHaveAttribute('data-position-key', entry); await reader(); await settle();
-          const atKey = await page.evaluate(() => window.__readerShortcutY);
-          (report.shortcutPositions ??= []).push({width, key, requested:900, atKey});
-          assert.ok(Number.isFinite(atKey) && atKey >= 600, 'shortcut started within the scrolled article: '+atKey);
-          await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - atKey),
-            {message:'return restores the actual reading position at the shortcut'}).toBeLessThanOrEqual(3);
+          const observation = {width, key, requested: 900};
+          (report.shortcutPositions ??= []).push(observation);
+          await readerShortcutReturn({page, key, entry, ready: reader, observation});
         }
         await screenshot(width + '-reader-after-shortcuts');
         await page.evaluate(() => { delete window.__readerRuleBody; });

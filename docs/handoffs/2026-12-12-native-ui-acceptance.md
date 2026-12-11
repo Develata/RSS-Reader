@@ -45,6 +45,12 @@ Windows 和 Linux 的原生任务并发；Linux 直接复用既有应用构建�
 
 在 `03456cdd` 对应的 CI 中，18 个作业全部通过，从创建到总门禁完成用时 11 分 4 秒。Windows 用时 4 分钟，包含 Linux 图形验收的 `rssr-app` 作业用时 3 分 5 秒，Android 打包用时 4 分 54 秒。三者在同一秒内启动。托管 Android 模拟器随后用时 5 分 44 秒。同一候选的 CI 与 Pages 共执行 49 条流程，本机 macOS 另通过 2 条。每项的反馈、平台和原始报告摘要均已重新核对。[CI](https://github.com/Develata/RSS-Reader/actions/runs/48854992617) · [Pages](https://github.com/Develata/RSS-Reader/actions/runs/48854992185)
 
+### 阅读段落恢复的追加复核
+
+归档后的 Windows 复跑有一次报出 32px 的滚动坐标差。旧回执只有按键时的整页坐标，无法还原那次返回时的段落位置。阅读契约按正文块和视口偏移恢复。W02、B03 现在在实际按键时记录可见段落的序号、文本和上边距，返回后要求同一段文字仍在原视口位置，原有 3px 容差继续生效。受控的快捷键输入验收保留 0.5px 精度。初始化使用标题上的普通点击结束旧校正，避免滚轮动画与测量同时进行。
+
+本机同源 Web 在 1280 及 390px 各运行两种情况。布局稳定时，按 J 前和返回后均为 900px。用方向键切文后，在原文段落上方加入 96px 再返回，整页坐标从 900 变为 996px，两种宽度都回到同一段落且视口偏移差为零。Windows 与 Android 在各自宿主执行同一个受控重排。[四组实测](../testing/evidence/2026-12-12-native-ui/reader-paragraph-return.json) · [PR 当前宿主检查](https://github.com/Develata/RSS-Reader/pull/85/checks)
+
 ## 实机边界
 
 H01–H04 分别需要 VoiceOver、NVDA、TalkBack、Orca 的实际语音与焦点核对，H05 需要实体屏幕边缘手势，H06 需要实体键盘和中文输入法候选窗。这六项均待人工验收。矩阵为每项分别列出操作、逐步预期、软件与设备版本及留证方式。[实机操作表](../testing/release-ui-coverage-matrix.md#原生-ci-与实机留证)
