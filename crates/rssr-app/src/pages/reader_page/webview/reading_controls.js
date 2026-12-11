@@ -78,7 +78,9 @@ function armScroll() {
     if (!scroll) {
         const body = reader.querySelector('[data-layout="reader-body"]');
         // Passive wheel/touch listeners can run after the compositor moved the viewport.
-        scroll = {from: lastY, line: parseFloat(getComputedStyle(body).lineHeight)};
+        const style = getComputedStyle(body);
+        // A custom theme may use 'normal', whose computed value has no pixel length.
+        scroll = {from: lastY, line: parseFloat(style.lineHeight) || parseFloat(style.fontSize)};
     }
     renewScroll(1000);
 }

@@ -21,6 +21,9 @@
 
 - Android 返回用例在读取坐标后调用自动滚入视野的点击，记录到控件激活前从 900px 移至 565.45px。改用屏幕命中后的真实触摸，并校验实际激活坐标、段落和偏移。三次返回均在点击时与返回后保持 900px。浏览器端的收藏和返回流程也显式完成操作前的工具栏唤回。
 
+- Windows WebView2 的选字截图显示夹具首个汉字与编号之间的空格被选中。验收现点击词中间的字母，逐字比对浏览器实际选中文本。Android 的回前台测试先等系统窗口取得输入焦点再发下一次返回键，目录测试先等列表就绪并确认键盘焦点。另实测用户 CSS 指定 `line-height: normal` 时的翻页收栏与页首恢复。
+- 本地 `cargo test --workspace --locked -- --test-threads=1` 通过 1,395 项。macOS WKWebView 在 `bf381280` 通过 P03 与 P04；各宿主最终提交的回执见 PR 正文。
+
 ## 设计与实机验收
 
 [Penpot「07 · 阅读详情」](https://penpot.develata.me/?screen=workspace&team-id=f154fe8d-b0f4-80be-8008-d6e9bdc70b86&file-id=cadc1646-c70c-8009-8008-d6f40c2d8fdc&page-id=63fc74ca-8324-800c-8008-d948cbbc4faf) 已保存四张可编辑画板及一张交互说明。桌面和手机各有一条双向点按原型。回读核对了两态每行正文的文字和坐标、上下栏背景模糊 12px、四条连线目的地以及命名版本、禁用操作 42% 不透明度，文件验证为零错误。[同步记录](../testing/evidence/2026-12-12-reader-controls/penpot.json) · [离线画稿](../design/reader-controls.svg) · [实际应用截图](../testing/evidence/2026-12-12-reader-controls/)。

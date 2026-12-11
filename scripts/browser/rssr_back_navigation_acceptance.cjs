@@ -369,7 +369,13 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await click('[data-slot="entry-card-title"]'); await reader(); systemBack(); await entries();
       });
       const hint = () => page.locator('[data-layout="exit-hint"]');
-      const resume = () => adb('shell', 'am', 'start', '-W', '-n', identity.package + '/dev.dioxus.main.MainActivity');
+      const resume = async () => {
+        adb('shell', 'am', 'start', '-W', '-n', identity.package + '/dev.dioxus.main.MainActivity');
+        // ActivityManager can report resumed before WindowManager will deliver the next key.
+        await expect.poll(() => adb('shell', 'dumpsys', 'window').split('\n')
+          .some(line => line.includes('mCurrentFocus=Window') && line.includes(identity.package + '/'))).toBe(true);
+        await expect.poll(() => page.evaluate(() => document.visibilityState === 'visible' && document.hasFocus())).toBe(true);
+      };
       await check('home-timeout-background-resume-and-stale-timer', async () => {
         systemBack(); await expect(hint()).toBeVisible(); await screenshot('exit-hint');
         await expect(hint()).toHaveCount(0, { timeout: 6500 });
@@ -379,14 +385,14 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         systemBack(); await expect(hint()).toBeVisible();
         systemBack(); await page.waitForTimeout(300);
         assert.ok(!adb('shell', 'dumpsys', 'activity', 'activities').split('\n').some(line => /mResumedActivity|topResumedActivity/.test(line) && line.includes(identity.package)), 'backgrounded');
-        resume(); await expect(hint()).toHaveCount(0);
+        await resume(); await expect(hint()).toHaveCount(0);
         // Preserve an old timeout, then show a new prompt after an independent resume.
         systemBack(); await expect(hint()).toBeVisible();
-        adb('shell', 'input', 'keyevent', '3'); await page.waitForTimeout(1800); resume();
+        adb('shell', 'input', 'keyevent', '3'); await page.waitForTimeout(1800); await resume();
         await expect(hint()).toHaveCount(0);
         systemBack(); await expect(hint()).toBeVisible();
         await page.waitForTimeout(3400); await expect(hint()).toBeVisible();
-        systemBack(); await page.waitForTimeout(300); resume(); await expect(hint()).toHaveCount(0);
+        systemBack(); await page.waitForTimeout(300); await resume(); await expect(hint()).toHaveCount(0);
         assert.equal(adb('shell', 'pidof', identity.package).trim(), String(identity.pid), 'same Activity process survived');
       });
     }

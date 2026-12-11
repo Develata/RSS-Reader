@@ -96,6 +96,22 @@ async function readerControls({page, openReader, ready, entries, check, capture,
       await page.keyboard.press('Home');
       await expect.poll(() => at('top')).toBeLessThanOrEqual(2);
       await expectBars(page, true);
+      if (!touch) {
+        // A user theme can ask the engine to choose a normal line height.
+        const body = page.locator('[data-layout="reader-body"]');
+        await body.evaluate(el => { el.style.lineHeight = 'normal'; });
+        try {
+          // Finish the previous scroll intent before testing a new one.
+          await scope.evaluate(el => { el.blur(); el.focus({preventScroll: true}); });
+          await page.keyboard.press('PageDown');
+          await expectBars(page, false);
+          await page.keyboard.press('Home');
+          await expect.poll(() => at('top')).toBeLessThanOrEqual(2);
+          await expectBars(page, true);
+        } finally {
+          await body.evaluate(el => el.style.removeProperty('line-height'));
+        }
+      }
       return {start, bottomReached: true, topReached: true};
     });
     await check('controls-focus', async () => {
@@ -123,17 +139,21 @@ async function readerControls({page, openReader, ready, entries, check, capture,
       if (!touch) {
         const word = await paragraph.evaluate(el => {
           const text = el.firstChild;
+          // Aim inside a known word. A CJK/space boundary can select whitespace in WebView2.
+          const match = /[a-z]{3,}/i.exec(text.data);
+          if (!match) throw Error('selection fixture needs a word');
+          const middle = match.index + Math.floor(match[0].length / 2);
           const range = document.createRange();
-          range.setStart(text, 0); range.setEnd(text, 1);
+          range.setStart(text, middle); range.setEnd(text, middle + 1);
           const r = range.getBoundingClientRect();
-          return {x: r.x + r.width / 2, y: r.y + r.height / 2};
+          return {x: r.x + r.width / 2, y: r.y + r.height / 2, text: match[0]};
         });
         // A native double-click may finish after the single-tap feedback delay.
         await page.mouse.click(word.x, word.y);
         await expectBars(page, false);
         await page.mouse.down({clickCount: 2});
         await page.mouse.up({clickCount: 2});
-        await expect.poll(() => page.evaluate(() => getSelection().toString().trim().length)).toBeGreaterThan(0);
+        await expect.poll(() => page.evaluate(() => getSelection().toString().trim())).toBe(word.text);
         // A queued single click must not fire after native word selection.
         await page.waitForTimeout(400);
         await expectBars(page, true);

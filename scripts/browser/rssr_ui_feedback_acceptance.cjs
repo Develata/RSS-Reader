@@ -138,13 +138,16 @@ async function appearance(page, preset, mode) {
 
 async function directory(page) {
   await seed(page, 'directory-contract', '/entries', null, ({ app_state }) => { app_state.entries_workspace.show_archived = true; });
+  await expect(page.locator('[data-page="entries"]')).toHaveAttribute('data-position-ready', 'true');
   for (const width of [1000, 320]) {
     await viewport(page, width, 100);
     const opener = page.locator(action('open-directory'));
     const modal = page.getByRole('dialog', { name: '文章目录' });
     const close = modal.locator(action('close-directory'));
     for (const exit of ['keyboard', 'button', 'backdrop']) {
-      await opener.focus(); await page.keyboard.press('Enter');
+      await expect(opener).toBeVisible();
+      await opener.focus(); await expect(opener).toBeFocused();
+      await opener.press('Enter');
       await expect(modal).toHaveAttribute('aria-modal', 'true');
       await expect(close).toBeFocused();
       await observeEntries(page);
