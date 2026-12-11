@@ -175,7 +175,7 @@ async function reader(page) {
       '<p>阅读 <code>inline</code> 代码示例。</p><pre><code>' + 'rss-reader '.repeat(90) + '</code></pre>' +
       '<table><tr>' + '<td>同一行</td>'.repeat(45) + '</tr></table><figure><figcaption>图注示例</figcaption></figure>' +
       '<p>正文包含足够多的段落，滚动后仍然可以连续阅读。</p>'.repeat(80) +
-      '<p><a href="https://example.org/end">文末链接</a></p>';
+      '<p><a href="https://example.org/previous">倒数第二个链接</a></p><p><a href="https://example.org/end">文末链接</a></p>';
   });
   const body = page.locator('[data-slot="reader-body-html"]');
   const finalLink = body.getByRole('link', { name: '文末链接' });
@@ -202,7 +202,8 @@ async function reader(page) {
       const r = await button.boundingBox();
       assert.ok(r.width >= 44 && r.height >= 44);
     }
-    await finalLink.focus();
+    await body.getByRole('link', { name: '倒数第二个链接' }).focus();
+    await page.keyboard.press('Tab');
     await expect(finalLink).toBeFocused();
     await expect.poll(() => finalLink.evaluate(el => {
       const r = el.getBoundingClientRect();

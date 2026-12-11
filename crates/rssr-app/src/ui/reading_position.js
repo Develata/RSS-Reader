@@ -38,7 +38,7 @@ const inspect = () => {
 };
 const schedule = () => { if (!frame) frame = requestAnimationFrame(() => {frame=0;inspect();}); };
 const onInput = event => {
-    if (event.type === 'keydown' && !['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key)) return;
+    if (event.type === 'keydown' && !['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' ','Tab'].includes(event.key)) return;
     if (inputSent) return;
     inspect(); inputSent = true; emit('input');
 };
