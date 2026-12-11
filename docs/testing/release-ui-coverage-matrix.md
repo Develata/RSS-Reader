@@ -16,7 +16,7 @@ bash scripts/run_ui_workflows.sh
 
 ## 证据判定
 
-正式 Web、Pages、macOS WKWebView 与需要人工感知的项目各有独立结果。下表最后一列是机器读取的必需见证，按实际 JSON 中完整的场景名或断言名匹配。同一行列出的每项都要通过。大括号表示穷举维度，工作区宽度为 1536、390，阅读宿主为 1280、390；目录排序取 1278 浅/深、760 浅、390 深。列表几何取四套配色、六种宽度、两档字号。一次重命名要同时更新断言与矩阵。
+45 条流程分别由正式 Web（36）、Pages（1）、macOS WKWebView（2）、Windows WebView2（2）、Android（3）与实机感知专项（1）验收。下表最后一列是机器读取的必需见证，按实际 JSON 中完整的场景名或断言名匹配。同一行列出的每项都要通过。大括号表示穷举维度，工作区宽度为 1536、390，桌面阅读宿主为 1280、390，Android 在判定时把 `@width` 替换为设备报告的实际视口宽度；目录排序取 1278 浅/深、760 浅、390 深。列表几何取四套配色、六种宽度、两档字号。一次重命名要同时更新断言与矩阵。
 
 | 代号 | 运行产物及内容 |
 | --- | --- |
@@ -25,10 +25,11 @@ bash scripts/run_ui_workflows.sh
 | WINDOW、PAGE | [目录窗口与键盘](../../scripts/browser/rssr_directory_window_review.cjs)、[跨页排序](../../scripts/browser/rssr_directory_page_order_acceptance.cjs)。 |
 | PREF、HOST | [设置、文件和 WebDAV](../../scripts/browser/rssr_native_preparation_acceptance.cjs)、[阅读会话与快捷键](../../scripts/browser/rssr_reader_host_acceptance.cjs)。两者在隔离的正式 Web 服务上运行。 |
 | ORACLE | [反馈反例](../../scripts/browser/feedback_oracles.browser.cjs)对 X05 注入单一错误，记录预期中的断言拒绝和独立读回的值。 |
+| WIN、WINREADER、ANDROID、ANDROIDREADER | [原生返回与阅读驱动](../../scripts/browser/rssr_back_navigation_acceptance.cjs)连接隔离应用进程的 WebView，记录 EXE 或已安装 APK 的 SHA-256、源码提交、视口和逐项断言。每个系统分别留存返回与阅读两份报告。 |
 | MAC | [macOS 原生窗口脚本](../../scripts/test_macos_ui_workflows.py)构建当前源码，创建隔离库，通过 macOS 辅助功能树操作应用，记录二进制 SHA-256，并独立读取 SQLite。 |
 | DEMO | [真实 Pages 交互](../../scripts/browser/pages_smoke.mjs)的 `result.json`。记录页面使用的 WASM 摘要，与打包时留存的摘要和检出提交相配。 |
 
-两个 CI 工作流与本地 macOS 复验各自保存 `workflow-results.json`。每条记录带流程 ID、运行平台、精确见证和结果；源报告带相对路径及 SHA-256。只要当前平台有 `failed`（断言或套件失败）、`missing`（报告或断言缺席）、`skipped`（未执行）或 `invalid`（构建、预设或报告不符），命令返回非零。`other-host` 指向另一工作流，`manual` 需要对应设备记录。离线复核时，按下列目录放置同一次 CI 的产物。
+每个执行平台各自保存 `workflow-results.json`。每条记录带流程 ID、运行平台、精确见证和结果；源报告带相对路径及 SHA-256。只要当前平台有 `failed`（断言或套件失败）、`missing`（报告或断言缺席）、`skipped`（未执行）或 `invalid`（构建、预设或报告不符），命令返回非零。`other-host` 指向另一工作流，`manual` 需要对应设备记录。离线复核时，按下列目录放置同一次 CI 的产物。
 
 ```bash
 # web/ 存 ci-ui-default 与 ci-ui-amethyst-glass，workspace/ 存 ci-reading-workspace，各保留子目录。
@@ -38,6 +39,14 @@ python3 scripts/test_macos_ui_workflows.py --output target/matrix/macos
 python3 scripts/check_ui_feedback_matrix.py --profile macos --evidence target/matrix --output target/matrix/macos/workflow-results.json
 # 当前 Pages 运行目录同时包含打包回执 pages-build.json 和浏览器回执 result.json。
 python3 scripts/check_ui_feedback_matrix.py --profile pages --evidence "$PAGES_RUN" --output "$PAGES_RUN/workflow-results.json"
+```
+
+在 Windows 或 Android 按[原生准备说明](./native-control-acceptance.md)启动隔离候选，指定该进程的 `PROCESS_FILE`、含 `reading-baseline/` 的 `FIXTURE_DIR` 和 `PLATFORM`（`windows` 或 `android`）。在该宿主运行以下命令，保留两份报告和原始截图。缺少设备或任一报告，该平台对应流程会显示 `missing`。
+
+```bash
+node scripts/browser/rssr_back_navigation_acceptance.cjs --process-file "$PROCESS_FILE" --fixture-dir "$FIXTURE_DIR" --artifact-dir "target/matrix/$PLATFORM/back"
+node scripts/browser/rssr_back_navigation_acceptance.cjs --reader-only true --reader-host true --process-file "$PROCESS_FILE" --fixture-dir "$FIXTURE_DIR" --artifact-dir "target/matrix/$PLATFORM/reader"
+python3 scripts/check_ui_feedback_matrix.py --profile "$PLATFORM" --evidence target/matrix --output "target/matrix/$PLATFORM/workflow-results.json"
 ```
 
 默认检验当前 Git HEAD。历史候选可传 `--commit` 指定完整提交号。PR 工作流记录实际检出的合并测试提交。离线复查应同时核对 GitHub 运行编号和工件来源。
@@ -87,7 +96,12 @@ python3 scripts/check_ui_feedback_matrix.py --profile pages --evidence "$PAGES_R
 | P01 | Pages 首次打开、阅读、星标与网络入口 | 用 pages-demo 构建及内置种子进入列表、阅读与设置，再刷新 | 允许的本地操作立即反馈；尝试在线新增显示静态演示限制 | 重载回到演示数据，正式 Web 构建独立运行 | `DEMO/deep-link-reader`、`DEMO/favorite-reload-reset`、`DEMO/network-action-feedback`、`DEMO/article-rendering-and-attribution` |
 | P03 | macOS 原生窗口的目录 | 在隔离库中打开真实应用，窗口调为 720px；点打开目录，再点收起 | AX 树出现名为“文章目录”的对话框；关闭后入口重新可用 | 记录触发、对话框、关闭及返回入口四步的实际窗口树 | `MAC/directory-modal` |
 | P04 | macOS 原生主题与保存 | 从列表进设置，预览 Amethyst Glass，点保存；回首页再进设置 | AX 树先出现未保存，再出现设置已保存，重进显示当前已选 | 预览时独立 SQLite 读数与基线相同；保存后只有 CSS 改为内置预设的完整内容 | `MAC/theme-persistence` |
-| P02 | 原生返回、长按、文件、辅助技术 | Windows WebView2 与 Android 实际宿主验证目录/来源/图片/草稿门禁；使用对应读屏软件 | 优先关闭当前弹层；受阻时说明原因，再按返回退出有提示；读屏要能按名称、状态与字段错误完成流程 | 系统返回见原生脚本；读屏实听、系统文件对话框、长按菜单与安全区逐设备留证 | 实机专项 |
+| W01 | Windows 原生返回与弹层 | 在 1280、390px 的 WebView2 中滚入长文、开关大图并返回，再开来源、目录和订阅编辑 | 关闭图片后焦点回到图片，滚动位置恢复；退出当前弹层回到所属页面 | 核对阅读位置、返回目标与关闭后的页面；用 EXE 摘要及进程归属绑定当前候选 | `WIN/toolbar-position-and-image-priority-{readerWidth}`、`WIN/source-directory-and-edit-dismiss-{readerWidth}` |
+| W02 | Windows 原生阅读快捷键 | 在上述两种宽度切换已读与收藏、切篇、关图、离页；在输入和组合输入中按键 | 状态随操作切换，输入时保留文本；关图回焦、切篇前保存位置 | 核对正文节点身份、文章 ID、页面回退、监听器与样式清理 | `WINREADER/reader-shortcuts-flags-and-return-{readerWidth}`、`WINREADER/reader-host-lifetime-{readerWidth}`、`WINREADER/reader-shortcut-inputs-{readerWidth}` |
+| B01 | Android 系统返回与保存门禁 | 在独立测试包中打开大图、来源、目录、订阅编辑；持有真实 SQLite 写锁时按系统返回 | 按返回优先关闭最上层，回到正确控件；保存中编辑器保持打开，解锁后关闭，重进订阅页能看到已保存的名称 | 核对原生返回事件、页面、图片位置和持久化结果；ADB 进程、已安装 APK 与 CDP 属于同一次启动 | `ANDROID/toolbar-position-and-image-priority-@width`、`ANDROID/source-directory-and-edit-dismiss-@width`、`ANDROID/saving-editor-consumes-system-back` |
+| B02 | Android 连按返回、切页与前后台 | 触发位置采集成功、失败、超时与合并输入；采集中切页；在首页测试退出时限并恢复前台 | 一次返回产生一个有效动作；首页显示退出提示，提示超时消失；恢复后旧计时器无法覆盖新提示 | 检查事件次序、目标路由、前后台状态、计时和下次返回可用性 | `ANDROID/system-capture-success-failure-timeout-and-merged-input`、`ANDROID/route-change-cancels-capture-and-allows-next-return`、`ANDROID/home-timeout-background-resume-and-stale-timer` |
+| B03 | Android 阅读状态、图片与快捷键 | 在实测视口读长文，切换已读/收藏、切篇；按系统返回关图，在输入中发送受控按键 | 阅读状态更新，关图回焦、位置恢复；输入中的快捷键不会切走文章 | 核对正文节点、文章 ID、位置和退出后的监听清理；系统输入法与物理输入进入 P02 | `ANDROIDREADER/reader-shortcuts-flags-and-return-@width`、`ANDROIDREADER/reader-host-lifetime-@width`、`ANDROIDREADER/reader-shortcut-inputs-@width` |
+| P02 | 系统读屏、文件选择、输入法、长按和 Linux 桌面 | 在对应系统依次完成下方宿主专项；取消文件面板、修正字段错误、打开软键盘、放大系统文字 | 听到控件名称、状态和字段错误；关闭后回到触发处；系统级操作后仍能读到草稿与保存结果 | 附设备、系统和读屏版本、实际播报、焦点及窗口证据；按平台记录未验项 | 实机专项 |
 
 ## 错误反馈的反例
 

@@ -39,6 +39,10 @@ SOURCES = {
     "WINDOW": Source("workspace/directory_window_review/review.json", "directory_window_review", "results"),
     "PAGE": Source("workspace/directory_page_order/acceptance.json", "directory_page_order", "results"),
     "ORACLE": Source("workspace/feedback_oracles/controls.json", "feedback_oracles", "results"),
+    "WIN": Source("windows/back/acceptance.json", "native_back", "checks", profile="windows"),
+    "WINREADER": Source("windows/reader/acceptance.json", "native_reader", "checks", profile="windows"),
+    "ANDROID": Source("android/back/acceptance.json", "native_back", "checks", profile="android"),
+    "ANDROIDREADER": Source("android/reader/acceptance.json", "native_reader", "checks", profile="android"),
     "MAC": Source("macos/acceptance.json", "macos_wkwebview", "cases", profile="macos"),
     "DEMO": Source("result.json", "pages", "cases", profile="pages"),
 }
@@ -105,7 +109,7 @@ def load_matrix():
     missing = inventory() - covered
     if missing:
         raise ValueError("unmapped UI entries: " + ", ".join(sorted(missing)))
-    if {profile for profile, _ in cases.values()} != {"device", "pages", "macos", "web"}:
+    if {profile for profile, _ in cases.values()} != {"device", "pages", "macos", "web", "windows", "android"}:
         raise ValueError("missing host workflows")
     return cases, covered
 
@@ -123,6 +127,18 @@ def build_identity(root, source, data, commit):
         if package["commit"] != commit:
             raise ValueError("Pages packaging commit mismatch")
         return {"indexSha256": data["indexSha256"], "wasmSha256": digest, "wasmPath": data["wasmPath"]}
+    if source.profile in ("android", "windows"):
+        identity = data["identity"]
+        if identity["platform"] != source.profile or identity["source"] != commit or identity.get("sourcePatchSha256"):
+            raise ValueError("native host or candidate mismatch")
+        if not re.fullmatch("[0-9a-f]{64}", identity["artifactSha256"]):
+            raise ValueError("missing executable or installed APK digest")
+        widths = data["viewportWidths"]
+        if not widths or not all(type(w) is int and w > 0 for w in widths):
+            raise ValueError("missing measured viewport")
+        if source.profile == "android" and (len(widths) != 1 or identity["package"] != "io.github.develata.rssreader.backpolicytest"):
+            raise ValueError("unexpected Android test package or viewport")
+        return {"artifactSha256": identity["artifactSha256"], "viewportWidths": widths, "platform": identity["platform"]}
     if source.profile == "macos":
         if data["commit"] != commit or not re.fullmatch("[0-9a-f]{64}", data["binarySha256"]):
             raise ValueError("macOS build identity missing or mismatched")
@@ -171,10 +187,11 @@ def read_source(root, source, commit, entries):
             if source.suite == "acceptance" and status == "passed":
                 if not row["checks"] or not all(check["ok"] is True for check in row["checks"]):
                     raise ValueError(f"scenario without successful assertions: {name}")
-            if records[name] and source.suite != "regression":
+            repeated_capture = source.suite == "native_back" and name == "capture-normal"
+            if records[name] and source.suite != "regression" and not repeated_capture:
                 raise ValueError(f"duplicate result for {name!r}")
             records[name].append(status)
-        if data["status"] not in PASS or any(data.get(k) for k in ("consoleErrors", "pageErrors", "errors")):
+        if data["status"] not in PASS or any(data.get(k) for k in ("consoleErrors", "pageErrors", "errors", "cleanupError")):
             meta.update(status="failed", reason=data.get("error") or "suite failed or reported unexpected errors")
         else:
             meta["status"] = "passed"
@@ -194,7 +211,10 @@ def grade(cases, entries, profile, root, commit):
         for alias, name in refs:
             if alias not in sources:
                 sources[alias], results[alias] = read_source(root, SOURCES[alias], commit, entries)
-            status = sources[alias]["status"]
+            source = sources[alias]
+            status = source["status"]
+            if host == "android" and source.get("viewportWidths"):
+                name = name.replace("@width", str(source["viewportWidths"][0]))
             if status in ("passed", "failed"):
                 status = "passed"
                 matches = results[alias].get(name, [])
@@ -218,7 +238,7 @@ def grade(cases, entries, profile, root, commit):
 
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", choices=("web", "pages", "macos"))
+    parser.add_argument("--profile", choices=("web", "pages", "macos", "windows", "android"))
     parser.add_argument("--evidence", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--commit", help="full commit of the tested build (defaults to checkout HEAD)")

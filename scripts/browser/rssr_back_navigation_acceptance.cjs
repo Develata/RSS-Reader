@@ -68,7 +68,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
   }
   const output = path.resolve(options['artifact-dir']);
   await fs.mkdir(output, { recursive: true });
-  const report = { status: 'running', identity, scriptSha256: sha(await fs.readFile(__filename)), checks: [], pageErrors: [], consoleErrors: [] };
+  const report = { suite: readerOnly ? 'native_reader' : 'native_back', status: 'running', identity, scriptSha256: sha(await fs.readFile(__filename)), checks: [], pageErrors: [], consoleErrors: [] };
   const reportPath = path.join(output, 'acceptance.json');
   await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
   let browser, page, server, releaseSave = async () => {};
@@ -156,6 +156,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
       }
     }, android);
     const widths = android ? [await page.evaluate(() => innerWidth)] : [1280, 390];
+    report.viewportWidths = widths;
     for (const width of widths) {
       if (!android) await page.setViewportSize({ width, height: 844 });
       await check('toolbar-position-and-image-priority-' + width, async () => {
@@ -254,7 +255,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await screenshot(width + '-source');
         await closeOverlay('#source-filter-dialog button[aria-label="关闭来源筛选"]');
         await expect(page.locator('#source-filter-dialog')).toHaveCount(0); await entries();
-        if (width < 760) {
+        if (width <= 1000) {
           await click(action('open-directory')); await page.locator(action('close-directory')).waitFor();
           await screenshot(width + '-directory');
           await closeOverlay(action('close-directory')); await expect(page.locator(action('close-directory'))).toBeHidden();
@@ -305,6 +306,9 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await page.locator('[data-page="feeds"]').waitFor();
         await screenshot('saving-editor-after-back');
         await releaseSave(); await expect(page.locator('#feed-edit-dialog')).toHaveCount(0);
+        await home();
+        await click('[data-nav="feeds"]');
+        await expect(page.getByText('Back policy save gate fixture', { exact: true }).first()).toBeVisible();
         await home();
       });
       await check('system-capture-success-failure-timeout-and-merged-input', async () => {

@@ -86,6 +86,38 @@ class WorkflowResultsTests(unittest.TestCase):
                 self.write("MAC", {**report, **change})
                 self.assertEqual(self.receipt("macos")["workflows"]["P03"]["status"], expected)
 
+    def test_android_requires_measured_viewport_and_installed_candidate(self):
+        self.cases["B01"] = ("android", [("ANDROID", "directory-@width")])
+        identity = {"platform": "android", "source": self.commit, "artifactSha256": "a" * 64,
+                    "package": "io.github.develata.rssreader.backpolicytest"}
+        report = {"suite": "native_back", "status": "passed", "identity": identity,
+                  "viewportWidths": [392], "checks": [{"name": "directory-392", "pass": True}]}
+        variants = [({}, "passed"), ({"viewportWidths": [390]}, "missing"), ({"viewportWidths": []}, "invalid"),
+                    ({"checks": [{"name": "directory", "pass": True}]}, "missing"),
+                    ({"cleanupError": "failed to restore the test host"}, "failed")]
+        for key, value in [("platform", "windows"), ("package", "wrong"), ("source", "0" * 40),
+                           ("artifactSha256", ""), ("sourcePatchSha256", "f" * 64)]:
+            variants.append(({"identity": {**identity, key: value}}, "invalid"))
+        for change, expected in variants:
+            with self.subTest(change=change):
+                self.write("ANDROID", {**report, **change})
+                row = self.receipt("android")["workflows"]["B01"]
+                self.assertEqual(row["status"], expected)
+                if expected == "passed":
+                    self.assertEqual(row["checks"][0]["name"], "directory-392")
+
+    def test_windows_reader_requires_both_viewports_and_reader_suite(self):
+        refs = [("WINREADER", name) for name in expand("reader-{readerWidth}")]
+        self.cases["W02"] = ("windows", refs)
+        report = {"suite": "native_reader", "status": "passed", "viewportWidths": [1280, 390],
+                  "identity": {"platform": "windows", "source": self.commit, "artifactSha256": "b" * 64},
+                  "checks": [{"name": name, "pass": True} for _, name in refs]}
+        for change, expected in [({}, "passed"), ({"checks": report["checks"][:1]}, "missing"),
+                                 ({"suite": "native_back"}, "invalid")]:
+            with self.subTest(change=change):
+                self.write("WINREADER", {**report, **change})
+                self.assertEqual(self.receipt("windows")["workflows"]["W02"]["status"], expected)
+
     def test_named_server_case_requires_actual_successful_checks(self):
         self.cases["A01"] = ("web", [("SERVER", "recovery")])
         for checks in [[], [{"ok": False}]]:
