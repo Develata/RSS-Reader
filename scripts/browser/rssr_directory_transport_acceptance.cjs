@@ -59,7 +59,10 @@ function interceptDirectoryChannel() {
   const idle = () => page.evaluate(() => window.__rssrEntryDirectoryTracker.whenSettled());
   try {
     await page.addInitScript(interceptDirectoryChannel);
-    await page.goto(options['static-base'] + '/__codex/setup-local-auth?seed=directory-contract&next=/entries');
+    // Offline setup creates a SQLite database, starts rssr-web and authenticates
+    // before serving this navigation. Interactive checks keep their 10s timeout.
+    await page.goto(options['static-base'] + '/__codex/setup-local-auth?seed=directory-contract&next=/entries',
+      {timeout: offline ? 45000 : 10000});
     const branch = page.locator('[data-directory-consumer="rail"] [data-layout="entry-directory-toggle"]').nth(1);
     await branch.waitFor();
     await idle();
