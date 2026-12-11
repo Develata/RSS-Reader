@@ -1,0 +1,107 @@
+// Exercise the Android task boundary, including a fresh launcher entry after a confirmed exit.
+const assert = require('node:assert/strict');
+const { chromium, expect } = require('playwright/test');
+
+const {taskState, expectTaskRemoved} = require('./android_task_state.cjs');
+
+async function withLauncherPage(adb, pkg, run) {
+  adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER',
+    '-n', pkg + '/dev.dioxus.main.MainActivity');
+  const pid = adb('shell', 'pidof', '-s', pkg).trim();
+  assert.match(pid, /^\d+$/);
+  const port = adb('forward', 'tcp:0', 'localabstract:webview_devtools_remote_' + pid).trim();
+  assert.match(port, /^\d+$/);
+  const endpoint = 'http://127.0.0.1:' + port;
+  let browser;
+  try {
+    await expect.poll(async () => {
+      try {
+        const targets = await (await fetch(endpoint + '/json/list', {signal: AbortSignal.timeout(1500)})).json();
+        return targets.some(t => t.type === 'page' && /dioxus/.test(t.url));
+      } catch { return false; }
+    }, {timeout: 30000, message: 'launcher opened the candidate WebView'}).toBe(true);
+    browser = await chromium.connectOverCDP(endpoint, {noDefaults: true});
+    const page = browser.contexts().flatMap(ctx => ctx.pages()).find(p => /dioxus/.test(p.url()));
+    await expect(page.locator('[data-page="entries"]')).toHaveAttribute('data-position-ready', 'true', {timeout: 30000});
+    await run(page);
+  } finally {
+    try { await browser?.close(); } finally { adb('forward', '--remove', 'tcp:' + port); }
+  }
+}
+
+async function androidHomeExit({page, adb, pkg, check, report, systemBack, screenshot}) {
+  const shell = (...args) => adb('shell', ...args);
+  const component = pkg + '/dev.dioxus.main.MainActivity';
+  const hint = page.getByRole('status').filter({hasText: '再按一次返回键退出'});
+  const state = () => taskState(shell, pkg);
+  const original = state();
+  assert.equal(original.foreground, component);
+  assert.ok(original.activities.includes(original.foregroundTask) && original.recents.includes(original.foregroundTask),
+    'active task must be observable in both Android services: ' + JSON.stringify(original));
+  const background = async () => {
+    shell('input', 'keyevent', '3'); // System Home preserves the existing task.
+    await expect.poll(() => state().foreground).not.toBe(component);
+  };
+  const resume = async () => {
+    shell('am', 'start', '-W', '-n', component);
+    await expect.poll(() => shell('dumpsys', 'window').split('\n')
+      .some(line => line.includes('mCurrentFocus=Window') && line.includes(component))).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.visibilityState === 'visible' && document.hasFocus())).toBe(true);
+    assert.equal(state().foregroundTask, original.foregroundTask);
+    await expect(hint).toHaveCount(0);
+  };
+
+  await check('home-hint-expires-and-rearms', async () => {
+    systemBack(); await expect(hint).toHaveText('再按一次返回键退出'); await expect(hint).toBeVisible();
+    assert.deepEqual(state(), original);
+    await screenshot('home-exit-hint');
+    await expect(hint).toHaveCount(0, {timeout: 6500});
+    const lifetime = await page.evaluate(() => {
+      const events = window.__backProbe.hintTransitions.slice(-2);
+      return events[1].at - events[0].at;
+    });
+    assert.ok(lifetime >= 4500 && lifetime < 6500, 'five-second visible prompt: ' + lifetime);
+    systemBack(); await expect(hint).toBeVisible();
+    assert.deepEqual(state(), original);
+    report.hintLifetimeMs = lifetime;
+  });
+  await check('home-resume-cancels-exit-and-old-timeout', async () => {
+    await background(); await page.waitForTimeout(1800); await resume();
+    systemBack(); await expect(hint).toBeVisible();
+    await page.waitForTimeout(3400); await expect(hint).toBeVisible();
+    await background(); await resume();
+  });
+
+  const card = page.locator('[data-layout="entry-card"]').first();
+  const articleId = await card.getAttribute('data-position-entry');
+  assert.match(articleId, /^\d+$/);
+  const starSelector = '[data-position-entry="' + articleId + '"] [data-action="toggle-starred"]';
+  const star = page.locator(starSelector);
+  const previous = await star.getAttribute('aria-pressed');
+  assert.ok(['true', 'false'].includes(previous));
+  const saved = previous === 'true' ? 'false' : 'true';
+  await star.click(); await expect(star).toHaveAttribute('aria-pressed', saved); await expect(star).toBeEnabled();
+  await check('home-confirmed-back-removes-activity-and-recents', async () => {
+    systemBack(); await expect(hint).toBeVisible();
+    systemBack();
+    report.confirmedExit = {before: original, after: await expectTaskRemoved(shell, pkg)};
+  });
+  await withLauncherPage(adb, pkg, async relaunched => {
+    await check('launcher-opens-new-task-with-saved-article', async () => {
+      const fresh = state();
+      assert.equal(fresh.foreground, component);
+      assert.notEqual(fresh.foregroundTask, original.foregroundTask);
+      assert.deepEqual(fresh.activities, [fresh.foregroundTask]);
+      assert.deepEqual(fresh.recents, [fresh.foregroundTask]);
+      await expect(relaunched.locator('[data-layout="exit-hint"]')).toHaveCount(0);
+      await expect(relaunched.locator(starSelector)).toHaveAttribute('aria-pressed', saved);
+      report.relaunch = {task: fresh, articleId, saved};
+    });
+    await check('home-two-immediate-system-backs-remove-new-task', async () => {
+      assert.equal(state().foreground, component);
+      shell('input', 'keyevent', '4', '4'); // Two distinct presses, no wait for a frame or a hint.
+      report.rapidExit = await expectTaskRemoved(shell, pkg);
+    });
+  });
+}
+module.exports = { androidHomeExit };

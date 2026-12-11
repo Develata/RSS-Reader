@@ -8,6 +8,7 @@ import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.Keep
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import java.io.ByteArrayOutputStream
@@ -46,7 +47,7 @@ class MainActivity : WryActivity() {
     private var pendingThemeImport: PendingThemeImport? = null
 
     // 返回键交给应用（use_mobile_back_navigation.rs）：页面内回到上一页或首页，首页上 5 秒内
-    // 按两次才退到后台。不沿 WebView 的历史后退：应用内跳转不进那份历史，它只记页内锚点。
+    // 按两次才结束任务。不沿 WebView 的历史后退：应用内跳转不进那份历史，它只记页内锚点。
     override val handleBackNavigation: Boolean = false
 
     private val createThemeDocument = registerForActivityResult(
@@ -142,10 +143,15 @@ class MainActivity : WryActivity() {
         })
     }
 
-    fun exitToBackground() {
-        runOnUiThread { moveTaskToBack(true) }
+    // Rust looks up the @Keep methods on this Activity by their JVM name and descriptor.
+    @Keep
+    fun finishReaderTask() {
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) finishAndRemoveTask()
+        }
     }
 
+    @Keep
     fun requestThemeCssExport(css: String, suggestedName: String) {
         runOnUiThread {
             if (pendingThemeExport != null) {
@@ -166,6 +172,7 @@ class MainActivity : WryActivity() {
         }
     }
 
+    @Keep
     fun requestThemeCssImport(id: Long, maxBytes: Int) {
         runOnUiThread {
             if (isDestroyed || maxBytes <= 0 || maxBytes == Int.MAX_VALUE) {
@@ -186,6 +193,7 @@ class MainActivity : WryActivity() {
         }
     }
 
+    @Keep
     fun cancelThemeCssImport(id: Long) {
         runOnUiThread {
             pendingThemeImport?.takeIf { it.id == id }?.cancelled?.set(true)

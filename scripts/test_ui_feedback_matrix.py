@@ -106,6 +106,23 @@ class WorkflowResultsTests(unittest.TestCase):
                 if expected == "passed":
                     self.assertEqual(row["checks"][0]["name"], "directory-392")
 
+    def test_release_exit_requires_the_installed_non_debuggable_production_apk(self):
+        name = "release-confirmed-exit-removes-task"
+        self.cases["B10"] = ("android", [("ANDROIDREL", name)])
+        identity = {"platform": "android", "source": self.commit, "package": "io.github.develata.rssreader",
+                    "artifactSha256": "b" * 64, "r8MappingSha256": "a" * 64, "debuggable": False}
+        report = {"suite": "android_release_exit", "status": "passed", "identity": identity,
+                  "checks": [{"name": name, "pass": True}]}
+        for change, expected in [
+            ({}, "passed"), ({"identity": {**identity, "debuggable": True}}, "invalid"),
+            ({"identity": {**identity, "package": identity["package"] + ".backpolicytest"}}, "invalid"),
+            ({"identity": {**identity, "r8MappingSha256": ""}}, "invalid"),
+            ({"checks": [{"name": "backgrounded", "pass": True}]}, "missing"),
+        ]:
+            with self.subTest(change=change):
+                self.write("ANDROIDREL", {**report, **change})
+                self.assertEqual(self.receipt("android")["workflows"]["B10"]["status"], expected)
+
     def test_windows_reader_requires_both_viewports_and_reader_suite(self):
         refs = [("WINREADER", name) for name in expand("reader-{readerWidth}")]
         self.cases["W02"] = ("windows", refs)
@@ -152,7 +169,7 @@ class WorkflowResultsTests(unittest.TestCase):
         cases, entries = load_matrix()
         self.assertEqual({k for k, (host, _) in cases.items() if host == "device"},
                          {f"H{i:02}" for i in range(1, 7)})
-        expected = {"windows": {"W01", "W02", "W03", "W04"}, "android": {f"B{i:02}" for i in range(1, 9)},
+        expected = {"windows": {"W01", "W02", "W03", "W04"}, "android": {f"B{i:02}" for i in range(1, 12)},
                     "linux": {"G01", "G02"}}
         for host, keys in expected.items():
             with self.subTest(host=host):

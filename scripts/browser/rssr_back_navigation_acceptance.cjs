@@ -7,6 +7,7 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const { execFile, execFileSync, spawn } = require('node:child_process');
 const { chromium, expect } = require('playwright/test');
+const { androidHomeExit } = require('./android_home_exit_workflows.cjs');
 const { readerControls, tapVisible } = require('./reader_controls_scenarios.cjs');
 const args = process.argv.slice(2);
 assert.equal(args.length % 2, 0);
@@ -368,33 +369,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await page.evaluate(() => { window.__backProbe.mode = 'normal'; });
         await click('[data-slot="entry-card-title"]'); await reader(); systemBack(); await entries();
       });
-      const hint = () => page.locator('[data-layout="exit-hint"]');
-      const resume = async () => {
-        adb('shell', 'am', 'start', '-W', '-n', identity.package + '/dev.dioxus.main.MainActivity');
-        // ActivityManager can report resumed before WindowManager will deliver the next key.
-        await expect.poll(() => adb('shell', 'dumpsys', 'window').split('\n')
-          .some(line => line.includes('mCurrentFocus=Window') && line.includes(identity.package + '/'))).toBe(true);
-        await expect.poll(() => page.evaluate(() => document.visibilityState === 'visible' && document.hasFocus())).toBe(true);
-      };
-      await check('home-timeout-background-resume-and-stale-timer', async () => {
-        systemBack(); await expect(hint()).toBeVisible(); await screenshot('exit-hint');
-        await expect(hint()).toHaveCount(0, { timeout: 6500 });
-        const lifetime = await page.evaluate(() => { const events = window.__backProbe.hintTransitions.slice(-2); return events[1].at - events[0].at; });
-        assert.ok(lifetime >= 4500 && lifetime < 6500, 'five-second hint lifetime');
-        report.hintLifetimeMs = lifetime;
-        systemBack(); await expect(hint()).toBeVisible();
-        systemBack(); await page.waitForTimeout(300);
-        assert.ok(!adb('shell', 'dumpsys', 'activity', 'activities').split('\n').some(line => /mResumedActivity|topResumedActivity/.test(line) && line.includes(identity.package)), 'backgrounded');
-        await resume(); await expect(hint()).toHaveCount(0);
-        // Preserve an old timeout, then show a new prompt after an independent resume.
-        systemBack(); await expect(hint()).toBeVisible();
-        adb('shell', 'input', 'keyevent', '3'); await page.waitForTimeout(1800); await resume();
-        await expect(hint()).toHaveCount(0);
-        systemBack(); await expect(hint()).toBeVisible();
-        await page.waitForTimeout(3400); await expect(hint()).toBeVisible();
-        systemBack(); await page.waitForTimeout(300); await resume(); await expect(hint()).toHaveCount(0);
-        assert.equal(adb('shell', 'pidof', identity.package).trim(), String(identity.pid), 'same Activity process survived');
-      });
+      await androidHomeExit({page, adb, pkg: identity.package, check, report, systemBack, screenshot});
     }
     assert.deepEqual(report.pageErrors, []);
     assert.deepEqual(report.consoleErrors, []);

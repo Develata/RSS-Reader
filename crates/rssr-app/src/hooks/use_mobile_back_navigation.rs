@@ -93,7 +93,7 @@ impl BackAdapter {
 /// 页面上的 Android 系统返回键：回到上一页，没有上一页就去 `fallback_route`。
 ///
 /// `fallback_route` 为 `None` 的是首页：第一次按返回只显示“再按一次退出”（返回的信号为真），
-/// 5 秒内仍在首页再按一次，应用退到后台；首页不沿历史后退。其他平台上不做任何事，信号恒为假。
+/// 5 秒内仍在首页再按一次，结束当前 Activity 并移除最近任务；首页不沿历史后退。其他平台上不做任何事，信号恒为假。
 pub fn use_mobile_back_navigation(fallback_route: Option<AppRoute>) -> Signal<bool> {
     use_back_navigation(fallback_route, || false)
 }
@@ -141,35 +141,35 @@ fn use_back_navigation(
             _ => {}
         });
 
-        let on_back = use_callback(move |()| {
+        let at_home = fallback_route.is_none();
+        let on_back = use_callback(move |pressed_at| {
             let request = if dismiss() {
                 BackRequest::Consumed
             } else if fallback_route.is_some() {
                 BackRequest::Navigate(navigation(navigator, fallback_route.as_ref()))
             } else {
                 // Home never follows history, even if the router has one.
-                BackRequest::Home
+                BackRequest::Home(pressed_at)
             };
             match adapter.handle(PolicyEvent::Back(request)) {
                 Action::None => {}
                 Action::Navigate => {
                     navigate_back_after_capture(navigator, fallback_route.clone());
                 }
-                Action::Background => android_bridge::background_task(),
+                Action::FinishTask => android_bridge::finish_task(),
                 Action::ArmHintTimeout(round) => {
                     spawn(async move {
-                        tokio::time::sleep(policy::EXIT_CONFIRM_WINDOW).await;
+                        tokio::time::sleep_until(round.expires_at.into()).await;
                         adapter.handle(PolicyEvent::HintExpired(round));
                     });
                 }
             }
         });
         let registration = use_hook(move || {
-            let (sender, mut receiver) = tokio::sync::mpsc::channel(1);
-            let registration = android_bridge::register(sender);
+            let (registration, mut receiver) = android_bridge::register(at_home);
             spawn(async move {
-                while receiver.recv().await.is_some() {
-                    on_back.call(());
+                while let Some(pressed_at) = receiver.recv().await {
+                    on_back.call(pressed_at);
                 }
             });
             registration
@@ -200,24 +200,23 @@ mod tests {
         dom.rebuild_in_place();
         dom.in_scope(ScopeId::APP, || {
             let adapter: BackAdapter = consume_context();
-            let Action::ArmHintTimeout(old) = adapter.handle(PolicyEvent::Back(BackRequest::Home))
-            else {
+            let home_back = |at| PolicyEvent::Back(BackRequest::Home(at));
+            let at = std::time::Instant::now();
+            let Action::ArmHintTimeout(old) = adapter.handle(home_back(at)) else {
                 panic!("expected first prompt");
             };
             assert!(*adapter.exit_hint.peek());
             adapter.handle(PolicyEvent::Resumed);
             assert!(!*adapter.exit_hint.peek());
-            let Action::ArmHintTimeout(current) =
-                adapter.handle(PolicyEvent::Back(BackRequest::Home))
-            else {
+            let Action::ArmHintTimeout(current) = adapter.handle(home_back(at)) else {
                 panic!("expected new prompt after resume");
             };
             adapter.handle(PolicyEvent::HintExpired(old));
             assert!(*adapter.exit_hint.peek());
             adapter.handle(PolicyEvent::HintExpired(current));
             assert!(!*adapter.exit_hint.peek());
-            adapter.handle(PolicyEvent::Back(BackRequest::Home));
-            assert_eq!(adapter.handle(PolicyEvent::Back(BackRequest::Home)), Action::Background);
+            adapter.handle(home_back(current.expires_at));
+            assert_eq!(adapter.handle(home_back(current.expires_at)), Action::FinishTask);
             assert!(!*adapter.exit_hint.peek());
         });
     }

@@ -42,6 +42,7 @@ SOURCES = {
     "WIN": Source("windows/back/acceptance.json", "native_back", "checks", profile="windows"),
     "WINREADER": Source("windows/reader/acceptance.json", "native_reader", "checks", profile="windows"),
     "ANDROID": Source("android/back/acceptance.json", "native_back", "checks", profile="android"),
+    "ANDROIDREL": Source("android/release-exit/acceptance.json", "android_release_exit", "checks", profile="android"),
     "ANDROIDREADER": Source("android/reader/acceptance.json", "native_reader", "checks", profile="android"),
     "WINFILES": Source("windows/files/acceptance.json", "native_files", "checks", profile="windows"),
     "ANDROIDFILES": Source("android/files/acceptance.json", "native_files", "checks", profile="android"),
@@ -137,6 +138,12 @@ def build_identity(root, source, data, commit):
             raise ValueError("native host or candidate mismatch")
         if not re.fullmatch("[0-9a-f]{64}", identity["artifactSha256"]):
             raise ValueError("missing executable or installed APK digest")
+        if source.suite == "android_release_exit":
+            mapping = identity["r8MappingSha256"]
+            if (identity["package"] != "io.github.develata.rssreader" or identity.get("debuggable") is not False
+                    or not re.fullmatch("[0-9a-f]{64}", mapping)):
+                raise ValueError("expected the installed non-debuggable R8 release APK")
+            return {"artifactSha256": identity["artifactSha256"], "r8MappingSha256": mapping, "platform": "android"}
         widths = data["viewportWidths"]
         if not widths or not all(type(w) is int and w > 0 for w in widths):
             raise ValueError("missing measured viewport")

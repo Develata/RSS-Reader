@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { chromium, expect } = require('playwright/test');
+const { readAndroidTree } = require('./android_accessibility_tree.cjs');
 
 async function main() {
     const [, processFile, , output] = process.argv.slice(2);
@@ -32,25 +33,7 @@ async function main() {
     const imeShown = () =>
         /(?:mInputShown|inputShown|isInputViewShown)\s*=\s*true\b/.test(shell('dumpsys', 'input_method'));
     let dumpSequence = 0;
-    const xml = (windows = false) => {
-        const remote = '/data/local/tmp/rssr-input-' + identity.pid + '-' + ++dumpSequence + '.xml';
-        try {
-            // Android may reclaim uiautomator after it has finished writing the tree.
-            try {
-                shell('uiautomator', 'dump', ...(windows ? ['--windows'] : []), '--compressed', remote);
-            } catch (error) {
-                if (error.status !== 137) throw error;
-            }
-            const tree = adb('exec-out', 'cat', remote);
-            assert.ok(
-                tree.includes('<node ') && /<\/(?:windows|displays|hierarchy)>$/.test(tree),
-                'complete fresh Android UI tree'
-            );
-            return tree;
-        } finally {
-            shell('rm', '-f', remote);
-        }
-    };
+    const xml = (windows = false) => readAndroidTree(adb, '/data/local/tmp/rssr-input-' + identity.pid + '-' + ++dumpSequence + '.xml', windows);
     const bounds = (node) => {
         const match = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node || '');
         assert.ok(match, 'expected an accessible system node with screen bounds');

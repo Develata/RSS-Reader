@@ -803,7 +803,7 @@ jobs:
           grep -F "versionCode='98765'" badging-ci.txt
           grep -F "versionName='9.87.65'" badging-ci.txt
 
-      - name: Repackage the same ARM64 library for the isolated emulator
+      - name: Prepare the isolated UI package and the R8 release APK for the emulator
         run: |
           python3 scripts/native_ui/android_package.py --project target/dx/rssr-app/release/android/app \
             --output "$RUNNER_TEMP/android-ui-inputs" --target aarch64-linux-android --linker "$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
@@ -833,7 +833,7 @@ jobs:
           name: ci-web-server
           path: target/ci-server
       - uses: android-actions/setup-android@v4
-      - name: Exercise real system input and DocumentsUI in an isolated emulator
+      - name: Exercise system input, DocumentsUI and release task exit in one emulator
         run: |
           npm install --no-save --ignore-scripts --prefix target/ci-playwright playwright@1.64.1
           export NODE_PATH="$PWD/target/ci-playwright/node_modules"

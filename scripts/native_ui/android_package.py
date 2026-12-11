@@ -8,6 +8,7 @@ import zipfile
 from hashlib import sha256
 from pathlib import Path
 
+from android_release_apk import package_release
 from host import ROOT, checkout, run, sha
 
 PACKAGE = "io.github.develata.rssreader.backpolicytest"
@@ -46,6 +47,7 @@ def main():
     native = f"lib/{abi}/libmain.so"
     with zipfile.ZipFile(apk) as production:
         original_lib = production.read(native)
+    release = package_release(project, out)
     try:
         gradle.write_bytes(updated)
         run("node", ROOT / "scripts/android/theme-import/install-fixture.cjs", main_dir)
@@ -83,6 +85,7 @@ def main():
         json.dumps(
             {
                 "commit": checkout(),
+                "release": release,
                 "package": PACKAGE,
                 "abi": abi,
                 "apk": sha(out / "host.apk"),

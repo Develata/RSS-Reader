@@ -1,6 +1,6 @@
 # 用户流程与反馈验收矩阵
 
-每条用例从用户能执行的操作开始，检查界面上可见或可访问的反馈，再检查重进页面、重载或另一个会话实际能读到的结果。生产入口为 Dioxus 页面、同源 rssr-web 和 SQLite。表中的编号用于定位失败；本次运行的版本、环境、结果与未验项见[交接记录](../handoffs/2026-12-11-ui-feedback.md)。
+每条用例从用户能执行的操作开始，检查界面上可见或可访问的反馈，再检查重进页面、重载或另一个会话实际能读到的结果。生产入口为 Dioxus 页面、同源 rssr-web 和 SQLite。表中的编号用于定位失败；列表与表单的版本和证据见[界面交接](../handoffs/2026-12-11-ui-feedback.md)，Android 双返回退出的发布包复现与验收见[退出交接](../handoffs/2026-12-12-android-home-exit.md)。
 
 ## 运行与留证
 
@@ -26,6 +26,7 @@ bash scripts/run_ui_workflows.sh
 | PREF、HOST | [设置、文件和 WebDAV](../../scripts/browser/rssr_native_preparation_acceptance.cjs)、[阅读会话与快捷键](../../scripts/browser/rssr_reader_host_acceptance.cjs)。两者在隔离的正式 Web 服务上运行。 |
 | ORACLE | [反馈反例](../../scripts/browser/feedback_oracles.browser.cjs)对 X05 注入单一错误，记录预期中的断言拒绝和独立读回的值。 |
 | WIN、WINREADER、ANDROID、ANDROIDREADER | [原生返回与阅读驱动](../../scripts/browser/rssr_back_navigation_acceptance.cjs)连接隔离应用进程的 WebView，记录 EXE 或已安装 APK 的 SHA-256、源码提交、视口和逐项断言。每个系统分别留存返回与阅读两份报告。 |
+| ANDROIDREL | [Release 退出验收](../../scripts/browser/android_release_exit_workflow.cjs)直接驱动正式包名的不可调试 APK。以临时测试密钥签名，核对已安装 APK、R8 映射的 SHA-256 与提交；首次提示取自 Android 辅助功能树，退出取自系统任务记录。 |
 | WINFILES、ANDROIDFILES、INPUT、GTK | 真实 Windows 通用文件面板、Android DocumentsUI、输入法与系统选择菜单，以及 Linux WebKitGTK / AT-SPI / XDG 文件面板。CI 留存每个宿主独立的执行报告。 |
 | MAC | [macOS 原生窗口脚本](../../scripts/test_macos_ui_workflows.py)构建当前源码，创建隔离库，通过 macOS 辅助功能树操作应用，记录二进制 SHA-256，并独立读取 SQLite。 |
 | DEMO | [真实 Pages 交互](../../scripts/browser/pages_smoke.mjs)的 `result.json`。记录页面使用的 WASM 摘要，与打包时留存的摘要和检出提交相配。 |
@@ -114,7 +115,7 @@ xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/linux
 | W01 | Windows 原生返回与弹层 | 在 1280、390px 的 WebView2 中滚入长文、开关大图并返回，再开来源、目录和订阅编辑 | 关闭图片后焦点回到图片，滚动位置恢复；退出当前弹层回到所属页面 | 核对阅读位置、返回目标与关闭后的页面；用 EXE 摘要及进程归属绑定当前候选 | `WIN/toolbar-position-and-image-priority-{readerWidth}`、`WIN/source-directory-and-edit-dismiss-{readerWidth}` |
 | W02 | Windows 原生阅读快捷键 | 在上述两种宽度切换已读与收藏、切篇、关图、离页；在输入和组合输入中按键 | 状态随操作切换，输入时保留文本；关图回焦、切篇前保存位置 | 在快捷键按下时记录可见段落及偏移，返回时要求原文相同且偏移差 ≤3px。另在段落上方加入 96px 后重复，核对文章 ID、监听器与样式清理 | `WINREADER/reader-shortcuts-flags-and-return-{readerWidth}`、`WINREADER/reader-host-lifetime-{readerWidth}`、`WINREADER/reader-shortcut-inputs-{readerWidth}` |
 | B01 | Android 系统返回与保存门禁 | 在独立测试包中打开大图、来源、目录、订阅编辑；持有真实 SQLite 写锁时按系统返回 | 按返回优先关闭最上层，回到正确控件；保存中编辑器保持打开，解锁后关闭，重进订阅页能看到已保存的名称 | 核对原生返回事件、页面、图片位置和持久化结果；ADB 进程、已安装 APK 与 CDP 属于同一次启动 | `ANDROID/toolbar-position-and-image-priority-@width`、`ANDROID/source-directory-and-edit-dismiss-@width`、`ANDROID/saving-editor-consumes-system-back` |
-| B02 | Android 连按返回、切页与前后台 | 触发位置采集成功、失败、超时与合并输入；采集中切页；在首页测试退出时限并恢复前台 | 一次返回产生一个有效动作；首页显示退出提示，提示超时消失；恢复后旧计时器无法覆盖新提示 | 检查事件次序、目标路由、前后台状态、计时和下次返回可用性 | `ANDROID/system-capture-success-failure-timeout-and-merged-input`、`ANDROID/route-change-cancels-capture-and-allows-next-return`、`ANDROID/home-timeout-background-resume-and-stale-timer` |
+| B02 | Android 路由返回与连按 | 在阅读页触发位置采集成功、失败及超时，连续按三次返回；采集中切页后再按一次 | 返回落在预期页面，同一轮只导航一次。切页后旧采集失效，下一次返回可用 | 核对当前路由、捕获次数及事件次序 | `ANDROID/system-capture-success-failure-timeout-and-merged-input`、`ANDROID/route-change-cancels-capture-and-allows-next-return` |
 | B03 | Android 阅读状态、图片与快捷键 | 在实测视口读长文，切换已读/收藏、切篇；按系统返回关图，在输入中发送受控按键 | 阅读状态更新，关图回焦、位置恢复；输入中的快捷键不会切走文章 | 按键前记录可见段落，在上方高度改变后返回，读到原文且视口偏移差 ≤3px。另核对节点、文章 ID 与退出后的监听清理。系统输入法见 B04，物理输入见 H06 | `ANDROIDREADER/reader-shortcuts-flags-and-return-@width`、`ANDROIDREADER/reader-host-lifetime-@width`、`ANDROIDREADER/reader-shortcut-inputs-@width` |
 | W03 | Windows 通用文件面板 | 编辑 CSS 草稿，实际打开面板取消；重新打开并选择带空格的文件，保存后重进 | 取消提示可见且原草稿保留；选择后显示已载入并预览，显式保存才显示保存成功 | 用 UI Automation 核对原生对话框所属 PID 和前台窗口，以 Esc 或文件名快捷键完成系统操作；分别读 SQLite 与重进字段。再编辑后看见离页提示，主动离页重开时恢复已保存值 | `WINFILES/cancel-keeps-draft-and-library`、`WINFILES/select-preview-save-reopen`、`WINFILES/departure-discards-only-unsaved-draft` |
 | W04 | Windows WebView2 沉浸阅读 | 在同一原生进程内依次以 1280 和 390px 点按、滚轮、Home/End、Tab、搜索、双击选字、看图和返回正文 | 两栏同步显隐，原段落偏差至多 1px。图片焦点、输入值和切篇归属正确 | 分宽度保存 EXE 摘要、两态截图和四项结果 | `WINREADER/controls-tap-{readerWidth}`、`WINREADER/controls-scroll-{readerWidth}`、`WINREADER/controls-focus-{readerWidth}`、`WINREADER/controls-content-{readerWidth}` |
@@ -123,6 +124,9 @@ xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/linux
 | B06 | Android 系统字号与操作区 | 在文章列表把系统文字调到 200%，保留当前页面，进入正文并切换收藏 | 同一 Activity 和 WebView 保持响应，列表字形变大；四个阅读操作均在屏内、点击区至少 44px，切换收藏有反馈 | 记录前后字形高度和按钮命中，结束恢复原设置 | `INPUT/system-font-scale-and-action-hit-test` |
 | B07 | Android 系统文件选择、失败重试与持久化 | 用 DocumentsUI 取消、选择有效 CSS、读错误文件及边界大小文件；离页、重开、保存 | 取消/失败保留草稿和预览；成功先预览，迟到读取无法覆盖新编辑，保存后重进一致 | 真实 ContentResolver 与测试文档提供器；核对独立 SQLite 及每条状态。显式保存由系统无障碍树取按钮位置，实际触摸必须送达；同时记录可见系统栏边界、成功提示和独立读库值 | `ANDROIDFILES/system-picker-cancel-preserves-draft-preview-and-storage`、`ANDROIDFILES/utf8-bom-crlf-import-previews-exact-text-without-saving`、`ANDROIDFILES/invalid-utf8-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/oversize-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/invalid-css-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/read-failure-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/exact-65536-byte-file-is-admitted`、`ANDROIDFILES/later-edit-rejects-delayed-file-and-feedback`、`ANDROIDFILES/page-disposal-releases-waiter-and-old-provider-cannot-revive`、`ANDROIDFILES/explicit-save-persists-only-current-import-and-reopens` |
 | B08 | Android WebView 沉浸阅读 | 在安装的测试 APK 内用触摸点按和纵向滑动，翻到两端、Tab 唤回、输入搜索词、触摸打开图片并返回，最后切换文章 | 两栏同步显隐，正文偏差至多 1px。焦点可见，图层和输入不会误触收栏 | 记录实际视口、APK 摘要及两态截图。长按复制的系统菜单另由 B05 验证 | `ANDROIDREADER/controls-tap-@width`、`ANDROIDREADER/controls-scroll-@width`、`ANDROIDREADER/controls-focus-@width`、`ANDROIDREADER/controls-content-@width` |
+| B09 | Android 首页的第一次返回、超时与恢复前台 | 首次按系统返回，等满 5 秒后再次按；提示期间按系统 Home 键，回到原任务后再按一次 | 首页和最近任务保留，提示逐字显示“再按一次返回键退出”。超时或恢复前台后，从第一次提示重新开始；旧计时器不会提前清除新提示 | 同时核对提示可见时长、原任务 ID；Release 另从系统辅助功能树读取实际文案 | `ANDROID/home-hint-expires-and-rearms`、`ANDROID/home-resume-cancels-exit-and-old-timeout`、`ANDROIDREL/release-first-back-shows-exit-hint` |
+| B10 | Android 确认退出并重开 | 改变一篇文章的收藏状态，在首页按返回，提示显示后于 5 秒内再按一次，再从启动器打开 | 系统切换到其他前台，原 Activity 结束，最近任务卡片消失。重开显示首页，收藏状态仍是刚保存的值，退出提示已清除 | 比对退出前后的 Activity 栈和最近任务，以及新旧任务 ID、同一文章 ID 和收藏值。正式包名的 R8 Release APK 单独验证退出 | `ANDROID/home-confirmed-back-removes-activity-and-recents`、`ANDROID/launcher-opens-new-task-with-saved-article`、`ANDROIDREL/release-confirmed-exit-removes-task` |
+| B11 | Android 首页快速连按两次返回 | 在新启动的首页用一条 ADB 命令发送两次独立的系统返回；两次按键之间没有等待或 UI 查询 | 两次输入足以退出，系统栈与最近任务都找不到该任务 | 在可调试测试包和 R8 Release APK 中各执行一次。Release 还须从启动器取得新任务 ID 并读到首页 | `ANDROID/home-two-immediate-system-backs-remove-new-task`、`ANDROIDREL/release-relaunch-and-immediate-double-back` |
 | G01 | Linux 键盘、目录、来源、正文和原文 | 720px 原生窗口中用键盘打开目录和来源；Esc 返回。Page Down/Up 滚动长列表后打开同一文章，打开原文并返回 | AT-SPI 暴露具名对话框；关闭后回到入口；系统获得当前文章的完整 URL | 在独立 X11 / D-Bus 会话观察窗口、焦点与系统 URI 处理器；重返列表看到同一文章 | `GTK/keyboard-overlays-reader-and-original` |
 | G02 | Linux 桌面文件面板 | 在自定义 CSS 快速键入一段带空格的草稿，打开系统文件面板，先取消后选文件，再保存 | 取消显示提示并逐字保留草稿；选中后显示文件内容及已载入预览提示；显式保存显示成功 | AT-SPI 识别实际文件面板；取消及预览保持 SQLite 原值，确认后只改 CSS | `GTK/system-file-cancel-import-save` |
 | H01 | macOS VoiceOver 实听 | 开启 VoiceOver，仅用 VO 键浏览来源筛选、已选数、目录和设置数值错误 | 听到控件名、选择数、对话框名、错误与字段；关闭目录后续读触发按钮 | 记录系统/VoiceOver 版本、键序、实际播报及录音时间点 | 实机专项 |
@@ -143,7 +147,7 @@ xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/linux
 
 ## 原生 CI 与实机留证
 
-Windows、Android、Linux 使用各自的原生窗口和隔离资料库。Windows 与 Linux 在不同 runner 同时构建；Linux 复用原有应用检查任务。Android 复用打包任务产出的 ARM64 库和 Web 任务产出的造库工具，测试 APK 与常规 APK 的 `libmain.so` 须逐字节相同。每次只启动一个模拟器、安装一次应用，各套件独立造库；相同宽度的返回与图片场景只执行一次。一个系统会话内的按键、剪贴板和前台窗口由一个流程独占。每个手工项 H01–H06 单独记录候选提交、设备/系统/辅助技术版本、操作、实听或触摸结果、证据位置和通过/失败/未执行。自动化结果与手工状态独立计数。
+Windows、Android、Linux 使用各自的原生窗口和隔离资料库。Windows 与 Linux 在不同 runner 同时构建；Linux 复用原有应用检查任务。Android 复用打包任务产出的 ARM64 库和 Web 任务产出的造库工具，测试 APK 与常规 APK 的 `libmain.so` 须逐字节相同。各套件共用一个模拟器。可调试测试包装一次，各套件独立造库；原生返回另安装一次不可调试的 Release APK。两个包名分开，只在空闲测试设备上安装和卸载。相同宽度的返回与图片场景只执行一次。一个系统会话内的按键、剪贴板和前台窗口由一个流程独占。每个手工项 H01–H06 单独记录候选提交、设备/系统/辅助技术版本、操作、实听或触摸结果、证据位置和通过/失败/未执行。自动化结果与手工状态独立计数。
 
 实机使用同一套含两篇以上文章及两个来源的隔离资料库。每一步记录实际听到的文字或触到的控件；任何一步与预期不符，该项记为失败，并标出最早出现差异的一步。
 
@@ -151,9 +155,9 @@ Windows、Android、Linux 使用各自的原生窗口和隔离资料库。Window
 | --- | --- | --- | --- |
 | H01 · VoiceOver | ① 打开来源，逐项选两个来源，应读出名称、选中态与数量。② 打开目录并在首尾导航，再按 Esc，应听到对话框名并回读目录入口。③ 清空刷新间隔，读回字段时应听到错误；改为有效值后再次读回，旧错误消失。 | L01 核对来源计数，D01 与 P03 核对目录模态及返回入口，S02 核对字段与错误说明。 | macOS、VoiceOver 语言、键序和关键播报时间点。 |
 | H02 · NVDA | ① 选中一行，回到全选框，应听到半选。② 切换浏览/焦点模式，打开来源并将焦点移过末项，应停在弹层。③ 关闭后进入设置，制造数值错误，应读到具体字段和修正提示。 | L04 检查半选，L01 和 D01 检查弹层和回焦，S02 检查错误关联，W01 在 WebView2 操作弹层。 | Windows、WebView2、NVDA 版本以及 Speech Viewer 顺序。 |
-| H03 · TalkBack | ① 左右滑动探索目录，在触发项双击，焦点应进入有名称的弹层。② 操作来源并返回，应读到更新的摘要与触发项。③ 将设置错误修正，复查字段应读到新值。 | B01 检查系统返回优先级，B05 使用系统触控菜单，L01 和 S02 分别检查来源摘要及数值错误。 | Android 版本、设备、TalkBack、触摸焦点位置和语音录音。 |
+| H03 · TalkBack | ① 左右滑动探索目录，在触发项双击，焦点应进入有名称的弹层。② 操作来源并返回，应读到更新的摘要与触发项。③ 将设置错误修正，复查字段应读到新值。④ 回文章首页按一次系统返回，应听到“再按一次返回键退出”；确认退出后打开最近任务，阅读器卡片应已移除。 | B01 检查系统返回优先级，B05 使用系统触控菜单，L01 和 S02 分别检查来源摘要及数值错误。B09–B10 核对提示文字和最近任务。 | Android 版本、设备、TalkBack、触摸焦点位置和语音录音。 |
 | H04 · Orca | ① 用 Tab 打开来源，切换阅读和焦点模式，应能听清来源名与选中态。② 在设置输入无效值后修正，应先有字段说明，修正后错误消失。③ 在目录按 Esc，应继续从入口操作。 | G01 在 WebKitGTK 的 AT-SPI 树与实际窗口检查目录名、返回焦点和键盘操作，S02 验证字段错误。 | Linux 发行版、桌面、WebKitGTK、Orca、语音输出与键序。 |
-| H05 · 实体屏幕边缘 | ① 在有挖孔或系统手势条的手机打开长文并转为横屏。② 系统字体调到最大，聚焦文末链接并逐一轻触阅读操作，应看得到焦点、命中正确操作。③ 打开大图，从系统边缘返回一次，应关图并留在原文位置。 | B06 验证系统大字下四项操作的触达，B07 在 API 35 检查系统栏及真实点按，B01 验证返回只关当前层。 | 机型、系统、方向、字体档位、导航方式，以及能看清手指落点的录像。 |
+| H05 · 实体屏幕边缘 | ① 在有挖孔或系统手势条的手机打开长文并转为横屏。② 系统字体调到最大，聚焦文末链接并逐一轻触阅读操作，应看得到焦点、命中正确操作。③ 打开大图，从系统边缘返回一次，应关图并留在原文位置。④ 回首页，连续做两次系统返回手势，应先见提示，再离开阅读器；从启动器重开，应回到首页。 | B06 验证系统大字下四项操作的触达，B07 在 API 35 检查系统栏及真实点按，B01 验证返回只关当前层，B11 在系统按键层验证快速双返。 | 机型、系统、方向、字体档位、导航方式，以及能看清手指落点的录像。 |
 | H06 · 中文输入法与实体键盘 | ① 在搜索输入拼音，候选窗内用左右键与 Esc，应只编辑或取消组词，文章和查询保持原状。② 重输后选择候选并提交，应得到完整汉字和对应结果。③ 在订阅编辑框重复，随后关闭编辑并在阅读页按 J，应只切到下一篇。 | B04 通过 Android 输入法输入并收起键盘，W02 和 B03 检查编辑或组词时的快捷键保护。 | 键盘布局、输入法及版本、组合串、按键序列与候选窗口录像。 |
 
 H01–H04 在对应读屏器中还需执行一次沉浸阅读。轻点收起两栏，从正文顺序浏览到「已读」和「收藏」，应听到名称与按下状态。激活一次应只切换一次，再找到原段落时应能继续朗读。H05 还需在实体设备上分别从正文中段滑向两端，核对安全区里的四个按钮可单手点中，文字与焦点标记在实际光线下清楚可辨。记录设备、主题、字号和相应语音或录像。

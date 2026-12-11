@@ -80,7 +80,7 @@ def main():
     parser.add_argument(
         "--suite",
         action="append",
-        choices=("back", "reader", "files", "input"),
+        choices=("back", "reader", "files", "input", "release-exit"),
         help="only run selected suites locally; overall grading still reports missing evidence",
     )
     parser.add_argument("--serial", help="fresh Android emulator")
@@ -93,12 +93,13 @@ def main():
         from android import installed_emulator
 
         provision = installed_emulator(args)
+    if args.platform == "android" and not args.serial:
+        parser.error("Android requires --serial for the test emulator")
     root = args.output.resolve()
     if not root.is_relative_to(ROOT / "target"):
         parser.error("use a new evidence directory under target/")
     root.mkdir(parents=True, exist_ok=False)
     seed, feeds = root / "seed", root / "feeds"
-    seed_library(args.fixture_bin, seed, feeds)
     suites = [
         ("back", "rssr_back_navigation_acceptance.cjs", []),
         ("reader", "rssr_back_navigation_acceptance.cjs", ["--reader-only", "true", "--reader-host", "true"]),
@@ -108,11 +109,17 @@ def main():
         suites.append(("files", "rssr_theme_import_android.mjs", []))
     else:
         suites.append(("files", "windows_file_workflows.cjs", []))
+    selected = [suite for suite in suites if not args.suite or suite[0] in args.suite]
+    supported = {name for name, _, _ in suites}
+    if args.platform == "android":
+        supported.add("release-exit")
+    if missing := set(args.suite or []) - supported:
+        parser.error(f"{args.platform} has no suite {', '.join(sorted(missing))}")
+    if selected:
+        seed_library(args.fixture_bin, seed, feeds)
     failures = []
-    with provision as start:
-        for name, driver, options in suites:
-            if args.suite and name not in args.suite:
-                continue
+    with (provision if selected else nullcontext()) as start:
+        for name, driver, options in selected:
             work = root / "processes" / name
             work.mkdir(parents=True)
             output = root / args.platform / name
@@ -131,6 +138,13 @@ def main():
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
                 failures.append(name)
                 print(f"{name}: {error}", file=sys.stderr, flush=True)
+    if args.platform == "android" and (not args.suite or "release-exit" in args.suite):
+        try:
+            run("node", DRIVERS / "android_release_exit_workflow.cjs", args.serial, args.binary.resolve(),
+                root / "android/release-exit", timeout=150)
+        except (OSError, subprocess.SubprocessError) as error:
+            failures.append("release-exit")
+            print(f"release-exit: {error}", file=sys.stderr, flush=True)
     result = subprocess.run(
         [
             sys.executable,
