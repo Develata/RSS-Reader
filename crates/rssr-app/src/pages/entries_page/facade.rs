@@ -1,5 +1,5 @@
 use rssr_domain::EntriesWorkspacePatch;
-use rssr_presentation::article_list::FilterAction;
+use rssr_presentation::{article_list::FilterAction, article_writes::EntryWriteAvailability};
 use std::sync::Arc;
 
 use crate::ui::AppShellState;
@@ -11,7 +11,6 @@ use super::{
     presenter::EntriesPagePresenter,
     session::EntriesPageSession,
     state::{EntriesPageState, EntryGroupingMode},
-    write_lifecycle::{BulkWrite, EntryWrite, EntryWriteAvailability},
 };
 
 // snapshot/presenter 以 Arc 持有：facade 克隆必须保持 O(1)，防止再次出现
@@ -44,13 +43,13 @@ impl EntriesPageFacade {
     }
 
     pub(crate) fn bulk_busy(&self) -> bool {
-        self.snapshot.bulk_busy
+        self.snapshot.writes.batch_busy()
     }
     pub(super) fn entry_write_availability(&self, id: i64) -> EntryWriteAvailability {
-        EntryWrite::availability(&self.snapshot, id)
+        self.snapshot.writes.availability(id)
     }
     pub(super) fn can_apply_selection(&self) -> bool {
-        BulkWrite::can_start(&self.snapshot)
+        self.snapshot.writes.can_start_batch(self.snapshot.selection.ids())
     }
     /// presenter 由调用方通过 `use_memo` 缓存后传入：它是 state 的纯函数，没必要每次重绘
     /// 都重建一遍分组树。

@@ -765,6 +765,61 @@ async function reopeningDuringSourceEdit(page) {
   assert.equal(stored.read_filter, 'unread_only');
 }
 
+async function markingWhilePaging(page) {
+  const first = page.locator(`${rows}[data-position-entry="72"]`);
+  const secondPageRow = page.locator(`${rows}[data-position-entry="64"]`);
+  const globalNotice = page.locator('[data-notice="job"]');
+  const list = page.locator('[data-page="entries"]');
+  const pageStatus = list.locator('[data-layout="entries-main"] > [data-layout="status-banner"]');
+  const pattern = '**/api/v1/entries/72/read';
+  for (const reopen of [false, true]) {
+    await seed(page, fixture.origin);
+    const writes = [];
+    const track = request => {
+      if (request.method() === 'PUT' && new URL(request.url()).pathname === '/api/v1/entries/72/read') {
+        writes.push(request.postDataJSON());
+      }
+    };
+    page.on('request', track);
+    try {
+      await holdWrites(page, async (captured, release) => {
+        await first.locator(action('mark-read')).click();
+        await captured();
+        await page.locator(action('entry-page-next')).click();
+        await secondPageRow.locator(action('select-entry')).check();
+        let reopenedStatus;
+        if (reopen) {
+          await page.locator('[data-nav="feeds"]').first().click();
+          await page.locator('[data-feed-id="1"]').waitFor();
+          await page.locator(action('activate-home')).first().click();
+          await ready(page);
+          await expect(pageStatus).toHaveAttribute('data-state', 'info');
+          reopenedStatus = await pageStatus.textContent();
+        }
+        const saved = page.waitForResponse(response => response.request().method() === 'PUT'
+          && new URL(response.url()).pathname === '/api/v1/entries/72/read');
+        release();
+        assert.ok((await saved).ok());
+        if (reopen) {
+          await expect(globalNotice).toContainText('标记为已读');
+          await expect(pageStatus).toHaveText(reopenedStatus);
+        } else {
+          await expect(page.locator(action('mark-selected-read'))).toBeEnabled();
+          await expect(secondPageRow.locator(action('select-entry'))).toBeChecked();
+          await expect(globalNotice).toHaveCount(0);
+        }
+        if (await list.getAttribute('data-position-page') === '2') {
+          await page.locator(action('entry-page-previous')).click();
+        }
+        await expect(first).toHaveAttribute('data-read', 'true');
+      }, pattern);
+      assert.deepEqual(writes, [{ read: true }]);
+    } finally {
+      page.off('request', track);
+    }
+  }
+}
+
 async function articleWritesSurviveNavigation(page) {
   await page.setViewportSize({ width: 1536, height: 864 });
   for (const command of ['mark-read', 'toggle-starred', 'mark-selected-read', 'archive-selected']) {
@@ -916,7 +971,7 @@ async function dialogComposition(page) {
   }
 }
 
-module.exports = { seed, selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes };
+module.exports = { seed, selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, markingWhilePaging, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes };
 if (require.main === module) (async () => {
   const { chromium } = require('playwright');
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN });
@@ -928,7 +983,7 @@ if (require.main === module) (async () => {
     page.setDefaultTimeout(15000);
     await fixture.install(context, require('node:path').resolve(__dirname,'../..'));
     await seed(page, fixture.origin);
-    for (const [name, run] of Object.entries({ selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes })) {
+    for (const [name, run] of Object.entries({ selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, markingWhilePaging, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes })) {
       try { console.log(`START ${name}`); await run(page); console.log(`PASS ${name}`); }
       catch (error) {
         const fs = require('node:fs/promises'), path = require('node:path');

@@ -1,0 +1,329 @@
+{
+  "reviewedPullRequest": {
+    "url": "https://github.com/Develata/RSS-Reader/pull/83",
+    "head": "3130cc7b9eb177305cdd0618515dd9bae7ae4f64",
+    "mergedAt": "2026-12-05T17:14:50Z",
+    "mergeCommit": "d2f8270e8017b8781dcf9ccd68ae16854c208540",
+    "ciRun": "https://github.com/Develata/RSS-Reader/actions/runs/47546015018",
+    "passedChecks": 16,
+    "skippedChecks": [
+      "deploy"
+    ],
+    "mainCiRun": "https://github.com/Develata/RSS-Reader/actions/runs/47546701194",
+    "reviewRustTests": [
+      72,
+      3
+    ],
+    "reviewWebScenarios": 11
+  },
+  "baseline": "d2f8270e8017b8781dcf9ccd68ae16854c208540",
+  "baselineEquivalentProduct": "d05401186cc83a4c5130f5b80cadd43a1a3e04b7",
+  "designCommit": "50d865e2967dca8e6b24f8f4df0e783b2984f7d8",
+  "testedCommit": "3266cf1f5df872e11b496bc8a50a871f9c27ff08",
+  "rust": {
+    "workspace": {
+      "passed": 1390,
+      "failed": 0,
+      "ignored": 6
+    },
+    "linuxPackages": [
+      "rssr-domain",
+      "rssr-api",
+      "rssr-application",
+      "rssr-presentation",
+      "rssr-infra",
+      "rssr-cli",
+      "rssr-app",
+      "rssr-web"
+    ],
+    "independentRuleSuites": [
+      6,
+      71,
+      37,
+      23,
+      38
+    ],
+    "externalCargoTests": 6,
+    "externalDirectDependencies": [
+      "rssr-domain",
+      "rssr-presentation"
+    ]
+  },
+  "localStages": [
+    "init",
+    "native",
+    "linux",
+    "formal",
+    "server",
+    "identity",
+    "wasm",
+    "android",
+    "pages",
+    "tools",
+    "reading",
+    "themes",
+    "long",
+    "linux-server",
+    "ubuntu-reading",
+    "ubuntu-themes"
+  ],
+  "webBuild": {
+    "build": "git-3266cf1f5df8",
+    "files": {
+      "index.html": "4312b2196119abaa8f46886e6ef594208b33781f8da72cbf4b0d90667e0b89d6",
+      "rssr-app-dxhb9a4a97137e7c321.js": "1c03d1a3811a288d5fce52c215d1a1c86e62270d7c528335f7d916778bab2e38",
+      "rssr-app_bg-dxh94b7151bba39cf3.wasm": "52176de797fde27e4ce501e77d346c5cc24954f432f2966e494c4c2846bd246b",
+      "rssr-web": "e1a9619263ba381c2dd47689a417df5d17432476f08ab1d07afae28d90382fd5",
+      "browser_fixture_library": "61037ff1bf122ca786b85106ee5fb1a55460b117b386f2ec4adbb19ab6f3da12"
+    }
+  },
+  "wasmBrowserTests": {
+    "test_library_contracts": 13,
+    "test_library_entry_state_and_search": 9,
+    "test_library_queries": 7,
+    "test_library_refresh_contract_harness": 6,
+    "test_library_subscription_contract_harness": 3,
+    "test_library_config_exchange_contract_harness": 10,
+    "test_library_settings_repository": 3,
+    "test_library_persistence_atomicity": 15,
+    "test_library_application_refresh_store_adapter": 5,
+    "test_library_unicode_title_search": 3,
+    "test_library_refresh_tickets": 19,
+    "wasm_memory_store": 7,
+    "wasm_reader_html_contract_harness": 9,
+    "test_opml_interop": 7
+  },
+  "formalWeb": {
+    "macOS": {
+      "readingSuites": 10,
+      "workspaceScenarios": [
+        "selection",
+        "sources",
+        "editing",
+        "responsive",
+        "editEdges",
+        "queryStability",
+        "importNames",
+        "sourceIdentity",
+        "pendingWrites",
+        "preferenceOrdering",
+        "twoPagesSaveDifferentFields",
+        "stalePageSaveAfterSourceEdit",
+        "clearFiltersFromStalePage",
+        "shortSourceDialog",
+        "dialogComposition",
+        "preferencesSurviveNavigation",
+        "reopeningDuringSourceEdit",
+        "markingWhilePaging",
+        "articleWritesSurviveNavigation",
+        "preferencesRecoveredAfterArticleWrites",
+        "readerWritesSurviveNavigation",
+        "toolbarThemes"
+      ],
+      "listLifecycleScenarios": 11,
+      "themeAssertions": {
+        "default": 412,
+        "amethyst-glass": 197,
+        "theme-matrix": 3,
+        "feed-smoke": 3
+      }
+    },
+    "Ubuntu": {
+      "readingSuites": 10,
+      "workspaceScenarios": [
+        "selection",
+        "sources",
+        "editing",
+        "responsive",
+        "editEdges",
+        "queryStability",
+        "importNames",
+        "sourceIdentity",
+        "pendingWrites",
+        "preferenceOrdering",
+        "twoPagesSaveDifferentFields",
+        "stalePageSaveAfterSourceEdit",
+        "clearFiltersFromStalePage",
+        "shortSourceDialog",
+        "dialogComposition",
+        "preferencesSurviveNavigation",
+        "reopeningDuringSourceEdit",
+        "markingWhilePaging",
+        "articleWritesSurviveNavigation",
+        "preferencesRecoveredAfterArticleWrites",
+        "readerWritesSurviveNavigation",
+        "toolbarThemes"
+      ],
+      "listLifecycleScenarios": 11,
+      "themeAssertions": {
+        "default": 412,
+        "amethyst-glass": 197,
+        "theme-matrix": 3,
+        "feed-smoke": 3
+      }
+    }
+  },
+  "longServerAcceptance": {
+    "scenarios": 30,
+    "assertions": 142
+  },
+  "beforeAfter": {
+    "requests": [
+      {
+        "method": "PATCH",
+        "path": "/api/v1/workspace",
+        "body": {
+          "read_filter": "unread_only"
+        }
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/workspace",
+        "body": {
+          "show_archived": true
+        }
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/workspace",
+        "body": {
+          "show_archived": true
+        }
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/workspace",
+        "body": {
+          "read_filter": "unread_only"
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/entries/72/read",
+        "body": {
+          "read": true
+        }
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/entries/72/read",
+        "body": {
+          "read": true
+        }
+      }
+    ],
+    "observations": [
+      {
+        "stage": "read-then-archive",
+        "page": 1,
+        "count": "72 篇",
+        "stored": {
+          "grouping_mode": "time",
+          "show_archived": true,
+          "read_filter": "unread_only",
+          "starred_filter": "all",
+          "selected_feed_urls": []
+        },
+        "unread": "true",
+        "rowIds": [
+          72,
+          71,
+          70,
+          69,
+          68,
+          67,
+          66,
+          65
+        ],
+        "checked": []
+      },
+      {
+        "stage": "archive-then-read",
+        "page": 1,
+        "count": "72 篇",
+        "stored": {
+          "grouping_mode": "time",
+          "show_archived": true,
+          "read_filter": "unread_only",
+          "starred_filter": "all",
+          "selected_feed_urls": []
+        },
+        "unread": "true",
+        "rowIds": [
+          72,
+          71,
+          70,
+          69,
+          68,
+          67,
+          66,
+          65
+        ],
+        "checked": []
+      },
+      {
+        "stage": "page-two",
+        "page": 2,
+        "count": "已选 1",
+        "globalNotices": 0,
+        "rowIds": [
+          64,
+          63,
+          62,
+          61,
+          60,
+          59,
+          58,
+          57
+        ],
+        "checked": [
+          64
+        ]
+      },
+      {
+        "stage": "reopened",
+        "page": 2,
+        "count": "72 篇",
+        "notice": "已将《Directory 72 Alpha 09/02》标记为已读。知道了",
+        "pageStatus": "共 72 篇文章。",
+        "rowIds": [
+          64,
+          63,
+          62,
+          61,
+          60,
+          59,
+          58,
+          57
+        ],
+        "checked": []
+      }
+    ],
+    "matchingCaptureSha256": "5fe97e374f83b9de3fa2241e4e98f8faff948c02198b0070164f5e075a04e9aa"
+  },
+  "nativeMacOS": {
+    "commit": "3266cf1f5df872e11b496bc8a50a871f9c27ff08",
+    "appSha256": "d1c2bc8be20bd84fb37780a19d4e6b038e55f7d0a7dca473a92d1a0d5849885a",
+    "isolatedSQLite": true,
+    "rows": 160,
+    "pageSize": 16,
+    "sameList": {
+      "marked": 160,
+      "currentPage": 2,
+      "checked": 144
+    },
+    "reopenedList": {
+      "marked": 158,
+      "globalNotice": "已将《原生往返文章 158》标记为已读。"
+    },
+    "committedReadIds": [
+      158,
+      160
+    ]
+  },
+  "unverifiedHosts": [
+    "Windows native window and native execution of release UI runner",
+    "Android device UI",
+    "iOS"
+  ]
+}

@@ -11,7 +11,7 @@ fn new_session(
     state: Signal<EntriesPageState>,
     requests: Signal<ListRequests>,
 ) -> EntriesPageSession {
-    EntriesPageSession::new(feed_id, state, requests, Signal::new(WorkspaceSaveQueue::default()))
+    EntriesPageSession::new(feed_id, state, requests, Signal::new(Default::default()))
 }
 
 fn test_app() -> Element {
@@ -265,7 +265,7 @@ async fn article_followup_recovers_preferences(bulk: bool) {
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
         assert_eq!(state.browsing, chosen, "a write's recovery read must keep user filters");
-        assert_eq!(state.workspace_edits.read_filter, Some(chosen.read_filter));
+        assert_eq!(state.preference_edits.local().read_filter, Some(chosen.read_filter));
     });
     // Rendering the recovered state cannot submit a preference change.
     dom.render_immediate_to_vec();
@@ -446,13 +446,16 @@ fn entry_writes_reject_overlap_and_unlock_after_success_or_failure() {
             });
             // This must be rejected before executing a real batch command.
             session.apply_selection(rssr_domain::EntryBatchAction::Archive);
-            assert!(!session.snapshot().bulk_busy);
+            assert!(!session.snapshot().writes.batch_busy());
             session
         });
         dom.render_immediate_to_vec();
         assert_eq!(calls.get(), 1, "a repeated event cannot start a second write");
         dom.in_scope(ScopeId::APP, || {
-            assert!(session.snapshot().pending_entry_writes.contains(&1))
+            assert_eq!(
+                session.snapshot().writes.availability(1),
+                rssr_presentation::article_writes::EntryWriteAvailability::Pending
+            )
         });
         sender
             .send(if failed {
@@ -467,7 +470,10 @@ fn entry_writes_reject_overlap_and_unlock_after_success_or_failure() {
             .unwrap();
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
-            assert!(session.snapshot().pending_entry_writes.is_empty());
+            assert_eq!(
+                session.snapshot().writes.availability(1),
+                rssr_presentation::article_writes::EntryWriteAvailability::Ready
+            );
             let retry = Rc::clone(&calls);
             session.spawn_entry_write(1, move || {
                 retry.set(retry.get() + 1);
@@ -477,7 +483,17 @@ fn entry_writes_reject_overlap_and_unlock_after_success_or_failure() {
         dom.render_immediate_to_vec();
         assert_eq!(calls.get(), 2, "both success and failure allow the next attempt");
         dom.in_scope(ScopeId::APP, || {
-            session.dispatch(EntriesPageIntent::BeginBulk { writing: true });
+            let mut session = session;
+            session.state.with_mut(|state| {
+                state
+                    .writes
+                    .start_batch(
+                        state.selection.ids(),
+                        rssr_domain::EntryBatchAction::Archive,
+                        rssr_presentation::article_writes::BatchPhase::Writing,
+                    )
+                    .unwrap()
+            });
             let overlap = Rc::clone(&calls);
             session.spawn_entry_write(1, move || {
                 overlap.set(overlap.get() + 1);
@@ -1020,7 +1036,7 @@ async fn only_preferences_the_user_changed_are_saved() {
     for _ in 0..100 {
         let _ =
             tokio::time::timeout(std::time::Duration::from_millis(20), dom.wait_for_work()).await;
-        if dom.in_scope(ScopeId::APP, || session.snapshot().stored_workspace)
+        if dom.in_scope(ScopeId::APP, || session.snapshot().preference_edits.confirmed().cloned())
             == Some(changed.clone())
         {
             break;
@@ -1028,7 +1044,7 @@ async fn only_preferences_the_user_changed_are_saved() {
     }
     assert_eq!(backend.calls("patch_entries_workspace"), 1);
     dom.in_scope(ScopeId::APP, || {
-        assert_eq!(session.snapshot().stored_workspace, Some(changed.clone()));
+        assert_eq!(session.snapshot().preference_edits.confirmed().cloned(), Some(changed.clone()));
         session.dispatch(EntriesPageIntent::PreferencesReread {
             settings: UserSettings::default(),
             workspace: changed.clone(),
@@ -1087,7 +1103,7 @@ async fn a_reread_issued_before_a_save_landed_does_not_undo_it() {
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
         assert_eq!(state.browsing.read_filter, ReadFilter::UnreadOnly, "the saved filter stays");
-        assert_eq!(state.stored_workspace, Some(saved));
+        assert_eq!(state.preference_edits.confirmed().cloned(), Some(saved));
     });
 }
 
@@ -1137,15 +1153,19 @@ async fn a_choice_made_during_a_save_is_saved_after_it() {
         let _ =
             tokio::time::timeout(std::time::Duration::from_millis(20), dom.wait_for_work()).await;
         if dom.in_scope(ScopeId::APP, || {
-            let state = session.snapshot();
-            !state.workspace_saving && backend.calls("patch_entries_workspace") == 2
+            !session.workspace_saves.peek().borrow().is_saving()
+                && backend.calls("patch_entries_workspace") == 2
         }) {
             break;
         }
     }
     assert_eq!(backend.calls("patch_entries_workspace"), 2);
     dom.in_scope(ScopeId::APP, || {
-        assert_eq!(session.snapshot().stored_workspace, Some(first.clone()), "the last choice");
+        assert_eq!(
+            session.snapshot().preference_edits.confirmed().cloned(),
+            Some(first.clone()),
+            "the last choice"
+        );
     });
     let stored = rssr_api::Backend::bootstrap_entries(
         &*backend,
@@ -1191,7 +1211,7 @@ async fn until_saves_end(
         let _ =
             tokio::time::timeout(std::time::Duration::from_millis(20), dom.wait_for_work()).await;
         if backend.calls("patch_entries_workspace") == calls
-            && !dom.in_scope(ScopeId::APP, || session.snapshot().workspace_saving)
+            && !dom.in_scope(ScopeId::APP, || session.workspace_saves.peek().borrow().is_saving())
         {
             return;
         }
@@ -1227,7 +1247,7 @@ async fn returning_to_the_inflight_choice_discards_the_intermediate_save() {
     .unwrap();
     assert_eq!(stored.workspace, Some(unread));
     dom.in_scope(ScopeId::APP, || {
-        assert!(session.snapshot().workspace_edits == Default::default())
+        assert!(session.snapshot().preference_edits.local() == &Default::default())
     });
 }
 
@@ -1259,14 +1279,18 @@ async fn a_reread_during_a_save_leaves_the_users_choice() {
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
         assert_eq!(state.browsing, a, "the user's choice stays shown");
-        assert_eq!(state.workspace_edits.read_filter, Some(a.read_filter), "and waits");
+        assert_eq!(state.preference_edits.local().read_filter, Some(a.read_filter), "and waits");
     });
     for _ in 0..2 {
         hold.release();
     }
     until_saves_end(&mut dom, session, 2, &backend).await;
     dom.in_scope(ScopeId::APP, || {
-        assert_eq!(session.snapshot().stored_workspace, Some(a.clone()), "the last choice");
+        assert_eq!(
+            session.snapshot().preference_edits.confirmed().cloned(),
+            Some(a.clone()),
+            "the last choice"
+        );
     });
 }
 
@@ -1296,7 +1320,11 @@ async fn a_choice_after_a_save_of_unknown_outcome_is_saved() {
     until_saves_end(&mut dom, session, 2, &backend).await;
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
-        assert_eq!(state.stored_workspace, Some(a.clone()), "the choice was saved after it");
+        assert_eq!(
+            state.preference_edits.confirmed().cloned(),
+            Some(a.clone()),
+            "the choice was saved after it"
+        );
         assert_eq!(state.browsing, a);
     });
 }
@@ -1343,7 +1371,7 @@ async fn a_recovering_read_keeps_the_users_filters_without_saving_them() {
     choose(&mut dom, session, &next);
     until_saves_end(&mut dom, session, 1, &backend).await;
     dom.in_scope(ScopeId::APP, || {
-        assert_eq!(session.snapshot().stored_workspace, Some(next.clone()));
+        assert_eq!(session.snapshot().preference_edits.confirmed().cloned(), Some(next.clone()));
     });
 }
 
@@ -1379,7 +1407,10 @@ async fn a_recovered_choice_made_again_later_is_saved() {
     choose(&mut dom, session, &recovered);
     until_saves_end(&mut dom, session, 2, &backend).await;
     dom.in_scope(ScopeId::APP, || {
-        assert_eq!(session.snapshot().stored_workspace, Some(recovered.clone()));
+        assert_eq!(
+            session.snapshot().preference_edits.confirmed().cloned(),
+            Some(recovered.clone())
+        );
     });
 }
 
@@ -1425,7 +1456,11 @@ async fn a_read_issued_before_an_unknown_save_does_not_tell_the_baseline() {
     dom.render_immediate_to_vec();
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
-        assert_eq!(state.stored_workspace, Some(a.clone()), "what the library holds");
+        assert_eq!(
+            state.preference_edits.confirmed().cloned(),
+            Some(a.clone()),
+            "what the library holds"
+        );
         assert_eq!(state.browsing, b, "the user's choice stays shown");
     });
 }

@@ -9,9 +9,11 @@
 | --- | --- | --- |
 | 会话装配、状态发布、写入后使旧读取失效 | `../session.rs` | 文案、具体保存循环 |
 | 初始化、重新读取、列表请求与返回页码 | `rssr-presentation::article_list::ListRequests`、`queries.rs`、`../request_lifecycle.rs` | 保存队列、文章写入回执 |
-| 偏好保存准入、识别恢复回填、根据写入回执判断是否还有下一笔 | `../preferences_policy.rs` | 页面信号、App 任务和锁 |
-| 登记最后一次等待的选择、执行偏好写入、与来源编辑排序、记住打开的订阅 | `workspace.rs` | 查询代次、文章勾选范围 |
-| 单篇已读／收藏与批量已读／归档 | `articles.rs` | 偏好字段拆装、全局通用任务框架 |
+| 偏好队列与事务回填 | `rssr-presentation::browsing_preferences` | 页面信号、App 任务和锁 |
+| 执行偏好写入、与来源编辑排序、记住打开的订阅 | `workspace.rs` | 查询代次、文章勾选范围 |
+| 单篇与批量写入的准入、完成顺序 | `rssr-presentation::article_writes` | 网络请求、提示文案 |
+| 写入回执的页面与全局归属 | `rssr-presentation::write_receipts` | 页面句柄、全局重读的执行 |
+| 执行单篇已读／收藏与批量已读／归档 | `articles.rs` | 偏好字段拆装、全局通用任务框架 |
 | 文章写入的提示文案与错误类别投影 | `../write_feedback.rs` | Dioxus signal、任务生命周期、Shell 状态 |
 | 保持上述行为的延迟／卸载回归 | `tests.rs` | 以新预期替换已有行为契约 |
 
