@@ -2,7 +2,8 @@
 // Requires the page, rssr-web and browser_fixture_library from the same build.
 const path = require('node:path');
 const fs = require('node:fs/promises');
-const origin = 'http://127.0.0.1:8119';
+const port = Number(process.env.RSSR_WORKSPACE_PORT || 8119);
+const origin = 'http://127.0.0.1:' + port;
 const contexts = new WeakMap();
 exports.origin = origin;
 exports.get = page => contexts.get(page.context());
@@ -18,7 +19,7 @@ exports.install = async (context, repo) => {
     staticDir: path.resolve(repo, process.env.PUBLIC_DIR || 'target/dx/rssr-app/release/web/public'),
     seedsDir: path.join(repo, 'tests/fixtures/browser_state'), themesDir: path.join(repo, 'assets/themes'),
     workDir: path.join(artifacts, 'server-work'), artifactDir: artifacts,
-    port: 8119, username: 'smoke', password: 'smoke-pass-123',
+    port, username: 'smoke', password: 'smoke-pass-123',
   });
   contexts.set(context, harness);
   context.on('close', () => { void harness.close().catch(console.error); });

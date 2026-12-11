@@ -463,6 +463,7 @@ Reader 的操作成功信息保留在 `sr-only` live region 中，由按钮状�
 应用底色与边线：
 
 - `--app-bg` / `--app-bg-dark`：视口底色（亮 / 暗），默认使用纯暖米色 / 纯深灰；主题仍可覆写为自己的底色或底纹。
+- `--control-border` 用于输入框、选择框和文本域的边界，默认继承当前主题的 `--muted`。
 - `--line-soft`：组件级细边线（`--line` 用于分隔线与较强边框）
 
 表面：
@@ -518,7 +519,7 @@ filled 主按钮 / tinted 次按钮 / filled 红色危险 / tinted 红色弱危�
 布局尺寸：
 
 - `--shell-max-width`：应用内容最大宽度（默认 `1080px`）
-- `--rail-width`：文章页目录栏宽度（默认 `188px`）
+- `--rail-width`：文章页目录栏宽度（默认 `200px`）
 
 动效：
 

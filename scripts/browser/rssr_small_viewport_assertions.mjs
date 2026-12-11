@@ -411,10 +411,10 @@ async function checkReader(client) {
   assertThat('reader measurements use the loaded fixture content',
     evidence.positionReady === 'true' && evidence.busy === 'false' &&
     evidence.title.startsWith('用于验证 360 像素宽度阅读页标题'), evidence);
-  assertThat('reader bottom bar is fixed beside the page, not inside it',
-    evidence.barPosition === 'fixed' && evidence.barOutsidePage, evidence);
-  assertThat('reader bottom bar sits just above the viewport bottom whatever the article length',
-    evidence.barGap >= 8 && evidence.barGap <= 24, evidence);
+  assertThat('reader dock stays in flow beside the article',
+    evidence.barPosition === 'sticky' && evidence.barOutsidePage, evidence);
+  assertThat('reader dock reaches the viewport edge on long and short articles',
+    Math.abs(evidence.barGap) <= 1, evidence);
   assertThat('the page keeps room below its last control for the bar',
     evidence.lastControl <= evidence.barTop, evidence);
   assertThat('reader title stays inside the viewport', evidence.titleBoundsOk, evidence);
