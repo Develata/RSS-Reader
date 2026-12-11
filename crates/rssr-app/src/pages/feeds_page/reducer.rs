@@ -1,5 +1,7 @@
 use super::{
-    intent::FeedsPageIntent, request_policy::refresh_status_matches, state::FeedsPageState,
+    intent::FeedsPageIntent,
+    request_policy::refresh_status_matches,
+    state::{FeedPrompt, FeedsPageState},
 };
 use crate::ui::{FeedsCommand, ShellCommand, UiCommand};
 
@@ -12,10 +14,6 @@ pub(crate) fn reduce_feeds_page_intent(
             let Some(generation) = state.edit.begin_load(feed_id) else {
                 return Vec::new();
             };
-            if state.pending_delete_feed.is_some() || state.pending_config_import {
-                state.status.clear();
-                state.status_revision = state.status_revision.wrapping_add(1);
-            }
             clear_pending_confirmations(state);
             vec![UiCommand::Feeds(FeedsCommand::LoadEdit { feed_id, generation })]
         }
@@ -48,8 +46,7 @@ pub(crate) fn reduce_feeds_page_intent(
             if state.edit.finish_save(feed_id, generation, result.map_err(|error| error.message()))
             {
                 state.reload_tick += 1;
-                state.status = "来源已更新。".into();
-                state.status_tone = "success".into();
+                state.set_status("来源已更新。", "success");
             }
             Vec::new()
         }
@@ -58,14 +55,13 @@ pub(crate) fn reduce_feeds_page_intent(
                 && state.adding_feed_url.as_deref() == Some(state.feed_url.as_str())
             {
                 state.feed_candidates = Some((page_url, candidates));
-                state.status = "发现多个订阅，请选择一个地址。".into();
-                state.status_tone = "info".into();
+                state.show_prompt(FeedPrompt::Discovery, "发现多个订阅，请选择一个地址。");
             }
             Vec::new()
         }
         FeedsPageIntent::CancelFeedCandidates => {
             state.feed_candidates = None;
-            state.status.clear();
+            state.dismiss_prompt(FeedPrompt::Discovery);
             Vec::new()
         }
         FeedsPageIntent::SelectFeedCandidate(index) => {
@@ -86,6 +82,7 @@ pub(crate) fn reduce_feeds_page_intent(
             };
             state.adding_feed_url = Some(state.feed_url.clone());
             state.feed_candidates = None;
+            state.dismiss_prompt(FeedPrompt::Discovery);
             vec![UiCommand::Feeds(command)]
         }
 
@@ -99,6 +96,7 @@ pub(crate) fn reduce_feeds_page_intent(
         FeedsPageIntent::FeedUrlChanged(value) => {
             clear_pending_confirmations(state);
             state.feed_candidates = None;
+            state.dismiss_prompt(FeedPrompt::Discovery);
             state.feed_url = value;
             Vec::new()
         }
@@ -152,14 +150,16 @@ pub(crate) fn reduce_feeds_page_intent(
                 return Vec::new();
             }
             state.pending_config_import = false;
+            state.dismiss_prompt(FeedPrompt::Import);
             if state.pending_delete_feed != Some(feed_id) {
                 state.pending_delete_feed = Some(feed_id);
-                state.status = format!("再次点击即可删除订阅：{feed_title}");
-                state.status_tone = "info".to_string();
+                state
+                    .show_prompt(FeedPrompt::Remove, format!("再次点击即可删除订阅：{feed_title}"));
                 return Vec::new();
             }
 
             state.pending_delete_feed = None;
+            state.dismiss_prompt(FeedPrompt::Remove);
             state.removing_feed = Some(feed_id);
             vec![UiCommand::Feeds(FeedsCommand::RemoveFeed { feed_id, feed_title })]
         }
@@ -167,8 +167,7 @@ pub(crate) fn reduce_feeds_page_intent(
             if state.pending_delete_feed == Some(feed_id) && state.removing_feed.is_none() {
                 state.pending_delete_feed = None;
                 state.status_revision = state.status_revision.wrapping_add(1);
-                state.status = "已取消删除订阅。".to_string();
-                state.status_tone = "info".to_string();
+                state.set_status("已取消删除订阅。", "info");
             }
             Vec::new()
         }
@@ -178,20 +177,19 @@ pub(crate) fn reduce_feeds_page_intent(
         }
         FeedsPageIntent::ImportConfigRequested => {
             state.pending_delete_feed = None;
+            state.dismiss_prompt(FeedPrompt::Remove);
             let Some(expected) = state.fingerprint.clone() else {
                 state.pending_config_import = false;
-                state.status = "订阅列表尚未载入，载入后再导入配置。".to_string();
-                state.status_tone = "info".to_string();
+                state.set_status("订阅列表尚未载入，载入后再导入配置。", "info");
                 return Vec::new();
             };
             if !state.pending_config_import {
                 state.pending_config_import = true;
-                state.status = "导入配置会按配置包覆盖当前订阅集合，并清理缺失订阅的本地文章；再次点击才会执行。"
-                    .to_string();
-                state.status_tone = "info".to_string();
+                state.show_prompt(FeedPrompt::Import, "导入配置会按配置包覆盖当前订阅集合，并清理缺失订阅的本地文章；再次点击才会执行。");
                 return Vec::new();
             }
 
+            state.dismiss_prompt(FeedPrompt::Import);
             vec![UiCommand::Feeds(FeedsCommand::ImportConfig {
                 raw: state.config_text.clone(),
                 expected,
@@ -219,8 +217,7 @@ pub(crate) fn reduce_feeds_page_intent(
                     {
                         clear_pending_confirmations(state);
                         state.status_revision = state.status_revision.wrapping_add(1);
-                        state.status = "订阅或设置已变化，请重新确认。".to_string();
-                        state.status_tone = "info".to_string();
+                        state.set_status("订阅或设置已变化，请重新确认。", "info");
                     }
                     state.feed_count = snapshot.feed_count;
                     state.entry_count = snapshot.entry_count;
@@ -230,8 +227,7 @@ pub(crate) fn reduce_feeds_page_intent(
                     state.fingerprint = Some(snapshot.fingerprint);
                 }
                 Err(failure) => {
-                    state.status = failure.message();
-                    state.status_tone = failure.tone().to_string();
+                    state.set_status(failure.message(), failure.tone());
                 }
             }
             Vec::new()
@@ -259,14 +255,12 @@ pub(crate) fn reduce_feeds_page_intent(
         }
         FeedsPageIntent::SetStatus { message, tone } => {
             state.status_revision = state.status_revision.wrapping_add(1);
-            state.status = message;
-            state.status_tone = tone;
+            state.set_status(message, tone);
             Vec::new()
         }
         FeedsPageIntent::Failed(failure) => {
             state.status_revision = state.status_revision.wrapping_add(1);
-            state.status = failure.message();
-            state.status_tone = failure.tone().to_string();
+            state.set_status(failure.message(), failure.tone());
             Vec::new()
         }
         FeedsPageIntent::BumpReload => {
@@ -279,6 +273,8 @@ pub(crate) fn reduce_feeds_page_intent(
 }
 
 fn clear_pending_confirmations(state: &mut FeedsPageState) {
+    state.dismiss_prompt(FeedPrompt::Remove);
+    state.dismiss_prompt(FeedPrompt::Import);
     state.pending_config_import = false;
     state.pending_delete_feed = None;
 }
@@ -287,6 +283,29 @@ fn clear_pending_confirmations(state: &mut FeedsPageState) {
 mod tests {
     use super::super::intent::FeedsPageSnapshot;
     use super::*;
+
+    #[test]
+    fn editing_text_retires_only_the_pending_prompt() {
+        let mut state = FeedsPageState::new();
+        let ask =
+            FeedsPageIntent::RemoveFeedRequested { feed_id: 42, feed_title: "Original".into() };
+        reduce_feeds_page_intent(&mut state, ask.clone());
+        reduce_feeds_page_intent(&mut state, FeedsPageIntent::ConfigTextChanged("{".into()));
+        assert!(state.status.is_empty());
+        assert_eq!(state.pending_delete_feed, None);
+
+        reduce_feeds_page_intent(&mut state, ask);
+        reduce_feeds_page_intent(
+            &mut state,
+            FeedsPageIntent::SetStatus {
+                message: "刷新订阅失败".into(), tone: "error".into()
+            },
+        );
+        reduce_feeds_page_intent(&mut state, FeedsPageIntent::FeedUrlChanged("x".into()));
+        assert_eq!(state.status, "刷新订阅失败");
+        assert_eq!(state.status_tone, "error");
+        assert_eq!(state.pending_delete_feed, None);
+    }
 
     fn edit_details() -> rssr_domain::FeedEditDetails {
         rssr_domain::FeedEditDetails {

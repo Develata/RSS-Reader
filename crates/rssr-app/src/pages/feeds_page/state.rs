@@ -1,6 +1,14 @@
 use super::edit_state::FeedEditState;
 use rssr_domain::FeedSummary;
 
+/// Instructions that stop applying when the corresponding interaction ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum FeedPrompt {
+    Discovery,
+    Remove,
+    Import,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct FeedsPageState {
     pub(super) edit: FeedEditState,
@@ -22,6 +30,7 @@ pub(crate) struct FeedsPageState {
     pub(crate) entry_count: u64,
     /// The configuration the shown snapshot reflects; an import expects it.
     pub(crate) fingerprint: Option<rssr_domain::ConfigFingerprint>,
+    status_prompt: Option<FeedPrompt>,
     pub(crate) status_revision: u64,
     pub(crate) status: String,
     pub(crate) status_tone: String,
@@ -29,6 +38,25 @@ pub(crate) struct FeedsPageState {
 }
 
 impl FeedsPageState {
+    pub(super) fn set_status(&mut self, message: impl Into<String>, tone: impl Into<String>) {
+        self.status_prompt = None;
+        self.status = message.into();
+        self.status_tone = tone.into();
+    }
+
+    pub(super) fn show_prompt(&mut self, prompt: FeedPrompt, message: impl Into<String>) {
+        self.set_status(message, "info");
+        self.status_prompt = Some(prompt);
+    }
+
+    pub(super) fn dismiss_prompt(&mut self, prompt: FeedPrompt) {
+        if self.status_prompt == Some(prompt) {
+            self.status_prompt = None;
+            self.status.clear();
+            self.status_revision = self.status_revision.wrapping_add(1);
+        }
+    }
+
     pub(crate) fn new() -> Self {
         Self {
             edit: FeedEditState::new(),
@@ -47,6 +75,7 @@ impl FeedsPageState {
             feed_count: 0,
             entry_count: 0,
             fingerprint: None,
+            status_prompt: None,
             status_revision: 0,
             status: String::new(),
             status_tone: "info".to_string(),

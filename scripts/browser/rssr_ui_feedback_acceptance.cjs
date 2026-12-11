@@ -282,6 +282,57 @@ async function discovery(page) {
   await expect(cards.filter({ hasText: '/new/news.xml' })).toHaveCount(0);
 }
 
+// Use a separate authenticated read so retaining the old DOM cannot mask a partial import.
+async function importRecovery(page) {
+  await seed(page, 'directory-contract', '/feeds');
+  const banner = page.locator('[data-page="feeds"] [data-layout="status-banner"][role="status"]');
+  const read = async resource => {
+    const response = await page.request.get(fixture.origin + '/api/v1/' + resource);
+    assert.equal(response.status(), 200, resource);
+    return response.json();
+  };
+  const library = () => Promise.all(['feeds', 'settings'].map(read));
+  await expect(page.locator('[data-feed-id]').first()).toBeVisible();
+  const before = await library();
+  for (const [format, bad, reason, success] of [
+    ['config', '{', '配置包不是有效的 JSON', '配置包已导入'],
+    ['opml', '<opml', 'OPML 无法解析', 'OPML 已导入'],
+  ]) {
+    const input = page.locator(field(format + '-text'));
+    const submit = page.locator(action('import-' + format));
+    await page.locator(action('export-' + format)).click();
+    await expect(input).not.toHaveValue('');
+    const valid = await input.inputValue();
+    await input.fill(bad);
+    if (format === 'config') {
+      await submit.click();
+      await expect(submit).toHaveAccessibleName('确认覆盖导入');
+      await expect(banner).toContainText('再次点击');
+      await input.fill(bad + ' ');
+      await expect(submit).toHaveAccessibleName('导入配置');
+      await expect(banner).not.toContainText('再次点击');
+      assert.deepEqual(await library(), before, 'changing the draft revoked confirmation');
+      await submit.click();
+    }
+    await submit.click();
+    await expect(banner).toHaveAttribute('data-state', 'error');
+    await expect(banner).toContainText(reason);
+    await expect(input).toHaveValue(format === 'config' ? bad + ' ' : bad);
+    assert.deepEqual(await library(), before, format + ' failure changed the library');
+    await input.fill(valid);
+    await submit.click();
+    if (format === 'config') {
+      await expect(banner).toContainText('再次点击');
+      await submit.click();
+    }
+    await expect(banner).toContainText(success);
+    await expect(banner).toHaveAttribute('data-state', 'info');
+    await page.reload();
+    await expect(page.locator('[data-feed-id]').first()).toBeVisible();
+    assert.deepEqual(await library(), before, format + ' retry did not round trip');
+  }
+}
+
 async function repositoryLink(page) {
   await seed(page, 'reader-demo', '/settings');
   const repo = 'https://github.com/Develata/RSS-Reader';
@@ -326,7 +377,7 @@ async function login(page) {
       for (const preset of [null, 'amethyst-glass']) for (const mode of ['light', 'dark'])
         await record('paint ' + (preset || 'default') + ' ' + mode, () => appearance(page, preset, mode));
     };
-    const suites = { appearance: palettes, directory, reader, fieldErrors, discovery, login, repositoryLink };
+    const suites = { appearance: palettes, directory, reader, fieldErrors, discovery, importRecovery, login, repositoryLink };
     for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(suites)) {
       assert.ok(Object.hasOwn(suites, name), 'unknown UI suite ' + name);
       await record(name, () => suites[name](page));
