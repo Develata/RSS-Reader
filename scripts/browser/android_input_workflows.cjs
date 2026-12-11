@@ -18,14 +18,14 @@ async function main() {
     shell('input',...keys.map(String));
   };
   const imeShown = () => /(?:mInputShown|inputShown|isInputViewShown)\s*=\s*true\b/.test(shell('dumpsys','input_method'));
-  const xml = () => { shell('uiautomator','dump','--compressed','/data/local/tmp/rssr-input-ui.xml'); return adb('exec-out','cat','/data/local/tmp/rssr-input-ui.xml'); };
+  const xml = (windows=false) => { shell('uiautomator','dump',...(windows?['--windows']:[]),'--compressed','/data/local/tmp/rssr-input-ui.xml'); return adb('exec-out','cat','/data/local/tmp/rssr-input-ui.xml'); };
   const bounds = node => {
     const match=/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node||'');
     assert.ok(match,'expected an accessible system node with screen bounds');
     return match.slice(1).map(Number);
   };
   assert.equal(shell('pidof','-s',identity.package),String(identity.pid));
-  const browser = await chromium.connectOverCDP(identity.cdp);
+  const browser = await chromium.connectOverCDP(identity.cdp, {noDefaults: true});
   const page = browser.contexts()[0].pages().find(p => p.url().includes('dioxus'));
   const report = {suite:'native_input',identity,viewportWidths:[await page.evaluate(()=>innerWidth)],checks:[],status:'failed',pageErrors:[]};
   const oldIme=shell('settings','get','secure','show_ime_with_hard_keyboard');
@@ -58,13 +58,15 @@ async function main() {
       await title.click();
       const body=page.locator('[data-slot="reader-body-html"]');
       await expect(body).toBeVisible();
-      const word=await body.evaluate(el=>{
+      await expect(page.locator('[data-page="reader"][data-position-ready="true"]')).toBeVisible();
+      const word=await body.evaluate(async el=>{
         const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
         while(walker.nextNode()){
           const n=walker.currentNode, offset=n.textContent.indexOf('Reading baseline preserves');
           if(offset<0)continue;
           n.parentElement.scrollIntoView({block:'center'});
-          const range=document.createRange(); range.setStart(n,offset);range.setEnd(n,offset+7);
+          await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+          const range=document.createRange(); range.setStart(n,offset+2);range.setEnd(n,offset+3);
           const r=range.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,width:innerWidth};
         }
         throw Error('fixture word missing');
@@ -73,10 +75,17 @@ async function main() {
       const view=bounds(nodes.find(n=>n.includes('class="android.webkit.WebView"')));
       const scale=(view[2]-view[0])/word.width;
       const x=Math.round(view[0]+word.x*scale), y=Math.round(view[1]+word.y*scale);
-      input('swipe',x,y,x,y,950);
+      // Edge-to-edge WebViews may report clipped accessibility bounds. Calibrate one OS touch.
+      await page.evaluate(()=>document.addEventListener('pointerdown',e=>{window.__rssrInputPoint={x:e.clientX,y:e.clientY};},{capture:true,once:true}));
+      input('tap',x,y);
+      await page.waitForFunction(()=>window.__rssrInputPoint);
+      const observed=await page.evaluate(()=>window.__rssrInputPoint);
+      const tx=x+Math.round((word.x-observed.x)*scale), ty=y+Math.round((word.y-observed.y)*scale);
+      report.touch={word,view,observed,tx,ty};
+      input('swipe',tx,ty,tx,ty,950);
       await expect.poll(()=>page.evaluate(()=>getSelection().toString().trim())).toMatch(/Reading/i);
       const selected=await page.evaluate(()=>getSelection().toString());
-      const menu=xml();
+      const menu=xml(true);
       await fs.writeFile(path.join(output,'selection.xml'),menu);
       const copy=bounds((menu.match(/<node\b[^>]+>/g)||[]).find(n=>/(?:text|content-desc)="(?:Copy|COPY|复制)"/.test(n)));
       input('tap',Math.floor((copy[0]+copy[2])/2),Math.floor((copy[1]+copy[3])/2));

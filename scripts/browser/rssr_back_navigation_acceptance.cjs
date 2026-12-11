@@ -86,7 +86,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
       } catch (error) { report.serverError = String(error); res.destroy(error); }
     });
     await new Promise((resolve, reject) => { server.once('error', reject); server.listen(9299, '127.0.0.1', resolve); });
-    browser = await chromium.connectOverCDP(identity.cdp);
+    browser = await chromium.connectOverCDP(identity.cdp, {noDefaults: true});
     page = browser.contexts().flatMap(context => context.pages()).find(page => /dioxus/.test(page.url()));
     assert.ok(page, 'native Dioxus page');
     page.setDefaultTimeout(15000);

@@ -1,5 +1,6 @@
 """Run the native UI drivers against one freshly seeded candidate on each host."""
 import argparse
+from contextlib import closing
 import hashlib
 import json
 from pathlib import Path
@@ -28,17 +29,32 @@ def run(*args, **kwargs):
 
 def wait_page(url, alive):
     deadline = time.monotonic() + 65
+    local = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    last = None
     while time.monotonic() < deadline:
         if not alive():
             raise RuntimeError("candidate process exited before its WebView opened")
         try:
-            with urllib.request.urlopen(url + "/json/list", timeout=2) as response:
-                if any(t["type"] == "page" and "dioxus" in t["url"] for t in json.load(response)):
+            with local.open(url + "/json/list", timeout=2) as response:
+                last = [(t["type"], t["url"]) for t in json.load(response)]
+                if any(kind == "page" and "dioxus" in location for kind, location in last):
                     return
-        except OSError:
-            pass
+        except OSError as error:
+            last = str(error)
         time.sleep(0.25)
-    raise TimeoutError(f"no Dioxus page on {url}")
+    raise TimeoutError(f"no Dioxus page on {url}: {last}")
+
+
+def seed_library(fixture_bin, library, feeds):
+    run(sys.executable, ROOT / "scripts/seed_reading_native.py", library, "--fixture-bin", fixture_bin.resolve(),
+        "--fixture-dir", feeds, "--fixture-base", "http://127.0.0.1:9299", "--entries", "100")
+    # Native launchers copy just the closed main file. Commit and checkpoint the seed's WAL first.
+    with closing(sqlite3.connect(library / "library.sqlite3")) as db:
+        with db:
+            db.execute("""UPDATE app_settings SET value=json_set(value, '$.archive_after_months', 1200,
+                       '$.refresh_interval_minutes', 525600) WHERE key='user_settings'""")
+        if db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]:
+            raise RuntimeError("seed WAL still has an active writer")
 
 
 def main():
@@ -47,6 +63,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--fixture-bin", type=Path, required=True)
     parser.add_argument("--binary", type=Path, required=True, help="Windows EXE or directory of verified Android inputs")
+    parser.add_argument("--suite", action="append", choices=("back", "reader", "files", "input"),
+                        help="only run selected suites locally; overall grading still reports missing evidence")
     parser.add_argument("--serial", help="fresh Android emulator")
     args = parser.parse_args()
     if args.platform == "windows":
@@ -58,12 +76,7 @@ def main():
         parser.error("use a new evidence directory under target/")
     root.mkdir(parents=True, exist_ok=False)
     seed, feeds = root / "seed", root / "feeds"
-    run(sys.executable, "scripts/seed_reading_native.py", seed, "--fixture-bin", args.fixture_bin.resolve(),
-        "--fixture-dir", feeds, "--fixture-base", "http://127.0.0.1:9299", "--entries", "100")
-    # Keep fixed-date fixture articles visible and avoid periodic refresh during native checks.
-    with sqlite3.connect(seed / "library.sqlite3") as db:
-        db.execute("""UPDATE app_settings SET value=json_set(value, '$.archive_after_months', 0,
-                   '$.refresh_interval_minutes', 525600) WHERE key='user_settings'""")
+    seed_library(args.fixture_bin, seed, feeds)
     suites = [("back", "rssr_back_navigation_acceptance.cjs", []),
               ("reader", "rssr_back_navigation_acceptance.cjs", ["--reader-only", "true", "--reader-host", "true"])]
     if args.platform == "android":
@@ -73,6 +86,8 @@ def main():
         suites.append(("files", "windows_file_workflows.cjs", []))
     failures = []
     for name, driver, options in suites:
+        if args.suite and name not in args.suite:
+            continue
         work = root / "processes" / name
         work.mkdir(parents=True)
         output = root / args.platform / name

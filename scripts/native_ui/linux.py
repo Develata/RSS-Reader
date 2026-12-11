@@ -6,12 +6,11 @@ from pathlib import Path
 import shutil
 import sqlite3
 import subprocess
-import sys
 import time
 
 import pyatspi as ax
 
-from host import ROOT, checkout, run, sha
+from host import checkout, run, seed_library, sha
 
 
 def wait(fn, label, timeout=20):
@@ -47,11 +46,7 @@ def main():
     exe = work / "rssr-app"
     shutil.copy2(args.binary, exe)
     library = work / "RSS-Reader"
-    run(sys.executable, ROOT / "scripts/seed_reading_native.py", library, "--fixture-bin", args.fixture_bin.resolve(),
-        "--fixture-dir", work / "feeds", "--fixture-base", "http://127.0.0.1:9299", "--entries", "100")
-    with sqlite3.connect(library / "library.sqlite3") as db:
-        db.execute("""UPDATE app_settings SET value=json_set(value, '$.archive_after_months', 0,
-                   '$.refresh_interval_minutes',525600) WHERE key='user_settings'""")
+    seed_library(args.fixture_bin, library, work / "feeds")
     def stored():
         with sqlite3.connect(f"file:{library / 'library.sqlite3'}?mode=ro", uri=True) as db:
             return json.loads(db.execute("SELECT value FROM app_settings WHERE key='user_settings'").fetchone()[0])
@@ -90,8 +85,14 @@ def main():
         return find(lambda n: n.name == text, text)
     def activate(node, keyboard=False):
         if keyboard:
-            if not node.queryComponent().grabFocus():
-                raise RuntimeError("could not focus " + node.name)
+            # WebKitGTK may reject AT-SPI grabFocus on HTML controls. Traverse the OS tab chain.
+            for _ in range(340):
+                if node.getState().contains(ax.STATE_FOCUSED):
+                    break
+                keys("Tab")
+                time.sleep(.035)
+            else:
+                raise RuntimeError("Tab could not reach " + node.name)
             keys("Return")
         else:
             action = node.queryAction()
@@ -110,16 +111,17 @@ def main():
         win = wait(lambda: subprocess.run(["xdotool","search","--onlyvisible","--pid",str(proc.pid),"--name","RSS-Reader"],capture_output=True,text=True).stdout.strip(), "RSS Reader X11 window").splitlines()[0]
         run("xdotool","windowsize",win,"720","800")
         run("xdotool","windowactivate","--sync",win)
+        find(lambda n:"Reading baseline" in (n.name or ""), "seeded workspace loaded")
         def navigation():
             activate(named("打开目录"),True)
             find(lambda n:n.name=="文章目录" and n.getRoleName()=="dialog","AT-SPI directory dialog")
             keys("Tab", "Escape")
             find(lambda n:n.name=="打开目录" and n.getState().contains(ax.STATE_FOCUSED),"directory trigger regains focus")
-            source=find(lambda n:n.getRoleName() in ("push button","toggle button") and "来源" in (n.name or "") and ("全部" in n.name or "筛选" in n.name),"source filter")
+            source=find(lambda n:n.getRoleName() in ("push button","button","toggle button") and "来源" in (n.name or "") and ("全部" in n.name or "筛选" in n.name),"source filter")
             activate(source,True)
             find(lambda n:n.getRoleName()=="dialog" and "来源" in n.name,"source filter dialog")
             keys("Escape")
-            article=find(lambda n:n.getRoleName() in ("link","push button") and "Reading baseline" in (n.name or ""),"seeded article")
+            article=find(lambda n:n.getRoleName() in ("link","button","push button") and "Reading baseline" in (n.name or ""),"seeded article")
             title=article.name
             activate(article,True)
             seen(title)

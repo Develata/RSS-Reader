@@ -312,14 +312,33 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
+          # Share dependency builds across iterations of this PR as well as on main.
           key: native-windows-ui
-          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
           package-manager-cache: false
       - name: Build the native host and the matching fixture tool once
         run: cargo build --locked -p rssr-app --bin rssr-app -p rssr-infra --example browser_fixture_library
+      - name: Locate or install the WebView2 Evergreen runtime
+        shell: pwsh
+        run: |
+          function Get-WebViewRuntime {
+            foreach ($root in @(${env:ProgramFiles(x86)}, $env:LOCALAPPDATA)) {
+              Get-ChildItem "$root/Microsoft/EdgeWebView/Application/*/msedgewebview2.exe" -ErrorAction SilentlyContinue
+            }
+          }
+          if (!(Get-WebViewRuntime)) {
+            $setup = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $setup
+            $signature = Get-AuthenticodeSignature $setup
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw 'Invalid WebView2 installer signature' }
+            $install = Start-Process $setup -ArgumentList '/silent','/install' -Wait -PassThru
+            if ($install.ExitCode -ne 0) { throw "WebView2 installation failed: $($install.ExitCode)" }
+          }
+          $runtime = Get-WebViewRuntime | Select-Object -Last 1
+          if (!$runtime) { throw 'WebView2 runtime missing' }
+          Write-Host "WebView2 $($runtime.VersionInfo.FileVersion), session $((Get-Process -Id $PID).SessionId)"
       - name: Exercise WebView2 and the Windows file dialog
         shell: pwsh
         run: |
@@ -335,7 +354,7 @@ jobs:
             target/ci-native-ui/workflow-results.json
             target/ci-native-ui/windows/*/*.json
             target/ci-native-ui/windows/*/*.png
-            target/ci-native-ui/processes/*/app.log
+            target/ci-native-ui/processes/*/*.log
           retention-days: 7
 
   web-smoke:

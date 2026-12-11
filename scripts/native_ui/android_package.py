@@ -53,10 +53,11 @@ def main():
         gradle.write_bytes(original_gradle)
         manifest.write_bytes(original_manifest)
         provider.unlink(missing_ok=True)
-    libs = list((ROOT / "target" / args.target / "release/build").glob("libsqlite3-sys-*/out/libsqlite3.a"))
-    if not libs:
-        raise ValueError("missing candidate's target SQLite archive")
-    run("rustc", "--edition=2024", "--target", args.target, "-C", "linker=" + args.linker,
+    profile = ROOT / "target" / args.target / "android-release/build"
+    libs = sorted(p for p in profile.rglob("libsqlite3.a") if any(n.startswith("libsqlite3-sys") for n in p.parts))
+    if len({sha(p) for p in libs}) != 1:
+        raise ValueError("missing or ambiguous candidate SQLite archive: " + str(profile))
+    run("rustc", "--edition=2024", "--target", args.target, "-C", "linker=" + args.linker, "-C", "strip=symbols",
         "-L", "native=" + str(libs[0].parent), ROOT / "scripts/native_back_save_lock.rs", "-o", out / "save-lock")
     (out / "build.json").write_text(json.dumps({
         "commit": checkout(), "package": PACKAGE, "abi": abi, "apk": sha(out / "host.apk"),

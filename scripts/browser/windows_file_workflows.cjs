@@ -13,7 +13,7 @@ async function main() {
   const work = path.dirname(processFile);
   assert.equal(identity.platform, 'windows');
   assert.equal(path.dirname(identity.exe), work);
-  const browser = await chromium.connectOverCDP(identity.cdp);
+  const browser = await chromium.connectOverCDP(identity.cdp, {noDefaults: true});
   const page = browser.contexts()[0].pages().find(p => p.url().includes('dioxus'));
   const db = new DatabaseSync(path.join(work, 'RSS-Reader/library.sqlite3'), {readOnly: true});
   const stored = () => JSON.parse(db.prepare("SELECT value FROM app_settings WHERE key='user_settings'").get().value);
