@@ -131,7 +131,8 @@ async function readerControls({page, openReader, ready, entries, check, capture,
         // A native double-click may finish after the single-tap feedback delay.
         await page.mouse.click(word.x, word.y);
         await expectBars(page, false);
-        await page.mouse.click(word.x, word.y, {clickCount: 2});
+        await page.mouse.down({clickCount: 2});
+        await page.mouse.up({clickCount: 2});
         await expect.poll(() => page.evaluate(() => getSelection().toString().trim().length)).toBeGreaterThan(0);
         // A queued single click must not fire after native word selection.
         await page.waitForTimeout(400);
