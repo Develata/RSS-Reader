@@ -52,10 +52,10 @@ const snapshot=async(name,component)=>{
  const xml=adb('exec-out','cat',remote+'/ui.xml').toString('utf8');await fs.writeFile(path.join(output,name+'.xml'),xml);
  foreground(component);await fs.writeFile(path.join(output,name+'.png'),adb('exec-out','screencap','-p'));return xml;
 };
-const tapNode=(xml,predicate)=>{
+const tapNode=(xml,predicate,component=picker)=>{
  const node=[...xml.matchAll(/<node\b[^>]*>/g)].map(m=>m[0]).find(predicate);assert.ok(node,'expected picker node');
  const b=node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(b);
- nativeInput(picker,'tap',String(Math.floor((+b[1]+ +b[3])/2)),String(Math.floor((+b[2]+ +b[4])/2)));
+ nativeInput(component,'tap',String(Math.floor((+b[1]+ +b[3])/2)),String(Math.floor((+b[2]+ +b[4])/2)));
 };
 const click=async selector=>{await evaluate(client,`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center',behavior:'instant'})`);await sleep(100);await pointerClick(client,selector)};
 const status=()=>evaluate(client,`document.querySelector('[data-layout="settings-save-region"]')?.innerText||''`);
@@ -158,7 +158,17 @@ try{
   assert.equal((await form()).preview,'37');assert.deepEqual(await stored('retry-db'),original);
  });
  await check('explicit-save-persists-only-current-import-and-reopens',async()=>{
-  await click('[data-action="save-settings"]');await waitFor(client,`document.querySelector('[data-layout="settings-save-region"]').dataset.state==='clean'`,10000);
+  await evaluate(client,`(() => {
+    const save=document.querySelector('[data-action="save-settings"]');
+    if(!save || save.disabled)throw Error('Save must be enabled for the imported draft');
+    save.scrollIntoView({block:'center',behavior:'instant'});
+    save.addEventListener('click',e=>{window.__nativeSaveClick=e.isTrusted},{once:true,capture:true});
+  })()`);
+  const saveTree=await snapshot('before-explicit-save',activity);
+  tapNode(saveTree,n=>n.includes('class="android.widget.Button"') && /(?:text|content-desc)="保存设置"/.test(n),activity);
+  await waitFor(client,'window.__nativeSaveClick === true',5000);
+  await waitFor(client,`document.querySelector('[data-layout="settings-save-region"]').dataset.state==='clean'`,10000);
+  assert.match(await status(),/设置已保存/);
   assert.deepEqual(await stored('saved-db'),{...original,custom_css:valid});
   await click('[data-action="activate-home"]');await selectorExists(client,'[data-page="entries"]');await click('[data-nav="settings"]');await selectorExists(client,'#settings-theme-mode');await advanced();
   await waitFor(client,`document.querySelector('#settings-custom-css').value===${JSON.stringify(displayedValid)}`);assert.equal((await form()).preview,'37');await snapshot('saved-reopened',activity);
