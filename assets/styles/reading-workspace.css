@@ -234,9 +234,9 @@
   .directory-open-button { display: inline-flex; }
   #directory-dialog {
     position: fixed;
-    inset: calc(12px + var(--safe-area-top)) max(12px, var(--safe-area-right)) auto auto;
+    inset: calc(var(--entries-nav-height, 46px) + 18px + var(--safe-area-top)) max(12px, var(--safe-area-right)) auto auto;
     width: min(220px, calc(100% - 24px));
-    max-height: calc(100dvh - 24px - var(--safe-area-top) - var(--safe-area-bottom));
+    max-height: calc(100dvh - var(--entries-nav-height, 46px) - 102px - var(--safe-area-top) - var(--safe-area-bottom));
     margin: 0;
     border: 0;
     background: var(--panel-strong);
@@ -245,7 +245,7 @@
   #directory-dialog .workspace-dialog-body { padding: 0; }
   .app-shell #directory-dialog [data-layout="entry-directory-rail"] {
     position: static; display: grid; width: 100%;
-    max-height: calc(100dvh - 24px - var(--safe-area-top) - var(--safe-area-bottom));
+    max-height: calc(100dvh - var(--entries-nav-height, 46px) - 102px - var(--safe-area-top) - var(--safe-area-bottom));
   }
 }
 @media (max-width: 600px) {

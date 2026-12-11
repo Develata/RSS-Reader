@@ -91,7 +91,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
             }
         },
     );
-    use_context_provider(|| directory::DirectoryStore(directory_state));
+    directory::use_directory_store(directory_state);
     let controls = render_entry_controls(
         &facade,
         filters.summary.as_deref(),

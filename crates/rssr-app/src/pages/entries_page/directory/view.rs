@@ -56,7 +56,6 @@ pub(crate) fn DirectoryRail(
     on_close: EventHandler,
 ) -> Element {
     let DirectoryStore(state) = use_context();
-    use_context_provider(super::virtual_articles::Cache::default);
     let state = state.read();
     let epoch = state.epoch();
     let revision = state.revision();
