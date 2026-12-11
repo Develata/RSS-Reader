@@ -43,23 +43,56 @@ const resumed=()=>text('shell','dumpsys','activity','activities').split(/\r?\n/)
 const foreground=component=>{const actual=resumed();assert.ok(actual.some(l=>l.includes(component)),'expected foreground '+component+', observed '+actual.join(' / '))};
 const waitForeground=async component=>{for(let i=0;i<130;i++){if(resumed().some(l=>l.includes(component)))return;await sleep(100)}foreground(component)};
 const nativeInput=(component,...args)=>{foreground(component);adb('shell','input',...args)};
-const snapshot=async(name,component)=>{
+const accessibleNodes = xml => Array.from(xml.matchAll(/<node\b[^>]*>/g), match => match[0]);
+const waitForInputWindow = async component => {
+ const deadline = Date.now() + 8000;
+ let focus;
+ do {
+  focus = text('shell', 'dumpsys', 'window', 'displays').split(/\r?\n/).find(line => line.includes('mCurrentFocus='));
+  if (focus?.includes(component)) return;
+  await sleep(125);
+ } while (Date.now() < deadline);
+ throw new Error('expected focused input window ' + component + ', observed ' + focus);
+};
+const snapshot=async(name,component,requiredNode)=>{
  foreground(component);
- for(let attempt=0;attempt<2;attempt++){
-  try{adb('shell','uiautomator','dump','--compressed',remote+'/ui.xml');break}
-  catch(error){(report.snapshotAttempts??=[]).push({name,attempt,error:String(error.stderr||error.message)});if(attempt===1)throw error;await sleep(500);foreground(component)}
+ if (requiredNode) await waitForInputWindow(component);
+ // A resumed Activity can expose only the WebView root while DocumentsUI returns input focus.
+ let xml;
+ for (let attempt = 0; attempt < 3; attempt++) {
+  try {
+   adb('shell', 'uiautomator', 'dump', '--compressed', remote + '/ui.xml');
+   xml = adb('exec-out', 'cat', remote + '/ui.xml').toString('utf8');
+   if (requiredNode) assert.ok(accessibleNodes(xml).some(requiredNode), 'waiting for ' + name + ' in the accessibility tree');
+   break;
+  } catch (error) {
+   (report.snapshotAttempts ??= []).push({name, attempt, error: String(error.stderr || error.message)});
+   if (attempt === 2) throw error;
+   await sleep(300);
+   foreground(component);
+  }
  }
- const xml=adb('exec-out','cat',remote+'/ui.xml').toString('utf8');await fs.writeFile(path.join(output,name+'.xml'),xml);
+ await fs.writeFile(path.join(output, name + '.xml'), xml);
  foreground(component);await fs.writeFile(path.join(output,name+'.png'),adb('exec-out','screencap','-p'));return xml;
 };
 const boundsOf=(xml,predicate)=>{
- const node=[...xml.matchAll(/<node\b[^>]*>/g)].map(m=>m[0]).find(predicate);assert.ok(node,'expected accessible system control');
- const match=node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(match);
- return match.slice(1).map(Number);
+ const node = accessibleNodes(xml).find(predicate);
+ assert.ok(node, 'expected accessible system control');
+ const match = node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+ assert.ok(match, 'missing bounds of system control');
+ const bounds = match.slice(1).map(Number);
+ assert.ok(bounds[2] > bounds[0] && bounds[3] > bounds[1], 'empty system control bounds: ' + node);
+ return bounds;
 };
 const tapNode=(xml,predicate,component=picker)=>{
  const [left,top,right,bottom]=boundsOf(xml,predicate);
  nativeInput(component,'tap',String(Math.floor((left+right)/2)),String(Math.floor((top+bottom)/2)));
+};
+const nativeHome = async name => {
+ const button = node => node.includes('class="android.widget.Button"') && /(?:text|content-desc)="Read \/ 首页"/.test(node);
+ const xml = await snapshot(name, activity, button);
+ tapNode(xml, button, activity);
+ await selectorExists(client, '[data-page="entries"]');
 };
 const click=async selector=>{await evaluate(client,`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center',behavior:'instant'})`);await sleep(100);await pointerClick(client,selector)};
 const status=()=>evaluate(client,`document.querySelector('[data-layout="settings-save-region"]')?.innerText||''`);
@@ -153,7 +186,7 @@ try{
   assert.deepEqual(await form(),before);assert.deepEqual(await stored('delayed-edit-db'),original);
  });
  await check('page-disposal-releases-waiter-and-old-provider-cannot-revive',async()=>{
-  resetDelay();await choose('delayed','delayed-leave');await pending();await click('[data-action="activate-home"]');await selectorExists(client,'[data-page="entries"]');
+  resetDelay();await choose('delayed','delayed-leave');await pending();await nativeHome('leave-pending-import');
   await click('[data-nav="settings"]');await selectorExists(client,'#settings-theme-mode');await advanced();
   // Physical provider still owns the old read. New caller must fail without stealing it.
   await click('[data-action="import-custom-css-file"]');await waitFor(client,`document.body.innerText.includes('已有主题文件正在载入')`);
@@ -168,8 +201,8 @@ try{
     save.scrollIntoView({block:'center',behavior:'instant'});
     save.addEventListener('click',e=>{window.__nativeSaveClick=e.isTrusted},{once:true,capture:true});
   })()`);
-  const saveTree=await snapshot('before-explicit-save',activity);
   const saveButton=n=>n.includes('class="android.widget.Button"') && /(?:text|content-desc)="保存设置"/.test(n);
+  const saveTree=await snapshot('before-explicit-save',activity,saveButton);
   const bounds=boundsOf(saveTree,saveButton);
   const displays=text('shell','dumpsys','window','displays');
   const bars={};
@@ -188,7 +221,7 @@ try{
   await waitFor(client,`document.querySelector('[data-layout="settings-save-region"]').dataset.state==='clean'`,10000);
   assert.match(await status(),/设置已保存/);
   assert.deepEqual(await stored('saved-db'),{...original,custom_css:valid});
-  await click('[data-action="activate-home"]');await selectorExists(client,'[data-page="entries"]');await click('[data-nav="settings"]');await selectorExists(client,'#settings-theme-mode');await advanced();
+  await nativeHome('leave-saved-settings');await click('[data-nav="settings"]');await selectorExists(client,'#settings-theme-mode');await advanced();
   await waitFor(client,`document.querySelector('#settings-custom-css').value===${JSON.stringify(displayedValid)}`);assert.equal((await form()).preview,'37');await snapshot('saved-reopened',activity);
  });
  }
