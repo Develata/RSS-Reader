@@ -9,6 +9,21 @@ pub(super) enum FeedPrompt {
     Import,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ConfigImportState {
+    Idle,
+    Confirming,
+    Importing,
+}
+
+impl ConfigImportState {
+    pub(super) fn cancel_confirmation(&mut self) {
+        if *self == Self::Confirming {
+            *self = Self::Idle;
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct FeedsPageState {
     pub(super) edit: FeedEditState,
@@ -21,7 +36,7 @@ pub(crate) struct FeedsPageState {
     pub(crate) add_token: u64,
     pub(crate) config_text: String,
     pub(crate) opml_text: String,
-    pub(crate) pending_config_import: bool,
+    pub(super) config_import: ConfigImportState,
     pub(crate) pending_delete_feed: Option<i64>,
     /// A confirmed delete cannot be cancelled or submitted a second time.
     pub(crate) removing_feed: Option<i64>,
@@ -68,7 +83,7 @@ impl FeedsPageState {
             add_token: 0,
             config_text: String::new(),
             opml_text: String::new(),
-            pending_config_import: false,
+            config_import: ConfigImportState::Idle,
             pending_delete_feed: None,
             removing_feed: None,
             feeds: Vec::new(),

@@ -68,7 +68,7 @@ pub(crate) enum FeedsPageIntent {
     SnapshotLoaded(Result<FeedsPageSnapshot, UiFailure>),
     ConfigTextExported(String),
     OpmlTextExported(String),
-    PendingConfigImportSet(bool),
+    ConfigImportFinished,
     PendingDeleteFeedSet(Option<i64>),
     SetStatus {
         message: String,
