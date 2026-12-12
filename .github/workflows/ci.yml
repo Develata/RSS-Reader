@@ -140,8 +140,10 @@ jobs:
         run: |
           python3 scripts/check_ui_feedback_matrix.py
           python3 scripts/test_ui_feedback_matrix.py
-      - name: Check browser traffic tracking and acceptance error reporting
-        run: node --test scripts/browser/api_traffic.test.mjs scripts/browser/server_acceptance.test.mjs scripts/browser/workspace_response_probe.test.cjs
+      - name: Check browser traffic, acceptance errors and Android relaunch
+        run: >-
+          node --test scripts/browser/api_traffic.test.mjs scripts/browser/server_acceptance.test.mjs
+          scripts/browser/workspace_response_probe.test.cjs scripts/browser/android_launcher.test.cjs
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt

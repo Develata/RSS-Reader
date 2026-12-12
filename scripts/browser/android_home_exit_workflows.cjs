@@ -3,16 +3,19 @@ const assert = require('node:assert/strict');
 const { chromium, expect } = require('playwright/test');
 
 const {taskState, expectTaskRemoved} = require('./android_task_state.cjs');
+const {launchReader} = require('./android_launcher.cjs');
 
-async function withLauncherPage(adb, pkg, run) {
-  adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER',
-    '-n', pkg + '/dev.dioxus.main.MainActivity');
-  const pid = adb('shell', 'pidof', '-s', pkg).trim();
-  assert.match(pid, /^\d+$/);
+async function openLauncherPage(adb, pkg, report) {
+  report.launcher = await launchReader(adb, pkg);
+  console.log('B10 launcher', JSON.stringify(report.launcher));
+  const {pid} = report.launcher;
   const port = adb('forward', 'tcp:0', 'localabstract:webview_devtools_remote_' + pid).trim();
   assert.match(port, /^\d+$/);
   const endpoint = 'http://127.0.0.1:' + port;
   let browser;
+  const close = async () => {
+    try { await browser?.close(); } finally { adb('forward', '--remove', 'tcp:' + port); }
+  };
   try {
     await expect.poll(async () => {
       try {
@@ -23,9 +26,11 @@ async function withLauncherPage(adb, pkg, run) {
     browser = await chromium.connectOverCDP(endpoint, {noDefaults: true});
     const page = browser.contexts().flatMap(ctx => ctx.pages()).find(p => /dioxus/.test(p.url()));
     await expect(page.locator('[data-page="entries"]')).toHaveAttribute('data-position-ready', 'true', {timeout: 30000});
-    await run(page);
-  } finally {
-    try { await browser?.close(); } finally { adb('forward', '--remove', 'tcp:' + port); }
+    assert.equal(adb('shell', 'pidof', '-s', pkg).trim(), pid, 'the launched process must still own the WebView');
+    return {page, close};
+  } catch (error) {
+    await close();
+    throw error;
   }
 }
 
@@ -105,8 +110,15 @@ async function androidHomeExit({page, adb, pkg, check, report, systemBack, scree
     systemBack();
     report.confirmedExit = {before, after: await expectTaskRemoved(shell, pkg)};
   });
-  await withLauncherPage(adb, pkg, async relaunched => {
+  let launcher;
+  try {
     await check('launcher-opens-new-task-with-saved-article', async () => {
+      const owner = report.confirmedExit.after.foreground.split('/')[0];
+      await expect.poll(() => shell('dumpsys', 'window', 'displays').split('\n')
+        .some(line => line.includes('mCurrentFocus=Window') && line.includes(' ' + owner + '/')),
+        {timeout: 8000, message: 'the system has transferred input focus after exit'}).toBe(true);
+      launcher = await openLauncherPage(adb, pkg, report);
+      const relaunched = launcher.page;
       const fresh = state();
       assert.equal(fresh.foreground, component);
       assert.notEqual(fresh.foregroundTask, original.foregroundTask);
@@ -127,7 +139,9 @@ async function androidHomeExit({page, adb, pkg, check, report, systemBack, scree
       shell('input', 'keyevent', '4', '4'); // Two distinct presses, no wait for a frame or a hint.
       report.rapidExit = await expectTaskRemoved(shell, pkg);
     });
-  });
+  } finally {
+    await launcher?.close();
+  }
   const {hintText, hintLifetimeMs, resumes, confirmedExit, relaunch, rapidStart, rapidExit} = report;
   console.log('B09-B11 test APK', JSON.stringify({
     hintText, hintLifetimeMs, resumes, confirmedExit, relaunch, rapidStart, rapidExit,
