@@ -50,7 +50,7 @@ mod tests {
                 Failed(failure::plain("earlier")),
                 SetStatus { message: "来自配置包".into(), tone: "success".into() },
                 SettingsReplaced(UserSettings { theme: ThemeMode::Light, ..Default::default() }),
-                PendingConfigImportSet(false),
+                ConfigImportFinished,
                 BumpReload,
             ],
             |settings| applied.push(settings.theme),

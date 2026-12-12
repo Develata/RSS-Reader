@@ -81,7 +81,7 @@ async function sources(page) {
   await chooser.getByRole('checkbox', { name: 'Alpha', exact: true }).check();
   assert.equal(await chooser.locator(action('edit-feed')).count(), 0, 'article source popup is filtering only');
   await page.locator(action('apply-source-filter')).click();
-  await page.waitForFunction(() => document.querySelector('.source-filter-trigger span').textContent === '…');
+  await page.waitForFunction(() => document.querySelector('.source-filter-trigger span').textContent === '已选 1 个');
   // The selected-scope label is immediate, while the real server list is async.
   // Wait for this fixture's filtered total before inspecting the returned rows.
   await page.waitForFunction(() => document.querySelector('.entries-count').textContent === '12 篇');
@@ -120,14 +120,14 @@ async function editing(page) {
   await page.locator('#feed-edit-dialog').waitFor({ state: 'detached' });
   await page.locator('[data-action="activate-home"]').first().click(); await ready(page);
   // Home may briefly present cached rows before reloading the edited URL scope.
-  await expect(page.locator('.source-filter-trigger span')).toHaveText('…');
+  await expect(page.locator('.source-filter-trigger span')).toHaveText('已选 1 个');
   await expect(page.locator('[data-position-entry="72"]')).toHaveAttribute('data-read', 'true');
   await expect(page.locator('.entries-count'), 'URL edit keeps selected source scope').toHaveText('12 篇');
   await expect(page.locator(`${rows} [data-slot="entry-card-meta"]`).first()).toHaveText('少数派 · 精选 · 2026-09-02');
 }
 
 async function responsive(page) {
-  for (const [width, height] of [[1920, 1080], [1536, 864], [760, 1000], [390, 844], [360, 800]]) {
+  for (const [width, height] of [[1920, 1080], [1536, 864], [760, 1000], [480, 844], [390, 844], [320, 800]]) {
     await page.setViewportSize({ width, height });
     await page.locator(action('select-current-page')).scrollIntoViewIfNeeded();
     const metrics = await page.evaluate(() => {
@@ -152,11 +152,11 @@ async function responsive(page) {
       });
       for (const [index, button] of toolbar.buttons.entries()) {
         assert.ok(button.width >= 44 && button.height >= 44, `${width}px toolbar hit target`);
-        assert.ok(Math.abs(button.y - toolbar.title.y) <= 1, `${width}px actions stay in the title row`);
+        assert.ok(width <= 600 ? button.y >= toolbar.title.bottom : Math.abs(button.y - toolbar.title.y) <= 1, `${width}px toolbar row`);
         if (index) assert.ok(button.x >= toolbar.buttons[index-1].right, `${width}px toolbar actions do not overlap`);
       }
       assert.ok(Math.abs(toolbar.buttons[3].right - toolbar.panel.right) <= 1, `${width}px directory opens from the far right`);
-      assert.ok(toolbar.buttons[0].x >= toolbar.title.right, `${width}px title does not overlap actions`);
+      assert.ok(width <= 600 || toolbar.buttons[0].x >= toolbar.title.right, `${width}px title does not overlap actions`);
       await page.locator(action('open-directory')).click();
       assert.equal(await page.locator(rail).isVisible(), true);
       await page.locator(action('close-directory')).click();
@@ -165,9 +165,9 @@ async function responsive(page) {
   }
   await page.locator(action('select-entry')).first().focus();
   await page.keyboard.press('Space');
-  assert.equal(await page.locator(selected).count(), 1, 'keyboard can select an article');
+  await expect(page.locator(selected), 'keyboard can select an article').toHaveCount(1);
   await page.keyboard.press('Space');
-  assert.equal(await page.locator(selected).count(), 0);
+  await expect(page.locator(selected), 'keyboard can clear the same selection').toHaveCount(0);
   await page.locator(action('open-source-filter')).click();
   assert.equal(await page.locator('#source-filter-dialog').isVisible(), true);
   await page.setViewportSize({ width: 1536, height: 864 });
@@ -188,7 +188,7 @@ async function toolbarThemes(page) {
     const split = session.cookie.indexOf('=');
     await page.context().addCookies([{name:session.cookie.slice(0,split), value:session.cookie.slice(split+1), url:fixture.origin, httpOnly:true, sameSite:'Strict'}]);
     await page.goto(fixture.origin + '/entries'); await ready(page);
-    for (const width of [360, 600, 601, 760, 1000, 1001, 1200]) {
+    for (const width of [320, 480, 600, 601, 720, 1000, 1001, 1200]) {
       await page.setViewportSize({width, height:900});
       if (await page.locator(rail).isVisible()) await page.locator(action('close-directory')).click();
       const geometry = await page.evaluate(() => {
@@ -200,8 +200,8 @@ async function toolbarThemes(page) {
       assert.equal(geometry.overflow, false, label);
       geometry.buttons.forEach((button, index) => {
         assert.ok(button.width>=44 && button.height>=44, `${label} hit area`);
-        assert.ok(Math.abs(button.y-geometry.title.y)<1, `${label} title row`);
-        assert.ok(button.x>=(index?geometry.buttons[index-1].right:geometry.title.right)-1, `${label} no overlap`);
+        assert.ok(width <= 600 ? button.y >= geometry.title.bottom : Math.abs(button.y-geometry.title.y)<1, `${label} title row`);
+        assert.ok(button.x>=(index?geometry.buttons[index-1].right:width<=600?geometry.toolbar.x:geometry.title.right)-1, `${label} no overlap`);
       });
       assert.ok(Math.abs(geometry.buttons[3].right-geometry.toolbar.right)<1, `${label} right edge`);
       await page.locator(action('open-directory')).click();
@@ -216,11 +216,11 @@ async function toolbarThemes(page) {
         const original=e.textContent;
         e.textContent='已选 12345678901234567890';
         const title=e.parentElement.getBoundingClientRect(), actions=document.querySelector('.entries-toolbar-actions').getBoundingClientRect();
-        const result={sameRow:Math.abs(title.y-actions.y)<1, fits:title.right<=actions.left+1, ellipsis:getComputedStyle(e).textOverflow};
+        const result={sameRow:Math.abs(title.y-actions.y)<1, fits:title.right<=actions.left+1, below:actions.top>=title.bottom, complete:e.scrollWidth<=e.clientWidth+1, ellipsis:getComputedStyle(e).textOverflow};
         e.textContent=original;
         return result;
       });
-      assert.ok(longCount.sameRow && longCount.fits && longCount.ellipsis==='ellipsis', `${label} long count stays inside the title`);
+      assert.ok(width <= 600 ? longCount.below && longCount.complete : longCount.sameRow && longCount.fits && longCount.ellipsis==='ellipsis', `${label} long count stays inside the title`);
     }
   }
 }
@@ -712,7 +712,7 @@ async function preferencesSurviveNavigation(page) {
     await page.locator('#feed-edit-dialog').waitFor({ state: 'detached' });
     await page.locator('[data-action="activate-home"]').first().click();
     await ready(page);
-    await expect(page.locator('.source-filter-trigger span')).toHaveText('…');
+    await expect(page.locator('.source-filter-trigger span')).toHaveText('已选 1 个');
     await expect(page.getByRole('button', { name: '仅未读', exact: true })).toHaveAttribute('aria-pressed', 'true');
     const stored = await page.evaluate(async () => {
       const input = encodeURIComponent(JSON.stringify({load_preferences:true,load_feeds:false}));
@@ -971,30 +971,45 @@ async function dialogComposition(page) {
   }
 }
 
-module.exports = { seed, selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, markingWhilePaging, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes };
+const scenarios = { selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, markingWhilePaging, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes };
+
+module.exports = { seed, ...scenarios };
+
 if (require.main === module) (async () => {
+  const fs = require('node:fs/promises');
+  const path = require('node:path');
   const { chromium } = require('playwright');
+  const output = path.resolve(process.env.ARTIFACT_DIR || 'target/workspace-server-regression');
+  const report = { suite: 'workspace', status: 'failed', results: [], pageErrors: [] };
+  await fs.mkdir(output, { recursive: true });
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN });
+  let page;
   try {
     const context = await browser.newContext({ viewport: { width: 1536, height: 864 } });
-    const errors = [];
-    context.on('page', opened => opened.on('pageerror', error => errors.push(error.message)));
-    const page = await context.newPage();
+    context.on('page', opened => opened.on('pageerror', error => report.pageErrors.push(error.message)));
+    page = await context.newPage();
     page.setDefaultTimeout(15000);
-    await fixture.install(context, require('node:path').resolve(__dirname,'../..'));
+    await fixture.install(context, path.resolve(__dirname, '../..'));
     await seed(page, fixture.origin);
-    for (const [name, run] of Object.entries({ selection, sources, editing, responsive, editEdges, queryStability, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, markingWhilePaging, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes })) {
-      try { console.log(`START ${name}`); await run(page); console.log(`PASS ${name}`); }
-      catch (error) {
-        const fs = require('node:fs/promises'), path = require('node:path');
-        const output = path.resolve(process.env.ARTIFACT_DIR || 'target/workspace-server-regression');
-        await fs.mkdir(output, {recursive:true});
-        await fs.writeFile(path.join(output, `failure-${name}.html`), await page.content());
-        await page.screenshot({path:path.join(output, `failure-${name}.png`)});
+    for (const [name, run] of Object.entries(scenarios)) {
+      console.log('START ' + name);
+      try {
+        await run(page);
+        report.results.push({ name, pass: true });
+        console.log('PASS ' + name);
+      } catch (error) {
+        report.results.push({ name, pass: false, error: String(error.stack) });
+        await fs.writeFile(path.join(output, 'failure-' + name + '.html'), await page.content());
+        await page.screenshot({ path: path.join(output, 'failure-' + name + '.png') });
         throw error;
       }
     }
-    assert.deepEqual(errors, []);
+    assert.deepEqual(report.pageErrors, []);
+    report.status = 'passed';
     console.log('PASS no page errors');
-  } finally { await browser.close(); }
+  } finally {
+    report.serverBuild = page && fixture.get(page)?.server.buildId;
+    await fs.writeFile(path.join(output, 'acceptance.json'), JSON.stringify(report, null, 2));
+    await browser.close();
+  }
 })().catch(error => { console.error(error); process.exitCode = 1; });

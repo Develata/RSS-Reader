@@ -60,14 +60,16 @@ pub fn AppNav(on_back: Option<EventHandler<()>>) -> Element {
                 }
                 if shell.is_search() {
                     form {
+                        key: "{shell.search_replacement()}",
                         "data-layout": "app-nav-search",
                         onsubmit: move |event| { event.prevent_default(); submit_shell.submit_search(); },
                         input {
                             id: "app-nav-search-input", "data-slot": "app-nav-search-input", "data-field": "entry-search",
                             r#type: "search", placeholder: "搜索文章标题", aria_label: "搜索文章标题",
-                            value: shell.entry_search(),
+                            // The WebView owns live typing. Native IPC can deliver an older echo after the next keystroke.
+                            initial_value: shell.entry_search(),
                             onmounted: move |event| async move { let _ = event.set_focus(true).await; },
-                            oninput: move |event| update_shell.set_entry_search(event.value()),
+                            oninput: move |event| update_shell.record_entry_search(event.value()),
                             onkeydown: move |event| {
                                 if event.key() == Key::Escape && event.modifiers().is_empty() && !event.is_composing() {
                                     escape_shell.close_search();

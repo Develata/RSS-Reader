@@ -58,7 +58,7 @@ export async function checkSourceFilterContracts(client, assertThat) {
   await press(client, choices);
   await waitFor(client, `!document.querySelector('${apply}').disabled`);
   await press(client, apply);
-  await waitFor(client, `!document.querySelector('${dialog}') && document.querySelector('${trigger}').textContent.includes('…') && document.querySelector('[data-page="entries"]').dataset.positionReady === 'true'`);
+  await waitFor(client, `!document.querySelector('${dialog}') && document.querySelector('${trigger}').textContent.includes('已选 1 个') && document.querySelector('[data-page="entries"]').dataset.positionReady === 'true'`);
   assertThat('applying source draft clears article selection', await evaluate(client,
     `[...document.querySelectorAll('[data-action="select-entry"]')].every(e=>!e.checked)`));
   await press(client, trigger);

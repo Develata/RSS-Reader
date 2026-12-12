@@ -297,7 +297,7 @@ mod tests {
         let mut receiver = Some(receiver);
         dom.in_scope(page_scope, || {
             session.dispatch_intent(shown_snapshot());
-            session.dispatch_intent(FeedsPageIntent::PendingConfigImportSet(true));
+            session.dispatch_intent(FeedsPageIntent::ImportConfigRequested);
             session.dispatch_intent_with(FeedsPageIntent::ImportConfigRequested, |command| {
                 assert!(matches!(command, UiCommand::Feeds(FeedsCommand::ImportConfig { .. })));
                 let receiver = receiver.take().expect("one import command");
@@ -318,7 +318,7 @@ mod tests {
         };
         sender
             .send(vec![
-                UiIntent::FeedsPage(FeedsPageIntent::PendingConfigImportSet(false)),
+                UiIntent::FeedsPage(FeedsPageIntent::ConfigImportFinished),
                 UiIntent::FeedsPage(FeedsPageIntent::BumpReload),
                 UiIntent::FeedsPage(FeedsPageIntent::SettingsReplaced(replaced.clone())),
                 UiIntent::FeedsPage(FeedsPageIntent::SetStatus {
@@ -352,14 +352,14 @@ mod tests {
         let reply = replaced.clone();
         dom.in_scope(ScopeId::APP, || {
             session.dispatch_intent(shown_snapshot());
-            session.dispatch_intent(FeedsPageIntent::PendingConfigImportSet(true));
+            session.dispatch_intent(FeedsPageIntent::ImportConfigRequested);
             let mut reply = Some(reply);
             session.dispatch_intent_with(FeedsPageIntent::ImportConfigRequested, |command| {
                 assert!(matches!(command, UiCommand::Feeds(FeedsCommand::ImportConfig { .. })));
                 let settings = reply.take().expect("one import command");
                 async move {
                     vec![
-                        UiIntent::FeedsPage(FeedsPageIntent::PendingConfigImportSet(false)),
+                        UiIntent::FeedsPage(FeedsPageIntent::ConfigImportFinished),
                         UiIntent::FeedsPage(FeedsPageIntent::BumpReload),
                         UiIntent::FeedsPage(FeedsPageIntent::SettingsReplaced(settings)),
                     ]
@@ -370,7 +370,10 @@ mod tests {
         dom.in_scope(ScopeId::APP, || {
             let theme = consume_context::<ThemeController>();
             assert_eq!(*theme.settings.peek(), replaced);
-            assert!(!session.snapshot().pending_config_import);
+            assert!(
+                session.snapshot().config_import
+                    == crate::pages::feeds_page::state::ConfigImportState::Idle
+            );
             // Every page re-reads what the import changed, a settings page opened meanwhile
             // too (review C4B-B-03).
             assert_eq!(session.shell.library_revision(), 1);

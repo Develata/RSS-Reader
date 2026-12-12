@@ -42,9 +42,9 @@ impl NumericField {
     }
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Default)]
 pub(super) struct NumericFeedback {
-    invalid_at: [Option<u64>; 4],
+    invalid_at: [Option<(u64, String)>; 4],
 }
 
 impl NumericFeedback {
@@ -56,13 +56,14 @@ impl NumericFeedback {
     ) -> Option<SettingsPatch> {
         let patch = field.parse(text);
         let slot = field as usize;
-        self.invalid_at[slot] = patch.is_none().then_some(revisions[slot]);
+        self.invalid_at[slot] = patch.is_none().then(|| (revisions[slot], text.to_owned()));
         patch
     }
 
-    pub(super) fn shows_hint(&self, field: NumericField, revisions: [u64; 4]) -> bool {
+    pub(super) fn invalid_input(&self, field: NumericField, revisions: [u64; 4]) -> Option<&str> {
         let slot = field as usize;
-        self.invalid_at[slot] == Some(revisions[slot])
+        let (revision, text) = self.invalid_at[slot].as_ref()?;
+        (*revision == revisions[slot]).then_some(text)
     }
 }
 
@@ -102,7 +103,7 @@ mod tests {
             ),
         ] {
             assert_eq!(feedback.input(field, text, [0; 4]), Some(expected));
-            assert!(!feedback.shows_hint(field, [0; 4]));
+            assert!(feedback.invalid_input(field, [0; 4]).is_none());
         }
     }
 
@@ -112,12 +113,12 @@ mod tests {
         for field in [RefreshInterval, ArchiveAfterMonths, EntriesPageSize] {
             for text in ["", "1.5", "-1", " 3", "4294967296"] {
                 assert!(feedback.input(field, text, [0; 4]).is_none(), "{field:?} {text:?}");
-                assert!(feedback.shows_hint(field, [0; 4]));
+                assert_eq!(feedback.invalid_input(field, [0; 4]), Some(text));
             }
         }
         for text in ["", "1,25", "NaN", "inf", "-inf", "1e100", "-1e100"] {
             assert!(feedback.input(ReaderFontScale, text, [0; 4]).is_none(), "{text:?}");
-            assert!(feedback.shows_hint(ReaderFontScale, [0; 4]));
+            assert!(feedback.invalid_input(ReaderFontScale, [0; 4]).is_some());
         }
     }
 }

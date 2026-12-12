@@ -1,0 +1,96 @@
+{
+  "suite": "native_files",
+  "identity": {
+    "platform": "android",
+    "serial": "emulator-5572",
+    "pid": 4706,
+    "package": "io.github.develata.rssreader.backpolicytest",
+    "apk": "/home/runner/work/RSS-Reader/RSS-Reader/target/android-ui-inputs/host.apk",
+    "source": "61dda5150a9fdfd6e3afc68e1e6a9b746c976141",
+    "artifactSha256": "ef9c60d44ce6cd6d9f2008b18b27f1c7dd679edf743aa74959330d4acce250c2",
+    "lockHelperSha256": "4f59a6b8cdf1552a722ee3409f4cd4dabed332e18324d3b7650ff5962a78a1ad",
+    "fixtureEntries": 100,
+    "cdp": "http://127.0.0.1:44405",
+    "abi": "arm64-v8a"
+  },
+  "status": "pass",
+  "platform": "android",
+  "serial": "emulator-5572",
+  "pkg": "io.github.develata.rssreader.backpolicytest",
+  "apkHash": "ef9c60d44ce6cd6d9f2008b18b27f1c7dd679edf743aa74959330d4acce250c2",
+  "source": "61dda5150a9fdfd6e3afc68e1e6a9b746c976141",
+  "checks": [
+    {
+      "name": "system-picker-cancel-preserves-draft-preview-and-storage",
+      "pass": true
+    },
+    {
+      "name": "utf8-bom-crlf-import-previews-exact-text-without-saving",
+      "pass": true
+    },
+    {
+      "name": "invalid-utf8-keeps-current-draft-preview-and-storage",
+      "pass": true
+    },
+    {
+      "name": "oversize-keeps-current-draft-preview-and-storage",
+      "pass": true
+    },
+    {
+      "name": "invalid-css-keeps-current-draft-preview-and-storage",
+      "pass": true
+    },
+    {
+      "name": "read-failure-keeps-current-draft-preview-and-storage",
+      "pass": true
+    },
+    {
+      "name": "exact-65536-byte-file-is-admitted",
+      "pass": true
+    },
+    {
+      "name": "later-edit-rejects-delayed-file-and-feedback",
+      "pass": true
+    },
+    {
+      "name": "page-disposal-releases-waiter-and-old-provider-cannot-revive",
+      "pass": true
+    },
+    {
+      "name": "explicit-save-persists-only-current-import-and-reopens",
+      "pass": true
+    }
+  ],
+  "pageErrors": [],
+  "picker": "com.google.android.documentsui/com.android.documentsui.picker.PickActivity",
+  "fixture": "test-only DocumentsProvider; actual system picker and ContentResolver; injected read failure/delay",
+  "scriptSha256": "24c4a301d821209ccb9b3331c1b9652f37dd21b7348e215b155a2d9cf5c0509d",
+  "webViewVersion": "Chrome/124.0.6367.219",
+  "viewportWidths": [
+    393
+  ],
+  "androidVersion": "15",
+  "sdk": "35",
+  "saveHit": {
+    "bounds": [
+      753,
+      2116,
+      1034,
+      2245
+    ],
+    "bars": {
+      "navigationBars": [
+        0,
+        2274,
+        1080,
+        2340
+      ],
+      "statusBars": [
+        0,
+        0,
+        1080,
+        136
+      ]
+    }
+  }
+}

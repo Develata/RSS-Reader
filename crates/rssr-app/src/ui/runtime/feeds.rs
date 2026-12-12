@@ -153,7 +153,7 @@ enum ConfigImportResult {
 }
 
 fn import_config_result(result: ConfigImportResult) -> Vec<UiIntent> {
-    let mut intents = vec![FeedsPageIntent::PendingConfigImportSet(false)];
+    let mut intents = vec![FeedsPageIntent::ConfigImportFinished];
     let (message, tone) = match result {
         ConfigImportResult::Imported(outcome) => {
             let summary = super::config_import_summary(&outcome);
@@ -285,7 +285,7 @@ mod tests {
                 .into_iter()
                 .filter_map(UiIntent::into_feeds_page_intent)
                 .collect::<Vec<_>>();
-            assert!(matches!(intents[0], FeedsPageIntent::PendingConfigImportSet(false)));
+            assert!(matches!(intents[0], FeedsPageIntent::ConfigImportFinished));
             let settings = intents.iter().find_map(|intent| match intent {
                 FeedsPageIntent::SettingsReplaced(settings) => Some(settings),
                 _ => None,

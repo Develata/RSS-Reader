@@ -33,6 +33,10 @@
 
 ---
 
+自定义 CSS 编辑框由系统编辑器保留当前输入、选区和组词。文件导入、预设选择或资料库返回了不同的有效 CSS 时才替换编辑框内容。取消选择或收到迟到的文件结果时保留正在编辑的文本。
+
+Android 的 edge-to-edge 窗口由宿主扣除系统栏与屏幕挖孔占用的区域，再把剩余 Insets 交给 WebView。固定阅读操作与设置保存按钮的视觉位置、无障碍边界和触摸位置共用该可用区域。
+
 ## 当前 UI 命令面
 
 当前页面通过 `UiCommand` → `execute_ui_command` → `UiIntent` 连接统一用例；
@@ -50,7 +54,7 @@ R 的可访问名称随实际动作变化：全局文章页为“Read / 刷新�
 | `data-action="activate-home"` | `resolve_home_action(AppRoute)`：只有全局 `EntriesPage` 返回 `ManualRefresh`；其他路由只导航到全局文章页 |
 | `data-action="refresh-all"`、首页下拉刷新 | 与 Home 再次点击共用 `AppShellState::manual_refresh` → `ShellCommand::ManualRefresh` → 既有 `RefreshPort` / application 刷新用例 |
 | `data-action="toggle-search"` | shell 的 `NavMode::Normal / Search` 切换；与 `Collapsed` 共用单一状态，收起时搜索操作不展开导航 |
-| `data-field="entry-search"` | shell 持有并持久化搜索词；Enter 进入全局文章页按标题搜索，Esc 退出搜索态（输入法 composing 期间放行 Esc） |
+| `data-field="entry-search"` | 系统输入框保留当前文字、选区与组词，shell 记录每次输入；Enter 提交标题查询，Esc 退出搜索态（组词期间放行）。显式清除筛选同步清空输入框和已提交查询 |
 | `data-nav="feeds"` / `settings` / `back` | 纯导航；返回按钮和 Android 系统返回复用 history / fallback 策略 |
 | `data-action="entry-page-previous"` / `entry-page-next` | 既有 Entries reducer 更新并限制页号，保持筛选和分组，滚至新页起点 |
 | `data-action="open-reader-image"` / `close-reader-image` | `ImageViewerState::Closed / Open`，复用已渲染图片地址；Esc、背景或 Android back 同样关闭 |
@@ -95,7 +99,7 @@ Reader 根节点的 `data-state` 由 Rust 中的当前文章身份、内容完�
 
 文章列表在筛选栏下显示 `entry-filter-summary`，其中 `entry-filter-summary-text` 概括当前搜索、已读、收藏与来源条件；单订阅页不显示未参与查询的来源偏好。`clear-entry-filters` 清空 shell 搜索和上述状态条件，重置第一页，沿既有查询、偏好保存和清空选择路径生效；分组、归档显示偏好与路由订阅范围保留。列表选项保留清除入口；有生效筛选且无匹配结果时，`entries-page-state[data-state="empty"]` 内另有同一动作的“清除筛选”按钮，操作后焦点回到可用的搜索框或列表选项。自动化应限定所在区域，不能假定该动作只有一个节点。空结果继续区分没有订阅、订阅尚无文章、文章已归档及当前筛选无匹配；没有生效筛选时不添加这个清除按钮。首次文章查询成功后才显示空结果说明；加载中或首次读取失败时只显示相应状态，不推断文章库为空。
 
-来源选择使用 `open-source-filter` 打开原生 dialog，Rust 管理草稿；全部／部分入口分别显示“全部来源”／“…”。完整名称在可搜索、可滚动的勾选列表内显示。旧 `entry-filters-source-chip` 与来源未读数槽位已退役；统计移至订阅页。分页只渲染一份 `entry-pagination`，位于页面 panel 的同级，固定于视口下方并预留 safe-area / 内容末尾空间。
+来源选择使用 `open-source-filter` 打开原生 dialog，Rust 管理草稿；全部／部分入口分别显示“全部来源”／“已选 N 个”。完整名称在可搜索、可滚动的勾选列表内显示。旧 `entry-filters-source-chip` 与来源未读数槽位已退役；统计移至订阅页。分页只渲染一份 `entry-pagination`，位于页面 panel 的同级，固定于视口下方并预留 safe-area / 内容末尾空间。
 
 ### 阅读工作区（2026-10-24）
 
@@ -119,11 +123,12 @@ Reader 根节点的 `data-state` 由 Rust 中的当前文章身份、内容完�
 - 来源编辑的异步结果由 `feed_id + edit_generation` 校验，关闭后重新打开同一来源也不会接纳上次访问的迟到结果。打开编辑取消旧的删除／覆盖导入确认；加载中可以关闭，保存中阻止重复提交以及关闭按钮／Esc／Android 返回的弹窗关闭操作。
 - 编辑身份、草稿和 gate 由页面内 `FeedEditState` 统一管理，原来的状态与校验语义不变。原生 dialog 的 `cancel` 与键盘 Esc 都经 Rust 关闭入口，覆盖保存按钮禁用后焦点移到 body 的情形，避免仅关闭原生弹窗而保存仍在进行。
 - 来源筛选和来源编辑中，输入法组词期间的 Esc 不关闭弹窗、不丢弃草稿；同时阻止 native dialog 的默认关闭，避免 Rust 状态仍打开而原生弹窗已关闭。组词结束后的 Esc 沿用取消逻辑，名称／URL 与来源勾选草稿都不自动保存。
+- 目录在 ≤1000px 通过具名原生 `dialog` 打开，初始焦点是收起按钮，Tab 循环，关闭回到触发按钮。打开期间跨到宽屏时焦点落在侧栏控件，虚拟目录保留已测行高和手动位置。
 - Android 系统返回沿用现有的 dismiss 优先路径：先关闭来源筛选、目录浮层或来源编辑，之后才返回上一页；来源编辑保存中消耗返回操作并等待结果。Web 的 Esc／取消行为保持不变。实机覆盖范围见本轮交接，编译与状态测试不替代系统返回验收。
 
-Android 外壳通过 `OnBackPressedDispatcher` 将系统返回经 JNI 放入有界输入队列，Rust 页面在自身 UI 任务中执行上述 dismiss / history / fallback 规则。页面卸载仅注销自己的监听代次，不能清掉新页面的监听；积压的重复输入合并。返回前捕获的忙碌标记使用跨线程共享的原子状态，因为 WebView 点击回调与 Dioxus 异步任务可能在不同线程执行；完成、超时或取消都释放标记，不能让下一次返回永久失效。WebView 不消费片段历史，Java 线程不读写 Dioxus 状态。根页无可返回目标时只把任务移入后台，不通过销毁 Activity 模拟返回。
+Android 外壳通过 `OnBackPressedDispatcher` 将系统返回及其单调时间戳经 JNI 交给当前 Rust 页面。首页的有界队列可保留两次按键，其他页面在等待导航时合并重复输入。页面卸载只注销自己的监听代次。尚无页面接收返回键时，Android 将任务移到后台。
 
-返回选择与首页提示由 `hooks/use_mobile_back_navigation/policy.rs` 私有策略管理，hook 只收集事实、发布显示投影和执行副作用。首页忽略历史，首次系统返回显示提示，5 秒内再次返回才退后台；超时后重新开始。提示代次拒绝旧计时器，恢复前台清除提示。工具栏保持同步导航，页面浮层及保存门禁仍由原页面拥有；这次模块提取不增加公开命令或宿主协议。
+返回选择与首页提示由 `hooks/use_mobile_back_navigation/policy.rs` 管理。首页首次系统返回显示“再按一次返回键退出”。在第一次按键的 5 秒期限内再次返回，宿主结束根 Activity 并将任务移出最近任务列表；到期后的按键开始新一轮。系统 Home 键保留任务，恢复前台清除退出提示。旧计时器按提示代次失效。工具栏使用同步导航，浮层与编辑保存继续优先消费系统返回。
 - `stats-grid` 中 `data-stat=feeds|entries|unread|archived` 是全局统计；归档计数为手动与自动归档的并集，不重复计数。
 
 `library.sqlite3` 的增量迁移 `0002_manual_archive.sql` 增加 `entries.is_archived`；`custom_title` 使用 v0.2 基线既有字段。已发布基线与根目录 v0.1 历史迁移保持原样。原生、正式 Web 与 Pages 共用 SQL 事务；批量写入仅处理已验证的显式 ID，单次提交失败整批回滚。来源编辑保持 feed ID，地址变化时清除旧缓存验证器并提升 generation，迟到的旧刷新不能覆盖新地址；工作区已选 URL 同步迁移。配置格式未增字段：JSON `title` 和 OPML 显示名导入时作为自定义名，刷新不会覆盖；导入不覆盖已有的远端原名，新导入来源在抓取前不伪造远端原名。重新导入后仍可用“使用原名”恢复已有远端名称。
@@ -131,6 +136,8 @@ Android 外壳通过 `OnBackPressedDispatcher` 将系统返回经 JNI 放入有�
 新增同版本 HTTP 路由 `POST /api/v1/entries/batch`、`GET /api/v1/feeds/{feed_id}`、`PATCH /api/v1/feeds/{feed_id}`，沿用认证、CSRF、build ID、请求体上限与统一错误处理。`LocalBackend` 和 `HttpBackend` 实现同一接口；未新增 crate 或扩大配置同步范围。
 
 ### 订阅相关
+
+配置包替换分两次点击。第一次请求确认；修改输入会撤销确认和对应提示。确认提交后，按钮进入 `data-state="pending"`，禁用并设置 `aria-busy`，状态栏显示正在导入。等待期间可以继续编辑文本，当前回执只结束已提交的请求。再次导入新文本需要重新确认。
 
 - 添加订阅
 - 删除订阅
@@ -156,7 +163,9 @@ App 任务的回执只交给发起它的页面实例。若该实例已卸载，�
 
 四个主要页面的主标题为 `h1`，应用自身的小节标题按层级递进；Reader 正文中的来源 HTML 保留内容标题语义，不作为应用导航层级改写。字号由稳定的 `data-slot` 样式控制。
 
-`data-layout="reader-shortcut-scope"` 是可用 Tab 进入的具名 `region`，提供 M / F / J / K / 左右方向键说明和可见焦点。快捷键监听整个阅读页，不要求焦点在阅读区（`pages/reader_page/webview/reader_shortcuts.js`）；输入框与可编辑区域内、带修饰键、输入法组合中、自动重复以及图片查看器打开时的事件放行。底栏固定在视口底部，渲染在阅读页之外，以免主题的 `backdrop-filter` 困住 fixed 定位。收藏按钮的固定名称与 `aria-pressed` 搭配，底栏四个装饰图标均为 `aria-hidden="true"`。
+`data-layout="reader-shortcut-scope"` 是可用 Tab 进入的具名 `region`，提供 M / F / J / K / 左右方向键说明和可见焦点。快捷键监听整个阅读页，不要求焦点在阅读区（`pages/reader_page/webview/reader_shortcuts.js`）；输入框与可编辑区域内、带修饰键、输入法组合中、自动重复以及图片查看器打开时的事件放行。四项快捷操作渲染在阅读页面板之外。各屏宽均采用四列流内吸底工具栏，桌面居中，手机贴底并预留安全区。已读开关同时提供当前状态、`aria-pressed` 和下一步操作的提示。收藏按钮的固定名称与 `aria-pressed` 搭配，底栏四个装饰图标均为 `aria-hidden="true"`。
+
+进入文章时上下栏可见。轻点正文或阅读区空白切换两栏，滚动约一行收起，到达页首或页尾重新显示。短文停在原地时仍可点按切换。展开搜索、在工具栏内用键盘操作、选字、激活链接和图片时保留原交互。Tab 先显示两栏再移动焦点。几何占位与文末预留始终相同，进入下一篇时重新显示。Reader WebView 适配器持有本次访问的显隐和手势监听，正文位置、图片查看器、业务命令各自沿用原有责任边界。
 
 按键与动作统一定义在普通 Rust `ui/reader_shortcuts/policy.rs` 的 `BINDINGS`，当前 WebView 由同模块的适配代码生成静态配置并共用 `shortcut_input.js`。页面专用 hook 归 `pages/reader_page/shortcuts.rs`，共享阅读位置不引用页面模块。切文位置仍在捕获阶段测量，保留对已被阻止事件的原采集行为；冒泡阶段才检查 `defaultPrevented` 并同步阻止默认动作。此区别、作用域及受控输入验收见[快捷键适配边界](./native-ui-preparation.md#reader-快捷键定义与同步边界2026-10-30)。
 

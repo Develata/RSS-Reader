@@ -1,6 +1,9 @@
 use rssr_domain::FeedSummary;
 
-use super::{session::FeedsPageSession, state::FeedsPageState};
+use super::{
+    session::FeedsPageSession,
+    state::{ConfigImportState, FeedsPageState},
+};
 
 #[derive(Clone, PartialEq)]
 pub(crate) struct FeedsPageFacade {
@@ -97,20 +100,32 @@ impl FeedsPageFacade {
         self.session.set_opml_text(value);
     }
 
-    pub(crate) fn is_config_import_pending(&self) -> bool {
-        self.snapshot.pending_config_import
+    pub(crate) fn is_confirming_config_import(&self) -> bool {
+        self.snapshot.config_import == ConfigImportState::Confirming
+    }
+
+    pub(crate) fn is_config_importing(&self) -> bool {
+        self.snapshot.config_import == ConfigImportState::Importing
     }
 
     pub(crate) fn config_import_button_variant(&self) -> &'static str {
-        if self.is_config_import_pending() { "danger" } else { "secondary" }
+        if self.is_confirming_config_import() { "danger" } else { "secondary" }
     }
 
     pub(crate) fn config_import_button_label(&self) -> &'static str {
-        if self.is_config_import_pending() { "确认覆盖导入" } else { "导入配置" }
+        match self.snapshot.config_import {
+            ConfigImportState::Idle => "导入配置",
+            ConfigImportState::Confirming => "确认覆盖导入",
+            ConfigImportState::Importing => "正在导入…",
+        }
     }
 
     pub(crate) fn config_import_state(&self) -> &'static str {
-        if self.is_config_import_pending() { "confirm" } else { "idle" }
+        match self.snapshot.config_import {
+            ConfigImportState::Idle => "idle",
+            ConfigImportState::Confirming => "confirm",
+            ConfigImportState::Importing => "pending",
+        }
     }
 
     pub(crate) fn is_delete_pending_for(&self, feed_id: i64) -> bool {

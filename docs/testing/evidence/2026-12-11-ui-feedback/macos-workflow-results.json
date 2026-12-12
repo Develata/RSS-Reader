@@ -1,0 +1,209 @@
+{
+  "commit": "7e54d69d94ec448b54cb271dd3459143b6d9a89e",
+  "profile": "macos",
+  "sources": {
+    "MAC": {
+      "path": "macos/acceptance.json",
+      "sha256": "1ad247e09e6ac78f0ef28e656ea0b96ab26a8ce138e1fd80cee2a08cb1fe5fff",
+      "binarySha256": "e979a65830173c42982a2d6a8aa4821909d006fe08043bb4002f960490550559",
+      "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+      "status": "passed"
+    }
+  },
+  "workflows": {
+    "A01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "A02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "A03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "A04": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "F01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "F02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "F03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "F04": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "F05": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "F06": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "L01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "L02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "L03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "L04": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "L05": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "D01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "D02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "D03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "R01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "R02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "R03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "S01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "S02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "S03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "S04": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "S05": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "X01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "X02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "X03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "E01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "E02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "E03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "X04": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "X07": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "X05": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "X06": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "P01": {
+      "host": "pages",
+      "status": "other-host"
+    },
+    "P03": {
+      "host": "macos",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "MAC",
+          "name": "directory-modal",
+          "status": "passed"
+        }
+      ]
+    },
+    "P04": {
+      "host": "macos",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "MAC",
+          "name": "theme-persistence",
+          "status": "passed"
+        }
+      ]
+    },
+    "W01": {
+      "host": "windows",
+      "status": "other-host"
+    },
+    "W02": {
+      "host": "windows",
+      "status": "other-host"
+    },
+    "B01": {
+      "host": "android",
+      "status": "other-host"
+    },
+    "B02": {
+      "host": "android",
+      "status": "other-host"
+    },
+    "B03": {
+      "host": "android",
+      "status": "other-host"
+    },
+    "P02": {
+      "host": "device",
+      "status": "manual"
+    }
+  }
+}

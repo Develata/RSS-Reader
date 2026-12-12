@@ -36,6 +36,11 @@ pub(super) fn ThemePresetSections(facade: SettingsPageFacade) -> Element {
                     "data-theme-preset": "none",
                     h4 { "data-slot": "theme-card-title", "默认主题" }
                     p { "data-slot": "page-intro", "暖纸浅色与墨青深色，随上方外观切换。" }
+                    div { "data-slot": "theme-card-swatches", aria_hidden: "true",
+                        for swatch in ["#f4efe6", "#b04a2f", "#0f1518"] {
+                            span { "data-slot": "theme-card-swatch", style: "background:{swatch}" }
+                        }
+                    }
                     button {
                         class: "button",
                         "data-variant": default_variant,
@@ -60,6 +65,7 @@ pub(super) fn ThemePresetSections(facade: SettingsPageFacade) -> Element {
                                 "data-state": "{facade.theme_card_state(preset.key)}",
                                 "data-theme-preset": "{preset.key}",
                                 h4 { "data-slot": "theme-card-title", "{preset_name}" }
+                                p { "data-slot": "page-intro", "{preset.description}" }
                                 div { "data-slot": "theme-card-swatches", aria_hidden: "true",
                                     for swatch in preset_swatches {
                                         span { "data-slot": "theme-card-swatch", style: "background:{swatch}" }

@@ -611,7 +611,7 @@
 [data-slot="pull-refresh"] {
   display: block;
   position: sticky;
-  top: calc(84px + var(--safe-area-top));
+  top: calc(var(--entries-nav-height, 46px) + 18px + var(--safe-area-top));
   height: 0;
   z-index: 9;
   text-align: center;

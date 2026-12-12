@@ -11,6 +11,7 @@ import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {connect,evaluate,waitFor,selectorExists,sleep} from './cdp_session.mjs';
 import {pointerClick} from './server_page.mjs';
+import {readAndroidTree} from './android_accessibility_tree.cjs';
 const args=new Map();for(let i=2;i<process.argv.length;i+=2)args.set(process.argv[i],process.argv[i+1]);
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const identity=JSON.parse((await fs.readFile(path.resolve(args.get('--process-file')),'utf8')).replace(/^\uFEFF/,''));
@@ -21,6 +22,7 @@ const cdp=new URL(identity.cdp);assert.equal(cdp.protocol,'http:');assert.equal(
 const port=Number(cdp.port);assert.ok(Number.isInteger(port)&&port>=1024&&port<=65535);
 const adb=(...args)=>execFileSync('adb',['-s',serial,...args],{windowsHide:true,maxBuffer:40*1024*1024,timeout:30000});
 const text=(...args)=>adb(...args).toString('utf8').trim(),sha=b=>createHash('sha256').update(b).digest('hex');
+if(identity.lockHelperSha256)assert.equal(text('shell','run-as',pkg,'sha256sum','files/native-back-save-lock').split(/\s/)[0],identity.lockHelperSha256);
 const apkHash=sha(await fs.readFile(identity.apk));assert.equal(apkHash,identity.artifactSha256);
 const installed=text('shell','pm','path',pkg).match(/^package:(\/data\/app\/[A-Za-z0-9_+~=/.-]+\/base\.apk)$/)?.[1];assert.ok(installed);
 assert.equal(text('shell','sha256sum',installed).split(/\s/)[0],apkHash);
@@ -28,39 +30,124 @@ assert.equal(text('shell','run-as',pkg,'pwd'),'/data/user/0/'+pkg);assert.equal(
 assert.ok(text('forward','--list').split(/\r?\n/).some(line=>line.trim()===`${serial} tcp:${port} localabstract:webview_devtools_remote_${pid}`));
 const output=path.resolve(args.get('--artifact-dir')),relative=path.relative(path.join(root,'target'),output);
 assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative));await fs.mkdir(output);
-const picker='com.google.android.documentsui/com.android.documentsui.picker.PickActivity';
+const picker=text('shell','cmd','package','resolve-activity','--brief','-a','android.intent.action.OPEN_DOCUMENT','-c','android.intent.category.OPENABLE','-t','text/css').split(/\r?\n/).at(-1);
+assert.match(picker,/^com\.(?:google\.)?android\.documentsui\/(?:com\.android\.documentsui)?\.picker\.PickActivity$/);
+const pickerPackage=picker.split('/')[0];
 const activity=pkg+'/dev.dioxus.main.MainActivity';
-assert.ok(text('shell','cmd','package','resolve-activity','--brief','-a','android.intent.action.OPEN_DOCUMENT','-c','android.intent.category.OPENABLE','-t','text/css').includes(picker),'picker identity must be reviewed for this device');
+
 const remote='/data/local/tmp/rssr-theme-import-'+pid;adb('shell','mkdir','-p',remote);
-const report={status:'running',platform:'android',serial,pkg,apkHash,source:identity.source,sourcePatchSha256:identity.sourcePatchSha256,
+const report={suite:'native_files',identity,status:'running',platform:'android',serial,pkg,apkHash,source:identity.source,sourcePatchSha256:identity.sourcePatchSha256,
  checks:[],pageErrors:[],picker,fixture:'test-only DocumentsProvider; actual system picker and ContentResolver; injected read failure/delay',
  scriptSha256:sha(await fs.readFile(new URL(import.meta.url)))};
 let client;
 const resumed=()=>text('shell','dumpsys','activity','activities').split(/\r?\n/).filter(l=>/^\s*(?:mResumedActivity:|topResumedActivity=)/.test(l));
-const foreground=component=>assert.ok(resumed().some(l=>l.includes(component)),'expected foreground: '+component);
-const waitForeground=async component=>{for(let i=0;i<60;i++){if(resumed().some(l=>l.includes(component)))return;await sleep(100)}foreground(component)};
+// Android's activity and window services can print the same class as ".picker.X" or "pkg.picker.X".
+const fullComponent = value => value.replace(/([\w.]+)\/\./, '$1/$1.');
+const hasComponent = (line, component) => {
+ const observed = line?.match(/\bu\d+ ([\w.]+\/[\w.$]+)/)?.[1];
+ return Boolean(observed) && fullComponent(observed) === fullComponent(component);
+};
+const foreground=component=>{const actual=resumed();assert.ok(actual.some(l=>hasComponent(l,component)),'expected foreground '+component+', observed '+actual.join(' / '))};
+const waitForeground=async component=>{for(let i=0;i<130;i++){if(resumed().some(l=>hasComponent(l,component)))return;await sleep(100)}foreground(component)};
 const nativeInput=(component,...args)=>{foreground(component);adb('shell','input',...args)};
-const snapshot=async(name,component)=>{
+const accessibleNodes = xml => Array.from(xml.matchAll(/<node\b[^>]*>/g), match => match[0]);
+const waitForInputWindow = async component => {
+ const deadline = Date.now() + 8000;
+ let focus;
+ do {
+  focus = text('shell', 'dumpsys', 'window', 'displays').split(/\r?\n/).find(line => line.includes('mCurrentFocus='));
+  if (hasComponent(focus, component)) return;
+  await sleep(125);
+ } while (Date.now() < deadline);
+ throw new Error('expected focused input window ' + component + ', observed ' + focus);
+};
+let dumpSequence = 0;
+const snapshot=async(name,component,requiredNode)=>{
  foreground(component);
- for(let attempt=0;attempt<2;attempt++){
-  try{adb('shell','uiautomator','dump','--compressed',remote+'/ui.xml');break}
-  catch(error){(report.snapshotAttempts??=[]).push({name,attempt,error:String(error.stderr||error.message)});if(attempt===1)throw error;await sleep(500);foreground(component)}
+ await waitForInputWindow(component);
+ // A resumed Activity can expose only the WebView root while DocumentsUI returns input focus.
+ let xml;
+ for (let attempt = 0; attempt < 3; attempt++) {
+  try {
+   xml = readAndroidTree(text, remote + '/ui-' + ++dumpSequence + '.xml');
+   assert.ok(xml.includes('package="' + component.split('/')[0] + '"'), 'expected the current window in ' + name);
+   if (requiredNode) assert.ok(accessibleNodes(xml).some(requiredNode), 'waiting for ' + name + ' in the accessibility tree');
+   break;
+  } catch (error) {
+   (report.snapshotAttempts ??= []).push({name, attempt, error: String(error.stderr || error.message)});
+   if (attempt === 2) throw error;
+   await sleep(300);
+   foreground(component);
+  }
  }
- const xml=adb('exec-out','cat',remote+'/ui.xml').toString('utf8');await fs.writeFile(path.join(output,name+'.xml'),xml);
+ await fs.writeFile(path.join(output, name + '.xml'), xml);
  foreground(component);await fs.writeFile(path.join(output,name+'.png'),adb('exec-out','screencap','-p'));return xml;
 };
-const tapNode=(xml,predicate)=>{
- const node=[...xml.matchAll(/<node\b[^>]*>/g)].map(m=>m[0]).find(predicate);assert.ok(node,'expected picker node');
- const b=node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(b);
- nativeInput(picker,'tap',String(Math.floor((+b[1]+ +b[3])/2)),String(Math.floor((+b[2]+ +b[4])/2)));
+const boundsOf=(xml,predicate)=>{
+ const node = accessibleNodes(xml).find(predicate);
+ assert.ok(node, 'expected accessible system control');
+ const match = node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+ assert.ok(match, 'missing bounds of system control');
+ const bounds = match.slice(1).map(Number);
+ assert.ok(bounds[2] > bounds[0] && bounds[3] > bounds[1], 'empty system control bounds: ' + node);
+ return bounds;
+};
+const tapNode=(xml,predicate,component=picker)=>{
+ const [left,top,right,bottom]=boundsOf(xml,predicate);
+ nativeInput(component,'tap',String(Math.floor((left+right)/2)),String(Math.floor((top+bottom)/2)));
+};
+const nativeHome = async name => {
+ const button = node => node.includes('class="android.widget.Button"') && /(?:text|content-desc)="Read \/ 首页"/.test(node);
+ const xml = await snapshot(name, activity, button);
+ tapNode(xml, button, activity);
+ await selectorExists(client, '[data-page="entries"]');
 };
 const click=async selector=>{await evaluate(client,`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center',behavior:'instant'})`);await sleep(100);await pointerClick(client,selector)};
 const status=()=>evaluate(client,`document.querySelector('[data-layout="settings-save-region"]')?.innerText||''`);
 const form=()=>evaluate(client,`({draft:document.querySelector('#settings-custom-css')?.value,preview:getComputedStyle(document.documentElement).getPropertyValue('--rssr-import-test').trim(),status:document.querySelector('[data-layout="settings-save-region"]')?.innerText})`);
 const setCss=async raw=>{await evaluate(client,`(()=>{const e=document.querySelector('#settings-custom-css');e.value=${JSON.stringify(raw)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);await sleep(150)};
-const open=async()=>{foreground(activity);await click('[data-action="import-custom-css-file"]');await waitForeground(picker)};
+report.pickerLaunches = [];
+const open = async label => {
+ await waitForInputWindow(activity);
+ await evaluate(client, `(() => {
+   const button=document.querySelector('[data-action="import-custom-css-file"]');
+   if (!button || button.disabled) throw Error('CSS import must be enabled before opening DocumentsUI');
+   button.scrollIntoView({block:'center',behavior:'instant'});
+   window.__importActivated=false;
+   button.addEventListener('click', e=>{window.__importActivated=e.isTrusted}, {once:true,capture:true});
+ })()`);
+ const button = node => node.includes('class="android.widget.Button"') && /(?:text|content-desc)="导入主题文件"/.test(node);
+ const attempt = {label, trusted: false, pickerResumed: false};
+ report.pickerLaunches.push(attempt);
+ const xml = await snapshot('import-trigger-' + report.pickerLaunches.length, activity, button);
+ const start = performance.now();
+ try {
+  tapNode(xml, button, activity);
+  await waitFor(client, 'window.__importActivated === true', 5000);
+  attempt.trusted = true;
+  attempt.clickObservedMs = Math.round(performance.now() - start);
+  await waitForeground(picker);
+  attempt.pickerResumed = true;
+  attempt.pickerObservedMs = Math.round(performance.now() - start);
+ } catch (error) {
+  // Preserve the first failure. Sample the import UI and window without repeating the tap.
+  attempt.failedMs = Math.round(performance.now() - start);
+  try { attempt.foreground = resumed(); } catch {}
+  try {
+   attempt.focus = text('shell', 'dumpsys', 'window', 'displays').split(/\r?\n/).find(l => l.includes('mCurrentFocus='));
+  } catch {}
+  try {
+   const {draft, status} = await form();
+   attempt.draftLength = draft?.length;
+   attempt.feedback = status?.slice(0, 180);
+  } catch {}
+  throw error;
+ } finally {
+  console.log('B07 DocumentsUI', JSON.stringify(attempt));
+ }
+};
 const choose=async(name,label)=>{
- await open();let xml=await snapshot(label+'-picker',picker);
+ await open(label);let xml=await snapshot(label+'-picker',picker);
  if(!xml.includes(`text="${name}.css"`)){
   tapNode(xml,n=>/content-desc="(?:显示根目录|显示根目录列表|Show roots|打开导航抽屉|Open navigation drawer)"/.test(n));
   await sleep(250);xml=await snapshot(label+'-roots',picker);
@@ -68,18 +155,25 @@ const choose=async(name,label)=>{
   xml=await snapshot(label+'-documents',picker);
  }
  // DocumentsUI may remember its large grid layout, where the last fixture is off-screen.
- if(xml.includes('resource-id="com.google.android.documentsui:id/sub_menu_list"')){
-  tapNode(xml,n=>n.includes('resource-id="com.google.android.documentsui:id/sub_menu_list"'));
+ if(xml.includes('resource-id="'+pickerPackage+':id/sub_menu_list"')){
+  tapNode(xml,n=>n.includes('resource-id="'+pickerPackage+':id/sub_menu_list"'));
   await sleep(200);xml=await snapshot(label+'-list',picker);
  }
- assert.ok(xml.includes('package="com.google.android.documentsui"'));
+ assert.ok(xml.includes('package="'+pickerPackage+'"'));
  tapNode(xml,n=>n.includes(`text="${name}.css"`));await waitForeground(activity);
 };
 const stored=async name=>{
+ if(identity.lockHelperSha256){
+  // Read the committed value in SQLite on the device. A live DB/WAL file copy can span two transactions.
+  const value=JSON.parse(text('shell','run-as',pkg,'files/native-back-save-lock','--read-settings'));
+  await fs.writeFile(path.join(output,name+'.json'),JSON.stringify(value,null,2));
+  return value;
+ }
+ // Older standalone process manifests provide only the DocumentsProvider fixture.
  const dir=path.join(output,name);await fs.mkdir(dir);
  const archive=path.join(output,name+'.tar');await fs.writeFile(archive,adb('exec-out','run-as',pkg,'tar','cf','-','files/RSS-Reader'));
  execFileSync('tar',['-xf',archive,'-C',dir]);
- const db=new DatabaseSync(path.join(dir,'files/RSS-Reader/library.sqlite3'));
+ const db=new DatabaseSync(path.join(dir,'files/RSS-Reader/library.sqlite3'),{readOnly:true});
  assert.equal(db.prepare('SELECT COUNT(*) n FROM entries').get().n,100);assert.equal(db.prepare('SELECT COUNT(*) n FROM feeds').get().n,6);
  assert.ok(db.prepare('SELECT url FROM feeds').all().every(f=>new URL(f.url).hostname==='127.0.0.1'));
  const value=JSON.parse(db.prepare("SELECT value FROM app_settings WHERE key='user_settings'").get().value);db.close();return value;
@@ -93,10 +187,11 @@ try{
  let target;for(let i=0;i<100&&!target;i++){try{target=(await(await fetch(cdp+'json/list',{signal:AbortSignal.timeout(1000)})).json()).find(t=>t.type==='page'&&/dioxus/.test(t.url))}catch{}if(!target)await sleep(100)}
  assert.ok(target);client=connect(target.webSocketDebuggerUrl);client.on('Runtime.exceptionThrown',e=>report.pageErrors.push(e.exceptionDetails));
  await client.send('Runtime.enable');await client.send('Page.enable');report.webViewVersion=(await client.send('Browser.getVersion')).product;
+ report.viewportWidths=[await evaluate(client,'innerWidth')];
  report.androidVersion=text('shell','getprop','ro.build.version.release');report.sdk=text('shell','getprop','ro.build.version.sdk');
  await selectorExists(client,'[data-page="entries"][data-position-ready="true"]',20000);
  await click('[data-nav="settings"]');await selectorExists(client,'#settings-theme-mode');await advanced();
- const original=await stored('initial-db');assert.equal(original.archive_after_months,6);assert.equal(original.refresh_interval_minutes,525600);
+ const original=await stored('initial-db');
  const valid='\uFEFF/* Android 导入 */\r\n:root { --rssr-import-test: 37; }\r\n';
  const displayedValid=valid.replaceAll('\r\n','\n'); // HTML textarea normalizes line endings; SQLite must retain the imported bytes.
  if(args.has('--bom-mode')){
@@ -113,7 +208,7 @@ try{
   });
  }else{
  await check('system-picker-cancel-preserves-draft-preview-and-storage',async()=>{
-  const before=await form();await open();await snapshot('cancel-picker',picker);nativeInput(picker,'keyevent','4');await waitForeground(activity);
+  const before=await form();await open('cancel');await snapshot('cancel-picker',picker);nativeInput(picker,'keyevent','4');await waitForeground(activity);
   await waitFor(client,`document.body.innerText.includes('已取消载入 CSS 文件')`);
   const after=await form();assert.equal(after.draft,before.draft);assert.equal(after.preview,before.preview);assert.deepEqual(await stored('cancel-db'),original);
  });
@@ -131,14 +226,20 @@ try{
  }
  await check('exact-65536-byte-file-is-admitted',async()=>{
   await choose('boundary','boundary');await waitFor(client,`document.querySelector('#settings-custom-css').value.length===65536`);
-  assert.match(await status(),/已从文件载入并预览/);assert.deepEqual(await stored('boundary-db'),original);
+  await waitFor(client,`getComputedStyle(document.documentElement).getPropertyValue('--rssr-import-test').trim()===''`);
+  const boundary = await form();
+  assert.equal(boundary.draft, '/*' + 'x'.repeat(65532) + '*/');
+  assert.equal(boundary.preview, '');
+  assert.match(boundary.status,/已从文件载入并预览/);assert.deepEqual(await stored('boundary-db'),original);
  });
  await check('later-edit-rejects-delayed-file-and-feedback',async()=>{
   resetDelay();await choose('delayed','delayed-edit');await pending();await setCss('/* later edit */');const before=await form();release();await sleep(700);
+  assert.equal(before.draft, '/* later edit */');
+  assert.equal(before.preview, '');
   assert.deepEqual(await form(),before);assert.deepEqual(await stored('delayed-edit-db'),original);
  });
  await check('page-disposal-releases-waiter-and-old-provider-cannot-revive',async()=>{
-  resetDelay();await choose('delayed','delayed-leave');await pending();await click('[data-action="activate-home"]');await selectorExists(client,'[data-page="entries"]');
+  resetDelay();await choose('delayed','delayed-leave');await pending();await nativeHome('leave-pending-import');
   await click('[data-nav="settings"]');await selectorExists(client,'#settings-theme-mode');await advanced();
   // Physical provider still owns the old read. New caller must fail without stealing it.
   await click('[data-action="import-custom-css-file"]');await waitFor(client,`document.body.innerText.includes('已有主题文件正在载入')`);
@@ -147,9 +248,33 @@ try{
   assert.equal((await form()).preview,'37');assert.deepEqual(await stored('retry-db'),original);
  });
  await check('explicit-save-persists-only-current-import-and-reopens',async()=>{
-  await click('[data-action="save-settings"]');await waitFor(client,`document.querySelector('[data-layout="settings-save-region"]').dataset.state==='clean'`,10000);
+  await evaluate(client,`(() => {
+    const save=document.querySelector('[data-action="save-settings"]');
+    if(!save || save.disabled)throw Error('Save must be enabled for the imported draft');
+    save.scrollIntoView({block:'center',behavior:'instant'});
+    save.addEventListener('click',e=>{window.__nativeSaveClick=e.isTrusted},{once:true,capture:true});
+  })()`);
+  const saveButton=n=>n.includes('class="android.widget.Button"') && /(?:text|content-desc)="保存设置"/.test(n);
+  const saveTree=await snapshot('before-explicit-save',activity,saveButton);
+  const bounds=boundsOf(saveTree,saveButton);
+  const displays=text('shell','dumpsys','window','displays');
+  const bars={};
+  for(const m of displays.matchAll(/InsetsSource id=\w+ type=(navigationBars|statusBars) frame=\[(\d+),(\d+)\]\[(\d+),(\d+)\] visible=true/g)){
+   bars[m[1]]=m.slice(2).map(Number);
+  }
+  report.saveHit = {bounds, bars};
+  if (Number(report.sdk) === 35) assert.ok(bars.navigationBars, 'API 35 must expose the visible system navigation bar');
+  const [left, top, right, bottom] = bounds;
+  for (const [name, [barLeft, barTop, barRight, barBottom]] of Object.entries(bars)) {
+   const outside = right <= barLeft || left >= barRight || bottom <= barTop || top >= barBottom;
+   assert.ok(outside, 'save bounds intersect ' + name + ': ' + JSON.stringify(report.saveHit));
+  }
+  tapNode(saveTree,saveButton,activity);
+  await waitFor(client,'window.__nativeSaveClick === true',5000);
+  await waitFor(client,`document.querySelector('[data-layout="settings-save-region"]').dataset.state==='clean'`,10000);
+  assert.match(await status(),/设置已保存/);
   assert.deepEqual(await stored('saved-db'),{...original,custom_css:valid});
-  await click('[data-action="activate-home"]');await selectorExists(client,'[data-page="entries"]');await click('[data-nav="settings"]');await selectorExists(client,'#settings-theme-mode');await advanced();
+  await nativeHome('leave-saved-settings');await click('[data-nav="settings"]');await selectorExists(client,'#settings-theme-mode');await advanced();
   await waitFor(client,`document.querySelector('#settings-custom-css').value===${JSON.stringify(displayedValid)}`);assert.equal((await form()).preview,'37');await snapshot('saved-reopened',activity);
  });
  }

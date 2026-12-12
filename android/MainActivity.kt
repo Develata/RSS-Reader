@@ -1,17 +1,41 @@
 package dev.dioxus.main
 
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.Keep
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.roundToInt
 
 typealias BuildConfig = io.github.develata.rssreader.BuildConfig
 
 class MainActivity : WryActivity() {
+    private var readerWebView: WebView? = null
+
+    override fun onWebViewCreate(webView: WebView) {
+        super.onWebViewCreate(webView)
+        readerWebView = webView
+        applySystemTextSize(resources.configuration)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applySystemTextSize(newConfig)
+    }
+
+    private fun applySystemTextSize(configuration: Configuration) {
+        readerWebView?.settings?.textZoom = (configuration.fontScale * 100).roundToInt()
+    }
+
     private data class PendingThemeExport(val css: String)
 
     private var pendingThemeExport: PendingThemeExport? = null
@@ -23,7 +47,7 @@ class MainActivity : WryActivity() {
     private var pendingThemeImport: PendingThemeImport? = null
 
     // 返回键交给应用（use_mobile_back_navigation.rs）：页面内回到上一页或首页，首页上 5 秒内
-    // 按两次才退到后台。不沿 WebView 的历史后退：应用内跳转不进那份历史，它只记页内锚点。
+    // 按两次才结束任务。不沿 WebView 的历史后退：应用内跳转不进那份历史，它只记页内锚点。
     override val handleBackNavigation: Boolean = false
 
     private val createThemeDocument = registerForActivityResult(
@@ -97,11 +121,21 @@ class MainActivity : WryActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // targetSdk 仍为 34；仅 debug/API 35+ 主动进入 edge-to-edge，提前验证未来行为。
-        if (BuildConfig.DEBUG && Build.VERSION.SDK_INT >= 35) {
+        val edgeToEdge = Build.VERSION.SDK_INT >= 35 && (BuildConfig.DEBUG || applicationInfo.targetSdkVersion >= 35)
+        if (edgeToEdge) {
             enableEdgeToEdge()
         }
         super.onCreate(savedInstanceState)
+        if (edgeToEdge) {
+            // Keep both the WebView's hit targets and its accessibility bounds inside the usable window.
+            val content = findViewById<View>(android.R.id.content)
+            ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+                val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+                insets.inset(safe.left, safe.top, safe.right, safe.bottom)
+            }
+            ViewCompat.requestApplyInsets(content)
+        }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (!dispatchSystemBack()) moveTaskToBack(true)
@@ -109,10 +143,15 @@ class MainActivity : WryActivity() {
         })
     }
 
-    fun exitToBackground() {
-        runOnUiThread { moveTaskToBack(true) }
+    // Rust looks up the @Keep methods on this Activity by their JVM name and descriptor.
+    @Keep
+    fun finishReaderTask() {
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) finishAndRemoveTask()
+        }
     }
 
+    @Keep
     fun requestThemeCssExport(css: String, suggestedName: String) {
         runOnUiThread {
             if (pendingThemeExport != null) {
@@ -133,6 +172,7 @@ class MainActivity : WryActivity() {
         }
     }
 
+    @Keep
     fun requestThemeCssImport(id: Long, maxBytes: Int) {
         runOnUiThread {
             if (isDestroyed || maxBytes <= 0 || maxBytes == Int.MAX_VALUE) {
@@ -153,6 +193,7 @@ class MainActivity : WryActivity() {
         }
     }
 
+    @Keep
     fun cancelThemeCssImport(id: Long) {
         runOnUiThread {
             pendingThemeImport?.takeIf { it.id == id }?.cancelled?.set(true)

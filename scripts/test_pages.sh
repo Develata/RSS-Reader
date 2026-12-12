@@ -67,5 +67,12 @@ if [[ "$ready" != true ]]; then
   echo '::error::Pages test server or Chrome failed to start.'
   exit 1
 fi
+test_result=0
 CDP_BASE="$cdp_base" PAGES_TEST_BASE="$test_base" PAGES_SMOKE_LOG_DIR="$log_dir" \
-  timeout 120s node scripts/browser/pages_smoke.mjs
+  timeout 120s node scripts/browser/pages_smoke.mjs || test_result=$?
+if [[ -n "${PAGES_BUILD_RECEIPT:-}" ]]; then
+  cp "$PAGES_BUILD_RECEIPT" "$log_dir/pages-build.json"
+  python3 scripts/check_ui_feedback_matrix.py --profile pages --evidence "$log_dir" \
+    --output "$log_dir/workflow-results.json" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}" || test_result=1
+fi
+exit "$test_result"

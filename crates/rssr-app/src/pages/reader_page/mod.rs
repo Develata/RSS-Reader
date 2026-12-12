@@ -13,7 +13,7 @@ use dioxus::prelude::*;
 
 use crate::{
     app::AppNav,
-    components::status_banner::StatusBanner,
+    components::{icon::Icon, status_banner::StatusBanner},
     hooks::use_mobile_back_navigation::{navigate_back, use_mobile_back_navigation_with_dismiss},
     router::AppRoute,
     ui::{AppShellState, use_reactive_side_effect, use_reactive_task},
@@ -35,6 +35,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
         viewer.write().close()
     });
 
+    let reading_controls = webview::use_reading_controls();
     let navigator = use_navigator();
     let facade = use_reader_page_workspace(entry_id, state);
     let previous_facade = facade.clone();
@@ -42,9 +43,16 @@ pub fn ReaderPage(entry_id: i64) -> Element {
     let starred_facade = facade.clone();
     let next_facade = facade.clone();
 
+    let read_icon = if facade.is_read() { "check" } else { "circle" };
+    let title = if facade.load_state(entry_id) == "error" {
+        "无法打开这篇文章"
+    } else {
+        facade.title()
+    };
     rsx! {
         article {
             class: "reader-page",
+            onmounted: move |_| reading_controls.call(()),
             "data-page": "reader",
             "data-position-key": rssr_presentation::reading_position::reader_key(entry_id),
             "data-reader-generation": "{facade.load_generation()}",
@@ -64,11 +72,12 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                 aria_describedby: "reader-shortcuts-help",
                 tabindex: 0,
             p { id: "reader-shortcuts-help", class: "sr-only",
-                "阅读页可用 J、K 或左右方向键切换未读文章，M 切换已读，F 切换收藏；在输入框里不生效。"
+                "轻点正文可显示或隐藏工具栏，按 Tab 可显示工具栏并移动焦点。阅读页可用 J、K 或左右方向键切换未读文章，M 切换已读，F 切换收藏；在输入框里不生效。"
             }
             header { class: "reader-header", "data-layout": "reader-header",
-                h1 { class: "reader-title", "data-slot": "reader-title", "{facade.title()}" }
+                h1 { class: "reader-title", "data-slot": "reader-title", "{title}" }
             }
+            if facade.positions_ready(entry_id) {
             div { class: "reader-meta-block", "data-layout": "reader-meta-block",
                 p { class: "reader-meta", "data-slot": "reader-meta", "来源：{facade.source()}" }
                 if let Some(author) = facade.author() {
@@ -84,6 +93,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                         "打开原文"
                     }
                 }
+            }
             }
             StatusBanner {
                 message: facade.error().unwrap_or_else(|| facade.status_message()).to_string(),
@@ -122,8 +132,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
             }
             }
         }
-        // 底栏固定在视口底部，位置不随文章长短变化；放在 article 之外：有的主题给阅读页加了
-        // backdrop-filter，会让里面的 fixed 定位相对于阅读页而不是视口。
+        // Keep viewport controls outside the themed article's containing block.
         if facade.error().is_none() {
             nav { class: "reader-bottom-bar", "data-layout": "reader-bottom-bar", "aria-label": "阅读快捷操作",
                 button {
@@ -137,7 +146,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                             navigator.push(AppRoute::ReaderPage { entry_id: target });
                         }
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", "‹" }
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", Icon { name: "chevron-left" } }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
                         "上一未读"
                         span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "（K）" }
@@ -147,14 +156,17 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                     class: "reader-bottom-bar__button",
                     disabled: !facade.can_write_flag(entry_id, ReaderFlag::Read),
                     aria_busy: facade.flag_write_pending(ReaderFlag::Read),
+                    aria_pressed: facade.is_read(),
+                    aria_label: "已读",
+                    title: if facade.is_read() { "标为未读（M）" } else { "标为已读（M）" },
                     "data-state": "{facade.read_state()}",
                     "data-action": "mark-read",
                     onclick: move |_| {
                         read_facade.toggle_read(false);
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", "{facade.read_toggle_icon()}" }
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", Icon { name: read_icon } }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
-                        "{facade.read_toggle_text()}"
+                        if facade.is_read() { "已读" } else { "未读" }
                         span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "（M）" }
                     }
                 }
@@ -168,7 +180,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                     onclick: move |_| {
                         starred_facade.toggle_starred(false);
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", "{facade.starred_toggle_icon()}" }
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", Icon { name: "star", filled: facade.is_starred() } }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
                         "收藏"
                         span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "（F）" }
@@ -185,7 +197,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                             navigator.push(AppRoute::ReaderPage { entry_id: target });
                         }
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", "›" }
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", Icon { name: "chevron-right" } }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
                         "下一未读"
                         span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "（J）" }

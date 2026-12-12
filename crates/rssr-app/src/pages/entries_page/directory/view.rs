@@ -53,10 +53,10 @@ impl<'a> ArticleBranch<'a> {
 pub(crate) fn DirectoryRail(
     model: DirectoryModel,
     grouping_mode: EntryGroupingMode,
+    modal: bool,
     on_close: EventHandler,
 ) -> Element {
     let DirectoryStore(state) = use_context();
-    use_context_provider(super::virtual_articles::Cache::default);
     let state = state.read();
     let epoch = state.epoch();
     let revision = state.revision();
@@ -71,7 +71,7 @@ pub(crate) fn DirectoryRail(
             "data-directory-current-leaf": state.active_leaf().unwrap_or(""),
             div { class: "directory-heading-row",
                 h2 { "data-slot": "entry-directory-heading", "目录" }
-                button { class: "workspace-icon-button", title: "收起目录", aria_label: "收起目录", "data-action": "close-directory", onclick: move |_| on_close.call(()), crate::components::icon::Icon { name: "chevron-right" } }
+                button { class: "workspace-icon-button", autofocus: modal, title: "收起目录", aria_label: "收起目录", "data-action": "close-directory", onclick: move |_| on_close.call(()), crate::components::icon::Icon { name: "chevron-right" } }
             }
             if state.is_visible() {
               nav { "data-layout": "entry-directory-nav", "aria-label": "文章目录导航",
