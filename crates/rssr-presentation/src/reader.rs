@@ -1,6 +1,12 @@
 //! Synchronous Reader presentation. Hosts own the visit, rendering and notifications.
 //! Enable `reader-html` to select a body through the existing HTML pipeline.
 
+mod actions;
+mod visit;
+pub use actions::{ReaderAction, ReaderFlag, ReaderTarget, SHORTCUTS, resolve_shortcut};
+pub use rssr_domain::EntryNavigation;
+pub use visit::{FlagWriteDelivery, ReaderLoad, ReaderVisit, RereadPlan};
+
 #[cfg(feature = "reader-html")]
 mod body;
 #[cfg(feature = "reader-html")]
