@@ -112,4 +112,4 @@ DOM 适配器从正文中的 `p/h1/h2/h3/pre/li/blockquote` 选择块，用 `blo
 
 历史证据按各自候选使用。PR #54 在 `465fead9` 将正文选择从页面移至命令的私有模块，见[正文选择交接](../handoffs/2026-10-31-reader-body-boundary.md)和[合并回执](../handoffs/2026-10-31-reader-body-merge.md)。读取恢复与宿主并发场景见[读取恢复交接](../handoffs/2026-10-31-reader-reread-recovery.md)和[并发修复交接](../handoffs/2026-10-30-reader-race-fixes.md)。
 
-第 4 项以原命令轨迹、独立 Cargo 消费者、正式 Web 和隔离原生资料库比对。可访问性树与 live region 可验证公告渠道，实际听感须由读屏软件单独核对。标题、来源、导航目标、快捷键派发和资源调度继续由原应用装配。
+第 4 项以原命令轨迹、独立 Cargo 消费者、正式 Web 和隔离原生资料库比对。可访问性树与 live region 可验证公告渠道，实际听感须由读屏软件单独核对。共享库决定导航目标、标记切换和重读计划。标题与来源仍由原应用装配，宿主执行快捷键派发和资源任务。
