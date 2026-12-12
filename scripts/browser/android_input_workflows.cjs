@@ -84,11 +84,18 @@ async function main() {
                 input('text', sample);
                 await expect(search).toHaveValue(sample);
             }
+            report.keyboard = { before: imeShown(), typed: await search.inputValue() };
             input('keyevent', '4');
             await expect.poll(imeShown).toBe(false);
             await expect(search).toHaveValue('baseline');
             await expect(page.locator('[data-page="entries"]')).toBeVisible();
             await expect(page.locator('[data-layout="exit-hint"]')).toHaveCount(0);
+            Object.assign(report.keyboard, {
+                after: imeShown(),
+                retained: await search.inputValue(),
+                entries: await page.locator('[data-page="entries"]').isVisible(),
+                hints: await page.locator('[data-layout="exit-hint"]').count(),
+            });
             await search.press('Enter');
             const options = page.locator('.entries-view-options');
             await options.locator('summary').click();
@@ -178,6 +185,7 @@ async function main() {
             await search.click();
             input('keyevent', '279'); // KEYCODE_PASTE, delivered by Android to its focused editor.
             await expect(search).toHaveValue(selected);
+            report.pasted = await search.inputValue();
             await search.fill('');
             await search.press('Enter');
             if (imeShown()) input('keyevent', '4');
@@ -196,10 +204,17 @@ async function main() {
             setting('system', 'font_scale', '2.0');
             await expect.poll(() => Number(shell('settings', 'get', 'system', 'font_scale'))).toBe(2);
             // Font changes must leave the current Activity, WebView and route available.
-            assert.equal(shell('pidof', '-s', identity.package), String(identity.pid));
+            const pid = Number(shell('pidof', '-s', identity.package));
+            assert.equal(pid, identity.pid);
             await expect.poll(glyph, { timeout: 15000 }).toBeGreaterThan(before * 1.25);
-            report.fontHeights = { before, after: await glyph(), pid: identity.pid };
+            report.fontHeights = {
+                before, after: await glyph(), pid, scale: Number(shell('settings', 'get', 'system', 'font_scale')),
+            };
             await page.locator('[data-slot="entry-card-title"]').first().click();
+            const reader = page.locator('[data-page="reader"][data-position-ready="true"]');
+            await expect(reader).toBeVisible();
+            const article = await reader.getAttribute('data-position-key');
+            assert.match(article, /^reader:[1-9]\d*$/);
             const bar = page.locator('[data-layout="reader-bottom-bar"]');
             const controls = bar.getByRole('button');
             await expect(controls).toHaveCount(4);
@@ -207,6 +222,7 @@ async function main() {
                 buttons.map((el) => {
                     const r = el.getBoundingClientRect();
                     return {
+                        action: el.dataset.action || el.dataset.nav,
                         label: el.innerText.trim(),
                         width: r.width,
                         height: r.height,
@@ -227,9 +243,30 @@ async function main() {
                 );
             }
             const button = bar.locator('[data-action="toggle-starred"]');
-            const previous = await button.getAttribute('data-state');
+            const previous = await button.getAttribute('aria-pressed');
+            assert.ok(['true', 'false'].includes(previous));
+            const state = (value) => value === 'true' ? 'starred' : 'unstarred';
+            await expect(button).toHaveAttribute('data-state', state(previous));
+            const expected = previous === 'true' ? 'false' : 'true';
             await button.click();
-            await expect(button).not.toHaveAttribute('data-state', previous);
+            await expect(button).toHaveAttribute('aria-pressed', expected);
+            await expect(button).toHaveAttribute('data-state', state(expected));
+            await expect(button).toBeEnabled();
+            report.star = {
+                article, previous, pressed: await button.getAttribute('aria-pressed'),
+                state: await button.getAttribute('data-state'),
+            };
+            await page.locator('[data-nav="back"]').click();
+            const card = page.locator(`[data-position-entry="${article.slice('reader:'.length)}"]`);
+            const restored = card.locator('[data-action="toggle-starred"]');
+            await expect(restored).toHaveAttribute('aria-pressed', expected);
+            await expect(restored).toHaveAttribute('aria-label', expected === 'true' ? '取消收藏' : '收藏文章');
+            report.star.entry = await card.getAttribute('data-position-entry');
+            report.star.restored = await restored.getAttribute('aria-pressed');
+            report.star.label = await restored.getAttribute('aria-label');
+            console.log('B06 system font, reading targets and list readback', JSON.stringify({
+                font: report.fontHeights, buttons: report.readerActions, star: report.star,
+            }));
         });
         assert.deepEqual(report.pageErrors, []);
         report.status = 'passed';

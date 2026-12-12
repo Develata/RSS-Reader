@@ -44,6 +44,12 @@ async function observeSearchTap(paragraph, result, run) {
   } finally {
     try {
       result.events = await observer.evaluate(stop => stop());
+      // Keep the order visible in the device job even if the later visual assertion timed out.
+      const start = result.events[0].now;
+      const trace = result.events
+        .filter(e => !['pointermove', 'scroll', 'selectionchange'].includes(e.type))
+        .map(e => [Math.round((e.now - start) * 10) / 10, e.type, e.focus, e.bars, e.paragraph, e.selected]);
+      console.log('B08 [ms,event,focus,bars,onParagraph,selected]', JSON.stringify(trace));
     } catch (error) {
       result.captureError = String(error);
     }

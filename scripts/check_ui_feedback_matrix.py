@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 import android_ui_evidence as android
+import macos_ui_evidence as macos
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -148,8 +149,11 @@ def build_identity(root, source, data, commit):
                 raise ValueError("expected the installed non-debuggable R8 release APK")
             return {"artifactSha256": identity["artifactSha256"], "r8MappingSha256": mapping, "platform": "android"}
         widths = data["viewportWidths"]
-        if not widths or not all(type(w) is int and w > 0 for w in widths):
+        if not isinstance(widths, list) or not widths or not all(type(w) is int and w > 0 for w in widths):
             raise ValueError("missing measured viewport")
+        if (source.profile == "windows" and source.suite in ("native_back", "native_reader")
+                and data["status"] in PASS and sorted(widths) != sorted(map(int, AXES["readerWidth"]))):
+            raise ValueError("expected both WebView2 viewports exactly once")
         if source.profile == "android" and (len(widths) != 1 or identity["package"] != "io.github.develata.rssreader.backpolicytest"):
             raise ValueError("unexpected Android test package or viewport")
         return {"artifactSha256": identity["artifactSha256"], "viewportWidths": widths, "platform": identity["platform"]}
@@ -175,6 +179,16 @@ def check_status(row):
     raise ValueError(f"invalid result for {row['name']!r}")
 
 
+def verify_observation(source, name, data, directory):
+    if source.suite == "macos_wkwebview":
+        return macos.check_case(data, directory, name)
+    if source.suite == "native_input":
+        return android.INPUT_CHECKS[name](data, directory)
+    if source.suite == "native_reader" and source.profile == "android":
+        if name == f"controls-search-tap-{data['viewportWidths'][0]}":
+            android.search_tap(data)
+
+
 def read_source(root, source, commit, entries):
     path = root / source.path
     if not path.exists():
@@ -196,6 +210,8 @@ def read_source(root, source, commit, entries):
             if unknown:
                 raise ValueError("unmapped rendered UI entries: " + ", ".join(sorted(unknown)))
         for row in data[source.records]:
+            if not isinstance(row, dict):
+                raise ValueError("expected a named result")
             name = row["name"]
             status = check_status(row)
             if source.suite == "acceptance" and status == "passed":
@@ -204,13 +220,18 @@ def read_source(root, source, commit, entries):
             repeated_capture = source.suite == "native_back" and name == "capture-normal"
             if records[name] and source.suite != "regression" and not repeated_capture:
                 raise ValueError(f"duplicate result for {name!r}")
+            if status == "passed":
+                try:
+                    details = verify_observation(source, name, data, path.parent)
+                    if details:
+                        meta.setdefault("observations", {})[name] = details
+                except (ValueError, TypeError, KeyError, AttributeError, OSError) as error:
+                    # A bad individual observation must not erase another case's evidence.
+                    status = "invalid"
+                    meta.setdefault("evidenceErrors", {})[name] = str(error)
             records[name].append(status)
         if source.profile == "android" and data["status"] in PASS:
-            if source.suite == "native_reader":
-                tap = f"controls-search-tap-{meta['viewportWidths'][0]}"
-                if records.get(tap) == ["passed"]:
-                    android.search_tap(data)
-            elif source.suite == "native_home_exit":
+            if source.suite == "native_home_exit":
                 android.home_exit(data)
             elif source.suite == "android_release_exit":
                 meta["hintEvidence"] = android.release_hint_evidence(path.parent)
@@ -224,8 +245,25 @@ def read_source(root, source, commit, entries):
     return meta, records
 
 
+def check_native_artifacts(sources):
+    # No report is authoritative on its own. Back, reader, files and input use
+    # copies of one EXE / installed test APK. Release has a separate package.
+    primary = [s for key, s in sources.items() if key != "ANDROIDREL" and "artifactSha256" in s]
+    digests = {s["artifactSha256"] for s in primary}
+    if len(digests) > 1:
+        for source in primary:
+            source.update(status="invalid", reason="conflicting binary digests across native suites")
+    release = sources.get("ANDROIDREL")
+    if release and release.get("artifactSha256") in digests:
+        release.update(status="invalid", reason="Release and test APK have identical bytes")
+
+
 def grade(cases, entries, profile, root, commit):
     sources, results = {}, {}
+    aliases = dict.fromkeys(alias for host, refs in cases.values() if host == profile for alias, _ in refs)
+    for alias in aliases:
+        sources[alias], results[alias] = read_source(root, SOURCES[alias], commit, entries)
+    check_native_artifacts(sources)
     rows = {}
     for key, (host, refs) in cases.items():
         if host != profile:
@@ -233,8 +271,6 @@ def grade(cases, entries, profile, root, commit):
             continue
         checks = []
         for alias, name in refs:
-            if alias not in sources:
-                sources[alias], results[alias] = read_source(root, SOURCES[alias], commit, entries)
             source = sources[alias]
             status = source["status"]
             if host == "android" and source.get("viewportWidths"):
@@ -244,6 +280,8 @@ def grade(cases, entries, profile, root, commit):
                 matches = results[alias].get(name, [])
                 if not matches:
                     status = "missing"
+                elif "invalid" in matches:
+                    status = "invalid"
                 elif "failed" in matches:
                     status = "failed"
                 elif "skipped" in matches:
@@ -295,6 +333,8 @@ def run():
     for alias, source in receipt["sources"].items():
         if "reason" in source:
             print(f"\n{alias} {source['status']} · {source['reason']}")
+        for name, reason in source.get("evidenceErrors", {}).items():
+            print(f"\n{alias}/{name} invalid · {reason}")
     return 0 if passed else 1
 
 

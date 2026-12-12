@@ -1,10 +1,65 @@
 """Cross-check successful Android assertions against their recorded inputs and outcomes."""
 from hashlib import sha256
+import math
 import re
 from xml.etree import ElementTree
 
 
 HINT = "再按一次返回键退出"
+
+
+def keyboard(data, _directory):
+    facts = data["keyboard"]
+    if (facts["before"] is not True or facts["after"] is not False or facts["entries"] is not True
+            or facts["typed"] != "baseline" or facts["retained"] != facts["typed"] or facts["hints"] != 0):
+        raise ValueError("system Back should only dismiss the IME and preserve the query")
+
+
+def copy_paste(data, directory):
+    selected = data["selected"]
+    if not isinstance(selected, str) or not selected.strip() or data["pasted"] != selected:
+        raise ValueError("pasted text differs from the long-press selection")
+    xml = (directory / "selection.xml").read_bytes()
+    try:
+        root = ElementTree.fromstring(xml)
+    except ElementTree.ParseError as error:
+        raise ValueError("invalid selection menu XML") from error
+    for node in root.iter("node"):
+        if not {node.get("text"), node.get("content-desc")} & {"Copy", "COPY", "复制"}:
+            continue
+        bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+        if bounds:
+            left, top, right, bottom = map(int, bounds.groups())
+            if left < right and top < bottom:
+                return {"menuSha256": sha256(xml).hexdigest()}
+    raise ValueError("no Copy action with a nonempty target in the system menu")
+
+
+def font_actions(data, _directory):
+    glyph = data["fontHeights"]
+    if (glyph["pid"] != data["identity"]["pid"] or glyph["scale"] != 2
+            or not (math.isfinite(glyph["after"]) and glyph["after"] > glyph["before"] * 1.25 > 0)):
+        raise ValueError("missing font enlargement in the original process")
+    buttons = data["readerActions"]
+    if [b["action"] for b in buttons] != ["previous-unread-entry", "mark-read", "toggle-starred", "next-unread-entry"]:
+        raise ValueError("missing or reordered reading actions")
+    for button, label in zip(buttons, ("上一未读", "[未已]读", "收藏", "下一未读")):
+        if (not re.fullmatch(label + r"(?:\s*（[KMFJ]）)?", button["label"])
+                or button["hit"] is not True or button["onScreen"] is not True
+                or not all(math.isfinite(button[axis]) and button[axis] >= 44 for axis in ("width", "height"))):
+            raise ValueError("reading action too small, obscured or off screen")
+    star = data["star"]
+    expected = ("starred", "取消收藏") if star["pressed"] == "true" else ("unstarred", "收藏文章")
+    if ((star["state"], star["label"]) != expected or not re.fullmatch(r"[1-9]\d*", star["entry"]) or star["article"] != "reader:" + star["entry"]
+            or {star["previous"], star["pressed"]} != {"true", "false"} or star["pressed"] != star["restored"]):
+        raise ValueError("reader feedback and list star disagree on the same article")
+
+
+INPUT_CHECKS = {
+    "system-keyboard-back-keeps-search": keyboard,
+    "long-press-copy-and-paste": copy_paste,
+    "system-font-scale-and-action-hit-test": font_actions,
+}
 
 
 def search_tap(data):

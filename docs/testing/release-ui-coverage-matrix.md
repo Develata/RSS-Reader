@@ -111,8 +111,8 @@ xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/linux
 | X05 | OPML 解析失败与恢复 | 输入残缺 XML；修正为包含一个新 URL 的 OPML，提交后重载 | 失败栏指出 OPML 无法解析，编辑内容完整；恢复后显示 OPML 已导入 | 拒绝不写库；成功后恰好多一个订阅，旧订阅、文章数和设置相同 | `UI/opmlRecovery`、`ORACLE/wrong-message`、`ORACLE/missing-write` |
 | X06 | WebDAV 拒绝写入、手动重试 | 编辑未保存的数字草稿；令隔离端点拒绝 PUT；恢复权限并手动再传一次 | 首次明确显示上传失败，输入仍为草稿；第二次显示已上传 | 逐次核对远端内容、本地设置、草稿和 PUT 次数；重试只上传已保存配置，按保存后才写入草稿值 | `PREF/webdav-upload-denied-and-retried` |
 | P01 | Pages 首次打开、阅读、星标与网络入口 | 用 pages-demo 构建及内置种子进入列表、阅读与设置，再刷新 | 允许的本地操作立即反馈；尝试在线新增显示静态演示限制 | 重载回到演示数据，正式 Web 构建独立运行 | `DEMO/deep-link-reader`、`DEMO/favorite-reload-reset`、`DEMO/network-action-feedback`、`DEMO/article-rendering-and-attribution` |
-| P03 | macOS 原生窗口的目录 | 在隔离库中打开真实应用，窗口调为 720px；点打开目录，再点收起 | AX 树出现名为“文章目录”的对话框；关闭后入口重新可用 | 记录触发、对话框、关闭及返回入口四步的实际窗口树 | `MAC/directory-modal` |
-| P04 | macOS 原生主题与保存 | 从列表进设置，预览 Amethyst Glass，点保存；回首页再进设置 | AX 树先出现未保存，再出现设置已保存，重进显示当前已选 | 预览时独立 SQLite 读数与基线相同；保存后只有 CSS 改为内置预设的完整内容 | `MAC/theme-persistence` |
+| P03 | macOS 原生窗口的目录 | 在隔离库中打开真实应用，窗口调为 720px；点打开目录，再点收起 | AX 树出现名为“文章目录”的对话框；关闭后入口重新可用 | 复核同一窗口的四份 AX 快照和各自摘要。返回时树须完整，原弹层消失，入口可点击 | `MAC/directory-modal` |
+| P04 | macOS 原生主题与保存 | 从列表进设置，预览 Amethyst Glass，点保存；回首页再进设置 | AX 树先出现未保存，再出现设置已保存，重进显示当前已选 | 八步 AX 回执与同一窗口匹配。独立读取 SQLite，预览不改库，保存后只有 CSS 改为完整预设，重进保持 | `MAC/theme-persistence` |
 | W01 | Windows 原生返回与弹层 | 在 1280、390px 的 WebView2 中滚入长文、开关大图并返回，再开来源、目录和订阅编辑 | 关闭图片后焦点回到图片，滚动位置恢复；退出当前弹层回到所属页面 | 核对阅读位置、返回目标与关闭后的页面；用 EXE 摘要及进程归属绑定当前候选 | `WIN/toolbar-position-and-image-priority-{readerWidth}`、`WIN/source-directory-and-edit-dismiss-{readerWidth}` |
 | W02 | Windows 原生阅读快捷键 | 在上述两种宽度切换已读与收藏、切篇、关图、离页；在输入和组合输入中按键 | 状态随操作切换，输入时保留文本；关图回焦、切篇前保存位置 | 在快捷键按下时记录可见段落及偏移，返回时要求原文相同且偏移差 ≤3px。另在段落上方加入 96px 后重复，核对文章 ID、监听器与样式清理 | `WINREADER/reader-shortcuts-flags-and-return-{readerWidth}`、`WINREADER/reader-host-lifetime-{readerWidth}`、`WINREADER/reader-shortcut-inputs-{readerWidth}` |
 | B01 | Android 系统返回与保存门禁 | 在独立测试包中打开大图、来源、目录、订阅编辑；持有真实 SQLite 写锁时按系统返回 | 按返回优先关闭最上层，回到正确控件；保存中编辑器保持打开，解锁后关闭，重进订阅页能看到已保存的名称 | 核对原生返回事件、页面、图片位置和持久化结果；ADB 进程、已安装 APK 与 CDP 属于同一次启动 | `ANDROID/toolbar-position-and-image-priority-@width`、`ANDROID/source-directory-and-edit-dismiss-@width`、`ANDROID/saving-editor-consumes-system-back` |
@@ -120,9 +120,9 @@ xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/linux
 | B03 | Android 阅读状态、图片与快捷键 | 在实测视口读长文，切换已读/收藏、切篇；按系统返回关图，在输入中发送受控按键 | 阅读状态更新，关图回焦、位置恢复；输入中的快捷键不会切走文章 | 按键前记录可见段落，在上方高度改变后返回，读到原文且视口偏移差 ≤3px。另核对节点、文章 ID 与退出后的监听清理。系统输入法见 B04，物理输入见 H06 | `ANDROIDREADER/reader-shortcuts-flags-and-return-@width`、`ANDROIDREADER/reader-host-lifetime-@width`、`ANDROIDREADER/reader-shortcut-inputs-@width` |
 | W03 | Windows 通用文件面板 | 编辑 CSS 草稿，实际打开面板取消；重新打开并选择带空格的文件，保存后重进 | 取消提示可见且原草稿保留；选择后显示已载入并预览，显式保存才显示保存成功 | 用 UI Automation 核对原生对话框所属 PID 和前台窗口，以 Esc 或文件名快捷键完成系统操作；分别读 SQLite 与重进字段。再编辑后看见离页提示，主动离页重开时恢复已保存值 | `WINFILES/cancel-keeps-draft-and-library`、`WINFILES/select-preview-save-reopen`、`WINFILES/departure-discards-only-unsaved-draft` |
 | W04 | Windows WebView2 沉浸阅读 | 在同一原生进程内依次以 1280 和 390px 点按、滚轮、Home/End、Tab、搜索、双击选字、看图和返回正文 | 两栏同步显隐，原段落偏差至多 1px。图片焦点、输入值和切篇归属正确 | 分宽度保存 EXE 摘要、两态截图和四项结果 | `WINREADER/controls-tap-{readerWidth}`、`WINREADER/controls-scroll-{readerWidth}`、`WINREADER/controls-focus-{readerWidth}`、`WINREADER/controls-content-{readerWidth}` |
-| B04 | Android 系统输入法 | 点开搜索，系统键入文本后按一次 Android 返回 | 输入法出现并先关闭，搜索页与输入仍在，不出现首页退出提示 | 独立读取系统输入法状态、页面、文本和退出提示 | `INPUT/system-keyboard-back-keeps-search` |
-| B05 | Android 正文长按、复制与粘贴 | 在长文中长按单词，从系统浮动菜单复制，返回列表在搜索框粘贴 | 长按产生文字选择；系统菜单提供复制；粘贴内容与刚选的文字完全相同 | ADB 实际触摸和粘贴键；记录系统控件树并对照两处文本 | `INPUT/long-press-copy-and-paste` |
-| B06 | Android 系统字号与操作区 | 在文章列表把系统文字调到 200%，保留当前页面，进入正文并切换收藏 | 同一 Activity 和 WebView 保持响应，列表字形变大；四个阅读操作均在屏内、点击区至少 44px，切换收藏有反馈 | 记录前后字形高度和按钮命中，结束恢复原设置 | `INPUT/system-font-scale-and-action-hit-test` |
+| B04 | Android 系统输入法 | 点开搜索，系统键入文本后按一次 Android 返回 | 输入法出现并先关闭，搜索页与输入仍在，不出现首页退出提示 | 对照返回前后的系统输入法状态、首页、输入原文和退出提示数 | `INPUT/system-keyboard-back-keeps-search` |
+| B05 | Android 正文长按、复制与粘贴 | 在长文中长按单词，从系统浮动菜单复制，返回列表在搜索框粘贴 | 长按产生文字选择；系统菜单提供复制；粘贴内容与刚选的文字完全相同 | ADB 实际触摸和粘贴键；核对系统控件树中复制菜单的命中范围、实际选区及粘贴后的输入值 | `INPUT/long-press-copy-and-paste` |
+| B06 | Android 系统字号与操作区 | 在文章列表把系统文字调到 200%，保留当前页面，进入正文并切换收藏 | 同一 Activity 和 WebView 保持响应，列表字形变大；四个阅读操作均在屏内、点击区至少 44px，切换收藏有反馈 | 核对进程、字号、字形高度、四项名称和命中。对照收藏的外观状态、按下状态与返回列表后同一 ID 的状态和名称，结束恢复设置 | `INPUT/system-font-scale-and-action-hit-test` |
 | B07 | Android 系统文件选择、失败重试与持久化 | 用 DocumentsUI 取消、选择有效 CSS、读错误文件及边界大小文件；离页、重开、保存 | 取消/失败保留草稿和预览；成功先预览，迟到读取无法覆盖新编辑，保存后重进一致 | 真实 ContentResolver 与测试文档提供器；核对独立 SQLite 及每条状态。显式保存由系统无障碍树取按钮位置，实际触摸必须送达；同时记录可见系统栏边界、成功提示和独立读库值 | `ANDROIDFILES/system-picker-cancel-preserves-draft-preview-and-storage`、`ANDROIDFILES/utf8-bom-crlf-import-previews-exact-text-without-saving`、`ANDROIDFILES/invalid-utf8-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/oversize-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/invalid-css-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/read-failure-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/exact-65536-byte-file-is-admitted`、`ANDROIDFILES/later-edit-rejects-delayed-file-and-feedback`、`ANDROIDFILES/page-disposal-releases-waiter-and-old-provider-cannot-revive`、`ANDROIDFILES/explicit-save-persists-only-current-import-and-reopens` |
 | B08 | Android WebView 沉浸阅读 | 在安装的测试 APK 内用触摸点按和纵向滑动，翻到两端、Tab 唤回、输入搜索词、Esc 关闭搜索后轻点一次正文、看图并返回，最后切换文章 | 两栏同步显隐，正文偏差至多 1px。焦点可见，图层和输入不会误触收栏 | 保留视口、APK 摘要、两态截图及回焦、触点、点击和显隐事件。收栏后仍可按名称找到已读、收藏和按下状态 | `ANDROIDREADER/controls-tap-@width`、`ANDROIDREADER/controls-scroll-@width`、`ANDROIDREADER/controls-focus-@width`、`ANDROIDREADER/controls-search-tap-@width`、`ANDROIDREADER/controls-content-@width` |
 | B09 | Android 首页的第一次返回、超时与恢复前台 | 首次按系统返回，等满 5 秒后再次按；提示期间按系统 Home 键，回到原任务后再按一次 | 首页和最近任务保留，提示逐字显示“再按一次返回键退出”。超时或恢复前台后，从第一次提示重新开始；旧计时器不会提前清除新提示 | 同时核对提示可见时长、原任务 ID；Release 另从首次按键前后的系统截图检查文案确实出现，保留图片与识别文本 | `ANDROIDHOME/home-hint-expires-and-rearms`、`ANDROIDHOME/home-resume-cancels-exit-and-old-timeout`、`ANDROIDREL/release-first-back-shows-exit-hint` |
@@ -146,9 +146,17 @@ xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/linux
 | 已新增 1 个来源 | 把 OPML 成功回执替换为“配置包已导入” | 用户看到了错误操作名称；X05 的状态栏断言必须失败，同时服务器能读到新来源。 |
 | 新来源未写入 | 正常显示“OPML 已导入” | X05 的重载后订阅数断言必须失败；独立读数确认没有新来源。 |
 
+## 离线复核与反例
+
+- Windows 返回和阅读套件逐次读取 WebView 的实际宽度，必须覆盖 1280 与 390。文件面板不受这两档宽度约束。Windows 各套件必须使用同一 EXE，Android 隔离包也只允许一个安装包摘要，正式包的摘要须与之不同。报告标注同一源码 SHA 仍须比较二进制摘要。
+- [macOS 离线核对](../../scripts/macos_ui_evidence.py)读取本次报告绑定的 AX 文件。P04 将 SQLite 的自定义 CSS 和其余设置分开计算摘要，保留进入前、预览、保存和重进四次读数。用本次源码的预设文件重算预期 CSS。启动失败保留进程退出信息及 `app.log`，未进入的流程记作 `missing`。
+- 先看 `workflows` 中每条流程的判定。单条记录声称通过却缺少对应读数时，该条记作 `invalid`，具体差异在 `sources.<代号>.evidenceErrors`。同一套件内其余可独立核对的操作保留各自结论。整套执行中止、构建身份错误仍按整份报告处理。历史证据使用原提交的判定器。
+- E01 的离页停止轮询另有原生 Rust 对照。用 `cargo test --locked -p rssr-infra --lib http_backend::tests::` 运行，确认日志中实际出现 `a_wait_given_up_between_polls_polls_no_more`。相同的等待在取消后不再发请求，未取消时继续轮询。此项与 E01 的正式浏览器验证分开，不另计一条 UI 流程。
+
 ## Android 失败定位与离线复核
 
-- B08 的 `android/reader/acceptance.json` 中，`searchTap.events` 从按 Esc 前记录到两栏收起或断言超时。先看搜索是否关闭、焦点是否回到搜索按钮，再看目标段是否收到同一指针的按下、抬起和一次可信点击，最后检查 `data-reader-controls` 是否仅改变一次、原文和位置是否保留。记录同时保留事件时间与回调时间、选区、坐标和焦点可见性。出现 `pointercancel`、没有合成点击、回焦迟到、收起后又显示这几种情况时，保留各自的原始顺序。脚本不补点、不重试手势。隐藏后按角色和名称检查两项开关及其按下状态，播报仍由 H03 实听。
+- B04–B06 读取 `android/input/acceptance.json` 和同目录的 `selection.xml`。键盘关闭后搜索原文应保留。长按选中的文字应与系统粘贴后的值一致。字号 200% 下切换收藏，回列表核对同一篇文章。以上均在模拟器中完成，实体边缘和中文候选窗见 H05、H06。
+- B08 的 `android/reader/acceptance.json` 中，`searchTap.events` 从按 Esc 前记录到两栏收起或断言超时。先看搜索是否关闭、焦点是否回到搜索按钮，再看目标段是否收到同一指针的按下、抬起和一次可信点击，最后检查 `data-reader-controls` 是否仅改变一次、原文和位置是否保留。记录同时保留事件时间与回调时间、选区、坐标和焦点可见性。出现 `pointercancel`、没有合成点击、回焦迟到、收起后又显示这几种情况时，保留各自的原始顺序。脚本不补点、不重试手势。设备日志同时打印以毫秒计的事件顺序、焦点和工具栏状态，便于与原始报告对照。隐藏后按角色和名称检查两项开关及其按下状态，播报仍由 H03 实听。
 - B09–B11 的[离线核对](../../scripts/android_ui_evidence.py)逐项读取首页报告中的提示实文与时长、变更前后的收藏、重开后同一文章的收藏，以及两种包的前台、Activity 和最近任务。Release 还保留启动、恢复、重开的三个系统窗口 XML，核对正式包名、首页与旧提示消失。首按前后的 PNG、OCR 和三个 XML 都计算摘要。缺少新字段的历史构建使用原提交上的判定器复查。
 - 下载同一次 `ci-native-android` 并解压到 `$RUN`，从该次记录取得完整合并候选 SHA。用相应源码运行 `python3 scripts/check_ui_feedback_matrix.py --profile android --commit "$SHA" --evidence "$RUN" --output "$RUN/recheck.json"`。失败时先查 `sources` 的原因及对应原始报告，保留首次失败和重跑两份记录。
 

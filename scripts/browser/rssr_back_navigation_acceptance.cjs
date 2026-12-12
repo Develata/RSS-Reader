@@ -166,9 +166,12 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
       }
     }, android);
     const widths = android ? [await page.evaluate(() => innerWidth)] : [1280, 390];
-    report.viewportWidths = widths;
+    report.viewportWidths = [];
     for (const width of widths) {
       if (!android) await page.setViewportSize({ width, height: 844 });
+      const measured = await page.evaluate(() => innerWidth);
+      report.viewportWidths.push(measured);
+      assert.equal(measured, width, 'WebView must have reached the requested viewport');
       if (!pairedBackSuite) await check('toolbar-position-and-image-priority-' + width, async () => {
         await screenshot(width + '-entries');
         const title = page.locator('[data-slot="entry-card-title"]').first();

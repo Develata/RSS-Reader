@@ -1,4 +1,5 @@
 """Counterexamples to a green UI workflow result. No browser or network is required."""
+from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -6,11 +7,16 @@ import tempfile
 import unittest
 
 from android_ui_evidence import release_hint_evidence
+from macos_ui_evidence import PRESET, settings_digests
 from check_ui_feedback_matrix import SOURCES, expand, grade, load_matrix
 
 
 class WorkflowResultsTests(unittest.TestCase):
     commit = "0123456789abcdef" * 2 + "01234567"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.matrix, cls.entries = load_matrix()
 
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -75,17 +81,83 @@ class WorkflowResultsTests(unittest.TestCase):
         self.assertEqual(rows["A02"]["checks"][0]["status"], "missing")
         self.assertEqual(rows["A02"]["status"], "missing")
 
+    def mac_report(self):
+        cases = self.matrix
+        self.cases = {key: cases[key] for key in ("P03", "P04")}
+        initial = settings_digests({"custom_css": "", "limit": 20})
+        saved = settings_digests({"custom_css": PRESET.read_text(encoding="utf-8"), "limit": 20})
+        report = {"suite": "macos_wkwebview", "commit": self.commit, "host": "macOS fixture",
+                  "binarySha256": "a" * 64, "status": "passed", "windowId": "w-1", "snapshots": {},
+                  "settings": {"before": initial, "preview": initial, "saved": saved, "reopened": saved},
+                  "cases": [{"name": name, "status": "passed"} for name in ("directory-modal", "theme-persistence")]}
+        self.write("MAC", report)
+        for step, label in [("directory-open", "打开目录"), ("directory-modal", "文章目录"),
+                            ("directory-close", "收起目录"), ("directory-return", "打开目录"),
+                            ("settings-entry", "设置"), ("theme-preview", "预览主题：Amethyst Glass"),
+                            ("theme-dirty", "正在预览 Amethyst Glass。 尚未保存。"), ("theme-save", "保存设置"),
+                            ("theme-saved", "设置已保存。"), ("home", "Read / 首页"), ("settings-again", "设置"),
+                            ("theme-selected", "当前已选：Amethyst Glass")]:
+            raw = json.dumps({"app": "rssr-app", "complete": True, "window": {"id": "w-1"},
+                              "tree": {"role": "dialog" if step == "directory-modal" else "button",
+                                       "name": label, "available_actions": ["Click"]}}).encode()
+            (self.root / "macos" / (step + ".json")).write_bytes(raw)
+            report["snapshots"][step] = hashlib.sha256(raw).hexdigest()
+        return report
+
     def test_native_witness_requires_its_own_host_report_and_binary_digest(self):
         self.cases["P03"] = ("macos", [("MAC", "directory-modal")])
         self.write("WEB", self.report)
         self.assertEqual(self.receipt("macos")["workflows"]["P03"]["status"], "missing")
-        report = {"suite": "macos_wkwebview", "commit": self.commit, "host": "macOS fixture",
-                  "binarySha256": "a" * 64, "status": "passed",
-                  "cases": [{"name": "directory-modal", "status": "passed"}]}
-        for change, expected in [({}, "passed"), ({"commit": "f" * 40}, "invalid"), ({"binarySha256": ""}, "invalid")]:
+        report = self.mac_report()
+        for change, expected in [({}, "passed"), ({"commit": "f" * 40}, "invalid"), ({"binarySha256": ""}, "invalid"),
+                                 ({"snapshots": {}}, "invalid"), ({"windowId": "w-2"}, "invalid")]:
             with self.subTest(change=change):
                 self.write("MAC", {**report, **change})
                 self.assertEqual(self.receipt("macos")["workflows"]["P03"]["status"], expected)
+
+    def test_mac_directory_requires_real_modal_and_complete_return_in_same_window(self):
+        for step, change in [("directory-modal", {"tree": {"role": "button", "name": "文章目录"}}),
+                             ("directory-return", {"complete": False}), ("directory-open", {"app": "other"}),
+                             ("directory-close", {"window": {"id": "w-2"}}), ("directory-return", None)]:
+            with self.subTest(step=step, change=change):
+                report = self.mac_report()
+                path = self.root / "macos" / (step + ".json")
+                if change:
+                    raw = json.dumps({**json.loads(path.read_bytes()), **change}).encode()
+                    path.write_bytes(raw)
+                    report["snapshots"][step] = hashlib.sha256(raw).hexdigest()
+                else:
+                    path.unlink()
+                self.write("MAC", report)
+                rows = self.receipt("macos")["workflows"]
+                self.assertEqual([rows[k]["status"] for k in self.cases], ["invalid", "passed"])
+
+    def test_mac_theme_needs_unmodified_preview_saved_css_and_durable_result(self):
+        report = self.mac_report()
+        for step, change in [("preview", "css"), ("saved", "css"), ("saved", "other"), ("reopened", "other")]:
+            with self.subTest(step=step, change=change):
+                settings = report["settings"]
+                self.write("MAC", {**report, "settings": {**settings, step: {**settings[step], change: "f" * 64}}})
+                rows = self.receipt("macos")["workflows"]
+                self.assertEqual([rows[k]["status"] for k in self.cases], ["passed", "invalid"])
+        self.write("MAC", report)
+        (self.root / "macos/theme-saved.json").write_bytes(b"{}")
+        self.assertEqual(self.receipt("macos")["workflows"]["P04"]["status"], "invalid")
+
+    def test_windows_rejects_mixed_binaries_and_missing_or_repeated_measured_widths(self):
+        self.cases = {"W01": ("windows", [("WIN", "back")]), "W02": ("windows", [("WINREADER", "reader")])}
+        identity = {"platform": "windows", "source": self.commit, "artifactSha256": "a" * 64}
+        report = {"suite": "native_back", "status": "passed", "identity": identity, "viewportWidths": [1280, 390],
+                  "checks": [{"name": "back", "pass": True}]}
+        self.write("WIN", report)
+        for change, expected in [({}, ["passed", "passed"]), ({"viewportWidths": [390]}, ["passed", "invalid"]),
+                                 ({"viewportWidths": [390, 390]}, ["passed", "invalid"]),
+                                 ({"identity": {**identity, "artifactSha256": "b" * 64}}, ["invalid", "invalid"])]:
+            with self.subTest(change=change):
+                self.write("WINREADER", {**report, "suite": "native_reader", **change,
+                                         "checks": [{"name": "reader", "pass": True}]})
+                rows = self.receipt("windows")["workflows"]
+                self.assertEqual([rows[k]["status"] for k in self.cases], expected)
 
     def test_android_requires_measured_viewport_and_installed_candidate(self):
         self.cases["B01"] = ("android", [("ANDROID", "directory-@width")])
@@ -106,6 +178,70 @@ class WorkflowResultsTests(unittest.TestCase):
                 self.assertEqual(row["status"], expected)
                 if expected == "passed":
                     self.assertEqual(row["checks"][0]["name"], "directory-392")
+
+    def input_report(self):
+        cases = self.matrix
+        self.cases = {key: cases[key] for key in ("B04", "B05", "B06")}
+        return {"suite": "native_input", "status": "passed", "viewportWidths": [393],
+                "identity": {"platform": "android", "source": self.commit, "artifactSha256": "a" * 64, "pid": 33,
+                             "package": "io.github.develata.rssreader.backpolicytest"},
+                "checks": [{"name": name, "pass": True} for name in ("system-keyboard-back-keeps-search",
+                            "long-press-copy-and-paste", "system-font-scale-and-action-hit-test")],
+                "keyboard": {"before": True, "after": False, "typed": "baseline", "retained": "baseline",
+                             "entries": True, "hints": 0},
+                "selected": "Reading", "pasted": "Reading", "fontHeights": {"before": 17, "after": 32, "pid": 33, "scale": 2},
+                "readerActions": [{"label": text, "action": key, "hit": True, "onScreen": True, "width": 44, "height": 44}
+                                  for key, text in (("previous-unread-entry", "上一未读"), ("mark-read", "未读"),
+                                                    ("toggle-starred", "收藏"), ("next-unread-entry", "下一未读"))],
+                "star": {"previous": "false", "pressed": "true", "restored": "true", "article": "reader:8",
+                         "entry": "8", "state": "starred", "label": "取消收藏"}}
+
+    def test_android_input_checks_each_observation_independently(self):
+        report = self.input_report()
+        xml = self.write("INPUT", report).with_name("selection.xml")
+        xml.write_text('<root><node content-desc="Copy" bounds="[1,2][3,4]"/></root>')
+        for case, corrupt in [
+            (None, lambda d: None),
+            ("B04", lambda d: d["keyboard"].update(before=False)),
+            ("B04", lambda d: d["keyboard"].update(after=True)),
+            ("B04", lambda d: d["keyboard"].update(retained="")),
+            ("B04", lambda d: d["keyboard"].update(hints=1)),
+            ("B05", lambda d: d.update(selected="", pasted="")),
+            ("B05", lambda d: d.update(pasted="different")),
+            ("B06", lambda d: d["fontHeights"].update(pid=34)),
+            ("B06", lambda d: d["fontHeights"].update(after=16)),
+            ("B06", lambda d: d["readerActions"].pop()),
+            ("B06", lambda d: d["readerActions"][0].update(width=43)),
+            ("B06", lambda d: d["readerActions"][1].update(hit=False)),
+            ("B06", lambda d: d["readerActions"][2].update(action="mark-read")),
+            ("B06", lambda d: d["readerActions"][3].update(onScreen=False)),
+            ("B06", lambda d: d["readerActions"][3].update(label="上一未读")),
+            ("B06", lambda d: d["star"].update(state="unstarred")),
+            ("B06", lambda d: d["star"].update(label="收藏文章")),
+            ("B06", lambda d: d["star"].update(entry="9")),
+            ("B06", lambda d: d["star"].update(previous="true")),
+            ("B06", lambda d: d["star"].update(restored="false")),
+        ]:
+            changed = deepcopy(report)
+            corrupt(changed)
+            with self.subTest(case=case, corrupt=corrupt):
+                self.write("INPUT", changed)
+                rows = self.receipt("android")["workflows"]
+                for key, row in rows.items():
+                    self.assertEqual(row["status"], "invalid" if key == case else "passed")
+        self.write("INPUT", report)
+        for bad in ["<", "<root/>", '<node text="Copy" bounds="[1,2][1,2]"/>']:
+            xml.write_text(bad)
+            self.assertEqual(self.receipt("android")["workflows"]["B05"]["status"], "invalid")
+
+    def test_android_release_and_debug_cannot_be_the_same_apk(self):
+        cases = self.matrix
+        self.cases = {"B11": cases["B11"]}
+        home, release = self.android_exit_reports()
+        release["identity"]["artifactSha256"] = home["identity"]["artifactSha256"]
+        self.write("ANDROIDHOME", home)
+        self.write("ANDROIDREL", release)
+        self.assertEqual(self.receipt("android")["workflows"]["B11"]["status"], "invalid")
 
     def android_exit_reports(self):
         package = "io.github.develata.rssreader"
@@ -130,7 +266,7 @@ class WorkflowResultsTests(unittest.TestCase):
                     "home-confirmed-back-removes-activity-and-recents", "launcher-opens-new-task-with-saved-article",
                     "home-two-immediate-system-backs-remove-new-task")]}
         release = {"suite": "android_release_exit", "status": "passed", "identity": {
-            **identity, "package": package, "debuggable": False, "r8MappingSha256": "b" * 64},
+            **identity, "artifactSha256": "c" * 64, "package": package, "debuggable": False, "r8MappingSha256": "b" * 64},
             "checks": [
                 {"name": "release-first-back-shows-exit-hint", "pass": True,
                  "facts": {**active(package, 14), "visibleText": home["hintText"]}},
@@ -148,7 +284,7 @@ class WorkflowResultsTests(unittest.TestCase):
         return home, release
 
     def test_rapid_exit_needs_both_the_home_session_and_release(self):
-        cases, _ = load_matrix()
+        cases = self.matrix
         self.cases = {"B11": cases["B11"]}
         self.assertEqual(set(dict(cases["B11"][1])), {"ANDROIDHOME", "ANDROIDREL"})
         home, release = self.android_exit_reports()
@@ -175,7 +311,7 @@ class WorkflowResultsTests(unittest.TestCase):
         self.assertEqual(self.receipt("android")["workflows"]["B10"]["status"], "missing")
 
     def test_exit_rejects_contradictory_results_even_when_all_checks_claim_pass(self):
-        cases, _ = load_matrix()
+        cases = self.matrix
         self.cases = {key: cases[key] for key in ("B09", "B10", "B11")}
         for case, corrupt in [
             ("B09", lambda h, r: h.update(hintLifetimeMs=300)),
@@ -199,7 +335,7 @@ class WorkflowResultsTests(unittest.TestCase):
                 self.assertEqual(self.receipt("android")["workflows"][case]["status"], "invalid")
 
     def test_relaunch_needs_the_release_home_tree_without_the_old_hint(self):
-        cases, _ = load_matrix()
+        cases = self.matrix
         self.cases = {"B10": cases["B10"]}
         home, release = self.android_exit_reports()
         self.write("ANDROIDHOME", home)
@@ -213,7 +349,7 @@ class WorkflowResultsTests(unittest.TestCase):
                 self.assertEqual(self.receipt("android")["workflows"]["B10"]["status"], "invalid")
 
     def test_search_tap_needs_focus_trusted_touch_and_one_in_place_transition(self):
-        cases, _ = load_matrix()
+        cases = self.matrix
         self.cases = {"B08": cases["B08"]}
         self.assertIn(("ANDROIDREADER", "controls-search-tap-@width"), cases["B08"][1])
         report = {"suite": "native_reader", "status": "passed", "viewportWidths": [393],
@@ -301,7 +437,7 @@ class WorkflowResultsTests(unittest.TestCase):
                 self.assertEqual(self.receipt("pages")["workflows"]["P01"]["status"], expected)
 
     def test_native_matrix_requires_specific_host_and_separate_manual_receipts(self):
-        cases, entries = load_matrix()
+        cases, entries = self.matrix, self.entries
         self.assertEqual({k for k, (host, _) in cases.items() if host == "device"},
                          {f"H{i:02}" for i in range(1, 7)})
         expected = {"windows": {"W01", "W02", "W03", "W04"}, "android": {f"B{i:02}" for i in range(1, 12)},
@@ -317,7 +453,7 @@ class WorkflowResultsTests(unittest.TestCase):
     def test_every_required_geometry_cell_is_distinct(self):
         cells = set(expand("LIST {palette} {width} {scale}"))
         self.assertEqual(len(cells), 48)
-        cases, entries = load_matrix()
+        cases, entries = self.matrix, self.entries
         self.assertTrue({("UI", cell) for cell in cells} <= set(cases["L04"][1]))
         self.assertIn("action/open-directory", entries)
         with self.assertRaises(ValueError):
