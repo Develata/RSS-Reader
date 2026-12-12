@@ -17,7 +17,8 @@ pub(super) fn use_reader_image_viewer(
     });
     let on_image = use_callback(move |activation: ReaderImageActivation| {
         let image = reader.with_peek(|reader| {
-            (reader.load_state(entry_id) == "loaded")
+            reader
+                .ready(entry_id)
                 .then(|| activation.into_current_image(reader.load_generation))
                 .flatten()
         });

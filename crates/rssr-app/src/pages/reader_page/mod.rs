@@ -10,6 +10,7 @@ pub(crate) mod state;
 mod webview;
 
 use dioxus::prelude::*;
+use rssr_presentation::reader::{ReaderAction, ReaderTarget};
 
 use crate::{
     app::AppNav,
@@ -23,7 +24,7 @@ pub(crate) use self::session::ReaderPageSession;
 
 use self::facade::ReaderPageFacade;
 use self::session::dispatch_reader_page_intent;
-use self::shortcuts::use_reader_shortcuts;
+use self::shortcuts::use_reader_actions;
 use self::state::ReaderFlag;
 
 #[component]
@@ -36,12 +37,10 @@ pub fn ReaderPage(entry_id: i64) -> Element {
     });
 
     let navigator = use_navigator();
-    let facade = use_reader_page_workspace(entry_id, state);
+    let on_action = use_reader_page_workspace(entry_id, state);
+    let snapshot = state.read();
+    let facade = ReaderPageFacade::new(&snapshot);
     let status = facade.status();
-    let previous_facade = facade.clone();
-    let read_facade = facade.clone();
-    let starred_facade = facade.clone();
-    let next_facade = facade.clone();
 
     rsx! {
         article {
@@ -101,7 +100,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                     }
                 }
                 div { class: "reader-pagination reader-pagination--context inline-actions", "data-layout": "reader-pagination", "data-context": "feed",
-                    if let Some(previous_feed_entry_id) = facade.navigation_state().previous_feed_entry_id {
+                    if let Some(previous_feed_entry_id) = facade.target(ReaderTarget::PreviousInFeed) {
                         button {
                             class: "button inline-actions__item",
                             "data-variant": "secondary",
@@ -110,7 +109,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                             "上一篇同订阅文章"
                         }
                     }
-                    if let Some(next_feed_entry_id) = facade.navigation_state().next_feed_entry_id {
+                    if let Some(next_feed_entry_id) = facade.target(ReaderTarget::NextInFeed) {
                         button {
                             class: "button inline-actions__item",
                             "data-variant": "secondary",
@@ -134,9 +133,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                     "data-state": "{facade.previous_entry_state()}",
                     "data-nav": "previous-unread-entry",
                     onclick: move |_| {
-                        if let Some(target) = previous_facade.previous_entry_target() {
-                            navigator.push(AppRoute::ReaderPage { entry_id: target });
-                        }
+                        on_action(ReaderAction::Navigate(ReaderTarget::PreviousUnread));
                     },
                     span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", "‹" }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
@@ -151,7 +148,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                     "data-state": "{facade.read_state()}",
                     "data-action": "mark-read",
                     onclick: move |_| {
-                        read_facade.toggle_read(false);
+                        on_action(ReaderAction::Toggle(ReaderFlag::Read));
                     },
                     span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", "{facade.read_toggle_icon()}" }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
@@ -167,7 +164,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                     "data-action": "toggle-starred",
                     aria_pressed: facade.is_starred(),
                     onclick: move |_| {
-                        starred_facade.toggle_starred(false);
+                        on_action(ReaderAction::Toggle(ReaderFlag::Starred));
                     },
                     span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", "{facade.starred_toggle_icon()}" }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
@@ -182,9 +179,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                     "data-state": "{facade.next_entry_state()}",
                     "data-nav": "next-unread-entry",
                     onclick: move |_| {
-                        if let Some(target) = next_facade.next_entry_target() {
-                            navigator.push(AppRoute::ReaderPage { entry_id: target });
-                        }
+                        on_action(ReaderAction::Navigate(ReaderTarget::NextUnread));
                     },
                     span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", "›" }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
@@ -203,9 +198,9 @@ pub fn ReaderPage(entry_id: i64) -> Element {
 fn use_reader_page_workspace(
     entry_id: i64,
     state: Signal<state::ReaderPageState>,
-) -> ReaderPageFacade {
+) -> impl Fn(ReaderAction) + Copy + 'static {
     let session = ReaderPageSession::new(entry_id, state);
-    use_reader_shortcuts(session);
+    let on_action = use_reader_actions(session);
     use_reactive_task(entry_id, move |_| {
         session.load();
     });
@@ -218,10 +213,11 @@ fn use_reader_page_workspace(
         }
     });
 
-    let snapshot = session.snapshot();
-    let should_localize_assets = snapshot.body_html.is_some()
-        && snapshot.error.is_none()
-        && !snapshot.asset_localization_requested;
+    let should_localize_assets = state.with(|snapshot| {
+        snapshot
+            .load(entry_id)
+            .should_localize(snapshot.body_html.is_some(), snapshot.asset_localization_requested)
+    });
 
     use_reactive_side_effect(
         (entry_id, should_localize_assets),
@@ -236,5 +232,5 @@ fn use_reader_page_workspace(
         },
     );
 
-    ReaderPageFacade::new(session, snapshot)
+    on_action
 }

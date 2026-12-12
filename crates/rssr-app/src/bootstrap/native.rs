@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use rssr_api::Backend;
-pub use rssr_domain::EntryNavigation as ReaderNavigation;
 use rssr_infra::{
     local_backend::{LocalBackend, NativeHost, native_local_backend, native_local_backend_in},
     store::{LibraryStore, local::open_local_library},

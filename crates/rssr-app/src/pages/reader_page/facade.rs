@@ -1,21 +1,19 @@
-use rssr_presentation::reader::{ReaderMessage, ReaderStatus, reader_status};
+use rssr_presentation::reader::{ReaderMessage, ReaderStatus, ReaderTarget, reader_status};
 
-use crate::bootstrap::ReaderNavigation;
+use super::state::{ReaderFlag, ReaderPageState};
 
-use super::{
-    session::ReaderPageSession,
-    state::{ReaderFlag, ReaderPageState},
-};
-
-#[derive(Clone)]
-pub(crate) struct ReaderPageFacade {
-    session: ReaderPageSession,
-    snapshot: ReaderPageState,
+/// Borrows the current render only. Long-lived handlers capture the session instead.
+pub(super) struct ReaderPageFacade<'a> {
+    snapshot: &'a ReaderPageState,
 }
 
-impl ReaderPageFacade {
+impl<'a> ReaderPageFacade<'a> {
+    pub(super) fn new(snapshot: &'a ReaderPageState) -> Self {
+        Self { snapshot }
+    }
+
     pub(crate) fn positions_ready(&self, entry_id: i64) -> bool {
-        self.load_state(entry_id) == "loaded"
+        self.snapshot.ready(entry_id)
     }
 
     pub(crate) fn load_state(&self, entry_id: i64) -> &'static str {
@@ -24,9 +22,6 @@ impl ReaderPageFacade {
 
     pub(super) fn load_generation(&self) -> u64 {
         self.snapshot.load_generation
-    }
-    pub(crate) fn new(session: ReaderPageSession, snapshot: ReaderPageState) -> Self {
-        Self { session, snapshot }
     }
 
     pub(crate) fn can_write_flag(&self, entry_id: i64, flag: ReaderFlag) -> bool {
@@ -70,7 +65,7 @@ impl ReaderPageFacade {
     }
 
     pub(crate) fn status(&self) -> ReaderStatus<'_> {
-        present_status(&self.snapshot)
+        present_status(self.snapshot)
     }
 
     pub(crate) fn is_read(&self) -> bool {
@@ -81,24 +76,16 @@ impl ReaderPageFacade {
         self.snapshot.is_starred
     }
 
-    pub(crate) fn navigation_state(&self) -> &ReaderNavigation {
-        &self.snapshot.navigation_state
-    }
-
-    pub(crate) fn previous_entry_target(&self) -> Option<i64> {
-        self.session.previous_entry_target()
-    }
-
-    pub(crate) fn next_entry_target(&self) -> Option<i64> {
-        self.session.next_entry_target()
+    pub(super) fn target(&self, target: ReaderTarget) -> Option<i64> {
+        target.entry_id(&self.snapshot.navigation_state)
     }
 
     pub(crate) fn has_previous_entry_target(&self) -> bool {
-        self.previous_entry_target().is_some()
+        self.target(ReaderTarget::PreviousUnread).is_some()
     }
 
     pub(crate) fn has_next_entry_target(&self) -> bool {
-        self.next_entry_target().is_some()
+        self.target(ReaderTarget::NextUnread).is_some()
     }
 
     pub(crate) fn read_toggle_icon(&self) -> &'static str {
@@ -131,14 +118,6 @@ impl ReaderPageFacade {
 
     pub(crate) fn body_state(&self) -> &'static str {
         if self.body_html().is_some() { "html" } else { "text" }
-    }
-
-    pub(crate) fn toggle_read(&self, via_shortcut: bool) {
-        self.session.toggle_read(via_shortcut);
-    }
-
-    pub(crate) fn toggle_starred(&self, via_shortcut: bool) {
-        self.session.toggle_starred(via_shortcut);
     }
 }
 

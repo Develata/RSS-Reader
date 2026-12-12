@@ -1,11 +1,8 @@
 use rssr_domain::EntryNavigation as ReaderNavigation;
 use std::sync::Arc;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ReaderFlag {
-    Read,
-    Starred,
-}
+pub(crate) use rssr_presentation::reader::ReaderFlag;
+use rssr_presentation::reader::{ReaderLoad, ReaderVisit};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ReaderPageLoadedContent {
@@ -27,7 +24,7 @@ pub(crate) struct ReaderPageState {
     /// 当前页面代表哪篇文章。异步加载结果回来时用它判断是否已经过期。
     pub(crate) current_entry_id: i64,
     pub(crate) title: String,
-    // 页面快照与按钮闭包共享不可变正文，切换标记不深拷贝整篇文章。
+    // 阅读器按引用呈现正文，标记和只读重读不替换这块内容。
     pub(crate) body_text: Arc<str>,
     pub(crate) body_html: Option<Arc<str>>,
     pub(crate) source: String,
@@ -60,15 +57,24 @@ pub(crate) struct ReaderPageState {
 }
 
 impl ReaderPageState {
+    pub(super) fn visit(&self) -> ReaderVisit {
+        ReaderVisit { entry_id: self.current_entry_id, generation: self.load_generation }
+    }
+
+    pub(super) fn load(&self, entry_id: i64) -> ReaderLoad {
+        ReaderLoad::for_entry(
+            entry_id,
+            self.current_entry_id,
+            self.content_loaded,
+            self.error.is_some(),
+        )
+    }
+
     pub(crate) fn load_state(&self, entry_id: i64) -> &'static str {
-        if self.current_entry_id != entry_id {
-            "pending"
-        } else if self.error.is_some() {
-            "error"
-        } else if self.content_loaded {
-            "loaded"
-        } else {
-            "pending"
+        match self.load(entry_id) {
+            ReaderLoad::Loaded => "loaded",
+            ReaderLoad::Failed => "error",
+            ReaderLoad::Loading | ReaderLoad::OtherEntry => "pending",
         }
     }
 
@@ -100,10 +106,8 @@ impl ReaderPageState {
         }
     }
 
-    /// 屏幕上的已读/收藏是否就是 `entry_id` 存储里的值，可以据此切换：加载中不是（标记先被
-    /// 清成 false，切换之后才到的加载结果还会把它改回去），加载失败也不是。
-    pub(crate) fn flags_known(&self, entry_id: i64) -> bool {
-        self.current_entry_id == entry_id && self.content_loaded && self.error.is_none()
+    pub(crate) fn ready(&self, entry_id: i64) -> bool {
+        self.load(entry_id) == ReaderLoad::Loaded
     }
 
     pub(crate) fn flag_write_pending(&self, flag: ReaderFlag) -> bool {
@@ -114,7 +118,15 @@ impl ReaderPageState {
     }
 
     pub(crate) fn can_write_flag(&self, entry_id: i64, flag: ReaderFlag) -> bool {
-        self.flags_known(entry_id) && !self.flag_write_pending(flag)
+        self.toggle_value(entry_id, flag).is_some()
+    }
+
+    pub(super) fn toggle_value(&self, entry_id: i64, flag: ReaderFlag) -> Option<bool> {
+        let shown = match flag {
+            ReaderFlag::Read => self.is_read,
+            ReaderFlag::Starred => self.is_starred,
+        };
+        self.load(entry_id).toggle_value(shown, self.flag_write_pending(flag))
     }
 
     pub(super) fn set_flag_write_pending(&mut self, flag: ReaderFlag, pending: bool) {

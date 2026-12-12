@@ -370,22 +370,22 @@ mod tests {
     fn flags_are_known_only_once_the_entry_has_loaded() {
         let mut state = ReaderPageState::new();
         reduce_reader_page_intent(&mut state, ReaderPageIntent::BeginLoading { entry_id: 7 });
-        assert!(!state.flags_known(7), "加载中");
+        assert!(!state.ready(7), "加载中");
 
         reduce_reader_page_intent(
             &mut state,
             ReaderPageIntent::ApplyLoadedContent { entry_id: 7, content: loaded_content("Story") },
         );
-        assert!(state.flags_known(7));
-        assert!(!state.flags_known(8), "另一篇文章的标记不是这些");
+        assert!(state.ready(7));
+        assert!(!state.ready(8), "另一篇文章的标记不是这些");
 
         reduce_reader_page_intent(
             &mut state,
             ReaderPageIntent::SetError { entry_id: 7, error: Some("读取失败".to_string()) },
         );
-        assert!(!state.flags_known(7), "加载失败");
+        assert!(!state.ready(7), "加载失败");
 
         reduce_reader_page_intent(&mut state, ReaderPageIntent::BeginLoading { entry_id: 8 });
-        assert!(!state.flags_known(8), "换文章后重新加载中");
+        assert!(!state.ready(8), "换文章后重新加载中");
     }
 }
