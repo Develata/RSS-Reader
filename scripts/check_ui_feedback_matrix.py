@@ -179,11 +179,19 @@ def check_status(row):
     raise ValueError(f"invalid result for {row['name']!r}")
 
 
-def verify_observation(source, name, data, directory):
+def verify_observation(source, row, data, directory):
+    name = row["name"]
+    if source.suite == "native_home_exit":
+        return android.home_exit(data, name)
+    if source.suite == "android_release_exit":
+        return android.release_exit(data, directory, row)
     if source.suite == "macos_wkwebview":
         return macos.check_case(data, directory, name)
     if source.suite == "native_input":
         return android.INPUT_CHECKS[name](data, directory)
+    if source.suite == "native_files" and source.profile == "android":
+        if name == "later-edit-rejects-delayed-file-and-feedback":
+            android.delayed_picker(data)
     if source.suite == "native_reader" and source.profile == "android":
         if name == f"controls-search-tap-{data['viewportWidths'][0]}":
             android.search_tap(data)
@@ -222,7 +230,7 @@ def read_source(root, source, commit, entries):
                 raise ValueError(f"duplicate result for {name!r}")
             if status == "passed":
                 try:
-                    details = verify_observation(source, name, data, path.parent)
+                    details = verify_observation(source, row, data, path.parent)
                     if details:
                         meta.setdefault("observations", {})[name] = details
                 except (ValueError, TypeError, KeyError, AttributeError, OSError) as error:
@@ -230,12 +238,6 @@ def read_source(root, source, commit, entries):
                     status = "invalid"
                     meta.setdefault("evidenceErrors", {})[name] = str(error)
             records[name].append(status)
-        if source.profile == "android" and data["status"] in PASS:
-            if source.suite == "native_home_exit":
-                android.home_exit(data)
-            elif source.suite == "android_release_exit":
-                meta["hintEvidence"] = android.release_hint_evidence(path.parent)
-                meta["homeTrees"] = android.release_exit(data, path.parent)
         if data["status"] not in PASS or any(data.get(k) for k in ("consoleErrors", "pageErrors", "errors", "cleanupError")):
             meta.update(status="failed", reason=data.get("error") or "suite failed or reported unexpected errors")
         else:

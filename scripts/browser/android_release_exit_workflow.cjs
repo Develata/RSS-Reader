@@ -70,8 +70,14 @@ async function main() {
     shell('input', 'keyevent', ...keys);
   };
   const check = async (name, run) => {
-    const facts = await run();
-    report.checks.push({name, pass: true, facts});
+    try {
+      const facts = await run();
+      report.checks.push({name, pass: true, facts});
+      console.log(name, JSON.stringify(facts));
+    } catch (error) {
+      report.checks.push({name, pass: false, error: String(error.stack)});
+      throw error;
+    }
   };
   adb('install', apk);
   try {
@@ -82,20 +88,23 @@ async function main() {
     assert.ok(flags && !/\bDEBUGGABLE\b/.test(flags), 'installed APK must be non-debuggable: ' + flags);
     report.identity.debuggable = false;
     const before = await launch('release-home');
+    report.initialTask = before;
     await check('release-first-back-shows-exit-hint', async () => {
       assert.ok(!(await screenshotText('release-before-back')).includes(hint));
       back('4');
       // A cold UIAutomator dump can outlast the prompt. Read the actual screen frames from this one press.
       await expect.poll(() => screenshotText('release-first-back'), {timeout: 8000, intervals: [100, 200]})
         .toContain(hint);
-      assert.deepEqual(state(), before);
-      return {...before, visibleText: hint};
+      const shown = state();
+      assert.deepEqual(shown, before);
+      return {...shown, visibleText: hint};
     });
     await check('release-confirmed-exit-removes-task', async () => {
       // Start a fresh confirmation so evidence collection cannot consume its five-second window.
       shell('input', 'keyevent', '3');
       await expect.poll(() => state().foreground).not.toBe(component);
-      assert.equal((await launch('release-resume')).foregroundTask, before.foregroundTask);
+      report.resumedTask = await launch('release-resume');
+      assert.deepEqual(report.resumedTask, before);
       back('4');
       assert.deepEqual(state(), before);
       back('4');

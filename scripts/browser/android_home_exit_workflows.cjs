@@ -38,6 +38,8 @@ async function androidHomeExit({page, adb, pkg, check, report, systemBack, scree
   assert.equal(original.foreground, component);
   assert.ok(original.activities.includes(original.foregroundTask) && original.recents.includes(original.foregroundTask),
     'active task must be observable in both Android services: ' + JSON.stringify(original));
+  report.initialTask = original;
+  report.resumes = [];
   const background = async () => {
     shell('input', 'keyevent', '3'); // System Home preserves the existing task.
     await expect.poll(() => state().foreground).not.toBe(component);
@@ -48,8 +50,12 @@ async function androidHomeExit({page, adb, pkg, check, report, systemBack, scree
       .some(line => line.includes('mCurrentFocus=Window') && line.includes(component))).toBe(true);
     // Android routes Back to the focused Activity even when a touch-only page has no focused DOM element.
     await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe('visible');
-    assert.equal(state().foregroundTask, original.foregroundTask);
+    const task = state();
+    assert.deepEqual(task, original);
     await expect(hint).toHaveCount(0);
+    const hintCount = await hint.count();
+    report.resumes.push({task, hintCount});
+    assert.equal(hintCount, 0);
   };
 
   await check('home-hint-expires-and-rearms', async () => {
@@ -92,10 +98,12 @@ async function androidHomeExit({page, adb, pkg, check, report, systemBack, scree
   const saved = previous === 'true' ? 'false' : 'true';
   await star.click(); await expect(star).toHaveAttribute('aria-pressed', saved); await expect(star).toBeEnabled();
   await check('home-confirmed-back-removes-activity-and-recents', async () => {
+    const before = state();
+    assert.deepEqual(before, original);
     report.starBeforeExit = {articleId, previous, saved: await star.getAttribute('aria-pressed')};
     systemBack(); await expect(hint).toBeVisible();
     systemBack();
-    report.confirmedExit = {before: original, after: await expectTaskRemoved(shell, pkg)};
+    report.confirmedExit = {before, after: await expectTaskRemoved(shell, pkg)};
   });
   await withLauncherPage(adb, pkg, async relaunched => {
     await check('launcher-opens-new-task-with-saved-article', async () => {
@@ -114,10 +122,15 @@ async function androidHomeExit({page, adb, pkg, check, report, systemBack, scree
       report.relaunch = {task: fresh, ...restored};
     });
     await check('home-two-immediate-system-backs-remove-new-task', async () => {
-      assert.equal(state().foreground, component);
+      report.rapidStart = state();
+      assert.deepEqual(report.rapidStart, report.relaunch.task);
       shell('input', 'keyevent', '4', '4'); // Two distinct presses, no wait for a frame or a hint.
       report.rapidExit = await expectTaskRemoved(shell, pkg);
     });
   });
+  const {hintText, hintLifetimeMs, resumes, confirmedExit, relaunch, rapidStart, rapidExit} = report;
+  console.log('B09-B11 test APK', JSON.stringify({
+    hintText, hintLifetimeMs, resumes, confirmedExit, relaunch, rapidStart, rapidExit,
+  }));
 }
 module.exports = { androidHomeExit };

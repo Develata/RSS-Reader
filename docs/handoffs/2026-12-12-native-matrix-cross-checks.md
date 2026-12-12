@@ -1,7 +1,7 @@
 # PR #85 原生验收的输入、反馈与重查
 
 - 2026-12-12，Codex，分支 `codex/ui-experience-acceptance`，状态为 `draft`。
-- 工作基线为 `54108c645586b7baaa800f720591925d2042e46b`，目标为 `main@9cb28cc3e192769e950a8b9516ff87fe902bd7ec`，最近本地标签为 v0.2.4。验收代码与本记录同提交，使用 `git log -1 --diff-filter=A -- docs/handoffs/2026-12-12-native-matrix-cross-checks.md` 定位。
+- 工作基线为 `54108c645586b7baaa800f720591925d2042e46b`，目标为 `main@9cb28cc3e192769e950a8b9516ff87fe902bd7ec`，最近本地标签为 v0.2.4。首轮提交为 `6deb464154ba`。本次补验和本记录更新同提交，可用 `git log -1 -- docs/handoffs/2026-12-12-native-matrix-cross-checks.md` 定位。
 - 主检出的交接文件及索引目录保留。原 PR 工作树只读，仍在 `f346f4f8d842`，沿用同分支的独立检出。无合并、发布、界面或公开命令变更。
 
 ## 工作摘要
@@ -31,6 +31,15 @@
 | `cargo test --workspace --locked --no-fail-fast -- --test-threads=1` | 1306 通过，6 忽略，92 失败。92 个 panic 均含本机权限拒绝。独立监听回环地址也得到 EPERM。 |
 | `cargo test --locked -p rssr-infra --lib -- --list` 及 `cargo test --locked -p rssr-infra --lib http_backend::tests::` | 默认分包发现并执行了 `a_wait_given_up_between_polls_polls_no_more`，本机在监听前失败。复查远端时按完整测试名核对。 |
 | `adb devices -l`、USB 设备列表 | ADB 无法建立监听，USB 未见手机。macOS 原生宿主也需要本地回环监听。 |
+
+## 补验与失败定位
+
+首轮源码 `6deb464154ba` 的合并候选 `1bac4abcbcc4` 在 [Pages](https://github.com/Develata/RSS-Reader/actions/runs/48958730476) 构建通过。[CI](https://github.com/Develata/RSS-Reader/actions/runs/48958730490) 中 16 个任务通过，Android UI 失败并使汇总失败。核对 5 份流程表得到 57 项通过、B07 失败。P03、P04 启动时在 Dioxus 本地监听处遇到 EPERM，进程以 101 退出，未取到窗口。上述 92 项 Rust 测试逐个按完整名称在该候选的原生任务中确认通过，含轮询取消对照。
+
+- [Android 首轮日志](https://github.com/Develata/RSS-Reader/actions/runs/48958730490/job/150584280607) 中，B07 的前 7 个检查通过。第 8 个 `delayed-edit` 已收到可信点击，等待 DocumentsUI 超时，仍是 MainActivity 前台，后两项未执行。保留失败记录，根因未定。[文件导入驱动](../../scripts/browser/rssr_theme_import_android.mjs)按操作标记点击和前台观测时刻，失败时补记窗口和页面反馈，不重试输入。另查边界文件全文、预览变量和放行前的编辑结果。
+- 同一日志的 B08 从搜索框回到按钮后，目标段在 568 ms 收到按下，602.8 ms 收到点击，905 ms 记录收栏。该轮通过，不能由此解释旧截图。
+- 故障注入覆盖 263 处引用。51 项流程取自可复用的历史原始报告，245 处引用逐个删除、置失败、置跳过，共 735 次核对。另 9 项用隔离样例覆盖其余 18 处，共 54 次核对。初次删去 Release 首按记录时，B10、B11 一并被误判无效。改为两包分别在首次按键前记录初始任务，分项校验首按、两次恢复、确认和快速双返。修正后 789 次判定均符合预期。这些是对判定器的核对，不计入实机或流程通过数。
+- 本机中间版 `python3 scripts/test_ui_feedback_matrix.py` 28 项通过。新增矩阵依赖测试对 250 个不同的来源与断言组合逐一注入四种结果，覆盖共享断言。B09–B11 对原始样例另有 24 个删除、失败、跳过反例。随后 Mac 连接中断，在首轮精确提交上恢复分项检查并加入 B07 的第 29 项测试。V8 解析三份改动脚本并模拟导入成功、输入失败、未收到可信点击、等待前台失败及取证失败五条路径。最终版 Python 与原生任务以 PR 中对应 SHA 的运行记录为准。
 
 ## 结果、风险与后续事项
 

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from android_ui_evidence import release_hint_evidence
 from macos_ui_evidence import PRESET, settings_digests
@@ -36,6 +37,31 @@ class WorkflowResultsTests(unittest.TestCase):
 
     def receipt(self, profile="web"):
         return grade(self.cases, set(), profile, self.root, self.commit)
+
+    def test_each_declared_witness_is_required_by_exactly_its_listed_workflows(self):
+        # Isolate the full dependency map from the platform-specific parsers tested below.
+        for profile in {host for host, _ in self.matrix.values()} - {"device"}:
+            cases = {key: refs for key, (host, refs) in self.matrix.items() if host == profile}
+            required = {ref for refs in cases.values() for ref in refs}
+            records = {}
+            for alias, name in required:
+                records.setdefault(SOURCES[alias].path, {})[name] = ["passed"]
+
+            def parsed(_root, source, _commit, _entries):
+                return {"status": "passed"}, records[source.path]
+
+            with patch("check_ui_feedback_matrix.read_source", parsed):
+                for alias, name in sorted(required):
+                    source = records[SOURCES[alias].path]
+                    for status in ("missing", "failed", "skipped", "invalid"):
+                        with self.subTest(profile=profile, alias=alias, name=name, status=status):
+                            source[name] = [] if status == "missing" else [status]
+                            rows = grade(self.matrix, self.entries, profile, self.root, self.commit)["workflows"]
+                            actual = {key: rows[key]["status"] for key in cases}
+                            expected = {key: status if (alias, name) in refs else "passed"
+                                        for key, refs in cases.items()}
+                            self.assertEqual(actual, expected)
+                    source[name] = ["passed"]
 
     def test_matching_run_records_source_bytes_and_separates_hosts(self):
         raw = self.write("WEB", self.report).read_bytes()
@@ -234,6 +260,23 @@ class WorkflowResultsTests(unittest.TestCase):
             xml.write_text(bad)
             self.assertEqual(self.receipt("android")["workflows"]["B05"]["status"], "invalid")
 
+    def test_android_delayed_picker_requires_one_real_open_after_a_trusted_click(self):
+        self.cases = {"B07": self.matrix["B07"]}
+        attempt = {"label": "delayed-edit", "trusted": True, "clickObservedMs": 10,
+                   "pickerResumed": True, "pickerObservedMs": 180}
+        report = {"suite": "native_files", "status": "pass", "viewportWidths": [393],
+                  "identity": {"platform": "android", "source": self.commit, "artifactSha256": "a" * 64,
+                               "package": "io.github.develata.rssreader.backpolicytest"},
+                  "checks": [{"name": name, "pass": True} for _, name in self.cases["B07"][1]]}
+        for launches, expected in [
+            ([attempt], "passed"), ([], "invalid"), ([attempt, attempt], "invalid"),
+            ([{**attempt, "trusted": False}], "invalid"), ([{**attempt, "pickerResumed": False}], "invalid"),
+            ([{**attempt, "pickerObservedMs": 5}], "invalid"), ([{**attempt, "failedMs": 190}], "invalid"),
+        ]:
+            with self.subTest(launches=launches):
+                self.write("ANDROIDFILES", {**report, "pickerLaunches": launches})
+                self.assertEqual(self.receipt("android")["workflows"]["B07"]["status"], expected)
+
     def test_android_release_and_debug_cannot_be_the_same_apk(self):
         cases = self.matrix
         self.cases = {"B11": cases["B11"]}
@@ -258,6 +301,8 @@ class WorkflowResultsTests(unittest.TestCase):
         home = {"suite": "native_home_exit", "status": "passed", "viewportWidths": [393],
                 "identity": {**identity, "package": debug},
                 "hintLifetimeMs": 5000, "hintText": "再按一次返回键退出",
+                "initialTask": active(debug, 10), "rapidStart": active(debug, 11),
+                "resumes": [{"task": active(debug, 10), "hintCount": 0} for _ in range(2)],
                 "confirmedExit": {"before": active(debug, 10), "after": exited()},
                 "starBeforeExit": {"articleId": "100", "previous": "false", "saved": "true"},
                 "relaunch": {"task": active(debug, 11), "articleId": "100", "saved": "true"},
@@ -267,6 +312,7 @@ class WorkflowResultsTests(unittest.TestCase):
                     "home-two-immediate-system-backs-remove-new-task")]}
         release = {"suite": "android_release_exit", "status": "passed", "identity": {
             **identity, "artifactSha256": "c" * 64, "package": package, "debuggable": False, "r8MappingSha256": "b" * 64},
+            "initialTask": active(package, 14), "resumedTask": active(package, 14),
             "checks": [
                 {"name": "release-first-back-shows-exit-hint", "pass": True,
                  "facts": {**active(package, 14), "visibleText": home["hintText"]}},
@@ -282,6 +328,46 @@ class WorkflowResultsTests(unittest.TestCase):
             (directory / (label + ".png")).write_bytes(b"\x89PNG\r\n\x1a\n" + label.encode())
             (directory / (label + ".ocr.txt")).write_text(text)
         return home, release
+
+    def test_android_exit_missing_failed_and_skipped_checks_stay_local(self):
+        self.cases = {key: self.matrix[key] for key in ("B09", "B10", "B11")}
+        for key, (_, refs) in self.cases.items():
+            for alias, name in refs:
+                for status in ("missing", "failed", "skipped"):
+                    with self.subTest(key=key, name=name, status=status):
+                        home, release = self.android_exit_reports()
+                        checks = (home if alias == "ANDROIDHOME" else release)["checks"]
+                        row = next(row for row in checks if row["name"] == name)
+                        if status == "missing":
+                            checks.remove(row)
+                        else:
+                            row.clear()
+                            row.update(name=name, status=status)
+                        self.write("ANDROIDHOME", home)
+                        self.write("ANDROIDREL", release)
+                        rows = self.receipt("android")["workflows"]
+                        self.assertEqual({k: v["status"] for k, v in rows.items()},
+                                         {k: status if k == key else "passed" for k in self.cases})
+
+    def test_android_exit_rejects_mismatched_task_transitions(self):
+        self.cases = {key: self.matrix[key] for key in ("B09", "B10", "B11")}
+        for key, change in [
+            ("B09", lambda h, r: h["resumes"].pop()),
+            ("B09", lambda h, r: h["resumes"][1].update(hintCount=1)),
+            ("B09", lambda h, r: h["resumes"][0].update(task=h["relaunch"]["task"])),
+            ("B09", lambda h, r: r["checks"][0]["facts"].update(r["checks"][2]["facts"]["fresh"])),
+            ("B10", lambda h, r: h["confirmedExit"].update(before=h["relaunch"]["task"])),
+            ("B10", lambda h, r: r.update(resumedTask=r["checks"][2]["facts"]["fresh"])),
+            ("B11", lambda h, r: h.update(rapidStart=h["initialTask"])),
+        ]:
+            with self.subTest(key=key, change=change):
+                home, release = self.android_exit_reports()
+                change(home, release)
+                self.write("ANDROIDHOME", home)
+                self.write("ANDROIDREL", release)
+                rows = self.receipt("android")["workflows"]
+                self.assertEqual({k: v["status"] for k, v in rows.items()},
+                                 {k: "invalid" if k == key else "passed" for k in self.cases})
 
     def test_rapid_exit_needs_both_the_home_session_and_release(self):
         cases = self.matrix

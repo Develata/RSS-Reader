@@ -106,8 +106,8 @@ const click=async selector=>{await evaluate(client,`document.querySelector(${JSO
 const status=()=>evaluate(client,`document.querySelector('[data-layout="settings-save-region"]')?.innerText||''`);
 const form=()=>evaluate(client,`({draft:document.querySelector('#settings-custom-css')?.value,preview:getComputedStyle(document.documentElement).getPropertyValue('--rssr-import-test').trim(),status:document.querySelector('[data-layout="settings-save-region"]')?.innerText})`);
 const setCss=async raw=>{await evaluate(client,`(()=>{const e=document.querySelector('#settings-custom-css');e.value=${JSON.stringify(raw)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);await sleep(150)};
-let opened = 0;
-const open = async () => {
+report.pickerLaunches = [];
+const open = async label => {
  await waitForInputWindow(activity);
  await evaluate(client, `(() => {
    const button=document.querySelector('[data-action="import-custom-css-file"]');
@@ -117,13 +117,37 @@ const open = async () => {
    button.addEventListener('click', e=>{window.__importActivated=e.isTrusted}, {once:true,capture:true});
  })()`);
  const button = node => node.includes('class="android.widget.Button"') && /(?:text|content-desc)="导入主题文件"/.test(node);
- const xml = await snapshot('import-trigger-' + ++opened, activity, button);
- tapNode(xml, button, activity);
- await waitFor(client, 'window.__importActivated === true', 5000);
- await waitForeground(picker);
+ const attempt = {label, trusted: false, pickerResumed: false};
+ report.pickerLaunches.push(attempt);
+ const xml = await snapshot('import-trigger-' + report.pickerLaunches.length, activity, button);
+ const start = performance.now();
+ try {
+  tapNode(xml, button, activity);
+  await waitFor(client, 'window.__importActivated === true', 5000);
+  attempt.trusted = true;
+  attempt.clickObservedMs = Math.round(performance.now() - start);
+  await waitForeground(picker);
+  attempt.pickerResumed = true;
+  attempt.pickerObservedMs = Math.round(performance.now() - start);
+ } catch (error) {
+  // Preserve the first failure. Sample the import UI and window without repeating the tap.
+  attempt.failedMs = Math.round(performance.now() - start);
+  try { attempt.foreground = resumed(); } catch {}
+  try {
+   attempt.focus = text('shell', 'dumpsys', 'window', 'displays').split(/\r?\n/).find(l => l.includes('mCurrentFocus='));
+  } catch {}
+  try {
+   const {draft, status} = await form();
+   attempt.draftLength = draft?.length;
+   attempt.feedback = status?.slice(0, 180);
+  } catch {}
+  throw error;
+ } finally {
+  console.log('B07 DocumentsUI', JSON.stringify(attempt));
+ }
 };
 const choose=async(name,label)=>{
- await open();let xml=await snapshot(label+'-picker',picker);
+ await open(label);let xml=await snapshot(label+'-picker',picker);
  if(!xml.includes(`text="${name}.css"`)){
   tapNode(xml,n=>/content-desc="(?:显示根目录|显示根目录列表|Show roots|打开导航抽屉|Open navigation drawer)"/.test(n));
   await sleep(250);xml=await snapshot(label+'-roots',picker);
@@ -184,7 +208,7 @@ try{
   });
  }else{
  await check('system-picker-cancel-preserves-draft-preview-and-storage',async()=>{
-  const before=await form();await open();await snapshot('cancel-picker',picker);nativeInput(picker,'keyevent','4');await waitForeground(activity);
+  const before=await form();await open('cancel');await snapshot('cancel-picker',picker);nativeInput(picker,'keyevent','4');await waitForeground(activity);
   await waitFor(client,`document.body.innerText.includes('已取消载入 CSS 文件')`);
   const after=await form();assert.equal(after.draft,before.draft);assert.equal(after.preview,before.preview);assert.deepEqual(await stored('cancel-db'),original);
  });
@@ -202,10 +226,16 @@ try{
  }
  await check('exact-65536-byte-file-is-admitted',async()=>{
   await choose('boundary','boundary');await waitFor(client,`document.querySelector('#settings-custom-css').value.length===65536`);
-  assert.match(await status(),/已从文件载入并预览/);assert.deepEqual(await stored('boundary-db'),original);
+  await waitFor(client,`getComputedStyle(document.documentElement).getPropertyValue('--rssr-import-test').trim()===''`);
+  const boundary = await form();
+  assert.equal(boundary.draft, '/*' + 'x'.repeat(65532) + '*/');
+  assert.equal(boundary.preview, '');
+  assert.match(boundary.status,/已从文件载入并预览/);assert.deepEqual(await stored('boundary-db'),original);
  });
  await check('later-edit-rejects-delayed-file-and-feedback',async()=>{
   resetDelay();await choose('delayed','delayed-edit');await pending();await setCss('/* later edit */');const before=await form();release();await sleep(700);
+  assert.equal(before.draft, '/* later edit */');
+  assert.equal(before.preview, '');
   assert.deepEqual(await form(),before);assert.deepEqual(await stored('delayed-edit-db'),original);
  });
  await check('page-disposal-releases-waiter-and-old-provider-cannot-revive',async()=>{

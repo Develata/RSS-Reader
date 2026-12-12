@@ -62,6 +62,18 @@ INPUT_CHECKS = {
 }
 
 
+def delayed_picker(data):
+    # A trusted WebView click and the system picker coming to the foreground are distinct observations.
+    attempts = [item for item in data["pickerLaunches"] if item["label"] == "delayed-edit"]
+    if len(attempts) != 1:
+        raise ValueError("expected one picker launch for the delayed edit")
+    attempt = attempts[0]
+    click, picker = attempt["clickObservedMs"], attempt["pickerObservedMs"]
+    if (attempt["trusted"] is not True or attempt["pickerResumed"] is not True or "failedMs" in attempt
+            or type(click) is not int or type(picker) is not int or not 0 <= click <= picker):
+        raise ValueError("expected a trusted import click followed by DocumentsUI")
+
+
 def search_tap(data):
     trace = data["searchTap"]
     events = trace["events"]
@@ -109,19 +121,38 @@ def removed(state, package):
         raise ValueError("reader still in foreground, Activity stack or recent tasks")
 
 
-def home_exit(data):
+def home_exit(data, name):
     package = data["identity"]["package"]
-    if data["hintText"] != HINT or not 4500 <= data["hintLifetimeMs"] < 6500:
-        raise ValueError("missing or mistimed Android exit hint")
-    original = active_task(data["confirmedExit"]["before"], package)
-    removed(data["confirmedExit"]["after"], package)
-    before, after = data["starBeforeExit"], data["relaunch"]
-    if active_task(after["task"], package) == original:
-        raise ValueError("relaunch reused the original task")
-    if (not re.fullmatch(r"[1-9]\d*", before["articleId"]) or before["articleId"] != after["articleId"]
-            or {before["previous"], before["saved"]} != {"false", "true"} or before["saved"] != after["saved"]):
-        raise ValueError("relaunch did not preserve the changed star on the same article")
-    removed(data["rapidExit"], package)
+    original = active_task(data["initialTask"], package)
+    if name == "home-hint-expires-and-rearms":
+        if data["hintText"] != HINT or not 4500 <= data["hintLifetimeMs"] < 6500:
+            raise ValueError("missing or mistimed Android exit hint")
+    elif name == "home-resume-cancels-exit-and-old-timeout":
+        resumes = data["resumes"]
+        if not isinstance(resumes, list) or len(resumes) != 2:
+            raise ValueError("expected both returns from Home")
+        for resume in resumes:
+            if (active_task(resume["task"], package) != original
+                    or type(resume["hintCount"]) is not int or resume["hintCount"] != 0):
+                raise ValueError("resume changed tasks or kept a stale exit hint")
+    elif name == "home-confirmed-back-removes-activity-and-recents":
+        if active_task(data["confirmedExit"]["before"], package) != original:
+            raise ValueError("confirmation started in a different task")
+        removed(data["confirmedExit"]["after"], package)
+    elif name == "launcher-opens-new-task-with-saved-article":
+        before, after = data["starBeforeExit"], data["relaunch"]
+        if active_task(after["task"], package) == original:
+            raise ValueError("relaunch reused the original task")
+        if (not re.fullmatch(r"[1-9]\d*", before["articleId"]) or before["articleId"] != after["articleId"]
+                or {before["previous"], before["saved"]} != {"false", "true"} or before["saved"] != after["saved"]):
+            raise ValueError("relaunch did not preserve the changed star on the same article")
+    elif name == "home-two-immediate-system-backs-remove-new-task":
+        fresh = active_task(data["rapidStart"], package)
+        if fresh == original or fresh != active_task(data["relaunch"]["task"], package):
+            raise ValueError("rapid Back did not start in the relaunched task")
+        removed(data["rapidExit"], package)
+    else:
+        raise ValueError("unknown Android home check: " + name)
 
 
 def release_hint_evidence(directory):
@@ -140,23 +171,30 @@ def release_hint_evidence(directory):
     return digests
 
 
-def release_exit(data, directory):
+def release_exit(data, directory, row):
     package = data["identity"]["package"]
-    checks = {row["name"]: row["facts"] for row in data["checks"]}
-    first = checks["release-first-back-shows-exit-hint"]
-    original = active_task(first, package)
-    if first["visibleText"] != HINT:
-        raise ValueError("wrong Release first Back text")
-    # The matrix reports absent check names as missing. Cross-check the facts actually supplied.
-    if "release-confirmed-exit-removes-task" in checks:
-        removed(checks["release-confirmed-exit-removes-task"], package)
-    if "release-relaunch-and-immediate-double-back" in checks:
-        rapid = checks["release-relaunch-and-immediate-double-back"]
-        if active_task(rapid["fresh"], package) == original:
+    original = active_task(data["initialTask"], package)
+    name, facts = row["name"], row["facts"]
+    evidence = {}
+    if name == "release-first-back-shows-exit-hint":
+        if active_task(facts, package) != original or facts["visibleText"] != HINT:
+            raise ValueError("wrong Release first Back task or text")
+        evidence["hintEvidence"] = release_hint_evidence(directory)
+        windows = ("release-home",)
+    elif name == "release-confirmed-exit-removes-task":
+        if active_task(data["resumedTask"], package) != original:
+            raise ValueError("Release confirmation resumed a different task")
+        removed(facts, package)
+        windows = ("release-resume", "release-relaunch")
+    elif name == "release-relaunch-and-immediate-double-back":
+        if active_task(facts["fresh"], package) == original:
             raise ValueError("Release did not relaunch in a new task")
-        removed(rapid["after"], package)
+        removed(facts["after"], package)
+        windows = ("release-relaunch",)
+    else:
+        raise ValueError("unknown Release check: " + name)
     trees = {}
-    for label in ("release-home", "release-resume", "release-relaunch"):
+    for label in windows:
         xml = (directory / (label + ".xml")).read_bytes()
         try:
             root = ElementTree.fromstring(xml)
@@ -167,4 +205,5 @@ def release_exit(data, directory):
         if "文章" not in labels or HINT in labels:
             raise ValueError("expected reader home without a stale hint: " + label)
         trees[label] = sha256(xml).hexdigest()
-    return trees
+    evidence["homeTrees"] = trees
+    return evidence
