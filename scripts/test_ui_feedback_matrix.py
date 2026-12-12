@@ -5,7 +5,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from check_ui_feedback_matrix import SOURCES, expand, grade, load_matrix, release_hint_evidence
+from android_ui_evidence import release_hint_evidence
+from check_ui_feedback_matrix import SOURCES, expand, grade, load_matrix
 
 
 class WorkflowResultsTests(unittest.TestCase):
@@ -106,17 +107,51 @@ class WorkflowResultsTests(unittest.TestCase):
                 if expected == "passed":
                     self.assertEqual(row["checks"][0]["name"], "directory-392")
 
+    def android_exit_reports(self):
+        package = "io.github.develata.rssreader"
+        identity = {"platform": "android", "source": self.commit, "artifactSha256": "a" * 64}
+
+        def active(pkg, task):
+            return {"foreground": pkg + "/dev.dioxus.main.MainActivity", "foregroundTask": task,
+                    "activities": [task], "recents": [task]}
+
+        def exited():
+            return {"foreground": "launcher/.Home", "foregroundTask": 1, "activities": [], "recents": []}
+
+        debug = package + ".backpolicytest"
+        home = {"suite": "native_home_exit", "status": "passed", "viewportWidths": [393],
+                "identity": {**identity, "package": debug},
+                "hintLifetimeMs": 5000, "hintText": "再按一次返回键退出",
+                "confirmedExit": {"before": active(debug, 10), "after": exited()},
+                "starBeforeExit": {"articleId": "100", "previous": "false", "saved": "true"},
+                "relaunch": {"task": active(debug, 11), "articleId": "100", "saved": "true"},
+                "rapidExit": exited(), "checks": [{"name": name, "pass": True} for name in (
+                    "home-hint-expires-and-rearms", "home-resume-cancels-exit-and-old-timeout",
+                    "home-confirmed-back-removes-activity-and-recents", "launcher-opens-new-task-with-saved-article",
+                    "home-two-immediate-system-backs-remove-new-task")]}
+        release = {"suite": "android_release_exit", "status": "passed", "identity": {
+            **identity, "package": package, "debuggable": False, "r8MappingSha256": "b" * 64},
+            "checks": [
+                {"name": "release-first-back-shows-exit-hint", "pass": True,
+                 "facts": {**active(package, 14), "visibleText": home["hintText"]}},
+                {"name": "release-confirmed-exit-removes-task", "pass": True, "facts": exited()},
+                {"name": "release-relaunch-and-immediate-double-back", "pass": True,
+                 "facts": {"fresh": active(package, 15), "after": exited()}},
+            ]}
+        directory = (self.root / SOURCES["ANDROIDREL"].path).parent
+        directory.mkdir(parents=True, exist_ok=True)
+        for label in ("release-home", "release-resume", "release-relaunch"):
+            (directory / (label + ".xml")).write_text(f'<hierarchy><node package="{package}" text="文章"/></hierarchy>')
+        for label, text in [("release-before-back", "文章"), ("release-first-back", home["hintText"])]:
+            (directory / (label + ".png")).write_bytes(b"\x89PNG\r\n\x1a\n" + label.encode())
+            (directory / (label + ".ocr.txt")).write_text(text)
+        return home, release
+
     def test_rapid_exit_needs_both_the_home_session_and_release(self):
         cases, _ = load_matrix()
         self.cases = {"B11": cases["B11"]}
-        witnesses = dict(cases["B11"][1])
-        self.assertEqual(set(witnesses), {"ANDROIDHOME", "ANDROIDREL"})
-        identity = {"platform": "android", "source": self.commit, "artifactSha256": "a" * 64}
-        home = {"suite": "native_home_exit", "status": "passed",
-                "identity": {**identity, "package": "io.github.develata.rssreader.backpolicytest"}, "viewportWidths": [393], "checks": [{"name": witnesses["ANDROIDHOME"], "pass": True}]}
-        release = {"suite": "android_release_exit", "status": "passed", "identity": {
-            **identity, "package": "io.github.develata.rssreader", "debuggable": False, "r8MappingSha256": "b" * 64},
-            "checks": [{"name": witnesses["ANDROIDREL"], "pass": True}]}
+        self.assertEqual(set(dict(cases["B11"][1])), {"ANDROIDHOME", "ANDROIDREL"})
+        home, release = self.android_exit_reports()
         self.write("ANDROIDREL", release)
         self.assertEqual(self.receipt("android")["workflows"]["B11"]["status"], "missing")
         self.write("ANDROIDHOME", {**home, "suite": "native_back"})
@@ -125,21 +160,84 @@ class WorkflowResultsTests(unittest.TestCase):
         self.assertEqual(self.receipt("android")["workflows"]["B11"]["status"], "passed")
 
     def test_release_exit_requires_the_installed_non_debuggable_production_apk(self):
-        name = "release-confirmed-exit-removes-task"
-        self.cases["B10"] = ("android", [("ANDROIDREL", name)])
-        identity = {"platform": "android", "source": self.commit, "package": "io.github.develata.rssreader",
-                    "artifactSha256": "b" * 64, "r8MappingSha256": "a" * 64, "debuggable": False}
-        report = {"suite": "android_release_exit", "status": "passed", "identity": identity,
-                  "checks": [{"name": name, "pass": True}]}
+        self.cases["B10"] = ("android", [("ANDROIDREL", "release-confirmed-exit-removes-task")])
+        _, report = self.android_exit_reports()
         for change, expected in [
-            ({}, "passed"), ({"identity": {**identity, "debuggable": True}}, "invalid"),
-            ({"identity": {**identity, "package": identity["package"] + ".backpolicytest"}}, "invalid"),
-            ({"identity": {**identity, "r8MappingSha256": ""}}, "invalid"),
-            ({"checks": [{"name": "backgrounded", "pass": True}]}, "missing"),
+            ({}, "passed"), ({"debuggable": True}, "invalid"),
+            ({"package": report["identity"]["package"] + ".backpolicytest"}, "invalid"),
+            ({"r8MappingSha256": ""}, "invalid"),
         ]:
             with self.subTest(change=change):
-                self.write("ANDROIDREL", {**report, **change})
+                self.write("ANDROIDREL", {**report, "identity": {**report["identity"], **change}})
                 self.assertEqual(self.receipt("android")["workflows"]["B10"]["status"], expected)
+        report["checks"][1]["name"] = "backgrounded"
+        self.write("ANDROIDREL", report)
+        self.assertEqual(self.receipt("android")["workflows"]["B10"]["status"], "missing")
+
+    def test_exit_rejects_contradictory_results_even_when_all_checks_claim_pass(self):
+        cases, _ = load_matrix()
+        self.cases = {key: cases[key] for key in ("B09", "B10", "B11")}
+        for case, corrupt in [
+            ("B09", lambda h, r: h.update(hintLifetimeMs=300)),
+            ("B09", lambda h, r: h.update(hintText="已退出")),
+            ("B09", lambda h, r: r[0].update(visibleText="已退出")),
+            ("B10", lambda h, r: h["confirmedExit"]["after"].update(recents=[10])),
+            ("B10", lambda h, r: h["relaunch"].update(task=h["confirmedExit"]["before"])),
+            ("B10", lambda h, r: h["relaunch"].update(articleId="99")),
+            ("B10", lambda h, r: h["starBeforeExit"].update(previous="true")),
+            ("B10", lambda h, r: h["relaunch"].update(saved="false")),
+            ("B10", lambda h, r: r[1].update(activities=[14])),
+            ("B11", lambda h, r: h["rapidExit"].update(activities=[11])),
+            ("B11", lambda h, r: r[2].update(fresh=r[0])),
+            ("B11", lambda h, r: r[2]["after"].update(recents=[15])),
+        ]:
+            with self.subTest(case=case, corrupt=corrupt):
+                home, release = self.android_exit_reports()
+                corrupt(home, [row["facts"] for row in release["checks"]])
+                self.write("ANDROIDHOME", home)
+                self.write("ANDROIDREL", release)
+                self.assertEqual(self.receipt("android")["workflows"][case]["status"], "invalid")
+
+    def test_relaunch_needs_the_release_home_tree_without_the_old_hint(self):
+        cases, _ = load_matrix()
+        self.cases = {"B10": cases["B10"]}
+        home, release = self.android_exit_reports()
+        self.write("ANDROIDHOME", home)
+        tree = self.write("ANDROIDREL", release).with_name("release-relaunch.xml")
+        original = tree.read_text()
+        self.assertEqual(self.receipt("android")["workflows"]["B10"]["status"], "passed")
+        for xml in ["<", original.replace("文章", "设置"), original.replace("rssreader", "other"),
+                    original.replace('text="文章"', 'text="文章" content-desc="再按一次返回键退出"')]:
+            with self.subTest(xml=xml):
+                tree.write_text(xml)
+                self.assertEqual(self.receipt("android")["workflows"]["B10"]["status"], "invalid")
+
+    def test_search_tap_needs_focus_trusted_touch_and_one_in_place_transition(self):
+        cases, _ = load_matrix()
+        self.cases = {"B08": cases["B08"]}
+        self.assertIn(("ANDROIDREADER", "controls-search-tap-@width"), cases["B08"][1])
+        report = {"suite": "native_reader", "status": "passed", "viewportWidths": [393],
+                  "identity": {"platform": "android", "source": self.commit, "artifactSha256": "a" * 64,
+                               "package": "io.github.develata.rssreader.backpolicytest"},
+                  "checks": [{"name": name.replace("@width", "393"), "pass": True} for _, name in cases["B08"][1]]}
+        self.write("ANDROIDREADER", report)
+        self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], "invalid")
+        base = dict(article="reader:100", ready="true", bars="visible", scroll=1300, search=False)
+        point = dict(base, paragraph=True, pointer="touch", trusted=True, selected=False, id=6, focus="toggle-search")
+        events = [dict(base, type="start"), dict(base, type="escape", search=True, focus="INPUT"),
+                  dict(point, type="pointerdown"), dict(point, type="pointerup"),
+                  dict(point, type="click", focus="reader-shortcut-scope", detail=1),
+                  dict(base, type="data-reader-controls", bars="hidden"), dict(base, type="end", bars="hidden")]
+        for index, change in [(0, {}), (2, {"focus": "INPUT"}), (2, {"paragraph": False}), (3, {"id": 8}),
+                              (3, {"type": "pointercancel"}), (4, {"trusted": False}), (4, {"detail": 2}),
+                              (4, {"selected": True}), (5, {"bars": "visible"}), (6, {"scroll": 1302}),
+                              (6, {"article": "reader:99"})]:
+            with self.subTest(change=change):
+                trace = events.copy()
+                trace[index] = {**trace[index], **change}
+                report["searchTap"] = {"width": 393, "events": trace}
+                self.write("ANDROIDREADER", report)
+                self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], "invalid" if change else "passed")
 
     def test_archived_first_back_requires_new_pixels_and_the_complete_new_message(self):
         prefix = b"\x89PNG\r\n\x1a\n"

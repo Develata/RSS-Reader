@@ -11,6 +11,8 @@ import re
 import subprocess
 import sys
 
+import android_ui_evidence as android
+
 
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = ROOT / "docs/testing/release-ui-coverage-matrix.md"
@@ -123,23 +125,6 @@ def load_matrix():
 PASS = ("pass", "passed")
 
 
-def release_hint_evidence(directory):
-    hint = "再按一次返回键退出"
-    digests = {}
-    for label, visible in [("release-before-back", False), ("release-first-back", True)]:
-        image = (directory / (label + ".png")).read_bytes()
-        transcript = (directory / (label + ".ocr.txt")).read_bytes()
-        if not image.startswith(b"\x89PNG\r\n\x1a\n"):
-            raise ValueError("missing Android system screenshot: " + label)
-        lines = {"".join(line.split()) for line in transcript.decode("utf-8").splitlines()}
-        if (hint in lines) != visible:
-            raise ValueError("exit hint in captured screen disagrees with the first Back: " + label)
-        digests[label] = {"png": sha256(image).hexdigest(), "ocr": sha256(transcript).hexdigest()}
-    if digests["release-before-back"]["png"] == digests["release-first-back"]["png"]:
-        raise ValueError("first Back reused the unchanged screen")
-    return digests
-
-
 def build_identity(root, source, data, commit):
     if source.profile == "pages":
         package = json.loads((root / "pages-build.json").read_text())
@@ -203,10 +188,6 @@ def read_source(root, source, commit, entries):
         if data["suite"] != source.suite or (source.preset and data["preset"] != source.preset):
             raise ValueError("wrong suite or theme")
         meta.update(build_identity(root, source, data, commit))
-        if source.suite == "android_release_exit" and any(
-            c.get("name") == "release-first-back-shows-exit-hint" and c.get("pass") is True for c in data["checks"]
-        ):
-            meta["hintEvidence"] = release_hint_evidence(path.parent)
         if source.suite == "ui_feedback":
             observed = data["observedEntries"]
             if not observed or not isinstance(observed, list):
@@ -224,6 +205,16 @@ def read_source(root, source, commit, entries):
             if records[name] and source.suite != "regression" and not repeated_capture:
                 raise ValueError(f"duplicate result for {name!r}")
             records[name].append(status)
+        if source.profile == "android" and data["status"] in PASS:
+            if source.suite == "native_reader":
+                tap = f"controls-search-tap-{meta['viewportWidths'][0]}"
+                if records.get(tap) == ["passed"]:
+                    android.search_tap(data)
+            elif source.suite == "native_home_exit":
+                android.home_exit(data)
+            elif source.suite == "android_release_exit":
+                meta["hintEvidence"] = android.release_hint_evidence(path.parent)
+                meta["homeTrees"] = android.release_exit(data, path.parent)
         if data["status"] not in PASS or any(data.get(k) for k in ("consoleErrors", "pageErrors", "errors", "cleanupError")):
             meta.update(status="failed", reason=data.get("error") or "suite failed or reported unexpected errors")
         else:

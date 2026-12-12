@@ -259,7 +259,8 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await click('[data-nav="back"]'); await entries(); await settle();
       });
       if (options['reader-host'] === 'true') {
-        await readerControls({page, entries, ready: reader, touch: android,
+        if (android) report.searchTap = {width};
+        await readerControls({page, entries, ready: reader, touch: android, searchTap: report.searchTap,
           openReader: () => click('[data-slot="entry-card-title"]'),
           check: (name, run) => check(name + '-' + width, async () => {
             (report.readingControls ??= []).push({name, width, facts: await run()});

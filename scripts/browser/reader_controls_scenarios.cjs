@@ -1,6 +1,7 @@
 // Run against the same article in the served app, WebView2 and Android WebView.
 const assert = require('node:assert/strict');
 const { expect } = require('playwright/test');
+const { observeSearchTap } = require('./android_search_tap.cjs');
 
 const top = '[data-layout="app-nav-shell"]';
 const bottom = '[data-layout="reader-bottom-bar"]';
@@ -36,7 +37,7 @@ async function tapVisible(page, node, touchSession) {
   } else await page.mouse.click(pt.x, pt.y);
 }
 
-async function readerControls({page, openReader, ready, entries, check, capture, touch = false}) {
+async function readerControls({page, openReader, ready, entries, check, capture, touch = false, searchTap}) {
   await openReader();
   await ready();
   const scope = page.locator('[data-layout="reader-shortcut-scope"]');
@@ -114,6 +115,12 @@ async function readerControls({page, openReader, ready, entries, check, capture,
       }
       return {start, bottomReached: true, topReached: true};
     });
+    const search = page.locator('[data-field="entry-search"]');
+    const closeSearch = async () => {
+      await search.press('Escape');
+      await expect(search).toHaveCount(0);
+    };
+    const center = () => paragraph.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
     await check('controls-focus', async () => {
       await tap(page.locator('[data-slot="reader-title"]'));
       await expectBars(page, false);
@@ -122,7 +129,6 @@ async function readerControls({page, openReader, ready, entries, check, capture,
       await expectBars(page, true);
       assert.ok(await page.evaluate(() => document.activeElement.matches(':focus-visible')));
       await page.locator('[data-action="toggle-search"]').click();
-      const search = page.locator('[data-field="entry-search"]');
       await search.fill('j 阅读');
       await page.mouse.wheel(0, 160);
       await expect(search).toBeFocused();
@@ -130,13 +136,27 @@ async function readerControls({page, openReader, ready, entries, check, capture,
       await expectBars(page, true);
       assert.equal(await key(), article);
       await search.fill('');
-      await search.press('Escape');
-      await expect(search).toHaveCount(0);
+      if (!touch) await closeSearch();
       return {article, query: 'j 阅读'};
     });
+    if (touch) await check('controls-search-tap', async () => {
+      await observeSearchTap(paragraph, searchTap, async () => {
+        await closeSearch();
+        await center();
+        await tap(paragraph);
+        await expectBars(page, false);
+      });
+      assert.ok(searchTap.events, searchTap.captureError);
+      // Hidden controls must still expose their names and toggle state for sequential navigation.
+      const actions = page.getByRole('navigation', {name: '阅读快捷操作'});
+      for (const name of [/^已读$/, /^收藏/]) {
+        await expect(actions.getByRole('button', {name})).toHaveAttribute('aria-pressed', /^(true|false)$/);
+      }
+      return {input: 'touch', article: await key()};
+    });
     await check('controls-content', async () => {
-      await paragraph.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
       if (!touch) {
+        await center();
         const word = await paragraph.evaluate(el => {
           const text = el.firstChild;
           // Aim inside a known word. A CJK/space boundary can select whitespace in WebView2.
@@ -158,9 +178,9 @@ async function readerControls({page, openReader, ready, entries, check, capture,
         await page.waitForTimeout(400);
         await expectBars(page, true);
         await page.evaluate(() => getSelection().removeAllRanges());
+        await tap(paragraph);
+        await expectBars(page, false);
       }
-      await tap(paragraph);
-      await expectBars(page, false);
       const image = page.locator('[data-action="open-reader-image"]').first();
       await image.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
       await tap(image);

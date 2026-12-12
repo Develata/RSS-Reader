@@ -66,6 +66,7 @@ async function androidHomeExit({page, adb, pkg, check, report, systemBack, scree
     });
     systemBack(); await expect(hint).toHaveText('再按一次返回键退出'); await expect(hint).toBeVisible();
     assert.deepEqual(state(), original);
+    report.hintText = await hint.innerText();
     await screenshot('home-exit-hint');
     await expect(hint).toHaveCount(0, {timeout: 6500});
     const lifetime = await page.evaluate(() => window.__homeHintDurationMs);
@@ -91,6 +92,7 @@ async function androidHomeExit({page, adb, pkg, check, report, systemBack, scree
   const saved = previous === 'true' ? 'false' : 'true';
   await star.click(); await expect(star).toHaveAttribute('aria-pressed', saved); await expect(star).toBeEnabled();
   await check('home-confirmed-back-removes-activity-and-recents', async () => {
+    report.starBeforeExit = {articleId, previous, saved: await star.getAttribute('aria-pressed')};
     systemBack(); await expect(hint).toBeVisible();
     systemBack();
     report.confirmedExit = {before: original, after: await expectTaskRemoved(shell, pkg)};
@@ -103,8 +105,13 @@ async function androidHomeExit({page, adb, pkg, check, report, systemBack, scree
       assert.deepEqual(fresh.activities, [fresh.foregroundTask]);
       assert.deepEqual(fresh.recents, [fresh.foregroundTask]);
       await expect(relaunched.locator('[data-layout="exit-hint"]')).toHaveCount(0);
-      await expect(relaunched.locator(starSelector)).toHaveAttribute('aria-pressed', saved);
-      report.relaunch = {task: fresh, articleId, saved};
+      const restoredStar = relaunched.locator(starSelector);
+      await expect(restoredStar).toHaveAttribute('aria-pressed', saved);
+      const restored = await restoredStar.evaluate(el => ({
+        articleId: el.closest('[data-position-entry]').dataset.positionEntry,
+        saved: el.getAttribute('aria-pressed'),
+      }));
+      report.relaunch = {task: fresh, ...restored};
     });
     await check('home-two-immediate-system-backs-remove-new-task', async () => {
       assert.equal(state().foreground, component);
