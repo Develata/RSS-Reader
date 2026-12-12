@@ -5,7 +5,7 @@ pub(crate) fn render_login_page(secure: bool, next: &str, error_code: Option<&st
     let content = format!(
         r#"<h1>登录 {APP_NAME}</h1>
     <p>这个 Web 部署启用了登录保护。输入部署者提供的用户名和密码后，才能进入阅读器。</p>
-    <div class="error">{}</div>
+    <div class="error" role="alert">{}</div>
     <form method="post" action="/login" autocomplete="on">
       <input type="hidden" name="next" value="{}">
       <label for="login-username">用户名
@@ -61,7 +61,8 @@ fn page(title: &str, content: &str) -> String {
       --danger: #8d2d1f;
       --shadow: 0 18px 48px rgba(63, 38, 18, 0.08);
       --input-bg: rgba(255, 255, 255, 0.82);
-      --focus-ring-color: rgba(176, 74, 47, 0.32);
+      --focus-ring-color: #8a351d;
+      --button-fg: #ffffff;
       --focus-ring-shadow: 0 0 0 4px rgba(176, 74, 47, 0.08);
       --button-shadow: 0 1px 2px rgba(63, 38, 18, 0.18);
       --page-glow: rgba(255, 255, 255, 0.7);
@@ -71,17 +72,18 @@ fn page(title: &str, content: &str) -> String {
     @media (prefers-color-scheme: dark) {{
       :root {{
         color-scheme: dark;
-        --bg: #141414;
-        --panel: rgba(28, 28, 28, 0.92);
+        --bg: #0f1518;
+        --panel: #182126;
         --line: rgba(255, 255, 255, 0.08);
-        --ink: #f3efe8;
-        --muted: #b8aba0;
-        --accent: #c05a36;
+        --ink: #e7f0f2;
+        --muted: #a7b8bd;
+        --accent: #53c0bb;
+        --button-fg: #10171b;
         --danger: #ffb3a3;
         --shadow: 0 18px 48px rgba(0, 0, 0, 0.4);
         --input-bg: rgba(0, 0, 0, 0.28);
-        --focus-ring-color: rgba(210, 120, 83, 0.5);
-        --focus-ring-shadow: 0 0 0 4px rgba(210, 120, 83, 0.16);
+        --focus-ring-color: #8adcd6;
+        --focus-ring-shadow: 0 0 0 4px rgba(83, 192, 187, 0.16);
         --button-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
         --page-glow: rgba(255, 255, 255, 0.05);
         --page-top: #171717;
@@ -134,7 +136,7 @@ fn page(title: &str, content: &str) -> String {
     label {{ display: grid; gap: 6px; font-weight: 600; }}
     input {{
       width: 100%;
-      border: 1px solid var(--line);
+      border: 1px solid var(--muted);
       border-radius: 16px;
       padding: 14px 16px;
       font: inherit;
@@ -155,11 +157,12 @@ fn page(title: &str, content: &str) -> String {
       font: inherit;
       font-weight: 600;
       background: var(--accent);
-      color: #ffffff;
+      color: var(--button-fg);
       cursor: pointer;
       box-shadow: var(--button-shadow);
       transition: filter 120ms ease, transform 120ms ease;
     }}
+    :is(button, a):focus-visible {{ outline: 2px solid var(--focus-ring-color); outline-offset: 3px; }}
     button:hover {{ filter: brightness(0.96); }}
     button:active {{ filter: brightness(0.9); transform: scale(0.98); }}
     @media (prefers-reduced-motion: reduce) {{

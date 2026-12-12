@@ -1,0 +1,85 @@
+{
+  "host": "macOS ARM64 / Chromium 158.0.8127.109",
+  "applicationBuild": "dev-bef78f0c9bb2",
+  "webIndexSha256": "2b456db73df18dc484a7bbdadcac6cbaf4e2f5e562b99b0167cff1fb3dd782ed",
+  "helper": "scripts/browser/reader_shortcut_scenarios.cjs",
+  "helperSha256": "12268e02396cb65fef6f25f68417fdcce2db365e82b64be8a7f0b9270285418f",
+  "scenarios": [
+    {
+      "key": "j",
+      "width": 1280,
+      "atKey": 900,
+      "before": {
+        "key": "j",
+        "trusted": true,
+        "index": 12,
+        "text": "第 12 段。Reading baseline measures the paragraph position independently.",
+        "top": 106.0625,
+        "y": 900,
+        "viewport": 844
+      },
+      "after": {
+        "top": 106.0625,
+        "y": 900
+      },
+      "documentShift": 0
+    },
+    {
+      "key": "ArrowRight",
+      "width": 1280,
+      "atKey": 900,
+      "before": {
+        "key": "ArrowRight",
+        "trusted": true,
+        "index": 12,
+        "text": "第 12 段。Reading baseline measures the paragraph position independently.",
+        "top": 106.0625,
+        "y": 900,
+        "viewport": 844
+      },
+      "after": {
+        "top": 106.0625,
+        "y": 996
+      },
+      "documentShift": 96
+    },
+    {
+      "key": "j",
+      "width": 390,
+      "atKey": 900,
+      "before": {
+        "key": "j",
+        "trusted": true,
+        "index": 9,
+        "text": "第 9 段。Reading baseline measures the paragraph position independently.",
+        "top": 81.390625,
+        "y": 900,
+        "viewport": 844
+      },
+      "after": {
+        "top": 81.390625,
+        "y": 900
+      },
+      "documentShift": 0
+    },
+    {
+      "key": "ArrowRight",
+      "width": 390,
+      "atKey": 900,
+      "before": {
+        "key": "ArrowRight",
+        "trusted": true,
+        "index": 9,
+        "text": "第 9 段。Reading baseline measures the paragraph position independently.",
+        "top": 81.390625,
+        "y": 900,
+        "viewport": 844
+      },
+      "after": {
+        "top": 81.390625,
+        "y": 996
+      },
+      "documentShift": 96
+    }
+  ]
+}

@@ -46,6 +46,7 @@ const fixture = require('./directory_fixture.cjs');
       count:Number(e.querySelector('[data-virtual-count]')?.dataset.virtualCount),
       selected:document.querySelectorAll('[data-action="select-entry"]:checked').length};
   });
+  let status = 'failed';
   try {
     for (const [width, height, theme] of [[1278,894,'light'], [1278,894,'dark'], [760,960,'light'], [390,844,'dark']]) {
       const label = `${width}-${theme}`;
@@ -117,8 +118,9 @@ const fixture = require('./directory_fixture.cjs');
       }
     }
     check('no unhandled page errors', errors.length === 0, errors);
+    status = 'passed';
   } finally {
-    await fs.writeFile(path.join(output,'acceptance.json'), JSON.stringify({results,errors},null,2));
+    await fs.writeFile(path.join(output,'acceptance.json'), JSON.stringify({suite:'directory_page_order', serverBuild:fixture.get(page).server.buildId, status, results,errors},null,2));
     await context.close();
     await browser.close();
   }

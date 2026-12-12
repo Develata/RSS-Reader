@@ -40,8 +40,8 @@ impl SettingsPageFacade {
         self.page.edit_numeric(field, text);
     }
 
-    pub(super) fn shows_numeric_hint(&self, field: NumericField) -> bool {
-        self.page.shows_numeric_hint(field)
+    pub(super) fn invalid_numeric_input(&self, field: NumericField) -> Option<String> {
+        self.page.invalid_numeric_input(field)
     }
 
     pub(crate) fn begin_theme_import(&self) -> ThemeImportRequest {
@@ -62,6 +62,10 @@ impl SettingsPageFacade {
 
     pub(crate) fn custom_css(&self) -> String {
         self.draft().custom_css
+    }
+
+    pub(crate) fn css_editor_revision(&self) -> u64 {
+        self.page.css_editor_revision()
     }
 
     pub(crate) fn set_custom_css(&self, value: String) {
@@ -109,6 +113,7 @@ impl SettingsPageFacade {
             self.set_status(format!("自定义 CSS 格式无效：{err}"), "error");
             return;
         }
+        self.page.replace_css_editor_if_changed(&raw);
         self.set_custom_css(raw.clone());
         self.page.preview_custom_css(raw);
         let mut message = message.into();

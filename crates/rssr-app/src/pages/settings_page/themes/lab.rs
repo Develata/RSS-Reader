@@ -18,7 +18,6 @@ pub(super) fn ThemeLabSection(facade: SettingsPageFacade) -> Element {
     #[cfg(target_arch = "wasm32")]
     let mut picker_request = use_signal(|| None);
     let import_trigger_facade = facade.clone();
-    let input_facade = facade.clone();
     let apply_facade = facade.clone();
     let export_facade = facade.clone();
 
@@ -89,15 +88,20 @@ pub(super) fn ThemeLabSection(facade: SettingsPageFacade) -> Element {
                 "data-layout": "theme-lab",
                 "data-section": "settings-theme-lab",
                 label { class: "field-label", r#for: "settings-custom-css", "自定义 CSS" }
-                textarea {
-                    id: "settings-custom-css",
-                    name: "custom_css",
-                    class: "text-area",
-                    "data-field": "custom-css",
-                    value: "{facade.custom_css()}",
-                    placeholder: "[data-page=\"reader\"] [data-layout=\"reader-body\"] {{ max-width: 72ch; }}",
-                    oninput: move |event| {
-                        input_facade.set_custom_css(event.value());
+                // A new DOM editor is needed only when a file, preset or stored revision replaces its text.
+                for revision in [facade.css_editor_revision()] {
+                    textarea {
+                        key: "{revision}",
+                        id: "settings-custom-css",
+                        name: "custom_css",
+                        class: "text-area",
+                        "data-field": "custom-css",
+                        initial_value: facade.custom_css(),
+                        placeholder: "[data-page=\"reader\"] [data-layout=\"reader-body\"] {{ max-width: 72ch; }}",
+                        oninput: {
+                            let facade = facade.clone();
+                            move |event: FormEvent| facade.set_custom_css(event.value())
+                        },
                     }
                 }
                 div { class: "inline-actions", "data-layout": "theme-lab-actions",

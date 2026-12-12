@@ -43,11 +43,13 @@ pub(crate) fn ConfigExchangeSection(facade: FeedsPageFacade) -> Element {
                         "data-variant": "{facade.config_import_button_variant()}",
                         "data-state": "{facade.config_import_state()}",
                         "data-action": "import-config",
+                        disabled: facade.is_config_importing(),
+                        aria_busy: facade.is_config_importing(),
                         onclick: move |_| import_config_facade.import_config(),
                         "{facade.config_import_button_label()}"
                     }
                 }
-                if facade.is_config_import_pending() {
+                if facade.is_confirming_config_import() {
                     p { "data-slot": "confirm-hint",
                         "导入配置会按配置包覆盖当前订阅集合，并清理缺失订阅的本地文章；再次点击「确认覆盖导入」才会执行。"
                     }

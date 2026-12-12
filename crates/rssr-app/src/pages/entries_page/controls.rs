@@ -48,13 +48,14 @@ pub(super) fn render_entry_controls(
             div { class: "entries-toolbar-actions",
                 { super::bulk::render_bulk_controls(facade) }
                 details { class: "entries-view-options",
+                    onmounted: move |_| super::browser_interactions::bind_view_options(),
                     summary { class: "workspace-icon-button", title: "列表选项", aria_label: "列表选项", Icon { name: "more" } }
                     div { class: "entries-view-options-body",
                         label { input { r#type: "checkbox", checked: facade.show_archived(), onchange: move |event| archive.set_show_archived(event.checked()) } "显示已归档文章" }
                         button { class: "button", "data-variant": "secondary", "data-action": "clear-entry-filters", onclick: move |_| clear.clear_filters(), "清除筛选" }
                     }
                 }
-                button { class: "directory-open-button workspace-icon-button", "data-action": "open-directory", title: "打开目录", aria_label: "打开目录", aria_controls: "reading-directory", aria_expanded: directory_open, disabled: facade.group_nav_items().is_empty(),
+                button { id: "directory-trigger", class: "directory-open-button workspace-icon-button", "data-action": "open-directory", title: "打开目录", aria_label: "打开目录", aria_controls: "reading-directory", aria_expanded: directory_open, disabled: facade.group_nav_items().is_empty(),
                     onclick: move |_| on_open_directory.call(()), Icon { name: "directory" }
                 }
             }

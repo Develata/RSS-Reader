@@ -6,18 +6,30 @@ pub(crate) fn Dialog(
     id: &'static str,
     label: &'static str,
     #[props(default)] anchor: Option<&'static str>,
+    #[props(default)] opener: Option<&'static str>,
     on_close: EventHandler,
     children: Element,
 ) -> Element {
     rsx! {
         dialog {
-            id, class: "workspace-dialog", "data-anchored": anchor.is_some(), aria_label: label,
+            id, class: "workspace-dialog", "data-anchored": anchor.is_some(), aria_label: label, aria_modal: "true",
             onmounted: move |_| {
                 let script = format!(r#"(() => {{
                     const dialog = document.getElementById({id:?});
                     if (!dialog || dialog.open) return;
-                    const previous = document.activeElement;
+                    const previous = document.getElementById({opener:?}) || document.activeElement;
                     dialog.showModal();
+                    // Some hosts move Tab from the last control to browser chrome.
+                    dialog.addEventListener('keydown', event => {{
+                        if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey) return;
+                        const items = [...dialog.querySelectorAll('button, input, select, textarea, a[href], [tabindex]')]
+                            .filter(el => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length);
+                        const edge = event.shiftKey ? items[0] : items.at(-1);
+                        if (edge && document.activeElement === edge) {{
+                            event.preventDefault();
+                            (event.shiftKey ? items.at(-1) : items[0]).focus();
+                        }}
+                    }});
                     const anchor = document.getElementById({anchor:?});
                     const position = () => {{ if (anchor) {{
                         const rect = anchor.getBoundingClientRect();
@@ -30,14 +42,14 @@ pub(crate) fn Dialog(
                     const cleanup = () => {{
                         window.removeEventListener('resize', position);
                         observer.disconnect();
-                        if (previous?.isConnected) previous.focus({{preventScroll:true}});
+                        if (previous?.isConnected && previous.getClientRects().length && document.activeElement === document.body) previous.focus({{preventScroll:true}});
                     }};
                     const observer = new MutationObserver(() => {{
                         if (!dialog.isConnected) cleanup();
                     }});
                     observer.observe(document.body, {{childList:true, subtree:true}});
                     dialog.addEventListener('close', cleanup, {{once:true}});
-                }})();"#, anchor = anchor.unwrap_or(""));
+                }})();"#, opener = opener.or(anchor).unwrap_or(""), anchor = anchor.unwrap_or(""));
                 let _ = document::eval(&script);
             },
             onkeydown: move |event| {

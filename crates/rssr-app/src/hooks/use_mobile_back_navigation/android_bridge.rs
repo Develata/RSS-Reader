@@ -1,17 +1,21 @@
 //! Android Activity input transport. Route and overlay policy stays in the Rust page hook.
-use tokio::sync::mpsc::{Sender, error::TrySendError};
+use std::time::Instant;
+use tokio::sync::mpsc::{self, Receiver, Sender, error::TrySendError};
 
 #[derive(Default)]
 struct BackRegistry {
     generation: u64,
-    active: Option<(u64, Sender<()>)>,
+    active: Option<(u64, Sender<Instant>)>,
 }
 
 impl BackRegistry {
-    fn register(&mut self, sender: Sender<()>) -> u64 {
+    fn register(&mut self, at_home: bool) -> (u64, Receiver<Instant>) {
+        // Home confirms an exit with two distinct keys, even between UI frames.
+        // Other routes coalesce repeats while handling a single back navigation.
+        let (sender, receiver) = mpsc::channel(if at_home { 2 } else { 1 });
         self.generation += 1;
         self.active = Some((self.generation, sender));
-        self.generation
+        (self.generation, receiver)
     }
 
     fn unregister(&mut self, generation: u64) {
@@ -23,7 +27,7 @@ impl BackRegistry {
     fn dispatch(&self) -> bool {
         self.active.as_ref().is_some_and(|(_, sender)| {
             // Coalesce a burst while the UI is busy; never turn a full queue into exit.
-            matches!(sender.try_send(()), Ok(()) | Err(TrySendError::Full(())))
+            matches!(sender.try_send(Instant::now()), Ok(()) | Err(TrySendError::Full(_)))
         })
     }
 }
@@ -33,8 +37,8 @@ static BACK: std::sync::Mutex<BackRegistry> =
     std::sync::Mutex::new(BackRegistry { generation: 0, active: None });
 
 #[cfg(target_os = "android")]
-pub(super) fn register(sender: Sender<()>) -> u64 {
-    BACK.lock().unwrap_or_else(|error| error.into_inner()).register(sender)
+pub(super) fn register(at_home: bool) -> (u64, Receiver<Instant>) {
+    BACK.lock().unwrap_or_else(|error| error.into_inner()).register(at_home)
 }
 
 #[cfg(target_os = "android")]
@@ -61,7 +65,7 @@ pub extern "system" fn Java_dev_dioxus_main_MainActivity_dispatchSystemBack(
 }
 
 #[cfg(target_os = "android")]
-pub(super) fn background_task() {
+pub(super) fn finish_task() {
     use jni::{JavaVM, objects::JObject};
     let result = (|| -> anyhow::Result<()> {
         let context = ndk_context::android_context();
@@ -69,14 +73,14 @@ pub(super) fn background_task() {
         let vm = unsafe { JavaVM::from_raw(context.vm().cast()) }?;
         let mut env = vm.attach_current_thread()?;
         let activity = unsafe { JObject::from_raw(context.context().cast()) };
-        if let Err(error) = env.call_method(&activity, "exitToBackground", "()V", &[]) {
+        if let Err(error) = env.call_method(&activity, "finishReaderTask", "()V", &[]) {
             let _ = env.exception_clear();
             return Err(error.into());
         }
         Ok(())
     })();
     if let Err(error) = result {
-        tracing::error!(%error, "无法把 Android 阅读器移到后台");
+        tracing::error!(%error, "无法结束 Android 阅读器任务");
     }
 }
 
@@ -87,27 +91,37 @@ mod tests {
     #[test]
     fn late_page_cleanup_cannot_unregister_the_new_page() {
         let mut registry = BackRegistry::default();
-        let (old_sender, mut old_receiver) = tokio::sync::mpsc::channel(1);
-        let old = registry.register(old_sender);
-        let (new_sender, mut new_receiver) = tokio::sync::mpsc::channel(1);
-        let new = registry.register(new_sender);
+        let (old, mut old_receiver) = registry.register(false);
+        let (new, mut new_receiver) = registry.register(false);
         registry.unregister(old);
         assert!(registry.dispatch());
         assert!(old_receiver.try_recv().is_err());
-        assert_eq!(new_receiver.try_recv(), Ok(()));
+        assert!(new_receiver.try_recv().is_ok());
         registry.unregister(new);
         assert!(!registry.dispatch());
     }
 
     #[test]
+    fn a_busy_home_page_retains_the_confirmation_without_queueing_a_third_back() {
+        let mut registry = BackRegistry::default();
+        let (_, mut receiver) = registry.register(true);
+        for _ in 0..3 {
+            assert!(registry.dispatch());
+        }
+        let first = receiver.try_recv().unwrap();
+        let second = receiver.try_recv().unwrap();
+        assert!(second >= first);
+        assert!(receiver.try_recv().is_err());
+    }
+
+    #[test]
     fn busy_ui_coalesces_back_but_closed_page_does_not_accept_it() {
         let mut registry = BackRegistry::default();
-        let (sender, mut receiver) = tokio::sync::mpsc::channel(1);
-        registry.register(sender);
+        let (_, mut receiver) = registry.register(false);
         for _ in 0..100 {
             assert!(registry.dispatch());
         }
-        assert_eq!(receiver.try_recv(), Ok(()));
+        assert!(receiver.try_recv().is_ok());
         assert!(receiver.try_recv().is_err());
         drop(receiver);
         assert!(!registry.dispatch());

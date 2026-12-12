@@ -73,6 +73,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
     let directory_state = use_signal(directory::DirectoryState::default);
     let mut directory_collapsed = use_signal(|| false);
     let mut mobile_directory_open = use_signal(|| false);
+    let narrow_directory = browser_interactions::use_narrow_directory(mobile_directory_open);
     let source_filter_open = use_signal(|| false);
     let exit_hint = use_mobile_back_navigation_with_dismiss(
         feed_id.map(|_| AppRoute::FeedsPage {}),
@@ -90,31 +91,30 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
             }
         },
     );
-    let mut directory_was_open = use_signal(|| false);
-    use_effect(move || {
-        let open = mobile_directory_open();
-        if open == *directory_was_open.peek() {
-            return;
-        }
-        directory_was_open.set(open);
-        let target = if open { "close-directory" } else { "open-directory" };
-        // DOM adapter only moves focus; Rust continues to own open/close and directory state.
-        let _ = document::eval(&format!(
-            "document.querySelector('[data-action={target}]')?.focus({{preventScroll:true}})"
-        ));
-    });
-    use_context_provider(|| directory::DirectoryStore(directory_state));
+    directory::use_directory_store(directory_state);
     let controls = render_entry_controls(
         &facade,
         filters.summary.as_deref(),
         source_filter_open,
-        mobile_directory_open(),
+        if narrow_directory() { mobile_directory_open() } else { !directory_collapsed() },
         EventHandler::new(move |_| {
             directory_collapsed.set(false);
-            mobile_directory_open.set(true);
+            if narrow_directory() {
+                mobile_directory_open.set(true);
+            } else {
+                browser_interactions::focus_directory_control("close-directory");
+            }
         }),
     );
     let pagination = render_entry_pagination_controls(&facade);
+    let rail = rsx! {
+        directory::DirectoryRail { model: facade.directory_model(), grouping_mode: facade.grouping_mode(), modal: mobile_directory_open(),
+            on_close: move |_| {
+                if narrow_directory() { mobile_directory_open.set(false); }
+                else { directory_collapsed.set(true); browser_interactions::focus_directory_control("open-directory"); }
+            }
+        }
+    };
 
     rsx! {
         section {
@@ -250,10 +250,12 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                 }
                 if !facade.group_nav_items().is_empty() {
                     if mobile_directory_open() {
-                        button { class: "directory-backdrop", aria_label: "关闭目录", onclick: move |_| mobile_directory_open.set(false) }
-                    }
-                    directory::DirectoryRail { model: facade.directory_model(), grouping_mode: facade.grouping_mode(),
-                        on_close: move |_| { directory_collapsed.set(true); mobile_directory_open.set(false); } }
+                        crate::components::dialog::Dialog {
+                            id: "directory-dialog", label: "文章目录", opener: "directory-trigger",
+                            on_close: move |_| mobile_directory_open.set(false),
+                            {rail}
+                        }
+                    } else { {rail} }
                 }
             }
         }

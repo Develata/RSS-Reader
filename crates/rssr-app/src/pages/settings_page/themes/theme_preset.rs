@@ -88,6 +88,7 @@ pub(crate) fn detect_preset_key(raw: &str) -> &'static str {
 pub(super) struct BuiltinThemePreset {
     pub key: &'static str,
     pub name: &'static str,
+    pub description: &'static str,
     pub swatches: [&'static str; 3],
 }
 
@@ -95,6 +96,7 @@ pub(super) fn builtin_theme_presets() -> [BuiltinThemePreset; 1] {
     [BuiltinThemePreset {
         key: "amethyst-glass",
         name: "Amethyst Glass",
+        description: "淡紫浅色与深紫暗色，搭配半透明面板。",
         swatches: ["#e0c3fc", "#8b5cf6", "#241b45"],
     }]
 }

@@ -166,6 +166,14 @@ def patch_manifest(manifest_path: Path) -> None:
     application.set(android_attr("icon"), f"@mipmap/{ICON_NAME}")
     application.set(android_attr("roundIcon"), f"@mipmap/{ROUND_ICON_NAME}")
 
+    # Keep the native event loop and current reading position when system text size changes.
+    activity = application.find("activity[@android:name='dev.dioxus.main.MainActivity']", {"android": ANDROID_NS})
+    if activity is None:
+        raise RuntimeError(f"missing MainActivity in {manifest_path}")
+    changes = activity.get(android_attr("configChanges"), "").split("|")
+    if "fontScale" not in changes:
+        activity.set(android_attr("configChanges"), "|".join(filter(None, [*changes, "fontScale"])))
+
     tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
 
 

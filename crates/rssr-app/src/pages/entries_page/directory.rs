@@ -33,7 +33,14 @@ fn adapter_script() -> String {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct DirectoryStore(pub(super) Signal<DirectoryState>);
+struct DirectoryStore(Signal<DirectoryState>);
+
+pub(super) fn use_directory_store(state: Signal<DirectoryState>) {
+    use_context_provider(|| DirectoryStore(state));
+    // A viewport change can move the rail into a modal. Keep measured article heights
+    // with the page so reopening restores the same logical row.
+    use_context_provider(virtual_articles::Cache::default);
+}
 
 #[component]
 pub(super) fn DirectoryBridge(

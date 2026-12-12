@@ -1,0 +1,46 @@
+{
+  "suite": "native_files",
+  "identity": {
+    "platform": "windows",
+    "pid": 6604,
+    "exe": "D:\\a\\RSS-Reader\\RSS-Reader\\target\\ci-native-ui\\processes\\files\\rssr-ui-0523a282b4db4d25a4183b0101c7ffcf.exe",
+    "profile": "D:\\a\\RSS-Reader\\RSS-Reader\\target\\ci-native-ui\\processes\\files\\webview",
+    "source": "61dda5150a9fdfd6e3afc68e1e6a9b746c976141",
+    "cdp": "http://127.0.0.1:54359",
+    "artifactSha256": "bc8ebc47efbbbec3fa454b8ba5d8423c56e864d91c7b50e56df5b943cd963c38",
+    "fixtureEntries": 100
+  },
+  "status": "passed",
+  "checks": [
+    {
+      "name": "cancel-keeps-draft-and-library",
+      "pass": true
+    },
+    {
+      "name": "select-preview-save-reopen",
+      "pass": true
+    },
+    {
+      "name": "departure-discards-only-unsaved-draft",
+      "pass": true
+    }
+  ],
+  "dialogs": [
+    {
+      "pid": 6604,
+      "closed": true,
+      "dialog": "Open",
+      "action": "cancel"
+    },
+    {
+      "pid": 6604,
+      "closed": true,
+      "dialog": "Open",
+      "action": "select"
+    }
+  ],
+  "pageErrors": [],
+  "viewportWidths": [
+    1028
+  ]
+}

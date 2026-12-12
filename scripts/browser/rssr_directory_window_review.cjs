@@ -53,6 +53,7 @@ const fixture=require('./directory_fixture.cjs');
     try{await reset();const evidence=await run();results.push({name,pass:true,evidence});}
     catch(e){results.push({name,pass:false,error:String(e),state:await state().catch(()=>null)});}
   };
+  let status = 'failed';
   try{
     await scenario('Tab browsing survives hide/reopen without clearing selection',async()=>{
       for(let i=1;i<=30;i++){await page.keyboard.press('Tab');await wait(i=>document.activeElement.dataset.virtualIndex===String(i),i);}
@@ -146,8 +147,9 @@ const fixture=require('./directory_fixture.cjs');
       return {before,after};
     });
     if(errors.length)results.push({name:'No page errors',pass:false,errors});
+    if (results.every(item => item.pass)) status = 'passed';
   }finally{
-    await fs.writeFile(path.join(output,'review.json'),JSON.stringify({results,errors},null,2));
+    await fs.writeFile(path.join(output,'review.json'),JSON.stringify({suite:'directory_window_review', serverBuild:fixture.get(page).server.buildId, status, results,errors},null,2));
     await browser.close();
   }
   console.log(JSON.stringify(results));if(results.some(r=>!r.pass))process.exitCode=1;

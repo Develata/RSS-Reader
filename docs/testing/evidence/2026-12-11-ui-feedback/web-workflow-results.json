@@ -1,0 +1,1268 @@
+{
+  "commit": "7e54d69d94ec448b54cb271dd3459143b6d9a89e",
+  "profile": "web",
+  "sources": {
+    "UI": {
+      "path": "workspace/ui_feedback/feedback.json",
+      "sha256": "e25d6c021db448447abf3b7dbc20c1943415fab71a566194f8ea4394ce91c334",
+      "serverBuild": "dev-7e54d69d94ec",
+      "status": "passed"
+    },
+    "SERVER": {
+      "path": "web/acceptance/assertions.json",
+      "sha256": "1bda72942298602ae68135ec352ea0ce63247e2d36555dae03c412c2852bc114",
+      "serverBuild": "dev-7e54d69d94ec",
+      "status": "passed"
+    },
+    "WEB": {
+      "path": "web/default/assertions.json",
+      "sha256": "de380f7a6c6320b0d940cfa8800a9fe577dd919a2c59d5cc873382e95dd91181",
+      "serverBuild": "dev-7e54d69d94ec",
+      "status": "passed"
+    },
+    "GLASS": {
+      "path": "web/amethyst-glass/assertions.json",
+      "sha256": "43306c3e5fc0661db4f1cd8427b78a3e4a95b1afacb8e44f0b4fbee4896cda5f",
+      "serverBuild": "dev-7e54d69d94ec",
+      "status": "passed"
+    },
+    "WS": {
+      "path": "workspace/workspace/acceptance.json",
+      "sha256": "e70f05be146ea071953a2ebab7d4a46349f1596c06eafac7740578c0c0b4b243",
+      "serverBuild": "dev-7e54d69d94ec",
+      "status": "passed"
+    },
+    "LIFE": {
+      "path": "workspace/entries_lifecycle/acceptance.json",
+      "sha256": "8f301944664caa247ccaf680816f92ed4f3641a7a5303e13e2d529a4f90d9518",
+      "serverBuild": "dev-7e54d69d94ec",
+      "status": "passed"
+    },
+    "FEED": {
+      "path": "web/feed-smoke/assertions.json",
+      "sha256": "b3092305b8490036fc8e576e8014ec53af25858907a4b09a7eef0c1ef0e2b822",
+      "serverBuild": "dev-7e54d69d94ec",
+      "status": "passed"
+    },
+    "HOST": {
+      "path": "workspace/reader_host/acceptance.json",
+      "sha256": "f097554b5c9c36d6d144fecd9300b71e5faff1becb790f7e837ce9c8ecca29dc",
+      "serverBuild": "dev-7e54d69d94ec",
+      "status": "passed"
+    },
+    "PAGE": {
+      "path": "workspace/directory_page_order/acceptance.json",
+      "sha256": "b55be71133fea80b5a57d7ca0528ed5c6c0b721aaab5fc59ecc5417b4f2789ff",
+      "serverBuild": "dev-7e54d69d94ec",
+      "status": "passed"
+    },
+    "WINDOW": {
+      "path": "workspace/directory_window_review/review.json",
+      "sha256": "a052c3605b120a4e93b0eeb1a087a506f0db4e9a77b94104015b9fb34925f3b4",
+      "serverBuild": "dev-7e54d69d94ec",
+      "status": "passed"
+    },
+    "PREF": {
+      "path": "workspace/native_preparation/acceptance.json",
+      "sha256": "f3a7464fa1be9f708a9221ed18a88f9ba9ba9231c3f99371b5335193a85848c9",
+      "serverBuild": "dev-7e54d69d94ec",
+      "status": "passed"
+    },
+    "THEME": {
+      "path": "web/theme-matrix/assertions.json",
+      "sha256": "1b4ed11592b42fa4e71f0e8f2d21cb290769a9d88338536f8f89759250417e70",
+      "serverBuild": "dev-7e54d69d94ec",
+      "status": "passed"
+    },
+    "ORACLE": {
+      "path": "workspace/feedback_oracles/controls.json",
+      "sha256": "50a2636391076620f1696aba8ddf0b4a64e5b4857e0ea849655fea657de5f3a8",
+      "serverBuild": "dev-7e54d69d94ec",
+      "status": "passed"
+    }
+  },
+  "workflows": {
+    "A01": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "UI",
+          "name": "login",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "proxy-origin-cookie-csrf",
+          "status": "passed"
+        }
+      ]
+    },
+    "A02": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "WEB",
+          "name": "nav collapse none 360: a new session starts expanded",
+          "status": "passed"
+        },
+        {
+          "source": "GLASS",
+          "name": "nav collapse amethyst-glass 360: a new session starts expanded",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "settings to Home only navigates",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "repeated Home activation starts one batch",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "Feeds reflects a refresh started on Home with disabled busy feedback",
+          "status": "passed"
+        }
+      ]
+    },
+    "A03": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "WS",
+          "name": "queryStability",
+          "status": "passed"
+        },
+        {
+          "source": "LIFE",
+          "name": "search-refresh-return-1536",
+          "status": "passed"
+        },
+        {
+          "source": "LIFE",
+          "name": "search-refresh-return-390",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "Escape during IME composition leaves search open",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "search toggle restores navigation",
+          "status": "passed"
+        }
+      ]
+    },
+    "A04": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "WEB",
+          "name": "pending entries do not claim the library is empty",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "reopening after a read failure preserves existing entries",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "startup-target-fails",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "settings-read-fails-at-start",
+          "status": "passed"
+        }
+      ]
+    },
+    "F01": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "FEED",
+          "name": "a first run adds, refreshes and reads a subscription",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "Enter adds the subscription exactly once",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "completed subscription keeps the next address typed during refresh",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "repeated pending submits produce one refresh and do not add the next draft",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "feedRejection",
+          "status": "passed"
+        }
+      ]
+    },
+    "F02": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "UI",
+          "name": "discovery",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "feed-discovery-after-reopening",
+          "status": "passed"
+        }
+      ]
+    },
+    "F03": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "WS",
+          "name": "editing",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "editEdges",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "stalePageSaveAfterSourceEdit",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "dialogComposition",
+          "status": "passed"
+        }
+      ]
+    },
+    "F04": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "WEB",
+          "name": "short pull does not refresh",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "a manual refresh fetches every subscription once",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "refresh failure is exposed and releases the gate",
+          "status": "passed"
+        },
+        {
+          "source": "GLASS",
+          "name": "successful manual refresh shows a completion message",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "job-survives-page-switch",
+          "status": "passed"
+        }
+      ]
+    },
+    "F05": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "LIFE",
+          "name": "removed-source-scope-1536",
+          "status": "passed"
+        },
+        {
+          "source": "LIFE",
+          "name": "removed-source-scope-390",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "editEdges",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "removeFeed",
+          "status": "passed"
+        }
+      ]
+    },
+    "F06": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "WEB",
+          "name": "separate feed navigation can still open a read entry",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "unread shortcuts do not fall back to already read feed entries",
+          "status": "passed"
+        },
+        {
+          "source": "HOST",
+          "name": "navigation-1280",
+          "status": "passed"
+        },
+        {
+          "source": "HOST",
+          "name": "navigation-390",
+          "status": "passed"
+        }
+      ]
+    },
+    "L01": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "WS",
+          "name": "sources",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "partial source draft projects the mixed checkbox state",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "empty source draft cannot be applied as all",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "applying source draft clears article selection",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "shortSourceDialog",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "dialogComposition",
+          "status": "passed"
+        }
+      ]
+    },
+    "L02": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "WS",
+          "name": "queryStability",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "clearFiltersFromStalePage",
+          "status": "passed"
+        },
+        {
+          "source": "LIFE",
+          "name": "status-filter-buttons",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "always visible filter summary explains every active condition",
+          "status": "passed"
+        },
+        {
+          "source": "GLASS",
+          "name": "always visible filter summary explains every active condition",
+          "status": "passed"
+        }
+      ]
+    },
+    "L03": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "WS",
+          "name": "preferenceOrdering",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "twoPagesSaveDifferentFields",
+          "status": "passed"
+        },
+        {
+          "source": "PAGE",
+          "name": "1278-light page identity and responsive layout",
+          "status": "passed"
+        },
+        {
+          "source": "PAGE",
+          "name": "1278-dark page identity and responsive layout",
+          "status": "passed"
+        },
+        {
+          "source": "PAGE",
+          "name": "760-light page identity and responsive layout",
+          "status": "passed"
+        },
+        {
+          "source": "PAGE",
+          "name": "390-dark page identity and responsive layout",
+          "status": "passed"
+        }
+      ]
+    },
+    "L04": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "WS",
+          "name": "selection",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "responsive",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "markingWhilePaging",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-light 320 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-light 320 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-light 480 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-light 480 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-light 720 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-light 720 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-light 1000 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-light 1000 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-light 1001 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-light 1001 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-light 1440 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-light 1440 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-dark 320 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-dark 320 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-dark 480 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-dark 480 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-dark 720 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-dark 720 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-dark 1000 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-dark 1000 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-dark 1001 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-dark 1001 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-dark 1440 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST default-dark 1440 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-light 320 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-light 320 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-light 480 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-light 480 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-light 720 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-light 720 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-light 1000 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-light 1000 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-light 1001 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-light 1001 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-light 1440 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-light 1440 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-dark 320 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-dark 320 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-dark 480 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-dark 480 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-dark 720 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-dark 720 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-dark 1000 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-dark 1000 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-dark 1001 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-dark 1001 200%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-dark 1440 100%",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "LIST amethyst-glass-dark 1440 200%",
+          "status": "passed"
+        }
+      ]
+    },
+    "L05": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "WS",
+          "name": "pendingWrites",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "articleWritesSurviveNavigation",
+          "status": "passed"
+        },
+        {
+          "source": "HOST",
+          "name": "writes-1280",
+          "status": "passed"
+        },
+        {
+          "source": "HOST",
+          "name": "writes-390",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "reader write errors remain visible and leave the button state unchanged",
+          "status": "passed"
+        }
+      ]
+    },
+    "D01": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "UI",
+          "name": "directory",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "short floating directory does not scroll unnecessarily",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "selection",
+          "status": "passed"
+        }
+      ]
+    },
+    "D02": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "WEB",
+          "name": "time: same-page directory jump preserves route history",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "source: cross-page article navigation clears the old selection",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "source: main keyboard scroll resumes within the current group",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "selection",
+          "status": "passed"
+        }
+      ]
+    },
+    "D03": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "WINDOW",
+          "name": "Hidden resize restores the same logical row and selection",
+          "status": "passed"
+        },
+        {
+          "source": "WINDOW",
+          "name": "Multiple expanded windows preserve the middle article across hidden resize",
+          "status": "passed"
+        },
+        {
+          "source": "WINDOW",
+          "name": "Shift+Tab traverses backwards and outside Tab does not resume follow",
+          "status": "passed"
+        },
+        {
+          "source": "PAGE",
+          "name": "last directory article retains global page identity",
+          "status": "passed"
+        }
+      ]
+    },
+    "R01": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "UI",
+          "name": "reader",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "missing title falls back to the subscription address; blank author and missing link are hidden; missing time is unknown",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "the original link opens a new tab without an opener and keeps the reader",
+          "status": "passed"
+        },
+        {
+          "source": "HOST",
+          "name": "recovery-1280",
+          "status": "passed"
+        },
+        {
+          "source": "HOST",
+          "name": "recovery-390",
+          "status": "passed"
+        }
+      ]
+    },
+    "R02": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "HOST",
+          "name": "shortcuts-1280",
+          "status": "passed"
+        },
+        {
+          "source": "HOST",
+          "name": "shortcuts-390",
+          "status": "passed"
+        },
+        {
+          "source": "HOST",
+          "name": "navigation-1280",
+          "status": "passed"
+        },
+        {
+          "source": "HOST",
+          "name": "navigation-390",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "readerWritesSurviveNavigation",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "finishing all unread entries disables both unread directions",
+          "status": "passed"
+        }
+      ]
+    },
+    "R03": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "UI",
+          "name": "reader",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "viewer uses rendered image and native modal focus",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "closing image restores scroll and focus",
+          "status": "passed"
+        },
+        {
+          "source": "WEB",
+          "name": "native copy shortcut copies the reader selection",
+          "status": "passed"
+        }
+      ]
+    },
+    "S01": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "SERVER",
+          "name": "settings-preview-explicit-save",
+          "status": "passed"
+        },
+        {
+          "source": "PREF",
+          "name": "per-field-save-and-later-edit-1536",
+          "status": "passed"
+        },
+        {
+          "source": "PREF",
+          "name": "per-field-save-and-later-edit-390",
+          "status": "passed"
+        },
+        {
+          "source": "UI",
+          "name": "appearance",
+          "status": "passed"
+        },
+        {
+          "source": "THEME",
+          "name": "theme amethyst-glass: the reader shows the entry with the theme",
+          "status": "passed"
+        }
+      ]
+    },
+    "S02": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "UI",
+          "name": "fieldErrors",
+          "status": "passed"
+        },
+        {
+          "source": "PREF",
+          "name": "equal-value-save-retires-parse-feedback-1536",
+          "status": "passed"
+        },
+        {
+          "source": "PREF",
+          "name": "equal-value-save-retires-parse-feedback-390",
+          "status": "passed"
+        },
+        {
+          "source": "PREF",
+          "name": "font-overflow-keeps-previous-edit-and-retires-file-1536",
+          "status": "passed"
+        },
+        {
+          "source": "PREF",
+          "name": "font-overflow-keeps-previous-edit-and-retires-file-390",
+          "status": "passed"
+        }
+      ]
+    },
+    "S03": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "PREF",
+          "name": "theme-utf8-bom-export-and-stale-file-1536",
+          "status": "passed"
+        },
+        {
+          "source": "PREF",
+          "name": "theme-utf8-bom-export-and-stale-file-390",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "settings-preview-explicit-save",
+          "status": "passed"
+        }
+      ]
+    },
+    "S04": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "UI",
+          "name": "repositoryLink",
+          "status": "passed"
+        }
+      ]
+    },
+    "S05": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "UI",
+          "name": "saveRangeAndDefault",
+          "status": "passed"
+        }
+      ]
+    },
+    "X01": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "WS",
+          "name": "importNames",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "two-browsers",
+          "status": "passed"
+        }
+      ]
+    },
+    "X02": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "PREF",
+          "name": "download-merges-per-field-and-retains-edit-feedback-1536",
+          "status": "passed"
+        },
+        {
+          "source": "PREF",
+          "name": "download-merges-per-field-and-retains-edit-feedback-390",
+          "status": "passed"
+        },
+        {
+          "source": "PREF",
+          "name": "remember-and-stop-webdav",
+          "status": "passed"
+        }
+      ]
+    },
+    "X03": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "PREF",
+          "name": "remember-and-stop-webdav",
+          "status": "passed"
+        },
+        {
+          "source": "PREF",
+          "name": "webdav-conflict-and-explicit-resolution",
+          "status": "passed"
+        }
+      ]
+    },
+    "E01": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "SERVER",
+          "name": "job-ends-after-the-page-was-left",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "reload-loses-the-job",
+          "status": "passed"
+        },
+        {
+          "source": "WS",
+          "name": "articleWritesSurviveNavigation",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "page-gone-stops-polling",
+          "status": "passed"
+        }
+      ]
+    },
+    "E02": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "SERVER",
+          "name": "unknown-write-then-reread",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "read-failure",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "malformed-answers",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "malformed-poll-backoff",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "reread-triggers",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "background-tab-time-limit",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "failures-and-unknowns-visible",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "no-browser-periodic-refresh",
+          "status": "passed"
+        }
+      ]
+    },
+    "E03": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "SERVER",
+          "name": "build-mismatch-keeps-edits",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "draft-storage-unavailable",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "later-edit-not-kept-stays",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "restored-draft-then-sign-in",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "stopped-departure-restores-once",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "stopped-departure-then-saved",
+          "status": "passed"
+        },
+        {
+          "source": "SERVER",
+          "name": "slow-departure-lands-late",
+          "status": "passed"
+        }
+      ]
+    },
+    "X04": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "UI",
+          "name": "configRecovery",
+          "status": "passed"
+        }
+      ]
+    },
+    "X07": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "UI",
+          "name": "pendingConfigImport",
+          "status": "passed"
+        }
+      ]
+    },
+    "X05": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "UI",
+          "name": "opmlRecovery",
+          "status": "passed"
+        },
+        {
+          "source": "ORACLE",
+          "name": "wrong-message",
+          "status": "passed"
+        },
+        {
+          "source": "ORACLE",
+          "name": "missing-write",
+          "status": "passed"
+        }
+      ]
+    },
+    "X06": {
+      "host": "web",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "PREF",
+          "name": "webdav-upload-denied-and-retried",
+          "status": "passed"
+        }
+      ]
+    },
+    "P01": {
+      "host": "pages",
+      "status": "other-host"
+    },
+    "P03": {
+      "host": "macos",
+      "status": "other-host"
+    },
+    "P04": {
+      "host": "macos",
+      "status": "other-host"
+    },
+    "W01": {
+      "host": "windows",
+      "status": "other-host"
+    },
+    "W02": {
+      "host": "windows",
+      "status": "other-host"
+    },
+    "B01": {
+      "host": "android",
+      "status": "other-host"
+    },
+    "B02": {
+      "host": "android",
+      "status": "other-host"
+    },
+    "B03": {
+      "host": "android",
+      "status": "other-host"
+    },
+    "P02": {
+      "host": "device",
+      "status": "manual"
+    }
+  }
+}

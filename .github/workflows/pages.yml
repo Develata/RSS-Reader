@@ -3,10 +3,10 @@ name: Pages demo
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "README.md", "LICENSE"]
+    paths: ["**", "!docs/**", "!README.md", "!LICENSE", "docs/testing/release-ui-coverage-matrix.md"]
   pull_request:
     branches: [main]
-    paths-ignore: ["docs/**", "README.md", "LICENSE"]
+    paths: ["**", "!docs/**", "!README.md", "!LICENSE", "docs/testing/release-ui-coverage-matrix.md"]
   workflow_dispatch:
 
 permissions:
@@ -89,7 +89,7 @@ jobs:
         run: |
           dx build --platform web --package rssr-app --release --locked \
             --features pages-demo --base-path "$PAGES_BASE_PATH" --debug-symbols false
-          python3 scripts/prepare_pages.py target/dx/rssr-app/release/web/public
+          python3 scripts/prepare_pages.py target/dx/rssr-app/release/web/public --build-receipt target/pages-smoke/pages-build.json
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
@@ -99,6 +99,8 @@ jobs:
           with-driver: 'false'
           with-fonts: 'true'
       - name: Check RSS content, memory reset, subpath, performance and network policy
+        env:
+          PAGES_BUILD_RECEIPT: target/pages-smoke/pages-build.json
         run: bash scripts/test_pages.sh
       - name: Preserve the RSS snapshot used by this build
         uses: actions/upload-artifact@v7

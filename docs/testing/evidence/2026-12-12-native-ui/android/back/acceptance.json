@@ -1,0 +1,100 @@
+{
+  "suite": "native_back",
+  "status": "passed",
+  "identity": {
+    "platform": "android",
+    "serial": "emulator-5572",
+    "pid": 2544,
+    "package": "io.github.develata.rssreader.backpolicytest",
+    "apk": "/home/runner/work/RSS-Reader/RSS-Reader/target/android-ui-inputs/host.apk",
+    "source": "61dda5150a9fdfd6e3afc68e1e6a9b746c976141",
+    "artifactSha256": "ef9c60d44ce6cd6d9f2008b18b27f1c7dd679edf743aa74959330d4acce250c2",
+    "lockHelperSha256": "4f59a6b8cdf1552a722ee3409f4cd4dabed332e18324d3b7650ff5962a78a1ad",
+    "fixtureEntries": 100,
+    "cdp": "http://127.0.0.1:37183",
+    "abi": "arm64-v8a"
+  },
+  "scriptSha256": "24e7dd5fa36aad35ca7d5a9671a36d9bc9f143cf50a42382b60c42cc79fd7a85",
+  "checks": [
+    {
+      "name": "toolbar-position-and-image-priority-393",
+      "pass": true
+    },
+    {
+      "name": "source-directory-and-edit-dismiss-393",
+      "pass": true
+    },
+    {
+      "name": "saving-editor-consumes-system-back",
+      "pass": true
+    },
+    {
+      "name": "capture-normal",
+      "pass": true,
+      "count": 1,
+      "intercepted": 0,
+      "routeDelayMs": 23.5,
+      "observationDelayMs": 549.8999999999942
+    },
+    {
+      "name": "capture-fail",
+      "pass": true,
+      "count": 1,
+      "intercepted": 1,
+      "routeDelayMs": 19.10000000000582,
+      "observationDelayMs": 442.1000000000058
+    },
+    {
+      "name": "capture-hold",
+      "pass": true,
+      "count": 1,
+      "intercepted": 1,
+      "routeDelayMs": 656.9000000000087,
+      "observationDelayMs": 1308.1000000000058
+    },
+    {
+      "name": "capture-normal",
+      "pass": true,
+      "count": 1,
+      "intercepted": 0,
+      "routeDelayMs": 23.09999999999127,
+      "observationDelayMs": 506.8000000000029
+    },
+    {
+      "name": "system-capture-success-failure-timeout-and-merged-input",
+      "pass": true
+    },
+    {
+      "name": "route-change-cancels-capture-and-allows-next-return",
+      "pass": true
+    },
+    {
+      "name": "home-timeout-background-resume-and-stale-timer",
+      "pass": true
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "webViewVersion": "124.0.6367.219",
+  "viewportWidths": [
+    393
+  ],
+  "imagePositions": [
+    {
+      "width": 393,
+      "beforeClick": 0,
+      "activated": 0,
+      "restored": 0
+    }
+  ],
+  "saveLock": {
+    "code": 0,
+    "stdout": "LOCKED\nRELEASED\n",
+    "stderr": ""
+  },
+  "cancelledCapture": {
+    "intercepted": 1,
+    "routeDelayMs": 163.39999999999418
+  },
+  "hintLifetimeMs": 4995.599999999991
+}

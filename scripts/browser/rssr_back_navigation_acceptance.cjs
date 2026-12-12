@@ -5,8 +5,10 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const http = require('node:http');
 const crypto = require('node:crypto');
-const { execFile, execFileSync, spawn } = require('node:child_process');
+const { execFileSync, spawn } = require('node:child_process');
 const { chromium, expect } = require('playwright/test');
+const { androidHomeExit } = require('./android_home_exit_workflows.cjs');
+const { readerControls, tapVisible } = require('./reader_controls_scenarios.cjs');
 const args = process.argv.slice(2);
 assert.equal(args.length % 2, 0);
 const options = Object.fromEntries(args.reduce((pairs, key, i) => {
@@ -17,6 +19,10 @@ const action = value => `[data-action="${value}"]`;
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 assert.ok(options['reader-only'] === undefined || options['reader-only'] === 'true');
 const readerOnly = options['reader-only'] === 'true';
+const homeOnly = options['home-only'] === 'true';
+assert.ok(!homeOnly || !readerOnly);
+const pairedBackSuite = options['paired-back-suite'] === 'true';
+assert.ok(!pairedBackSuite || readerOnly);
 assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 'true' && readerOnly));
 
 (async () => {
@@ -25,6 +31,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
   assert.ok(Number.isSafeInteger(Number(identity.pid)) && Number(identity.pid) > 0);
   const android = identity.platform === 'android';
   assert.ok(android || identity.platform === 'windows');
+  assert.ok(!homeOnly || android);
   const endpoint = new URL(identity.cdp);
   assert.equal(endpoint.hostname, '127.0.0.1');
   assert.equal(endpoint.protocol, 'http:');
@@ -68,7 +75,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
   }
   const output = path.resolve(options['artifact-dir']);
   await fs.mkdir(output, { recursive: true });
-  const report = { status: 'running', identity, scriptSha256: sha(await fs.readFile(__filename)), checks: [], pageErrors: [], consoleErrors: [] };
+  const report = { suite: homeOnly ? 'native_home_exit' : readerOnly ? 'native_reader' : 'native_back', status: 'running', identity, scriptSha256: sha(await fs.readFile(__filename)), checks: [], pageErrors: [], consoleErrors: [] };
   const reportPath = path.join(output, 'acceptance.json');
   await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
   let browser, page, server, releaseSave = async () => {};
@@ -86,43 +93,43 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
       } catch (error) { report.serverError = String(error); res.destroy(error); }
     });
     await new Promise((resolve, reject) => { server.once('error', reject); server.listen(9299, '127.0.0.1', resolve); });
-    browser = await chromium.connectOverCDP(identity.cdp);
+    browser = await chromium.connectOverCDP(identity.cdp, {noDefaults: true});
     page = browser.contexts().flatMap(context => context.pages()).find(page => /dioxus/.test(page.url()));
     assert.ok(page, 'native Dioxus page');
     page.setDefaultTimeout(15000);
     page.on('pageerror', error => report.pageErrors.push(String(error)));
     page.on('console', message => { if (message.type() === 'error') report.consoleErrors.push(message.text()); });
     report.webViewVersion = browser.version();
+    const touchSession = android ? await page.context().newCDPSession(page) : null;
     const click = selector => page.locator(selector).first().click();
-    const entries = () => page.locator('[data-page="entries"][data-position-ready="true"]').waitFor();
+    const entries = (options) => page.locator('[data-page="entries"][data-position-ready="true"]').waitFor(options);
     const reader = () => page.locator('[data-page="reader"][data-state="loaded"][data-position-ready="true"]').waitFor();
     const settle = () => page.waitForTimeout(350);
     const home = async () => { await click(action('activate-home')); await entries(); await settle(); };
     const assertForeground = () => assert.ok(adb('shell', 'dumpsys', 'activity', 'activities').split('\n').some(line => /mResumedActivity|topResumedActivity/.test(line) && line.includes(identity.package + '/')), 'test package must own system input');
     const systemBack = () => { assertForeground(); return adb('shell', 'input', 'keyevent', '4'); };
-    const systemBackPending = () => {
-      assertForeground();
-      return new Promise(resolve => execFile('adb', ['-s', identity.serial, 'shell', 'input', 'keyevent', '4'], { windowsHide: true }, error => resolve(error)));
-    };
     const closeOverlay = async selector => { if (android) systemBack(); else await click(selector); await settle(); };
     const screenshot = async name => { await settle(); await page.screenshot({ path: path.join(output, name + '.png'), animations: 'disabled' }); };
-    await entries();
+    // The first launch after installing a native runtime can take longer than a route change.
+    await entries({ timeout: 30000 });
     assert.ok((await page.locator('[data-slot="entry-card-title"]').allTextContents()).every(title => /^阅读基线文章 \d{5} — Reading baseline$/.test(title.trim())), 'isolated fixture titles');
+    if (homeOnly) {
+      report.viewportWidths = [await page.evaluate(() => innerWidth)];
+      await androidHomeExit({page, adb, pkg: identity.package, check, report, systemBack, screenshot});
+      assert.deepEqual(report.pageErrors, []);
+      assert.deepEqual(report.consoleErrors, []);
+      report.status = 'passed';
+      return;
+    }
     // Count only the extra native capture round trip, not the existing DOM click capture.
     await page.evaluate(android => {
-      window.__backProbe = { count: 0, mode: 'normal', intercepted: 0, hintTransitions: [] };
+      window.__backProbe = { count: 0, mode: 'normal', intercepted: 0 };
       const dispatch = document.dispatchEvent;
       const ipc = window.ipc;
       const post = ipc.postMessage.bind(ipc);
-      let hintVisible = false;
       const observer = new MutationObserver(() => {
         const probe = window.__backProbe;
         if (probe.started && !probe.leftReaderAt && !document.querySelector('[data-page="reader"]')) probe.leftReaderAt = performance.now();
-        const visible = !!document.querySelector('[data-layout="exit-hint"]');
-        if (visible !== hintVisible) {
-          hintVisible = visible;
-          probe.hintTransitions.push({ visible, at: performance.now() });
-        }
       });
       observer.observe(document.documentElement, { subtree: true, childList: true });
       document.dispatchEvent = function (event) {
@@ -139,7 +146,10 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         const parsed = typeof message === 'string' ? JSON.parse(message) : message;
         if (parsed.method === 'query' && parsed.params?.data?.data?.__backProbe) {
           window.__backProbe.intercepted++;
-          if (window.__backProbe.mode === 'hold') return;
+          if (window.__backProbe.mode === 'hold') {
+            window.__backProbe.onHeld?.();
+            return;
+          }
           parsed.params.data = { method: 'return_error', data: 'intentional capture failure for acceptance' };
           return post(typeof message === 'string' ? JSON.stringify(parsed) : parsed);
         }
@@ -156,15 +166,22 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
       }
     }, android);
     const widths = android ? [await page.evaluate(() => innerWidth)] : [1280, 390];
+    report.viewportWidths = [];
     for (const width of widths) {
       if (!android) await page.setViewportSize({ width, height: 844 });
-      await check('toolbar-position-and-image-priority-' + width, async () => {
+      const measured = await page.evaluate(() => innerWidth);
+      report.viewportWidths.push(measured);
+      assert.equal(measured, width, 'WebView must have reached the requested viewport');
+      if (!pairedBackSuite) await check('toolbar-position-and-image-priority-' + width, async () => {
         await screenshot(width + '-entries');
         const title = page.locator('[data-slot="entry-card-title"]').first();
         const text = await title.textContent();
         for (let i = 0; i < 3; i++) {
           await page.locator('[data-slot="entry-card-title"]').filter({ hasText: text }).first().click(); await reader(); await settle();
-          await page.evaluate(() => scrollTo(0, 900)); await settle();
+          // Let the current reader take over from any in-flight route restoration.
+          await page.keyboard.press('Tab');
+          await page.locator('[data-layout="reader-shortcut-scope"]').evaluate(el => el.focus({preventScroll: true}));
+          await page.evaluate(() => scrollTo({top: 900, behavior: 'instant'})); await settle();
           if (i === 0) {
             await screenshot(width + '-reader');
             const image = page.locator('[data-page="reader"] img').first();
@@ -185,12 +202,29 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
             assert.ok(Math.abs(imagePosition.restored - imagePosition.activated) <= 3, 'modal restores the position at actual image activation');
             await page.evaluate(() => scrollTo(0, 900)); await settle();
           }
+          const point = () => page.evaluate(() => {
+            const nodes = Array.from(document.querySelectorAll('[data-layout="reader-body"] p'));
+            const p = nodes.find(node => node.textContent.trim() && node.getBoundingClientRect().bottom > 120);
+            return {y: scrollY, index: nodes.indexOf(p), top: p?.getBoundingClientRect().top};
+          });
+          const observation = {width, attempt: i, before: await point()};
+          await page.locator('[data-nav="back"]').evaluate(el => {
+            el.addEventListener('click', () => { window.__toolbarActivationY = scrollY; }, {once:true, capture:true});
+          });
+          (report.toolbarPositions ??= []).push(observation);
           await page.evaluate(() => { window.__backProbe.count = 0; });
-          await click('[data-nav="back"]'); await entries();
+          // A visible sticky button is already under the finger. Locator.click
+          // can first scroll its layout box, changing the very position under test.
+          await tapVisible(page, page.locator('[data-nav="back"]'), touchSession); await entries();
           assert.equal(await page.evaluate(() => window.__backProbe.count), 0, 'toolbar remains synchronous');
           await page.locator('[data-slot="entry-card-title"]').filter({ hasText: text }).first().click(); await reader(); await settle();
-          assert.ok(Math.abs(await page.evaluate(() => scrollY) - 900) <= 3, 'reader position restored');
-          await click('[data-nav="back"]'); await entries(); await settle();
+          observation.atClick = await page.evaluate(() => window.__toolbarActivationY);
+          observation.after = await point();
+          const {before, atClick, after} = observation;
+          assert.ok(Math.abs(before.y - 900) <= 3 && Math.abs(atClick - before.y) <= 1 &&
+            Math.abs(after.y - atClick) <= 3 && after.index === before.index && Math.abs(after.top - before.top) <= 3,
+          'same paragraph at toolbar activation and on return: ' + JSON.stringify(observation));
+          await tapVisible(page, page.locator('[data-nav="back"]'), touchSession); await entries(); await settle();
         }
       });
       if (readerOnly) await check('reader-shortcuts-flags-and-return-' + width, async () => {
@@ -217,19 +251,26 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await page.keyboard.press('ArrowRight'); await settle();
         await expect(root).toHaveAttribute('data-position-key', entry);
         await page.evaluate(() => document.getElementById('reader-rule-input').remove());
+        const { readerShortcutReturn } = require('./reader_shortcut_scenarios.cjs');
         for (const key of ['j', 'ArrowRight']) {
-          await expect(page.locator('[data-nav="next-unread-entry"]')).toBeEnabled();
-          await page.evaluate(() => scrollTo(0, 900)); await settle();
-          await page.keyboard.press(key);
-          await expect(root).not.toHaveAttribute('data-position-key', entry); await reader();
-          await click('[data-nav="back"]');
-          await expect(root).toHaveAttribute('data-position-key', entry); await reader(); await settle();
-          assert.ok(Math.abs(await page.evaluate(() => scrollY) - 900) <= 3, 'key navigation captured position before switching');
+          const observation = {width, key, requested: 900};
+          (report.shortcutPositions ??= []).push(observation);
+          await readerShortcutReturn({page, key, entry, ready: reader, observation});
         }
         await screenshot(width + '-reader-after-shortcuts');
         await page.evaluate(() => { delete window.__readerRuleBody; });
         await click('[data-nav="back"]'); await entries(); await settle();
       });
+      if (options['reader-host'] === 'true') {
+        if (android) report.searchTap = {width};
+        await readerControls({page, entries, ready: reader, touch: android, searchTap: report.searchTap,
+          openReader: () => click('[data-slot="entry-card-title"]'),
+          check: (name, run) => check(name + '-' + width, async () => {
+            (report.readingControls ??= []).push({name, width, facts: await run()});
+          }),
+          capture: state => screenshot(width + '-' + state),
+        });
+      }
       if (options['reader-host'] === 'true') await check('reader-host-lifetime-' + width, async () => {
         const { readerHostLifetime } = require('./reader_host_scenarios.cjs');
         const facts = await readerHostLifetime({page,
@@ -254,7 +295,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await screenshot(width + '-source');
         await closeOverlay('#source-filter-dialog button[aria-label="关闭来源筛选"]');
         await expect(page.locator('#source-filter-dialog')).toHaveCount(0); await entries();
-        if (width < 760) {
+        if (width <= 1000) {
           await click(action('open-directory')); await page.locator(action('close-directory')).waitFor();
           await screenshot(width + '-directory');
           await closeOverlay(action('close-directory')); await expect(page.locator(action('close-directory'))).toBeHidden();
@@ -306,6 +347,9 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await screenshot('saving-editor-after-back');
         await releaseSave(); await expect(page.locator('#feed-edit-dialog')).toHaveCount(0);
         await home();
+        await click('[data-nav="feeds"]');
+        await expect(page.getByText('Back policy save gate fixture', { exact: true }).first()).toBeVisible();
+        await home();
       });
       await check('system-capture-success-failure-timeout-and-merged-input', async () => {
         for (const mode of ['normal', 'fail', 'hold', 'normal']) {
@@ -323,36 +367,32 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
       });
       await check('route-change-cancels-capture-and-allows-next-return', async () => {
         await click('[data-slot="entry-card-title"]'); await reader(); await settle();
-        await page.evaluate(() => { window.__backProbe.mode = 'hold'; window.__backProbe.count = 0; });
-        const pendingBack = systemBackPending();
-        await expect.poll(() => page.evaluate(() => window.__backProbe.count), { intervals: [10] }).toBe(1);
-        assert.equal(await page.evaluate(() => !!window.__backProbe.leftReaderAt), false, 'leave the route while capture is still pending');
-        await home(); assert.equal(await pendingBack, null); await page.waitForTimeout(600); await entries();
-        report.cancelledCapture = await page.evaluate(() => ({ intercepted: window.__backProbe.intercepted, routeDelayMs: window.__backProbe.leftReaderAt - window.__backProbe.started }));
-        assert.ok(report.cancelledCapture.routeDelayMs < 450, 'route changed before the capture timeout');
-        await page.evaluate(() => { window.__backProbe.mode = 'normal'; });
-        await click('[data-slot="entry-card-title"]'); await reader(); systemBack(); await entries();
-      });
-      const hint = () => page.locator('[data-layout="exit-hint"]');
-      const resume = () => adb('shell', 'am', 'start', '-W', '-n', identity.package + '/dev.dioxus.main.MainActivity');
-      await check('home-timeout-background-resume-and-stale-timer', async () => {
-        systemBack(); await expect(hint()).toBeVisible(); await screenshot('exit-hint');
-        await expect(hint()).toHaveCount(0, { timeout: 6500 });
-        const lifetime = await page.evaluate(() => { const events = window.__backProbe.hintTransitions.slice(-2); return events[1].at - events[0].at; });
-        assert.ok(lifetime >= 4500 && lifetime < 6500, 'five-second hint lifetime');
-        report.hintLifetimeMs = lifetime;
-        systemBack(); await expect(hint()).toBeVisible();
-        systemBack(); await page.waitForTimeout(300);
-        assert.ok(!adb('shell', 'dumpsys', 'activity', 'activities').split('\n').some(line => /mResumedActivity|topResumedActivity/.test(line) && line.includes(identity.package)), 'backgrounded');
-        resume(); await expect(hint()).toHaveCount(0);
-        // Preserve an old timeout, then show a new prompt after an independent resume.
-        systemBack(); await expect(hint()).toBeVisible();
-        adb('shell', 'input', 'keyevent', '3'); await page.waitForTimeout(1800); resume();
-        await expect(hint()).toHaveCount(0);
-        systemBack(); await expect(hint()).toBeVisible();
-        await page.waitForTimeout(3400); await expect(hint()).toBeVisible();
-        systemBack(); await page.waitForTimeout(300); resume(); await expect(hint()).toHaveCount(0);
-        assert.equal(adb('shell', 'pidof', identity.package).trim(), String(identity.pid), 'same Activity process survived');
+        await expect(page.locator('[data-nav="settings"]')).toBeVisible();
+        await page.evaluate(() => {
+          const probe = window.__backProbe;
+          probe.mode = 'hold'; probe.count = 0; probe.intercepted = 0;
+          probe.onHeld = () => {
+            delete probe.onHeld;
+            // Dispatch the competing navigation on the same turn as the held reply.
+            // A different destination reveals any stale navigation after the 500 ms timeout.
+            probe.settingsClickDelayMs = performance.now() - probe.started;
+            document.querySelector('[data-nav="settings"]').click();
+          };
+        });
+        systemBack();
+        const settings = page.locator('[data-page="settings"]');
+        await expect(settings).toBeVisible();
+        await page.waitForTimeout(600);
+        await expect(settings).toBeVisible();
+        report.cancelledCapture = await page.evaluate(() => {
+          const {count, intercepted, settingsClickDelayMs} = window.__backProbe;
+          window.__backProbe.mode = 'normal';
+          return {count, intercepted, settingsClickDelayMs};
+        });
+        assert.equal(report.cancelledCapture.count, 1);
+        assert.equal(report.cancelledCapture.intercepted, 1);
+        assert.ok(report.cancelledCapture.settingsClickDelayMs < 500, 'requested Settings while the capture was held');
+        systemBack(); await reader(); systemBack(); await entries();
       });
     }
     assert.deepEqual(report.pageErrors, []);

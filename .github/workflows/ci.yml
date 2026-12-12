@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       acceptance_long:
-        description: Include the server acceptance scenarios that wait 30 seconds or more
+        description: Run long server cases (required for a complete UI matrix)
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -37,8 +37,8 @@ jobs:
         with:
           # A pull request checks out its merge commit; the first parent is the base.
           fetch-depth: 2
-      # Documentation alone (Markdown anywhere, or anything under docs/, which no build or
-      # test reads) cannot change a result, so the other jobs are skipped and the gate
+      # The workflow matrix is executable input. Other documentation-only changes
+      # cannot change a result, so the other jobs are skipped and the gate
       # accepts that. Only a pull request may skip: it is compared as a whole with its
       # base, so an earlier cancelled run cannot hide code. A push to main always runs
       # everything, because a documentation push can cancel the run still testing the
@@ -62,7 +62,7 @@ jobs:
                   capture_output=True, timeout=120, check=True)
               # Paths stay bytes: Git file names need not be UTF-8.
               files = [name for name in diff.stdout.split(b'\0') if name]
-              docs = bool(files) and all(
+              docs = b'docs/testing/release-ui-coverage-matrix.md' not in files and bool(files) and all(
                   name.endswith(b'.md') or name.startswith(b'docs/') for name in files)
               print(f'{len(files)} changed files; documentation only: {docs}')
               return docs
@@ -136,8 +136,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Check browser traffic tracking and acceptance error reporting
-        run: node --test scripts/browser/api_traffic.test.mjs scripts/browser/server_acceptance.test.mjs scripts/browser/workspace_response_probe.test.cjs
+      - name: Check user workflows and their executable acceptance scenarios
+        run: |
+          python3 scripts/check_ui_feedback_matrix.py
+          python3 scripts/test_ui_feedback_matrix.py
+      - name: Check browser traffic, acceptance errors and Android relaunch
+        run: >-
+          node --test scripts/browser/api_traffic.test.mjs scripts/browser/server_acceptance.test.mjs
+          scripts/browser/workspace_response_probe.test.cjs scripts/browser/android_launcher.test.cjs
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
@@ -230,7 +236,7 @@ jobs:
         timeout-minutes: 10
         uses: ./.github/actions/install-apt-packages
         with:
-          packages: pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libssl-dev libxdo-dev
+          packages: pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libssl-dev libxdo-dev xvfb xauth dbus-x11 at-spi2-core python3-pyatspi xdotool openbox xdg-desktop-portal-gtk xdg-utils fonts-noto-cjk
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -275,6 +281,93 @@ jobs:
             echo "::error::${#failed[@]} of ${#packages[@]} crates failed: ${failed[*]}"
             exit 1
           fi
+
+      - name: Exercise the Linux candidate in its own graphical session
+        if: matrix.group.gtk
+        run: |
+          cargo build --locked -p rssr-app --bin rssr-app -p rssr-infra --example browser_fixture_library
+          xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh "$RUNNER_TEMP/rssr-linux-native"
+      - name: Grade Linux workflow evidence
+        if: ${{ !cancelled() && matrix.group.gtk }}
+        run: python3 scripts/check_ui_feedback_matrix.py --profile linux --evidence "$RUNNER_TEMP/rssr-linux-native" --output "$RUNNER_TEMP/rssr-linux-native/workflow-results.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && matrix.group.gtk }}
+        with:
+          name: ci-native-linux
+          path: |
+            ${{ runner.temp }}/rssr-linux-native/workflow-results.json
+            ${{ runner.temp }}/rssr-linux-native/linux/
+            ${{ runner.temp }}/rssr-linux-native/process/app.log
+          retention-days: 7
+
+  windows-ui:
+    needs: workspace
+    if: needs.workspace.outputs.docs-only != 'true'
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      CARGO_TARGET_DIR: target/native-windows-build
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # Share dependency builds across iterations of this PR as well as on main.
+          key: native-windows-build
+          workspaces: . -> target/native-windows-build
+          cache-on-failure: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Build the native host and the matching fixture tool once
+        run: cargo build --locked -p rssr-app --bin rssr-app -p rssr-infra --example browser_fixture_library
+      - name: Locate or install the WebView2 Evergreen runtime
+        shell: pwsh
+        run: |
+          function Get-WebViewRuntime {
+            foreach ($root in @(${env:ProgramFiles(x86)}, $env:LOCALAPPDATA)) {
+              Get-ChildItem "$root/Microsoft/EdgeWebView/Application/*/msedgewebview2.exe" -ErrorAction SilentlyContinue
+            }
+          }
+          if (!(Get-WebViewRuntime)) {
+            $setup = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $setup
+            $signature = Get-AuthenticodeSignature $setup
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw 'Invalid WebView2 installer signature' }
+            $install = Start-Process $setup -ArgumentList '/silent','/install' -Wait -PassThru
+            if ($install.ExitCode -ne 0) { throw "WebView2 installation failed: $($install.ExitCode)" }
+          }
+          $runtime = Get-WebViewRuntime | Select-Object -Last 1
+          if (!$runtime) { throw 'WebView2 runtime missing' }
+          Write-Host "WebView2 $($runtime.VersionInfo.FileVersion), session $((Get-Process -Id $PID).SessionId)"
+      - name: Exercise WebView2 and the Windows file dialog
+        shell: pwsh
+        run: |
+          npm install --no-save --ignore-scripts --prefix target/ci-playwright playwright@1.64.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:NODE_PATH = (Resolve-Path target/ci-playwright/node_modules).Path
+          python scripts/native_ui/host.py windows --binary target/native-windows-build/debug/rssr-app.exe --fixture-bin target/native-windows-build/debug/examples/browser_fixture_library.exe --output target/ci-native-ui
+      - name: Record missing Windows flows after a failed launch or build
+        if: failure()
+        shell: pwsh
+        run: |
+          if (!(Test-Path target/ci-native-ui/workflow-results.json)) {
+            python scripts/check_ui_feedback_matrix.py --profile windows --evidence target/ci-native-ui --output target/ci-native-ui/workflow-results.json
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ci-native-windows
+          path: |
+            target/ci-native-ui/workflow-results.json
+            target/ci-native-ui/windows/*/*.json
+            target/ci-native-ui/windows/*/*.png
+            target/ci-native-ui/processes/*/*.log
+          retention-days: 7
 
   web-smoke:
     needs: workspace
@@ -355,7 +448,7 @@ jobs:
   web-ui:
     needs: web-smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -368,7 +461,7 @@ jobs:
     env:
       PRESET: ${{ matrix.preset }}
       EXTRA_SUITES: ${{ matrix.extra-suites && 'true' || 'false' }}
-      ACCEPTANCE_LONG: ${{ inputs.acceptance_long && 'true' || 'false' }}
+      ACCEPTANCE_LONG: ${{ (github.event_name != 'workflow_dispatch' || inputs.acceptance_long) && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -417,7 +510,7 @@ jobs:
         if: ${{ !cancelled() && env.EXTRA_SUITES == 'true' && steps.shared-build.outcome == 'success' }}
         run: |
           read -r -a args <<< "$UI_ARGS"
-          # 常规 CI 跑短场景；手动运行可选择纳入等待 30 秒以上的长场景。
+          # PR 和主分支运行完整矩阵，手动短跑会在汇总中显示跳过的见证。
           acceptance_args=()
           if [[ "$ACCEPTANCE_LONG" == true ]]; then acceptance_args=(--long); fi
           bash scripts/run_server_web_regression.sh "${args[@]}" --suite acceptance "${acceptance_args[@]}" --log-dir target/ci-ui/acceptance
@@ -465,19 +558,7 @@ jobs:
           export RSSR_WEB_BIN="$PWD/target/ci-server/rssr-web"
           export RSSR_FIXTURE_BIN="$PWD/target/ci-server/examples/browser_fixture_library"
           chmod +x "$RSSR_WEB_BIN" "$RSSR_FIXTURE_BIN"
-          export ARTIFACT_DIR="$PWD/target/ci-workspace/response_probe"
-          mkdir -p "$ARTIFACT_DIR"
-          node scripts/browser/workspace_response_probe.browser.cjs > "$ARTIFACT_DIR/run.log" 2>&1 || { cat "$ARTIFACT_DIR/run.log"; exit 1; }
-          for suite in workspace entries_lifecycle directory_window directory_window_boundaries directory_window_review directory_page_order native_preparation reader_host; do
-            script="rssr_${suite}_acceptance.cjs"
-            if [[ "$suite" == directory_window_boundaries || "$suite" == directory_window_review ]]; then script="rssr_${suite}.cjs"; fi
-            export ARTIFACT_DIR="$PWD/target/ci-workspace/$suite"
-            mkdir -p "$ARTIFACT_DIR"
-            node "scripts/browser/$script" > "$ARTIFACT_DIR/run.log" 2>&1 || { cat "$ARTIFACT_DIR/run.log"; exit 1; }
-          done
-          export ARTIFACT_DIR="$PWD/target/ci-workspace/transport"
-          mkdir -p "$ARTIFACT_DIR"
-          node scripts/browser/rssr_directory_transport_acceptance.cjs --offline-fixture true --artifact-dir "$ARTIFACT_DIR" > "$ARTIFACT_DIR/run.log" 2>&1 || { cat "$ARTIFACT_DIR/run.log"; exit 1; }
+          bash scripts/run_ui_workflows.sh workspace target/ci-workspace
       - name: Preserve workspace evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -488,6 +569,35 @@ jobs:
             target/ci-workspace/*/*.log
             target/ci-workspace/*/*.png
             target/ci-workspace/*/*.html
+          retention-days: 7
+
+  ui-workflow-results:
+    needs: [workspace, web-ui, reading-workspace]
+    if: ${{ !cancelled() && needs.workspace.outputs.docs-only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ci-ui-*
+          merge-multiple: true
+          path: target/matrix/web
+      - uses: actions/download-artifact@v8
+        if: ${{ !cancelled() }}
+        with:
+          name: ci-reading-workspace
+          path: target/matrix/workspace
+      - name: Grade every formal Web workflow against this checkout
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_ui_feedback_matrix.py --profile web --evidence target/matrix \
+            --output target/matrix/workflow-results.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ci-ui-workflow-results
+          path: target/matrix/workflow-results.json
           retention-days: 7
 
   # One job builds every harness once and runs them in turn: per-harness jobs spent
@@ -695,10 +805,73 @@ jobs:
           grep -F "versionCode='98765'" badging-ci.txt
           grep -F "versionName='9.87.65'" badging-ci.txt
 
+      - name: Prepare the isolated UI package and the R8 release APK for the emulator
+        run: |
+          python3 scripts/native_ui/android_package.py --project target/dx/rssr-app/release/android/app \
+            --output "$RUNNER_TEMP/android-ui-inputs" --target aarch64-linux-android --linker "$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ci-android-ui-inputs
+          path: ${{ runner.temp }}/android-ui-inputs/
+          compression-level: 0
+          retention-days: 2
+
+  android-ui:
+    needs: [android-smoke, web-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-android-ui-inputs
+          path: target/android-ui-inputs
+      - uses: actions/download-artifact@v8
+        with:
+          name: ci-web-server
+          path: target/ci-server
+      - uses: android-actions/setup-android@v4
+      - name: Install Chinese text recognition for release screenshots
+        uses: ./.github/actions/install-apt-packages
+        with:
+          packages: tesseract-ocr tesseract-ocr-chi-sim
+          no-install-recommends: 'true'
+      - name: Exercise system input, DocumentsUI and release task exit in one emulator
+        run: |
+          npm install --no-save --ignore-scripts --prefix target/ci-playwright playwright@1.64.1
+          export NODE_PATH="$PWD/target/ci-playwright/node_modules"
+          chmod +x target/ci-server/examples/browser_fixture_library
+          bash scripts/native_ui/run_android_emulator.sh --binary target/android-ui-inputs --fixture-bin target/ci-server/examples/browser_fixture_library --output target/ci-native-ui
+      - name: Collect emulator boot log
+        if: always()
+        run: |
+          mkdir -p target/ci-native-ui
+          if [[ -f "$RUNNER_TEMP/rssr-emulator.log" ]]; then cp "$RUNNER_TEMP/rssr-emulator.log" target/ci-native-ui/; fi
+          if [[ ! -f target/ci-native-ui/workflow-results.json ]]; then
+            python3 scripts/check_ui_feedback_matrix.py --profile android --evidence target/ci-native-ui --output target/ci-native-ui/workflow-results.json
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ci-native-android
+          path: |
+            target/ci-native-ui/workflow-results.json
+            target/ci-native-ui/android/*/*.json
+            target/ci-native-ui/android/*/*.png
+            target/ci-native-ui/android/*/*.xml
+            target/ci-native-ui/android/release-exit/*.ocr.txt
+            target/ci-native-ui/processes/*/app.log
+            target/ci-native-ui/rssr-emulator.log
+          retention-days: 7
+
   # Keep the former required-check name stable, now aggregating every module.
   lint-and-test:
     if: always()
-    needs: [workspace, format, test-tools, release-ui-runner, native-module, web-smoke, web-ui, reading-workspace, wasm-browser-contract, android-smoke]
+    needs: [workspace, format, test-tools, release-ui-runner, native-module, web-smoke, web-ui, reading-workspace, ui-workflow-results, wasm-browser-contract, android-smoke, windows-ui, android-ui]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

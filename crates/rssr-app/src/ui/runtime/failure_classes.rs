@@ -231,19 +231,20 @@ async fn a_failed_config_import_keeps_the_text() {
         };
         let mut state = FeedsPageState::new();
         state.config_text = "{\"version\":2}".into();
-        state.pending_config_import = true;
-        let command = UiCommand::Feeds(FeedsCommand::ImportConfig {
-            raw: state.config_text.clone(),
-            expected: fingerprint,
-        });
+        state.fingerprint = Some(fingerprint);
+        let request = FeedsPageIntent::ImportConfigRequested;
+        assert!(reduce_feeds_page_intent(&mut state, request.clone()).is_empty());
+        let command =
+            reduce_feeds_page_intent(&mut state, request.clone()).pop().expect("confirmed import");
         for intent in run(command, &class).await {
             if let Some(intent) = intent.into_feeds_page_intent() {
                 reduce_feeds_page_intent(&mut state, intent);
             }
         }
-        assert!(!state.pending_config_import, "{}: confirmation ended", class.name);
         assert_eq!(state.config_text, "{\"version\":2}", "{}: draft", class.name);
         status_is(&state.status, &state.status_tone, &class);
+        assert!(reduce_feeds_page_intent(&mut state, request.clone()).is_empty());
+        assert_eq!(reduce_feeds_page_intent(&mut state, request).len(), 1, "retry confirmed");
     }
 }
 

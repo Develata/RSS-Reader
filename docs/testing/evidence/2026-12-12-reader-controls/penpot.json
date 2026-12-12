@@ -1,0 +1,48 @@
+{
+  "file": "cadc1646-c70c-8009-8008-d6f40c2d8fdc",
+  "page": "63fc74ca-8324-800c-8008-d948cbbc4faf",
+  "version": "Reader · 沉浸阅读与控件状态 · PR 85 · 2026-12-12",
+  "savedAt": "2026-12-11T20:30:14.289Z",
+  "errors": 0,
+  "platforms": [
+    {
+      "platform": "desktop",
+      "visible": "d2383cd9-e5c0-8058-8009-14f5233bb515",
+      "hidden": "d2383cd9-e5c0-8058-8009-14f523b4ca21",
+      "width": 1280,
+      "height": 844,
+      "matchingTextLines": 17,
+      "flow": "桌面 · 显示与收起阅读工具栏",
+      "targets": [
+        "d2383cd9-e5c0-8058-8009-14f523b4ca21",
+        "d2383cd9-e5c0-8058-8009-14f5233bb515"
+      ],
+      "blur": [
+        12,
+        12
+      ]
+    },
+    {
+      "platform": "mobile",
+      "visible": "d2383cd9-e5c0-8058-8009-14f523d7b566",
+      "hidden": "d2383cd9-e5c0-8058-8009-14f523f4bd8d",
+      "width": 390,
+      "height": 844,
+      "matchingTextLines": 22,
+      "flow": "手机 · 显示与收起阅读工具栏",
+      "targets": [
+        "d2383cd9-e5c0-8058-8009-14f523f4bd8d",
+        "d2383cd9-e5c0-8058-8009-14f523d7b566"
+      ],
+      "blur": [
+        12,
+        12
+      ]
+    }
+  ],
+  "disabledOpacity": 0.42,
+  "disabledLayers": {
+    "desktop": 8,
+    "mobile": 6
+  }
+}
