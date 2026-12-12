@@ -430,7 +430,7 @@ mod tests {
         });
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
-            assert_eq!(session.snapshot().title, "Intermediate B");
+            assert_eq!(session.snapshot().metadata.title, "Intermediate B");
             session.spawn_load(async { loaded(1, "Latest A") });
         });
         dom.render_immediate_to_vec();
@@ -442,7 +442,7 @@ mod tests {
     #[test]
     fn older_load_cannot_replace_the_same_entry_after_round_trip() {
         let state = round_trip_with_delayed_result(loaded(1, "Original A"), true);
-        assert_eq!(state.title, "Latest A");
+        assert_eq!(state.metadata.title, "Latest A");
         assert_eq!(state.body_text.as_ref(), "Latest A body");
     }
 
@@ -466,7 +466,7 @@ mod tests {
             ],
             false,
         );
-        assert_eq!(state.title, "Latest A");
+        assert_eq!(state.metadata.title, "Latest A");
         assert!(state.status.is_empty());
         assert!(state.error.is_none());
         assert!(!state.is_read);
@@ -499,7 +499,7 @@ mod tests {
         dom.in_scope(ScopeId::APP, || {
             let state = session.snapshot();
             assert!(state.is_read);
-            assert_eq!(state.title, "Current");
+            assert_eq!(state.metadata.title, "Current");
             assert_eq!(state.body_text.as_ref(), "Current body");
         });
     }
@@ -575,7 +575,7 @@ mod tests {
             let state = session.snapshot();
             assert!(state.is_read && state.is_starred);
             assert_eq!(state.navigation_state.next_unread_entry_id, Some(5));
-            assert_eq!(state.title, before.title);
+            assert_eq!(state.metadata, before.metadata);
             assert_eq!(state.body_text, before.body_text);
             assert!(state.asset_localization_requested);
             assert_eq!(state.load_generation, before.load_generation);
@@ -729,7 +729,7 @@ mod tests {
         }
         assert_eq!(backend.calls("load_reader_entry"), 1, "the refresh followed the load");
         dom.in_scope(ScopeId::APP, || {
-            assert_eq!(session.snapshot().title, "Current", "the body stays");
+            assert_eq!(session.snapshot().metadata.title, "Current", "the body stays");
             assert!(!session.snapshot().reread_wanted);
         });
     }

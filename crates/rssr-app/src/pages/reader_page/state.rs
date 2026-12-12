@@ -2,7 +2,7 @@ use rssr_domain::EntryNavigation as ReaderNavigation;
 use std::sync::Arc;
 
 pub(crate) use rssr_presentation::reader::ReaderFlag;
-use rssr_presentation::reader::{ReaderLoad, ReaderVisit};
+use rssr_presentation::reader::{ReaderLoad, ReaderMetadata, ReaderVisit};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ReaderPageLoadedContent {
@@ -23,14 +23,10 @@ pub(crate) struct ReaderPageState {
     pub(crate) content_loaded: bool,
     /// 当前页面代表哪篇文章。异步加载结果回来时用它判断是否已经过期。
     pub(crate) current_entry_id: i64,
-    pub(crate) title: String,
+    pub(crate) metadata: ReaderMetadata,
     // 阅读器按引用呈现正文，标记和只读重读不替换这块内容。
     pub(crate) body_text: Arc<str>,
     pub(crate) body_html: Option<Arc<str>>,
-    pub(crate) source: String,
-    pub(crate) author: Option<String>,
-    pub(crate) original_url: Option<String>,
-    pub(crate) published_at: String,
     pub(crate) navigation_state: ReaderNavigation,
     pub(crate) is_read: bool,
     pub(crate) is_starred: bool,
@@ -82,13 +78,9 @@ impl ReaderPageState {
         Self {
             content_loaded: false,
             current_entry_id: 0,
-            title: "正在加载…".to_string(),
+            metadata: ReaderMetadata::loading(),
             body_text: Arc::from(""),
             body_html: None,
-            source: String::new(),
-            author: None,
-            original_url: None,
-            published_at: "未知发布时间".to_string(),
             navigation_state: ReaderNavigation::default(),
             is_read: false,
             is_starred: false,
@@ -159,13 +151,9 @@ impl ReaderPageState {
             self.status_tone = "info".to_string();
             self.status_from_reread = false;
         }
-        self.title = "正在加载…".to_string();
+        self.metadata = ReaderMetadata::loading();
         self.body_text = Arc::from("");
         self.body_html = None;
-        self.source.clear();
-        self.author = None;
-        self.original_url = None;
-        self.published_at = "未知发布时间".to_string();
         self.navigation_state = ReaderNavigation::default();
         self.is_read = false;
         self.is_starred = false;
@@ -179,6 +167,23 @@ impl ReaderPageState {
 #[cfg(test)]
 mod tests {
     use super::ReaderPageState;
+
+    #[test]
+    fn starting_a_visit_also_clears_the_previous_article_header() {
+        use rssr_presentation::reader::ReaderMetadata;
+        let mut state = ReaderPageState::new();
+        for id in [1, 1, 2] {
+            state.metadata = ReaderMetadata {
+                title: "Story".into(),
+                source: "Feed".into(),
+                author: Some("Author".into()),
+                original_url: Some("https://example.invalid/story".into()),
+                published_at: "2026-09-02 12:00 UTC".into(),
+            };
+            state.begin_loading(id);
+            assert_eq!(state.metadata, ReaderMetadata::loading());
+        }
+    }
 
     #[test]
     fn load_state_tracks_current_content_and_clears_failure_on_retry() {

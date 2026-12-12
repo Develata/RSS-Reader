@@ -148,7 +148,7 @@ mod tests {
         reduce(&mut state, first);
         apply(&mut state, intents);
         assert!(state.content_loaded);
-        assert_eq!(state.title, "Current");
+        assert_eq!(state.metadata.title, "Current");
         assert!(state.is_read, "the flag patch follows the loaded content");
         assert!(state.asset_localization_requested);
         assert_eq!(state.status, "ready");
@@ -205,7 +205,7 @@ mod tests {
             assert_eq!(state, before);
             let intents = current.complete(&state, [loaded(1, "Current success")]);
             apply(&mut state, intents);
-            assert_eq!(state.title, "Current success");
+            assert_eq!(state.metadata.title, "Current success");
         }
     }
 

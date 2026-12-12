@@ -7,7 +7,8 @@ use dioxus::prelude::*;
 
 use crate::ui::reader_shortcuts;
 
-use super::image_viewer_state::ReaderImageActivation;
+mod image_activation;
+pub(super) use image_activation::ReaderImageActivation;
 
 // Keep cancellation in the owning Dioxus scope, including a scope dropped while
 // its receive task is waiting. The task itself keeps its existing scope lifetime.

@@ -1,3 +1,5 @@
+use rssr_presentation::reader::ReaderMetadata;
+
 use super::{intent::ReaderPageIntent, state::ReaderPageState};
 
 pub(crate) fn reduce_reader_page_intent(state: &mut ReaderPageState, intent: ReaderPageIntent) {
@@ -7,14 +9,16 @@ pub(crate) fn reduce_reader_page_intent(state: &mut ReaderPageState, intent: Rea
             if entry_id != state.current_entry_id {
                 return;
             }
-            state.title = content.title;
+            state.metadata = ReaderMetadata {
+                title: content.title,
+                source: content.source,
+                author: content.author,
+                original_url: content.original_url,
+                published_at: content.published_at,
+            };
             state.content_loaded = true;
             state.body_text = content.body_text.into();
             state.body_html = content.body_html.map(Into::into);
-            state.source = content.source;
-            state.author = content.author;
-            state.original_url = content.original_url;
-            state.published_at = content.published_at;
             state.navigation_state = content.navigation_state;
             state.is_read = content.is_read;
             state.is_starred = content.is_starred;
@@ -245,14 +249,14 @@ mod tests {
             &mut state,
             ReaderPageIntent::ApplyLoadedContent { entry_id: 2, content: loaded_content("Second") },
         );
-        assert_eq!(state.title, "Second");
+        assert_eq!(state.metadata.title, "Second");
 
         // 第 1 篇的慢查询迟到落地：必须被丢弃，否则正文会和「标已读」写入的文章不一致。
         reduce_reader_page_intent(
             &mut state,
             ReaderPageIntent::ApplyLoadedContent { entry_id: 1, content: loaded_content("First") },
         );
-        assert_eq!(state.title, "Second");
+        assert_eq!(state.metadata.title, "Second");
 
         reduce_reader_page_intent(
             &mut state,
@@ -306,11 +310,9 @@ mod tests {
 
         assert!(state.is_read, "已读标记应当被写入");
         assert!(!state.is_starred, "未指定的标记不应被改动");
-        assert_eq!(state.title, before.title);
+        assert_eq!(state.metadata, before.metadata);
         assert_eq!(state.body_text, before.body_text);
         assert_eq!(state.body_html, before.body_html);
-        assert_eq!(state.source, before.source);
-        assert_eq!(state.published_at, before.published_at);
         assert_eq!(state.navigation_state, before.navigation_state);
         assert_eq!(state.load_generation, before.load_generation, "不应触发整页重载");
         assert_eq!(

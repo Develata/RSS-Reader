@@ -33,23 +33,23 @@ impl<'a> ReaderPageFacade<'a> {
     }
 
     pub(crate) fn title(&self) -> &str {
-        &self.snapshot.title
+        &self.snapshot.metadata.title
     }
 
     pub(crate) fn author(&self) -> Option<&str> {
-        self.snapshot.author.as_deref()
+        self.snapshot.metadata.author.as_deref()
     }
 
     pub(crate) fn original_url(&self) -> Option<&str> {
-        self.snapshot.original_url.as_deref()
+        self.snapshot.metadata.original_url.as_deref()
     }
 
     pub(crate) fn source(&self) -> &str {
-        &self.snapshot.source
+        &self.snapshot.metadata.source
     }
 
     pub(crate) fn published_at(&self) -> &str {
-        &self.snapshot.published_at
+        &self.snapshot.metadata.published_at
     }
 
     pub(crate) fn body_text(&self) -> &str {

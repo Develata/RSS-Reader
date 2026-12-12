@@ -7,7 +7,7 @@ use crate::{
     },
 };
 use rssr_application::EntryFlagOutcome;
-use rssr_presentation::reader::{ReaderBody, select_reader_body};
+use rssr_presentation::reader::{ReaderBody, ReaderMetadata, select_reader_body};
 
 pub(super) async fn execute(command: ReaderCommand) -> Vec<UiIntent> {
     match command {
@@ -34,18 +34,21 @@ pub(super) async fn execute(command: ReaderCommand) -> Vec<UiIntent> {
                         ReaderBody::Text(text) => (None, text),
                     };
 
+                    let metadata = ReaderMetadata::loaded(
+                        entry.title,
+                        snapshot.feed_title,
+                        entry.author,
+                        entry.url,
+                        format_datetime(entry.published_at),
+                    );
                     let content = ReaderPageLoadedContent {
-                        title: entry.title,
+                        title: metadata.title,
                         body_text,
                         body_html,
-                        source: snapshot.feed_title.unwrap_or_else(|| "未知来源".to_string()),
-                        author: entry.author.filter(|author| !author.trim().is_empty()),
-                        original_url: entry
-                            .url
-                            .filter(|url| matches!(url.scheme(), "http" | "https"))
-                            .map(|url| url.to_string()),
-                        published_at: format_datetime(entry.published_at)
-                            .unwrap_or_else(|| "未知发布时间".to_string()),
+                        source: metadata.source,
+                        author: metadata.author,
+                        original_url: metadata.original_url,
+                        published_at: metadata.published_at,
                         is_read: entry.is_read,
                         is_starred: entry.is_starred,
                         navigation_state: snapshot.navigation,

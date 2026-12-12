@@ -1,6 +1,5 @@
 pub(crate) mod facade;
 mod image_viewer;
-mod image_viewer_state;
 pub(crate) mod intent;
 pub(crate) mod reducer;
 mod result_lifecycle;
@@ -10,7 +9,7 @@ pub(crate) mod state;
 mod webview;
 
 use dioxus::prelude::*;
-use rssr_presentation::reader::{ReaderAction, ReaderTarget};
+use rssr_presentation::reader::{ImageViewerState, ReaderAction, ReaderTarget};
 
 use crate::{
     app::AppNav,
@@ -189,7 +188,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                 }
             }
         }
-        if let image_viewer_state::ImageViewerState::Open(image) = viewer() {
+        if let ImageViewerState::Open(image) = viewer() {
             image_viewer::ReaderImageViewer { image, on_close: move |_| { viewer.write().close(); } }
         }
     }

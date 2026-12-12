@@ -9,12 +9,14 @@ mod ui {
     pub(crate) use crate::failure;
 }
 
-#[path = "../src/pages/reader_page/image_viewer_state.rs"]
-mod image_viewer_state;
+#[path = "../src/pages/reader_page/webview/image_activation.rs"]
+mod image_activation;
 #[path = "../src/pages/reader_page/intent.rs"]
 pub(crate) mod intent;
 #[path = "../../rssr-presentation/tests/reader_actions.rs"]
 mod reader_actions;
+#[path = "../../rssr-presentation/tests/reader_metadata.rs"]
+mod reader_metadata;
 #[path = "../../rssr-presentation/tests/reader.rs"]
 mod reader_presentation;
 #[path = "../src/pages/reader_page/reducer.rs"]
