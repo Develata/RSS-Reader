@@ -125,7 +125,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
         }
         // 底栏固定在视口底部，位置不随文章长短变化；放在 article 之外：有的主题给阅读页加了
         // backdrop-filter，会让里面的 fixed 定位相对于阅读页而不是视口。
-        if status.show_content {
+        if facade.error().is_none() {
             nav { class: "reader-bottom-bar", "data-layout": "reader-bottom-bar", "aria-label": "阅读快捷操作",
                 button {
                     class: "reader-bottom-bar__button",

@@ -282,6 +282,11 @@ async fn an_unreadable_entry_shows_the_failure() {
         let error = state.error.as_deref().unwrap_or_default();
         assert!(error.contains(&class.error.message), "{}: {error}", class.name);
         assert_eq!(state.error_tone, class.tone, "{}: shown with its tone", class.name);
+        let status = present_status(&state);
+        assert_eq!(status.message.tone, class.tone);
+        assert_eq!(status.announcement(), Some(error));
+        assert!(status.visible());
+        assert!(!status.show_content);
     }
 }
 

@@ -16,7 +16,7 @@ pub struct ReaderMessage<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ReaderStatus<'a> {
     pub message: ReaderMessage<'a>,
-    /// A load error takes the place of the body and its controls.
+    /// A load error takes the place of the body and in-article navigation.
     pub show_content: bool,
 }
 

@@ -65,6 +65,10 @@ impl ReaderPageFacade {
         self.snapshot.body_html.as_deref()
     }
 
+    pub(crate) fn error(&self) -> Option<&str> {
+        self.snapshot.error.as_deref()
+    }
+
     pub(crate) fn status(&self) -> ReaderStatus<'_> {
         present_status(&self.snapshot)
     }
