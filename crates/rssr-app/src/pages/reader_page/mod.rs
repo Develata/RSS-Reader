@@ -37,6 +37,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
 
     let navigator = use_navigator();
     let facade = use_reader_page_workspace(entry_id, state);
+    let status = facade.status();
     let previous_facade = facade.clone();
     let read_facade = facade.clone();
     let starred_facade = facade.clone();
@@ -86,12 +87,12 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                 }
             }
             StatusBanner {
-                message: facade.error().unwrap_or_else(|| facade.status_message()).to_string(),
-                tone: (if facade.error().is_some() { facade.error_tone() } else { facade.status_tone() }).to_string(),
+                message: status.message.text.to_owned(),
+                tone: status.message.tone.to_owned(),
                 announce: true,
-                visually_hidden: !facade.status_shown(),
+                visually_hidden: !status.visible(),
             }
-            if facade.error().is_none() {
+            if status.show_content {
                 div { class: "reader-body", "data-layout": "reader-body", "data-state": "{facade.body_state()}",
                     if let Some(html) = facade.body_html() {
                         div { class: "reader-html", "data-slot": "reader-body-html", dangerous_inner_html: "{html}" }
@@ -124,7 +125,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
         }
         // 底栏固定在视口底部，位置不随文章长短变化；放在 article 之外：有的主题给阅读页加了
         // backdrop-filter，会让里面的 fixed 定位相对于阅读页而不是视口。
-        if facade.error().is_none() {
+        if status.show_content {
             nav { class: "reader-bottom-bar", "data-layout": "reader-bottom-bar", "aria-label": "阅读快捷操作",
                 button {
                     class: "reader-bottom-bar__button",

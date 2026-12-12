@@ -1,3 +1,5 @@
+use rssr_presentation::reader::{ReaderMessage, ReaderStatus, reader_status};
+
 use crate::bootstrap::ReaderNavigation;
 
 use super::{
@@ -63,26 +65,8 @@ impl ReaderPageFacade {
         self.snapshot.body_html.as_deref()
     }
 
-    pub(crate) fn status_message(&self) -> &str {
-        &self.snapshot.status
-    }
-
-    pub(crate) fn status_tone(&self) -> &str {
-        &self.snapshot.status_tone
-    }
-
-    pub(crate) fn error(&self) -> Option<&str> {
-        self.snapshot.error.as_deref()
-    }
-
-    pub(crate) fn error_tone(&self) -> &'static str {
-        self.snapshot.error_tone
-    }
-
-    /// Whether the status is shown on screen (screen readers hear every status): an error, a
-    /// failure or an outcome that may have happened; a plain result is only announced.
-    pub(crate) fn status_shown(&self) -> bool {
-        status_shown(&self.snapshot)
+    pub(crate) fn status(&self) -> ReaderStatus<'_> {
+        present_status(&self.snapshot)
     }
 
     pub(crate) fn is_read(&self) -> bool {
@@ -154,8 +138,9 @@ impl ReaderPageFacade {
     }
 }
 
-/// See [`ReaderPageFacade::status_shown`] (C4b item 1: an unknown outcome must be seen).
-pub(crate) fn status_shown(state: &super::state::ReaderPageState) -> bool {
-    let tone = state.status_tone.as_str();
-    state.error.is_some() || tone == "error" || tone == crate::ui::failure::TONE_UNKNOWN
+pub(crate) fn present_status(state: &ReaderPageState) -> ReaderStatus<'_> {
+    reader_status(
+        state.error.as_deref().map(|text| ReaderMessage { text, tone: state.error_tone }),
+        ReaderMessage { text: &state.status, tone: &state.status_tone },
+    )
 }

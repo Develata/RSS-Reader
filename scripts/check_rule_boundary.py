@@ -14,13 +14,18 @@ SUITES = {
     "entries_state": (("rssr-api", "rssr-presentation"), ("rssr_api", "rssr_domain", "rssr_presentation", "time")),
     "feeds": ("rssr-api", ("rssr_api", "rssr_application", "rssr_domain", "url")),
     "settings": ("rssr-api", ("rssr_api", "rssr_application", "rssr_domain")),
-    "reader": ("rssr-infra", ("rssr_api", "rssr_domain", "rssr_infra", "serde", "url")),
+    "reader": ("rssr-presentation/reader-html", ("rssr_api", "rssr_domain", "rssr_presentation", "serde", "url")),
 }
 
 
 def build_dependencies(package, target):
     packages = (package,) if isinstance(package, str) else package
-    selection = [arg for name in packages for arg in ("-p", name)]
+    selection = []
+    for name in packages:
+        crate, _, feature = name.partition("/")
+        selection.extend(["-p", crate])
+        if feature:
+            selection.extend(["--features", name])
     build = subprocess.run(
         ["cargo", "build", "--lib", *selection, "--locked", "--target-dir", str(target),
          "--message-format=json-render-diagnostics"],
@@ -46,6 +51,10 @@ def build_dependencies(package, target):
     )
     if forbidden:
         raise RuntimeError(f"UI dependencies in {package}: {forbidden}")
+    if package == "rssr-presentation":
+        storage_or_network = compiled.intersection({"rssr_infra", "rusqlite", "reqwest", "tokio"})
+        if storage_or_network:
+            raise RuntimeError(f"Unexpected directory dependencies: {sorted(storage_or_network)}")
     return libraries, directories, compiled
 
 

@@ -1,5 +1,3 @@
-mod body;
-
 use super::entry_flags::{Flag, flag_message, flag_tone};
 use crate::{
     datetime::format_datetime,
@@ -8,8 +6,8 @@ use crate::{
         commands::ReaderCommand, failure::UiFailure, runtime::backend::backend, snapshot::UiIntent,
     },
 };
-use body::{ReaderBody, select_reader_body};
 use rssr_application::EntryFlagOutcome;
+use rssr_presentation::reader::{ReaderBody, select_reader_body};
 
 pub(super) async fn execute(command: ReaderCommand) -> Vec<UiIntent> {
     match command {

@@ -17,8 +17,8 @@ use crate::pages::feeds_page::{
     intent::FeedsPageIntent, reducer::reduce_feeds_page_intent, state::FeedsPageState,
 };
 use crate::pages::reader_page::{
-    facade::status_shown as reader_status_shown, intent::ReaderPageIntent,
-    reducer::reduce_reader_page_intent, state::ReaderPageState,
+    facade::present_status, intent::ReaderPageIntent, reducer::reduce_reader_page_intent,
+    state::ReaderPageState,
 };
 use crate::ui::commands::{EntriesCommand, FeedsCommand, ReaderCommand, ShellCommand, UiCommand};
 use crate::ui::recovery::{AppRecovery, required};
@@ -334,6 +334,9 @@ async fn a_failed_flag_change_in_the_reader_is_shown() {
             }
         }
         status_is(&state.status, &state.status_tone, &class);
-        assert!(reader_status_shown(&state), "{}: shown on screen", class.name);
+        let status = present_status(&state);
+        assert!(status.visible(), "{}: shown on screen", class.name);
+        assert_eq!(status.announcement(), Some(state.status.as_str()));
+        assert!(status.show_content);
     }
 }

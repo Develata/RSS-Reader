@@ -1,9 +1,11 @@
-//! Presentation rules for RSS-Reader hosts without a renderer or an I/O runtime.
+//! Synchronous presentation rules for RSS-Reader hosts.
+//! The optional `reader-html` feature reuses the HTML pipeline in `rssr-infra`.
 
 pub mod article_list;
 pub mod article_writes;
 pub mod browsing_preferences;
 pub mod directory;
 pub mod pagination;
+pub mod reader;
 pub mod reading_position;
 pub mod write_receipts;

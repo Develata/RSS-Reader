@@ -5095,9 +5095,11 @@ name = "rssr-presentation"
 version = "0.2.4"
 dependencies = [
  "rssr-domain",
+ "rssr-infra",
  "serde",
  "serde_json",
  "time",
+ "url",
 ]
 
 [[package]]
