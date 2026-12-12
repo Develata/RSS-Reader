@@ -7,6 +7,7 @@ const { chromium } = require('playwright/test');
 const { readerHostLifetime } = require('./reader_host_scenarios.cjs');
 const { readerShortcutInputs } = require('./reader_shortcut_scenarios.cjs');
 const { readerFlagWrites } = require('./reader_write_scenarios.cjs');
+const { readerPresentation } = require('./reader_presentation_scenarios.cjs');
 const { readerRereadRecovery } = require('./reader_recovery_scenarios.cjs');
 
 (async () => {
@@ -95,6 +96,7 @@ const { readerRereadRecovery } = require('./reader_recovery_scenarios.cjs');
       report.consoleErrors.length=errorsBefore;
       report.checks.push({width,pass:true,recovery});
     }
+    report.presentation=await readerPresentation({page,server:harness.server,cookie:session.cookie});
     assert.deepEqual(report.pageErrors,[]);assert.deepEqual(report.consoleErrors,[]);
     report.status='passed';
   } catch(error) {

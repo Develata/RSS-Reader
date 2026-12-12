@@ -25,6 +25,9 @@ exports.readerRereadRecovery = async ({page, openReader, ready, entries, storedF
     try {
       await page.evaluate(()=>window.dispatchEvent(new Event('online')));
       await expect(banner).toContainText(message);
+      await expect(banner).toHaveAttribute('data-state','error');
+      await expect(banner).toHaveClass('status-banner');
+      await expect(banner).toBeVisible();
       await expect(reader).toHaveAttribute('data-state','loaded');
       await expect(button).toBeEnabled();
     } finally { await page.unroute(pattern,deny); }
