@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | 业务读取 | [ReaderService](../../crates/rssr-application/src/reader_service.rs)、现有 Backend | 同一快照取得文章、正文、导航、来源名；不暴露仓储指纹 | 继续复用业务读取、标记写入及错误语义 |
 | 正文选择 | [reader/body.rs](../../crates/rssr-presentation/src/reader/body.rs) | `select_reader_body` 从 HTML、文本、摘要选择 `ReaderBody::Html/Text`，调用唯一的 HTML 清洗链路 | 启用 `reader-html`，只在装配加载结果时执行一次 |
-| 文章信息 | `rssr_presentation::reader::ReaderMetadata` | 根据加载阶段、阅读快照字段和已格式化的时间确定标题、来源、作者、发布时间与原文地址 | 宿主提供本地时间，绘制标签和链接，执行外部打开 |
+| 文章信息 | [`rssr_presentation::reader::ReaderMetadata`](../../crates/rssr-presentation/src/reader/metadata.rs) | 根据加载阶段、阅读快照字段和已格式化的时间确定标题、来源、作者、发布时间与原文地址 | 宿主提供本地时间，绘制标签和链接，执行外部打开 |
 | 消息呈现 | [reader.rs](../../crates/rssr-presentation/src/reader.rs) | `reader_status` 借用当前加载错误和操作状态，选出文字、语气、播报内容、屏幕可见性及正文区域是否保留 | 宿主维护页面状态、通知渠道和实际播报 |
 | HTML 处理 | [infra html/reader.rs](../../crates/rssr-infra/src/html/reader.rs) | 地址与懒加载规范化、清洗、MathML 与解析预算 | 继续复用唯一处理链路；不能因更换控件绕过或复制解析政策 |
 | 命令装配与页面状态 | [runtime/reader.rs](../../crates/rssr-app/src/ui/runtime/reader.rs)、[state.rs](../../crates/rssr-app/src/pages/reader_page/state.rs) | 生成加载回执；正文进入 `Arc<str>`，状态与访问归属沿用现有规则 | runtime/session 仍是当前装配；纯 reducer 与归属规则不另建状态副本 |
@@ -89,7 +89,7 @@ HTML 先进行显示规范化，再检查树构建预算、清洗并约束公式
 
 - 业务正文可包含远端地址。当前 [BodyAssetLocalizer](../../crates/rssr-infra/src/fetch/client/body_asset_localizer.rs) 在预算内下载并生成 `data:<type>;base64,...`，失败或未处理的来源继续按既有流程保留。它不是独立图片文件 ID 服务。
 - 浏览器负责 `picture/srcset` 的实际选择、图片解码和显示。打开图片时当前适配器读取 `img.currentSrc || img.src` 与 `alt`；图片状态只持有这些普通值。不能把此地址当作文章身份、缓存主键或未来原生资源句柄。
-- 激活消息绑定正文的既有访问代次，以文本传输避免 JavaScript 数值精度损失；宿主把文本解析成 `u64`，解析失败时丢弃这条消息。共享的 `ImageViewerState` 只接受正文已就绪、代次匹配且地址非空白的激活，保留原地址和替代文本。无效输入不替换当前图片。查看状态的副本共享图片载荷，关闭时仅首次消费返回动作。旧图片消息在切文后或返回同一文章的新访问中均不生效；这个短期消息身份不作为持久化资源 ID。
+- 激活消息绑定正文的既有访问代次，以文本传输避免 JavaScript 数值精度损失；宿主把文本解析成 `u64`，解析失败时丢弃这条消息。共享的 [`ImageViewerState`](../../crates/rssr-presentation/src/reader/image.rs) 只接受正文已就绪、代次匹配且地址非空白的激活，保留原地址和替代文本。无效输入不替换当前图片。查看状态的副本共享图片载荷，关闭时仅首次消费返回动作。旧图片消息在切文后或返回同一文章的新访问中均不生效；这个短期消息身份不作为持久化资源 ID。
 - 当前普通图片激活支持点击、Enter 和空格；修饰键、非主按钮和已有文本选择按原逻辑放行。打开后由 dialog 处理模态、焦点与滚动锁；关闭/卸载恢复已有 body 样式和滚动，原焦点节点仍连接时回焦。
 - 内容指纹、陈旧缓存写回防护、预算及后台轮转继续归现有 infra/application 边界；详见[图片身份与预算](./reader-processing-budgets.md#候选与正文身份)。界面替换不增加另一份缓存状态或自行直接抓取正文。
 
