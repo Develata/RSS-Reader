@@ -2,8 +2,12 @@
 //! Enable `reader-html` to select a body through the existing HTML pipeline.
 
 mod actions;
+mod image;
+mod metadata;
 mod visit;
 pub use actions::{ReaderAction, ReaderFlag, ReaderTarget, SHORTCUTS, resolve_shortcut};
+pub use image::{ImageViewerState, ReaderImage};
+pub use metadata::ReaderMetadata;
 pub use rssr_domain::EntryNavigation;
 pub use visit::{FlagWriteDelivery, ReaderLoad, ReaderVisit, RereadPlan};
 

@@ -8,11 +8,11 @@ description = "Shared RSS-Reader presentation rules for independent hosts"
 
 [features]
 # Only hosts that prepare article bodies need the existing infra HTML pipeline.
-reader-html = ["dep:rssr-infra", "dep:url"]
+reader-html = ["dep:rssr-infra"]
 
 [dependencies]
 rssr-infra = { path = "../rssr-infra", optional = true }
-url = { workspace = true, optional = true }
+url.workspace = true
 rssr-domain = { path = "../rssr-domain" }
 serde.workspace = true
 time.workspace = true
