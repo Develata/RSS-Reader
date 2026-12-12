@@ -50,13 +50,14 @@
 
 ## Reader 规则与装配边界（2026-10-30）
 
-- `state.rs`、`intent.rs`、`reducer.rs`、`result_lifecycle.rs` 和 `image_viewer_state.rs` 不依赖 Dioxus。导航值直接复用 domain 的 `EntryNavigation`，不再经平台 bootstrap 引入；错误仍复用普通 Rust `UiFailure`，没有复制状态或类型。`Signal` dispatch 归 session；图片状态 hook 与组件归 `image_viewer.rs`，当前宿主桥接归 `webview/`。
+- `state.rs`、`intent.rs`、`reducer.rs` 和 `result_lifecycle.rs` 不依赖 Dioxus。导航值直接复用 domain 的 `EntryNavigation`，不再经平台 bootstrap 引入；错误仍复用普通 Rust `UiFailure`，没有复制状态或类型。`Signal` dispatch 归 session；图片状态 hook 与组件归 `image_viewer.rs`，当前宿主桥接归 `webview/`。
 - `ReaderResultScope` 读取现有状态中的文章 ID 与访问代次。加载、图片处理回执和标记写入共用访问归属；只读刷新在 `RereadIssued` 后额外捕获刷新代次，后续刷新或已应用标记使旧刷新失效。刷新代次不能作废同一次访问的标记写入，旧载荷不遍历、不复制正文。
 - 刷新准入按原顺序判定：非当前文章忽略，读取失败走恢复加载，加载中记一次待刷新，内容就绪仅读标记与邻居。恢复加载仍先 `BeginLoading`、再标记不重复本地化图片；加载回执发布后才处理待刷新。执行与发布次序仍由 session 装配，保留原 Dioxus 集成测试。
 - 加载和自动图片处理属于页面访问；用户已确认的标记写入属于 App。离页后写入继续，回执交给原有 Shell 提示与重读；不把取消页面等待解释为撤销写入。UI runtime 整体仍依赖当前装配，本批不声称全部 session/runtime 可原样移植。
 - 同一访问内，已读与收藏各自有同步 pending gate。按钮与快捷键共用 session 准入，同种写入完成前忽略重复输入，另一种标记仍可操作；成功或失败都释放原访问的门禁，旧访问回执不能释放新访问门禁。门禁只存于现有 `ReaderPageState`，不建立跨页写入队列。此行为修复及回归见[Reader 并发问题交接](../handoffs/2026-10-30-reader-race-fixes.md)。
-- 图片开关状态只接收资源引用与替代文本。当前宿主继续解释 rendered source、图片点击/键盘激活、dialog 焦点、滚动锁定、关闭后的恢复和卸载；快捷键与切文前位置捕获仍由宿主同步执行。
-- 图片激活消息携带已有的 `load_generation` 文本值；普通 Rust 检查访问身份，hook 再确认当前正文已就绪后才打开。换文章及重新访问同一文章时，迟到消息均不能打开旧图片。图片状态仍只保存资源引用与替代文本，不复制 Reader 状态或新增访问计数器。
+- 共享库提供加载中和已加载的文章信息，包括来源与时间回退、作者可见性及 HTTP(S) 原文链接。时间的本地化与外部打开方式留在宿主。
+- 图片查看状态由共享库维护。当前宿主继续解释 rendered source、图片点击/键盘激活、dialog 焦点、滚动锁定、关闭后的恢复和卸载；快捷键与切文前位置捕获仍由宿主同步执行。
+- 图片激活消息携带已有的 `load_generation` 文本值；宿主解析代次，共享库确认正文已就绪、代次匹配且图片地址非空白后才打开。换文章及重新访问同一文章时，迟到消息均不能打开旧图片。图片状态仍只保存资源引用与替代文本，不复制 Reader 状态或新增访问计数器。
 - `scripts/check_reader_rule_boundary.py` 用同一生产源码和既有测试编译独立测试程序，显式链接 `rssr-api`、`rssr-domain`、`rssr-infra`、serde 和 url；本机依赖构建不得出现 Dioxus/web-sys/Wry/Tao。正文选择加入后使用真实 infra 清洗，不创建 Cargo package 或替身状态/清洗器。CI 的现有检查步骤移到 `rssr-infra` job 复用依赖缓存；完整 app 测试继续验证装配。原批证据见[规则交接](../handoffs/2026-10-30-reader-rule-boundary.md)，扩充后的 35 项见[正文选择交接](../handoffs/2026-10-31-reader-body-boundary.md)。
 
 ## Settings 草稿与回填边界（2026-10-31）
@@ -112,7 +113,7 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 | `components/entry_filters` 的 `SourceFilterDraft` | 来源草稿、搜索、选择、取消、来源集合变化 | 表单、焦点、弹窗、原生半选外观 |
 | [`rssr-presentation::directory`](../../crates/rssr-presentation/src/directory/controller.rs) | 上下文重置、活动路径、展开集合、跟随/手动、消息校验、回复和导航请求 | presenter 身份、Dioxus signal、事件桥接、渲染确认、滚动执行 |
 | `pages/entries_page/directory/window.rs` | 可变行高缓存、可见范围、占位高度、测量变化时的锚点补偿、未挂载目标与焦点保留 | 当前挂载行与视口测量、同步键盘默认动作、提交确认后的滚动/聚焦 |
-| [`rssr_presentation::reader`](../../crates/rssr-presentation/src/reader.rs) | 阅读快捷键、导航目标、按钮可用性、正文、消息、重读计划和访问归属 | 过滤平台输入，执行导航和 session 命令，绘制正文，发送通知 |
+| [`rssr_presentation::reader`](../../crates/rssr-presentation/src/reader.rs) | 阅读快捷键、导航目标、按钮可用性、文章信息、正文、图片查看、消息、重读计划和访问归属 | 过滤平台输入，执行导航和 session 命令，绘制正文，发送通知 |
 | `pages/feeds_page/request_policy.rs`、`off_page.rs` | 订阅请求归属、来源保存的排序要求、快照代次、离页后要应用的设置和最后一条全局提示 | 持有页面和 App 的任务作用域、工作区锁及计时器，应用设置并显示提示。[订阅命令契约](./frontend-command-reference.md#订阅相关) |
 | `pages/settings_page/numeric_input.rs` | 根据字段和输入文本解析数值，按字段投影代次决定提示 | 控件提供输入、焦点和输入法交互。会话更新草稿、发布预览并使旧的 CSS 文件导入失效。[输入和回填契约](./native-control-adapter-contracts.md#输入和回填) |
 | `hooks/use_mobile_back_navigation/policy.rs` | history/fallback 选择、系统返回决策、首页提示及代次、超时和恢复前台 | 页面 dismiss 事实、路由事实、signal 投影、计时器、位置采集和 Android 退后台 |

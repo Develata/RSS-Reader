@@ -334,7 +334,7 @@ WebDAV 卡片只接受一种填法：Endpoint 只填文件夹地址（带凭据�
 - `data-action="save-webdav-sync"`
 - `data-action="clear-webdav-sync"`
 - `data-action="toggle-password-visibility"`
-- `data-action="open-original"`：原文外部打开入口（无 URL 时不渲染）
+- `data-action="open-original"`：原文外部打开入口，仅在文章有 HTTP(S) 地址时渲染
 - `data-action="mark-read"`
 - `data-action="toggle-starred"`
 - `data-action="apply-custom-css"`

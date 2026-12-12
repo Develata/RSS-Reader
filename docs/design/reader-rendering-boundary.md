@@ -1,6 +1,6 @@
 # Reader 正文、资源与渲染边界
 
-2026-12-13，第 4 项以 `main@9cb28cc3` 为基线。本轮先共享正文选择和状态消息，再接入阅读动作和访问归属规则。现有 Dioxus 页面和独立 Rust 程序调用同一组同步规则。正文仍包含 HTML，图片地址、排版与锚点由宿主解释。原生正文渲染器须另行验证兼容性。
+2026-12-13，第 4 项以 `main@9cb28cc3` 为基线。本轮先共享正文选择和状态消息，再接入阅读动作、访问归属、文章信息与图片查看状态。现有 Dioxus 页面和独立 Rust 程序调用同一组同步规则。正文仍包含 HTML，图片地址、排版与锚点由宿主解释。原生正文渲染器须另行验证兼容性。
 
 ## 当前职责与依赖
 
@@ -8,6 +8,7 @@
 | --- | --- | --- | --- |
 | 业务读取 | [ReaderService](../../crates/rssr-application/src/reader_service.rs)、现有 Backend | 同一快照取得文章、正文、导航、来源名；不暴露仓储指纹 | 继续复用业务读取、标记写入及错误语义 |
 | 正文选择 | [reader/body.rs](../../crates/rssr-presentation/src/reader/body.rs) | `select_reader_body` 从 HTML、文本、摘要选择 `ReaderBody::Html/Text`，调用唯一的 HTML 清洗链路 | 启用 `reader-html`，只在装配加载结果时执行一次 |
+| 文章信息 | `rssr_presentation::reader::ReaderMetadata` | 根据加载阶段、阅读快照字段和已格式化的时间确定标题、来源、作者、发布时间与原文地址 | 宿主提供本地时间，绘制标签和链接，执行外部打开 |
 | 消息呈现 | [reader.rs](../../crates/rssr-presentation/src/reader.rs) | `reader_status` 借用当前加载错误和操作状态，选出文字、语气、播报内容、屏幕可见性及正文区域是否保留 | 宿主维护页面状态、通知渠道和实际播报 |
 | HTML 处理 | [infra html/reader.rs](../../crates/rssr-infra/src/html/reader.rs) | 地址与懒加载规范化、清洗、MathML 与解析预算 | 继续复用唯一处理链路；不能因更换控件绕过或复制解析政策 |
 | 命令装配与页面状态 | [runtime/reader.rs](../../crates/rssr-app/src/ui/runtime/reader.rs)、[state.rs](../../crates/rssr-app/src/pages/reader_page/state.rs) | 生成加载回执；正文进入 `Arc<str>`，状态与访问归属沿用现有规则 | runtime/session 仍是当前装配；纯 reducer 与归属规则不另建状态副本 |
@@ -29,7 +30,18 @@ flowchart TD
     Rules --> Host[宿主执行焦点和滚动]
 ```
 
-`rssr-presentation::reader` 默认提供消息规则。正文入口由 `reader-html` 特性启用。这样目录和消息调用者无须链接网络与存储，使用正文的原生程序会编译现有 `rssr-infra` 的 SQLite 和 HTTP 依赖。选择函数本身不发起 I/O。工作区外的 Cargo 根清单需沿用仓库 [Cargo.toml](../../Cargo.toml) 的 `url`、`html5ever` 补丁及兼容版本，尤其要保留解析预算需要的树构建器支持。
+`rssr-presentation::reader` 默认提供文章信息、消息、动作、访问和图片查看规则。原文地址直接使用 domain 已依赖的 `url::Url`。正文入口由 `reader-html` 特性启用。这样目录和消息调用者无须链接网络与存储，使用正文的原生程序会编译现有 `rssr-infra` 的 SQLite 和 HTTP 依赖。选择函数本身不发起 I/O。工作区外的 Cargo 根清单需沿用仓库 [Cargo.toml](../../Cargo.toml) 的 `url`、`html5ever` 补丁及兼容版本，尤其要保留解析预算需要的树构建器支持。
+
+## 文章信息与原文地址
+
+| 输入 | 阅读器保留的结果 |
+| --- | --- |
+| 首次加载或开始新访问 | 标题“正在加载…”，来源为空，不保留上篇作者或原文链接，时间为“未知发布时间” |
+| 标题与来源 | 标题原样显示。业务层在订阅标题缺失或全为空白时已经回退到订阅 URL。共享规则保留快照提供的来源字符串，只有来源字段缺失才显示“未知来源” |
+| 作者与时间 | 缺失或全为空白的作者不显示，其余保留首尾空白。宿主按原时区规则格式化发布时间，未得到文字时回退到“未知发布时间” |
+| 文章 URL | 先借给正文清洗作为基址。仅 HTTP 和 HTTPS 的已解析地址提供“打开原文”，保留规范化后的路径、查询和片段。宿主继续决定打开方式，Web 仍用 `_blank` 与 `noopener noreferrer` |
+
+加载命令维持现有回执字段。界面在开始加载时重置文章信息，标记写入和只读重读保留当前正文与文章信息。规则不访问时钟、路由或浏览器。
 
 ## 正文选择与生命周期
 
@@ -77,7 +89,7 @@ HTML 先进行显示规范化，再检查树构建预算、清洗并约束公式
 
 - 业务正文可包含远端地址。当前 [BodyAssetLocalizer](../../crates/rssr-infra/src/fetch/client/body_asset_localizer.rs) 在预算内下载并生成 `data:<type>;base64,...`，失败或未处理的来源继续按既有流程保留。它不是独立图片文件 ID 服务。
 - 浏览器负责 `picture/srcset` 的实际选择、图片解码和显示。打开图片时当前适配器读取 `img.currentSrc || img.src` 与 `alt`；图片状态只持有这些普通值。不能把此地址当作文章身份、缓存主键或未来原生资源句柄。
-- 激活消息绑定正文的既有访问代次，以文本传输避免 JavaScript 数值精度损失；普通规则拒绝不匹配的代次，hook 拒绝未就绪正文。旧图片消息在切文后或返回同一文章的新访问中均不生效；这个短期消息身份不作为持久化资源 ID。
+- 激活消息绑定正文的既有访问代次，以文本传输避免 JavaScript 数值精度损失；宿主把文本解析成 `u64`，解析失败时丢弃这条消息。共享的 `ImageViewerState` 只接受正文已就绪、代次匹配且地址非空白的激活，保留原地址和替代文本。无效输入不替换当前图片。查看状态的副本共享图片载荷，关闭时仅首次消费返回动作。旧图片消息在切文后或返回同一文章的新访问中均不生效；这个短期消息身份不作为持久化资源 ID。
 - 当前普通图片激活支持点击、Enter 和空格；修饰键、非主按钮和已有文本选择按原逻辑放行。打开后由 dialog 处理模态、焦点与滚动锁；关闭/卸载恢复已有 body 样式和滚动，原焦点节点仍连接时回焦。
 - 内容指纹、陈旧缓存写回防护、预算及后台轮转继续归现有 infra/application 边界；详见[图片身份与预算](./reader-processing-budgets.md#候选与正文身份)。界面替换不增加另一份缓存状态或自行直接抓取正文。
 
@@ -112,4 +124,4 @@ DOM 适配器从正文中的 `p/h1/h2/h3/pre/li/blockquote` 选择块，用 `blo
 
 历史证据按各自候选使用。PR #54 在 `465fead9` 将正文选择从页面移至命令的私有模块，见[正文选择交接](../handoffs/2026-10-31-reader-body-boundary.md)和[合并回执](../handoffs/2026-10-31-reader-body-merge.md)。读取恢复与宿主并发场景见[读取恢复交接](../handoffs/2026-10-31-reader-reread-recovery.md)和[并发修复交接](../handoffs/2026-10-30-reader-race-fixes.md)。
 
-第 4 项以原命令轨迹、独立 Cargo 消费者、正式 Web 和隔离原生资料库比对。可访问性树与 live region 可验证公告渠道，实际听感须由读屏软件单独核对。共享库决定导航目标、标记切换和重读计划。标题与来源仍由原应用装配，宿主执行快捷键派发和资源任务。
+第 4 项以原命令轨迹、独立 Cargo 消费者、正式 Web 和隔离原生资料库比对。可访问性树与 live region 可验证公告渠道，实际听感须由读屏软件单独核对。共享库决定导航目标、标记切换和重读计划。文章信息和图片查看状态由共享库决定，宿主执行快捷键派发、资源任务和窗口操作。
