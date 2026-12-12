@@ -168,15 +168,21 @@ def build_identity(root, source, data, commit):
 
 
 def check_status(row):
-    if isinstance(row.get("pass"), bool):
+    status = row.get("status")
+    if "pass" in row:
+        if not isinstance(row["pass"], bool):
+            raise ValueError("pass must be a boolean")
+        expected = PASS if row["pass"] else ("fail", "failed")
+        if "status" in row and status not in expected:
+            raise ValueError("pass and status disagree")
         return "passed" if row["pass"] else "failed"
-    if row.get("status") in PASS:
+    if status in PASS:
         return "passed"
-    if row.get("status") in ("fail", "failed"):
+    if status in ("fail", "failed"):
         return "failed"
-    if row.get("status") == "skipped":
+    if status == "skipped":
         return "skipped"
-    raise ValueError(f"invalid result for {row['name']!r}")
+    raise ValueError("unknown or missing result")
 
 
 def verify_observation(source, row, data, directory):
@@ -221,22 +227,24 @@ def read_source(root, source, commit, entries):
             if not isinstance(row, dict):
                 raise ValueError("expected a named result")
             name = row["name"]
-            status = check_status(row)
-            if source.suite == "acceptance" and status == "passed":
-                if not row["checks"] or not all(check["ok"] is True for check in row["checks"]):
-                    raise ValueError(f"scenario without successful assertions: {name}")
+            if not isinstance(name, str) or not name.strip():
+                raise ValueError("expected a nonempty result name")
             repeated_capture = source.suite == "native_back" and name == "capture-normal"
             if records[name] and source.suite != "regression" and not repeated_capture:
                 raise ValueError(f"duplicate result for {name!r}")
-            if status == "passed":
-                try:
+            try:
+                status = check_status(row)
+                if status == "passed":
+                    if source.suite == "acceptance" and (
+                            not row["checks"] or not all(check["ok"] is True for check in row["checks"])):
+                        raise ValueError(f"scenario without successful assertions: {name}")
                     details = verify_observation(source, row, data, path.parent)
                     if details:
                         meta.setdefault("observations", {})[name] = details
-                except (ValueError, TypeError, KeyError, AttributeError, OSError) as error:
-                    # A bad individual observation must not erase another case's evidence.
-                    status = "invalid"
-                    meta.setdefault("evidenceErrors", {})[name] = str(error)
+            except (ValueError, TypeError, KeyError, AttributeError, OSError) as error:
+                # A bad individual observation must not erase another case's evidence.
+                status = "invalid"
+                meta.setdefault("evidenceErrors", {})[name] = str(error)
             records[name].append(status)
         if data["status"] not in PASS or any(data.get(k) for k in ("consoleErrors", "pageErrors", "errors", "cleanupError")):
             meta.update(status="failed", reason=data.get("error") or "suite failed or reported unexpected errors")

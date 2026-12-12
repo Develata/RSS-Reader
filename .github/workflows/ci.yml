@@ -140,6 +140,7 @@ jobs:
         run: |
           python3 scripts/check_ui_feedback_matrix.py
           python3 scripts/test_ui_feedback_matrix.py
+          python3 scripts/test_ui_matrix_summary.py
       - name: Check browser traffic, acceptance errors and Android relaunch
         run: >-
           node --test scripts/browser/api_traffic.test.mjs scripts/browser/server_acceptance.test.mjs
@@ -298,6 +299,58 @@ jobs:
             ${{ runner.temp }}/rssr-linux-native/workflow-results.json
             ${{ runner.temp }}/rssr-linux-native/linux/
             ${{ runner.temp }}/rssr-linux-native/process/app.log
+          retention-days: 7
+
+  macos-ui:
+    needs: workspace
+    if: needs.workspace.outputs.docs-only != 'true'
+    runs-on: macos-latest
+    timeout-minutes: 25
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the pinned macOS accessibility driver and report permissions
+        run: |
+          test "$(uname -m)" = arm64
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/ax" agent-desktop@1.4.1
+          cd "$RUNNER_TEMP/ax/node_modules/agent-desktop/bin"
+          shasum -a 256 -c - <<'HASHES'
+          be27bc095b059e6214b17eb81f0caac1547ff6a523a805dd6c98117b273696ca  agent-desktop-darwin-arm64
+          e140f59473406a56dda02a81921171df4b8b7cd49bb1b983f38e95eeae32d30d  agent-desktop-macos-helper-darwin-arm64
+          HASHES
+          install -m 755 agent-desktop-darwin-arm64 agent-desktop
+          install -m 755 agent-desktop-macos-helper-darwin-arm64 agent-desktop-macos-helper
+          echo "$PWD" >> "$GITHUB_PATH"
+          ./agent-desktop permissions
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: macos-ui
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Exercise the native WKWebView in an isolated library
+        run: python3 scripts/test_macos_ui_workflows.py --output target/ci-native-ui/macos
+      - name: Grade the AX snapshots and independent SQLite readbacks
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_ui_feedback_matrix.py --profile macos --evidence target/ci-native-ui \
+            --output target/ci-native-ui/workflow-results.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ci-native-macos
+          path: |
+            target/ci-native-ui/workflow-results.json
+            target/ci-native-ui/macos/*.json
+            target/ci-native-ui/macos/app.log
           retention-days: 7
 
   windows-ui:
@@ -597,7 +650,10 @@ jobs:
         if: always()
         with:
           name: ci-ui-workflow-results
-          path: target/matrix/workflow-results.json
+          path: |
+            target/matrix/workflow-results.json
+            target/matrix/web/*/assertions.json
+            target/matrix/workspace/*/*.json
           retention-days: 7
 
   # One job builds every harness once and runs them in turn: per-harness jobs spent
@@ -871,11 +927,31 @@ jobs:
   # Keep the former required-check name stable, now aggregating every module.
   lint-and-test:
     if: always()
-    needs: [workspace, format, test-tools, release-ui-runner, native-module, web-smoke, web-ui, reading-workspace, ui-workflow-results, wasm-browser-contract, android-smoke, windows-ui, android-ui]
+    needs: [workspace, format, test-tools, release-ui-runner, native-module, web-smoke, web-ui, reading-workspace, ui-workflow-results, wasm-browser-contract, android-smoke, windows-ui, android-ui, macos-ui]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v7
+        if: needs.workspace.outputs.docs-only != 'true'
+      - uses: actions/download-artifact@v8
+        if: ${{ !cancelled() && needs.workspace.outputs.docs-only != 'true' }}
+        with:
+          pattern: 'ci-{native-*,ui-workflow-results}'
+          path: target/replay
+      - name: Replay raw UI evidence and compare each host receipt
+        if: ${{ !cancelled() && needs.workspace.outputs.docs-only != 'true' }}
+        run: |
+          python3 scripts/summarize_ui_matrix.py --ci --evidence target/replay \
+            --output target/ci-matrix.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && needs.workspace.outputs.docs-only != 'true' }}
+        with:
+          name: ci-matrix
+          path: target/ci-matrix.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Require all acceptance modules to succeed
+        if: always()
         env:
           RESULTS: ${{ toJSON(needs) }}
           DOCS_ONLY: ${{ needs.workspace.outputs.docs-only }}

@@ -92,6 +92,21 @@ class WorkflowResultsTests(unittest.TestCase):
                 self.write("WEB", {**self.report, "assertions": self.report["assertions"] + [other]})
                 self.assertEqual(self.receipt()["workflows"]["A01"]["status"], expected)
 
+    def test_contradictory_results_cannot_override_one_another(self):
+        self.cases["A02"] = ("web", [("WEB", "independent")])
+        for flag, status, verdict in [
+            (True, "failed", "invalid"), (True, "skipped", "invalid"), (False, "pass", "invalid"),
+            ("true", "pass", "invalid"), (True, "passed", "passed"), (False, "fail", "failed"),
+        ]:
+            with self.subTest(flag=flag, status=status):
+                self.write("WEB", {**self.report, "assertions": [
+                    {"name": "correct feedback", "pass": flag, "status": status},
+                    {"name": "independent", "pass": True},
+                ]})
+                rows = self.receipt()["workflows"]
+                self.assertEqual(rows["A01"]["status"], verdict)
+                self.assertEqual(rows["A02"]["status"], "passed")
+
     def test_unexpected_page_error_or_aborted_suite_blocks_green_checks(self):
         for change in [{"pageErrors": ["TypeError"]}, {"status": "failed"}]:
             with self.subTest(change=change):
@@ -123,9 +138,16 @@ class WorkflowResultsTests(unittest.TestCase):
                             ("theme-dirty", "正在预览 Amethyst Glass。 尚未保存。"), ("theme-save", "保存设置"),
                             ("theme-saved", "设置已保存。"), ("home", "Read / 首页"), ("settings-again", "设置"),
                             ("theme-selected", "当前已选：Amethyst Glass")]:
+            node = {"role": "button", "name": label, "available_actions": ["Click"]}
+            if step == "directory-modal":
+                node.update(role="dialog")
+            elif step == "directory-return":
+                node.update(states=["focused"])
+            elif step in ("theme-preview", "theme-selected"):
+                selected = step == "theme-selected"
+                node.update(role="switch", states=["checked"] if selected else [], value="1" if selected else "0")
             raw = json.dumps({"app": "rssr-app", "complete": True, "window": {"id": "w-1"},
-                              "tree": {"role": "dialog" if step == "directory-modal" else "button",
-                                       "name": label, "available_actions": ["Click"]}}).encode()
+                              "snapshot_id": step, "tree": node}).encode()
             (self.root / "macos" / (step + ".json")).write_bytes(raw)
             report["snapshots"][step] = hashlib.sha256(raw).hexdigest()
         return report
@@ -157,6 +179,33 @@ class WorkflowResultsTests(unittest.TestCase):
                 self.write("MAC", report)
                 rows = self.receipt("macos")["workflows"]
                 self.assertEqual([rows[k]["status"] for k in self.cases], ["invalid", "passed"])
+
+    def test_mac_requires_distinct_snapshots_focus_and_the_actual_switch(self):
+        for step, change in [
+            ("directory-return", {"snapshot_id": "directory-open"}),
+            ("directory-return", {"tree": {"states": []}}),
+            ("directory-return", {"tree": {"children": [{"role": "dialog", "name": "设置"}]}}),
+            ("settings-again", {"snapshot_id": "settings-entry"}),
+            ("theme-preview", {"tree": {"value": "1", "states": ["checked"]}}),
+            ("theme-selected", {"tree": {"role": "statictext"}}),
+            ("theme-selected", {"tree": {"value": "0"}}),
+            ("theme-selected", {"tree": {"states": []}}),
+        ]:
+            with self.subTest(step=step, change=change):
+                report = self.mac_report()
+                file = self.root / "macos" / (step + ".json")
+                snap = json.loads(file.read_bytes())
+                if "tree" in change:
+                    snap["tree"].update(change["tree"])
+                else:
+                    snap.update(change)
+                raw = json.dumps(snap).encode()
+                file.write_bytes(raw)
+                report["snapshots"][step] = hashlib.sha256(raw).hexdigest()
+                self.write("MAC", report)
+                rows = self.receipt("macos")["workflows"]
+                expected = ["invalid", "passed"] if step.startswith("directory-") else ["passed", "invalid"]
+                self.assertEqual([rows[k]["status"] for k in self.cases], expected)
 
     def test_mac_theme_needs_unmodified_preview_saved_css_and_durable_result(self):
         report = self.mac_report()

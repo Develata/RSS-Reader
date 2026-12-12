@@ -56,11 +56,14 @@ class Window:
     def observe(self, step):
         def read():
             snap = desktop("snapshot", *self.scope, "--max-depth", "28", "--timeout-ms", "12000")
+            if snap["app"] != APP or snap["window"]["id"] != self.report["windowId"]:
+                raise RuntimeError("the accessibility driver changed windows at " + step)
             match = visible_target(snap, step)
             if match:
                 raw = json.dumps(snap, ensure_ascii=False).encode()
                 (self.output / (step + ".json")).write_bytes(raw)
                 self.report["snapshots"][step] = hashlib.sha256(raw).hexdigest()
+                print(f"AX {step} · {snap['snapshot_id']} · {match['role']} · {match['name']}", flush=True)
             return match
         return wait(read, step)
 
@@ -102,6 +105,7 @@ def theme(window, library):
     def sample(step):
         settings = read_settings(library)
         samples[step] = settings_digests(settings)
+        print(f"SQLite {step} · {json.dumps(samples[step])}", flush=True)
         return settings
 
     before = sample("before")
@@ -172,5 +176,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     output = parser.parse_args().output
     output.mkdir(parents=True, exist_ok=True)
+    if any(output.iterdir()):
+        parser.error("use an empty macOS evidence directory to preserve earlier runs")
     (output / "acceptance.json").write_text(json.dumps({"suite": "macos_wkwebview", "status": "running", "cases": []}))
     run(output)

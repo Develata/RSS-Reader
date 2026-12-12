@@ -30,10 +30,18 @@ def visible_target(snapshot, step):
     dialog = next((n for n in elements if n.get("role") == "dialog" and n.get("name") == "文章目录"), None)
     if step == "directory-modal":
         return dialog
-    if step == "directory-return" and (snapshot["complete"] is not True or dialog):
+    if step == "directory-return" and (snapshot["complete"] is not True or any(n.get("role") == "dialog" for n in elements)):
         return None
     for node in elements:
         name = node.get("name") or ""
+        states = node.get("states", [])
+        if step == "directory-return" and "focused" not in states:
+            continue
+        if step in ("theme-preview", "theme-selected"):
+            selected = step == "theme-selected"
+            if (node.get("role") != "switch" or ("checked" in states) != selected
+                    or node.get("value") != ("1" if selected else "0")):
+                continue
         if step in CLICK and name == CLICK[step] and "Click" in node.get("available_actions", []):
             return node
         if step == "theme-dirty" and "尚未保存" in name and "Amethyst Glass" in name:
@@ -63,12 +71,17 @@ def check_settings(samples):
 
 def check_case(data, directory, name):
     digests = {}
+    captures = set()
     for step in STEPS[name]:
         raw = (directory / (step + ".json")).read_bytes()
         digest = sha256(raw).hexdigest()
         if data["snapshots"][step] != digest:
             raise ValueError("AX snapshot digest mismatch at " + step)
         snapshot = json.loads(raw)
+        capture = snapshot["snapshot_id"]
+        if not isinstance(capture, str) or not capture.strip() or capture in captures:
+            raise ValueError("missing or reused AX capture at " + step)
+        captures.add(capture)
         if (snapshot["app"] != APP or not data["windowId"] or snapshot["window"]["id"] != data["windowId"]
                 or not visible_target(snapshot, step)):
             raise ValueError("wrong window or missing AX feedback at " + step)

@@ -39,9 +39,10 @@ Web 工作区将独立套件分成两组并发运行，共用一次构建。每�
 ```bash
 # web/ 存 ci-ui-default 与 ci-ui-amethyst-glass，workspace/ 存 ci-reading-workspace，各保留子目录。
 python3 scripts/check_ui_feedback_matrix.py --profile web --evidence target/matrix --output target/matrix/workflow-results.json
-# 在有辅助功能权限的 macOS 图形会话中运行。证据目录存储该次验收的 AX 快照及 JSON。
-python3 scripts/test_macos_ui_workflows.py --output target/matrix/macos
-python3 scripts/check_ui_feedback_matrix.py --profile macos --evidence target/matrix --output target/matrix/macos/workflow-results.json
+# 在有辅助功能权限的 macOS 图形会话中运行，使用全新目录保留首次失败。
+RUN="$(mktemp -d)"
+python3 scripts/test_macos_ui_workflows.py --output "$RUN/macos"
+python3 scripts/check_ui_feedback_matrix.py --profile macos --evidence "$RUN" --output "$RUN/workflow-results.json"
 # 当前 Pages 运行目录同时包含打包回执 pages-build.json 和浏览器回执 result.json。
 python3 scripts/check_ui_feedback_matrix.py --profile pages --evidence "$PAGES_RUN" --output "$PAGES_RUN/workflow-results.json"
 ```
@@ -152,6 +153,19 @@ xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/linux
 - [macOS 离线核对](../../scripts/macos_ui_evidence.py)读取本次报告绑定的 AX 文件。P04 将 SQLite 的自定义 CSS 和其余设置分开计算摘要，保留进入前、预览、保存和重进四次读数。用本次源码的预设文件重算预期 CSS。启动失败保留进程退出信息及 `app.log`，未进入的流程记作 `missing`。
 - 先看 `workflows` 中每条流程的判定。单条记录声称通过却缺少对应读数时，该条记作 `invalid`，具体差异在 `sources.<代号>.evidenceErrors`。同一套件内其余可独立核对的操作保留各自结论。整套执行中止、构建身份错误仍按整份报告处理。历史证据使用原提交的判定器。
 - E01 的离页停止轮询另有原生 Rust 对照。用 `cargo test --locked -p rssr-infra --lib http_backend::tests::` 运行，确认日志中实际出现 `a_wait_given_up_between_polls_polls_no_more`。相同的等待在取消后不再发请求，未取消时继续轮询。此项与 E01 的正式浏览器验证分开，不另计一条 UI 流程。
+
+## 同一候选的跨平台复核
+
+CI 末尾重新下载各宿主的原始文件和逐项判定，运行[汇总脚本](../../scripts/summarize_ui_matrix.py)。在 `lint-and-test` 的摘要查看各宿主通过数，在 `ci-matrix` 的 `ci-matrix.json` 查看具体断言、各平台回执摘要与差异。每个平台只贡献归属自己的编号。CI 检查运行编号及完整合并候选 SHA。另一轮 CI、错平台、伪造人工通过、重复计入其他平台均不能补齐本轮。原始文件被改动时，依赖该来源的行会列入 `differences`，重算值见 `replayedStatus`。
+
+从同一次 CI 下载 `ci-ui-workflow-results` 和 `ci-native-{windows,linux,android,macos}`，分别解压至同名子目录。Web 包已含复核所需原始 JSON。使用该次检出的代码和完整 SHA，保留产物的目录结构。CI 范围暂列出另跑的 P01 和六项实机检查。要核对全部自动化，传入同一 SHA 的 Pages 产物中放有 `result.json` 的运行目录。
+
+```bash
+python3 scripts/summarize_ui_matrix.py --ci --commit "$SHA" --evidence "$ARTIFACTS" --output "$ARTIFACTS/ci.json"
+python3 scripts/summarize_ui_matrix.py --pages "$PAGES_RUN" --commit "$SHA" --evidence "$ARTIFACTS" --output "$ARTIFACTS/full.json"
+```
+
+macOS 使用 `agent-desktop` 1.4.1。P03 检查弹层消失且目录入口取回焦点。P04 要求预览前与重进后开关的角色、名称、值和选中态相符。每一步有独立的 AX 快照编号，重复使用旧快照即使重写摘要也会被拒绝。任一宿主同时提供 `pass` 和 `status` 时两者必须一致。实机签收另记，AX 与进程日志不能证明真实语音播报。
 
 ## Android 失败定位与离线复核
 
