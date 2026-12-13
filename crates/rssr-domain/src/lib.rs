@@ -9,6 +9,8 @@ pub mod listed;
 pub mod repository;
 pub mod search;
 pub mod settings;
+mod settings_patch;
+pub use settings_patch::SettingsPatch;
 pub mod url_guard;
 pub mod validation;
 pub use url_guard::{
