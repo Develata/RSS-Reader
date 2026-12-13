@@ -268,6 +268,7 @@ async function main() {
                 font: report.fontHeights, buttons: report.readerActions, star: report.star,
             }));
         });
+        await require('./android_asset_paths.cjs').checkAssetPaths({ shell, page, identity, report, record });
         assert.deepEqual(report.pageErrors, []);
         report.status = 'passed';
     } finally {
