@@ -1,0 +1,291 @@
+{
+  "candidateCommit": "03456cdd354382219445d96d4aac2c341ef68c43",
+  "ciMergeCommit": "61dda5150a9fdfd6e3afc68e1e6a9b746c976141",
+  "CI": "https://github.com/Develata/RSS-Reader/actions/runs/48854992617",
+  "Pages": "https://github.com/Develata/RSS-Reader/actions/runs/48854992185",
+  "profiles": {
+    "web": {
+      "commit": "61dda5150a9fdfd6e3afc68e1e6a9b746c976141",
+      "workflows": {
+        "A01": {
+          "status": "passed",
+          "assertions": 2
+        },
+        "A02": {
+          "status": "passed",
+          "assertions": 5
+        },
+        "A03": {
+          "status": "passed",
+          "assertions": 5
+        },
+        "A04": {
+          "status": "passed",
+          "assertions": 4
+        },
+        "F01": {
+          "status": "passed",
+          "assertions": 5
+        },
+        "F02": {
+          "status": "passed",
+          "assertions": 2
+        },
+        "F03": {
+          "status": "passed",
+          "assertions": 4
+        },
+        "F04": {
+          "status": "passed",
+          "assertions": 5
+        },
+        "F05": {
+          "status": "passed",
+          "assertions": 4
+        },
+        "F06": {
+          "status": "passed",
+          "assertions": 4
+        },
+        "L01": {
+          "status": "passed",
+          "assertions": 6
+        },
+        "L02": {
+          "status": "passed",
+          "assertions": 5
+        },
+        "L03": {
+          "status": "passed",
+          "assertions": 6
+        },
+        "L04": {
+          "status": "passed",
+          "assertions": 51
+        },
+        "L05": {
+          "status": "passed",
+          "assertions": 5
+        },
+        "D01": {
+          "status": "passed",
+          "assertions": 3
+        },
+        "D02": {
+          "status": "passed",
+          "assertions": 4
+        },
+        "D03": {
+          "status": "passed",
+          "assertions": 4
+        },
+        "R01": {
+          "status": "passed",
+          "assertions": 5
+        },
+        "R02": {
+          "status": "passed",
+          "assertions": 6
+        },
+        "R03": {
+          "status": "passed",
+          "assertions": 4
+        },
+        "S01": {
+          "status": "passed",
+          "assertions": 5
+        },
+        "S02": {
+          "status": "passed",
+          "assertions": 5
+        },
+        "S03": {
+          "status": "passed",
+          "assertions": 3
+        },
+        "S04": {
+          "status": "passed",
+          "assertions": 1
+        },
+        "S05": {
+          "status": "passed",
+          "assertions": 1
+        },
+        "X01": {
+          "status": "passed",
+          "assertions": 2
+        },
+        "X02": {
+          "status": "passed",
+          "assertions": 3
+        },
+        "X03": {
+          "status": "passed",
+          "assertions": 2
+        },
+        "E01": {
+          "status": "passed",
+          "assertions": 4
+        },
+        "E02": {
+          "status": "passed",
+          "assertions": 8
+        },
+        "E03": {
+          "status": "passed",
+          "assertions": 7
+        },
+        "X04": {
+          "status": "passed",
+          "assertions": 1
+        },
+        "X07": {
+          "status": "passed",
+          "assertions": 1
+        },
+        "X05": {
+          "status": "passed",
+          "assertions": 3
+        },
+        "X06": {
+          "status": "passed",
+          "assertions": 1
+        }
+      },
+      "uniqueAssertions": 175,
+      "sourceReportSha256": {
+        "workspace/ui_feedback/feedback.json": "b1f06cae0c69b200589a78ecf8915c40dd668044d2cb90732fedca9925db77ed",
+        "web/acceptance/assertions.json": "f220bab3dff5b56685a8699c5a5a5223baf16820903ccf262669e503cb9c273e",
+        "web/default/assertions.json": "f1fd54f85a9229368dc8dd48dc7055902e8b811c44f9510196c5a91a40f9e93d",
+        "web/amethyst-glass/assertions.json": "04af2923bfeb11e83c7a59860a231b81a1997b4c42ef788557378a6297553ccd",
+        "workspace/workspace/acceptance.json": "96ef630b6f3d9881c8c09400ba200267ba72462ad5f38a25d21ba85bd8181344",
+        "workspace/entries_lifecycle/acceptance.json": "daf83d710105fada949937df624fc15cca851c62488d9a0267eca0a252c843e4",
+        "web/feed-smoke/assertions.json": "4842ba6453888c456141729ac507813e4c7d505da09ff1b4ce71c5c436e6fb6e",
+        "workspace/reader_host/acceptance.json": "6495d1bac8395c2e5ca3f267f730c635cf3dd672e94959e3d82de8c5f3f3a6dc",
+        "workspace/directory_page_order/acceptance.json": "5943310c2cca08178d545b4984d38bc19b9c100669f7faf0d84a504befabb713",
+        "workspace/directory_window_review/review.json": "f691744783d745a8da4f70fe7f279ebbf942b7b5a47100f7a58da473368bfb19",
+        "workspace/native_preparation/acceptance.json": "73850ff7c3c53bb40460845b42ed3daffb6285c0a9b07c6b295d1acd9a732575",
+        "web/theme-matrix/assertions.json": "9a4cd057cab2166e5058e2afd66c6a1326a0b3f89da06585f5b31e56e257d8ae",
+        "workspace/feedback_oracles/controls.json": "7dd67cce358a83c0fae934d1532b7dfca5c86c87c11ecc9995d897c000cdd338"
+      }
+    },
+    "pages": {
+      "commit": "61dda5150a9fdfd6e3afc68e1e6a9b746c976141",
+      "workflows": {
+        "P01": {
+          "status": "passed",
+          "assertions": 4
+        }
+      },
+      "uniqueAssertions": 4,
+      "sourceReportSha256": {
+        "result.json": "c846166ad2956644076762fdc5134bd1725acd045d59df402146b1798205b99a"
+      }
+    },
+    "macos": {
+      "commit": "03456cdd354382219445d96d4aac2c341ef68c43",
+      "workflows": {
+        "P03": {
+          "status": "passed",
+          "assertions": 1
+        },
+        "P04": {
+          "status": "passed",
+          "assertions": 1
+        }
+      },
+      "uniqueAssertions": 2,
+      "sourceReportSha256": {
+        "macos/acceptance.json": "a7e2868d3c3fc382d3b34d936f77d9674cb0ca0da5d1535a70e1f225a7687c3d"
+      }
+    },
+    "windows": {
+      "commit": "61dda5150a9fdfd6e3afc68e1e6a9b746c976141",
+      "workflows": {
+        "W01": {
+          "status": "passed",
+          "assertions": 4
+        },
+        "W02": {
+          "status": "passed",
+          "assertions": 6
+        },
+        "W03": {
+          "status": "passed",
+          "assertions": 3
+        }
+      },
+      "uniqueAssertions": 13,
+      "sourceReportSha256": {
+        "windows/back/acceptance.json": "31920ccd0bcf2f3b05fe6ef515b1b4ef7fcab898f0a8c171b6823e165e01c353",
+        "windows/reader/acceptance.json": "a7c878cc866d346d2358f40d6032e51833ff2c8d39a6553e7653ab846e729380",
+        "windows/files/acceptance.json": "da4cf71bbfa65ca94852821626aa45c3b3b2d1428dbe25af8784c6c70a07b370"
+      }
+    },
+    "android": {
+      "commit": "61dda5150a9fdfd6e3afc68e1e6a9b746c976141",
+      "workflows": {
+        "B01": {
+          "status": "passed",
+          "assertions": 3
+        },
+        "B02": {
+          "status": "passed",
+          "assertions": 3
+        },
+        "B03": {
+          "status": "passed",
+          "assertions": 3
+        },
+        "B04": {
+          "status": "passed",
+          "assertions": 1
+        },
+        "B05": {
+          "status": "passed",
+          "assertions": 1
+        },
+        "B06": {
+          "status": "passed",
+          "assertions": 1
+        },
+        "B07": {
+          "status": "passed",
+          "assertions": 10
+        }
+      },
+      "uniqueAssertions": 22,
+      "sourceReportSha256": {
+        "android/back/acceptance.json": "7281caa92167b604ac96a1988a1d2b0679b5313e0c207198d5091d9ec8f83fea",
+        "android/reader/acceptance.json": "94f97a2f751fbf531e04173c5a5fe39447c4a2713ea2131e09252335e0962a7a",
+        "android/input/acceptance.json": "8b28349f5c20e71c8e8d78f46083a6cfcdb283b0857acc19f678185af656850f",
+        "android/files/acceptance.json": "c1b4bddfcdf946206b8227a1f14d54be11fc7dc8417cc49792b2388f51d63856"
+      }
+    },
+    "linux": {
+      "commit": "61dda5150a9fdfd6e3afc68e1e6a9b746c976141",
+      "workflows": {
+        "G01": {
+          "status": "passed",
+          "assertions": 1
+        },
+        "G02": {
+          "status": "passed",
+          "assertions": 1
+        }
+      },
+      "uniqueAssertions": 2,
+      "sourceReportSha256": {
+        "linux/acceptance.json": "03fc44f8608407239624be59c5eef9b43172d5ff36935b61c076164c57480f6b"
+      }
+    }
+  },
+  "manual": [
+    "H01",
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06"
+  ]
+}

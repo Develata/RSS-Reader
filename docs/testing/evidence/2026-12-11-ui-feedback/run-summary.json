@@ -1,0 +1,205 @@
+{
+  "baseline": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+  "verifiedSource": "aac1f7ccff3a52bc4904076045fe9906e9f19ac5",
+  "comparison": {
+    "before": {
+      "countWidth": 5.4375,
+      "firstRowHeight": 109,
+      "documentWidth": 320,
+      "readerBodyRight": 1093.234375,
+      "readerToolsLeft": 440,
+      "attemptedBackgroundFocusLeftActiveAction": "select-current-page",
+      "missingReaderTitle": "正在加载…",
+      "numericField": {
+        "invalid": null,
+        "description": null
+      }
+    },
+    "after": {
+      "countWidth": 29.765625,
+      "firstRowHeight": 97,
+      "documentWidth": 320,
+      "readerBodyRight": 1093.234375,
+      "readerToolsLeft": 1268,
+      "attemptedBackgroundFocusLeftActiveAction": "close-directory",
+      "missingReaderTitle": "无法打开这篇文章",
+      "numericField": {
+        "invalid": "true",
+        "description": "refresh-interval-error"
+      }
+    }
+  },
+  "formalWeb": {
+    "default": {
+      "status": "pass",
+      "assertions": 412,
+      "unexpectedConsoleErrors": [],
+      "expectedConsoleErrorsCount": 3
+    },
+    "amethyst-glass": {
+      "status": "pass",
+      "assertions": 197,
+      "unexpectedConsoleErrors": [],
+      "expectedConsoleErrorsCount": 2
+    },
+    "theme-matrix": {
+      "status": "pass",
+      "assertions": 3,
+      "unexpectedConsoleErrors": [],
+      "expectedConsoleErrorsCount": 0
+    },
+    "feed-smoke": {
+      "status": "pass",
+      "assertions": 3,
+      "unexpectedConsoleErrors": [],
+      "expectedConsoleErrorsCount": 0
+    },
+    "acceptance-long": {
+      "status": "pass",
+      "scenarios": [
+        {
+          "name": "proxy-origin-cookie-csrf",
+          "status": "pass"
+        },
+        {
+          "name": "proxy-redirects-api",
+          "status": "pass"
+        },
+        {
+          "name": "unknown-write-then-reread",
+          "status": "pass"
+        },
+        {
+          "name": "malformed-answers",
+          "status": "pass"
+        },
+        {
+          "name": "malformed-poll-backoff",
+          "status": "pass"
+        },
+        {
+          "name": "read-failure",
+          "status": "pass"
+        },
+        {
+          "name": "job-survives-page-switch",
+          "status": "pass"
+        },
+        {
+          "name": "reload-loses-the-job",
+          "status": "pass"
+        },
+        {
+          "name": "job-ends-after-the-page-was-left",
+          "status": "pass"
+        },
+        {
+          "name": "feed-discovery-after-reopening",
+          "status": "pass"
+        },
+        {
+          "name": "page-gone-stops-polling",
+          "status": "pass"
+        },
+        {
+          "name": "reread-triggers",
+          "status": "pass"
+        },
+        {
+          "name": "two-browsers",
+          "status": "pass"
+        },
+        {
+          "name": "retired-density-layout-and-drafts",
+          "status": "pass"
+        },
+        {
+          "name": "settings-preview-explicit-save",
+          "status": "pass"
+        },
+        {
+          "name": "build-mismatch-keeps-edits",
+          "status": "pass"
+        },
+        {
+          "name": "draft-storage-unavailable",
+          "status": "pass"
+        },
+        {
+          "name": "restored-draft-then-sign-in",
+          "status": "pass"
+        },
+        {
+          "name": "stopped-departure-restores-once",
+          "status": "pass"
+        },
+        {
+          "name": "stopped-departure-then-saved",
+          "status": "pass"
+        },
+        {
+          "name": "slow-departure-lands-late",
+          "status": "pass"
+        },
+        {
+          "name": "later-edit-not-kept-stays",
+          "status": "pass"
+        },
+        {
+          "name": "reader-recovers-without-localizing",
+          "status": "pass"
+        },
+        {
+          "name": "reader-malicious-body",
+          "status": "pass"
+        },
+        {
+          "name": "settings-read-fails-at-start",
+          "status": "pass"
+        },
+        {
+          "name": "startup-target-fails",
+          "status": "pass"
+        },
+        {
+          "name": "failures-and-unknowns-visible",
+          "status": "pass"
+        },
+        {
+          "name": "http-backend-only",
+          "status": "pass"
+        },
+        {
+          "name": "no-browser-periodic-refresh",
+          "status": "pass"
+        },
+        {
+          "name": "background-tab-time-limit",
+          "status": "pass"
+        }
+      ]
+    }
+  },
+  "workspaceExitCode": {
+    "ui_feedback": 0,
+    "workspace": 0,
+    "entries_lifecycle": 0,
+    "directory_window": 0,
+    "directory_window_boundaries": 0,
+    "directory_window_review": 0,
+    "directory_page_order": 0,
+    "native_preparation": 0,
+    "reader_host": 0,
+    "transport": 0,
+    "response_probe": 0
+  },
+  "macOS": {
+    "version": "27.2.1",
+    "binarySHA256": "5819060a02961a8e0c80989fd74b18a39eeea9cc77d8ee487731e2cb3ee3e688",
+    "isolatedSQLite": true,
+    "observations": [
+      "PASS macOS WKWebView: 720px modal opens, exposes a named dialog, closes and returns to list",
+      "PASS macOS WKWebView: list -> settings -> theme preview -> dirty -> explicit save -> SQLite -> home -> reenter"
+    ]
+  }
+}

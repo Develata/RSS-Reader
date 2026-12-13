@@ -1,0 +1,218 @@
+{
+  "commit": "7e54d69d94ec448b54cb271dd3459143b6d9a89e",
+  "profile": "pages",
+  "sources": {
+    "DEMO": {
+      "path": "result.json",
+      "sha256": "3bd87085bb2a9bd9e1e933326316668ac9c5b2c2066e1b9108966925c506f4f7",
+      "indexSha256": "ddb5d923ff3387444a23ff8775ec652572589545d87a3033a6dee3c2e820179f",
+      "wasmSha256": "27134538c28d05587afa10c2f72b4a71cfae0c253a6551466187941983a9d736",
+      "wasmPath": "assets/rssr-app_bg-dxhdd396ee6caebb4b.wasm",
+      "status": "passed"
+    }
+  },
+  "workflows": {
+    "A01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "A02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "A03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "A04": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "F01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "F02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "F03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "F04": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "F05": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "F06": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "L01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "L02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "L03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "L04": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "L05": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "D01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "D02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "D03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "R01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "R02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "R03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "S01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "S02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "S03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "S04": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "S05": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "X01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "X02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "X03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "E01": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "E02": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "E03": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "X04": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "X07": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "X05": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "X06": {
+      "host": "web",
+      "status": "other-host"
+    },
+    "P01": {
+      "host": "pages",
+      "status": "passed",
+      "checks": [
+        {
+          "source": "DEMO",
+          "name": "deep-link-reader",
+          "status": "passed"
+        },
+        {
+          "source": "DEMO",
+          "name": "favorite-reload-reset",
+          "status": "passed"
+        },
+        {
+          "source": "DEMO",
+          "name": "network-action-feedback",
+          "status": "passed"
+        },
+        {
+          "source": "DEMO",
+          "name": "article-rendering-and-attribution",
+          "status": "passed"
+        }
+      ]
+    },
+    "P03": {
+      "host": "macos",
+      "status": "other-host"
+    },
+    "P04": {
+      "host": "macos",
+      "status": "other-host"
+    },
+    "W01": {
+      "host": "windows",
+      "status": "other-host"
+    },
+    "W02": {
+      "host": "windows",
+      "status": "other-host"
+    },
+    "B01": {
+      "host": "android",
+      "status": "other-host"
+    },
+    "B02": {
+      "host": "android",
+      "status": "other-host"
+    },
+    "B03": {
+      "host": "android",
+      "status": "other-host"
+    },
+    "P02": {
+      "host": "device",
+      "status": "manual"
+    }
+  }
+}

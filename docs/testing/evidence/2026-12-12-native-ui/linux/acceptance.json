@@ -1,0 +1,27 @@
+{
+  "suite": "linux_webkitgtk",
+  "commit": "61dda5150a9fdfd6e3afc68e1e6a9b746c976141",
+  "binarySha256": "8f1486307d182f9801b2093335b5381ef158f0d61faad5b322fbb1c7cb37356c",
+  "host": "Linux x86_64 / WebKitGTK",
+  "status": "passed",
+  "cases": [
+    {
+      "name": "keyboard-overlays-reader-and-original",
+      "status": "passed"
+    },
+    {
+      "name": "system-file-cancel-import-save",
+      "status": "passed"
+    }
+  ],
+  "dialogs": [
+    {
+      "name": "",
+      "role": "file chooser"
+    },
+    {
+      "name": "",
+      "role": "file chooser"
+    }
+  ]
+}

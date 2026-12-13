@@ -59,7 +59,7 @@ function update() {
     refreshContext();
     const rail = root.querySelector('[data-directory-consumer="rail"]');
     if (rail !== measuredRail) {
-        resizeObserver.disconnect();
+        if (measuredRail) resizeObserver.unobserve(measuredRail);
         measuredRail = rail;
         if (rail) resizeObserver.observe(rail);
     }
@@ -299,7 +299,13 @@ const observer = new MutationObserver(records => {
 observer.observe(root, {subtree: true, childList: true, attributes: true,
     attributeFilter: ['data-directory-epoch','data-directory-revision','data-position-page','data-position-key','data-position-ready',
         'data-directory-collapsed','data-mobile-directory-open']});
-const resizeObserver = new ResizeObserver(() => scheduleUpdate());
+const nav = root.querySelector('[data-layout="app-nav-shell"]');
+const resizeObserver = new ResizeObserver(entries => {
+    if (nav && entries.some(entry => entry.target === nav))
+        root.style.setProperty('--entries-nav-height', nav.offsetHeight + 'px');
+    scheduleUpdate();
+});
+if (nav) resizeObserver.observe(nav);
 listen(window, 'scroll', onScroll, {capture: true, passive: true});
 listen(window, 'resize', () => scheduleUpdate(true), {passive: true});
 for (const name of ['wheel','touchstart','touchmove','pointerdown','keydown']) listen(document, name, noteInput, {capture: true, passive: true});

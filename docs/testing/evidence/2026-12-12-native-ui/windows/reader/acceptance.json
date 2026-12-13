@@ -1,0 +1,1820 @@
+{
+  "suite": "native_reader",
+  "status": "passed",
+  "identity": {
+    "platform": "windows",
+    "pid": 5160,
+    "exe": "D:\\a\\RSS-Reader\\RSS-Reader\\target\\ci-native-ui\\processes\\reader\\rssr-ui-59cc6986bd0a49f3a5f52f252ad7013f.exe",
+    "profile": "D:\\a\\RSS-Reader\\RSS-Reader\\target\\ci-native-ui\\processes\\reader\\webview",
+    "source": "61dda5150a9fdfd6e3afc68e1e6a9b746c976141",
+    "cdp": "http://127.0.0.1:65454",
+    "artifactSha256": "bc8ebc47efbbbec3fa454b8ba5d8423c56e864d91c7b50e56df5b943cd963c38",
+    "fixtureEntries": 100
+  },
+  "scriptSha256": "fbc49d45f6caeec9f6a1cf51d1eb9cd20eccf522e1705b68664ae089c9258c87",
+  "checks": [
+    {
+      "name": "reader-shortcuts-flags-and-return-1280",
+      "pass": true
+    },
+    {
+      "name": "reader-host-lifetime-1280",
+      "pass": true
+    },
+    {
+      "name": "reader-shortcut-inputs-1280",
+      "pass": true
+    },
+    {
+      "name": "reader-shortcuts-flags-and-return-390",
+      "pass": true
+    },
+    {
+      "name": "reader-host-lifetime-390",
+      "pass": true
+    },
+    {
+      "name": "reader-shortcut-inputs-390",
+      "pass": true
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "webViewVersion": "158.0.4370.61",
+  "viewportWidths": [
+    1280,
+    390
+  ],
+  "shortcutPositions": [
+    {
+      "width": 1280,
+      "key": "j",
+      "requested": 900,
+      "atKey": 900
+    },
+    {
+      "width": 1280,
+      "key": "ArrowRight",
+      "requested": 900,
+      "atKey": 900
+    },
+    {
+      "width": 390,
+      "key": "j",
+      "requested": 900,
+      "atKey": 900
+    },
+    {
+      "width": 390,
+      "key": "ArrowRight",
+      "requested": 900,
+      "atKey": 900
+    }
+  ],
+  "hostLifetimes": [
+    {
+      "width": 1280,
+      "facts": [
+        {
+          "mode": "activation-then-navigation",
+          "originalEntry": "reader:100",
+          "currentEntry": "reader:99"
+        },
+        {
+          "mode": "button",
+          "beforeKey": 100,
+          "activatedY": 100,
+          "lockedY": 100,
+          "restoredY": 100
+        },
+        {
+          "mode": "button",
+          "resources": {
+            "keys": 0,
+            "images": 0,
+            "dialogs": 0,
+            "observers": 0
+          },
+          "bodyStyle": {
+            "position": "",
+            "top": "",
+            "left": "",
+            "width": ""
+          }
+        },
+        {
+          "mode": "back",
+          "beforeKey": 200,
+          "activatedY": 200,
+          "lockedY": 200,
+          "restoredY": 200
+        },
+        {
+          "mode": "back",
+          "resources": {
+            "keys": 0,
+            "images": 0,
+            "dialogs": 0,
+            "observers": 0
+          },
+          "bodyStyle": {
+            "position": "",
+            "top": "",
+            "left": "",
+            "width": ""
+          }
+        },
+        {
+          "mode": "unmount",
+          "resources": {
+            "keys": 0,
+            "images": 0,
+            "dialogs": 0,
+            "observers": 0
+          },
+          "bodyStyle": {
+            "position": "",
+            "top": "",
+            "left": "",
+            "width": ""
+          }
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "facts": [
+        {
+          "mode": "activation-then-navigation",
+          "originalEntry": "reader:100",
+          "currentEntry": "reader:99"
+        },
+        {
+          "mode": "button",
+          "beforeKey": 100,
+          "activatedY": 100,
+          "lockedY": 100,
+          "restoredY": 100
+        },
+        {
+          "mode": "button",
+          "resources": {
+            "keys": 0,
+            "images": 0,
+            "dialogs": 0,
+            "observers": 0
+          },
+          "bodyStyle": {
+            "position": "",
+            "top": "",
+            "left": "",
+            "width": ""
+          }
+        },
+        {
+          "mode": "back",
+          "beforeKey": 200,
+          "activatedY": 200,
+          "lockedY": 200,
+          "restoredY": 200
+        },
+        {
+          "mode": "back",
+          "resources": {
+            "keys": 0,
+            "images": 0,
+            "dialogs": 0,
+            "observers": 0
+          },
+          "bodyStyle": {
+            "position": "",
+            "top": "",
+            "left": "",
+            "width": ""
+          }
+        },
+        {
+          "mode": "unmount",
+          "resources": {
+            "keys": 0,
+            "images": 0,
+            "dialogs": 0,
+            "observers": 0
+          },
+          "bodyStyle": {
+            "position": "",
+            "top": "",
+            "left": "",
+            "width": ""
+          }
+        }
+      ]
+    }
+  ],
+  "shortcutInputs": [
+    {
+      "width": 1280,
+      "facts": {
+        "excluded": [
+          {
+            "case": "repeat",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "isComposing",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "altKey",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "ctrlKey",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "metaKey",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "shiftKey",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "already prevented",
+            "key": "ArrowLeft",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 100,
+            "expectedScans": 1,
+            "expectedPrevented": true
+          },
+          {
+            "case": "stopped at target",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 100,
+            "expectedScans": 1,
+            "expectedPrevented": false
+          },
+          {
+            "case": "repeat",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "isComposing",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "altKey",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "ctrlKey",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "metaKey",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "shiftKey",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "already prevented",
+            "key": "ArrowRight",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 100,
+            "expectedScans": 1,
+            "expectedPrevented": true
+          },
+          {
+            "case": "stopped at target",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 100,
+            "expectedScans": 1,
+            "expectedPrevented": false
+          },
+          {
+            "case": "repeat",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "isComposing",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "altKey",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "ctrlKey",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "metaKey",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "shiftKey",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "already prevented",
+            "key": "j",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 100,
+            "expectedScans": 1,
+            "expectedPrevented": true
+          },
+          {
+            "case": "stopped at target",
+            "key": "j",
+            "prevented": false,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 100,
+            "expectedScans": 1,
+            "expectedPrevented": false
+          },
+          {
+            "case": "repeat",
+            "key": "k",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "isComposing",
+            "key": "k",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "altKey",
+            "key": "k",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "ctrlKey",
+            "key": "k",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "metaKey",
+            "key": "k",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "shiftKey",
+            "key": "k",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "already prevented",
+            "key": "k",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 100,
+            "expectedScans": 1,
+            "expectedPrevented": true
+          },
+          {
+            "case": "stopped at target",
+            "key": "k",
+            "prevented": false,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 100,
+            "expectedScans": 1,
+            "expectedPrevented": false
+          },
+          {
+            "case": "repeat",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "isComposing",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "altKey",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "ctrlKey",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "metaKey",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "shiftKey",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "already prevented",
+            "key": "m",
+            "prevented": true,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": true
+          },
+          {
+            "case": "stopped at target",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "repeat",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "isComposing",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "altKey",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "ctrlKey",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "metaKey",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "shiftKey",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "already prevented",
+            "key": "f",
+            "prevented": true,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": true
+          },
+          {
+            "case": "stopped at target",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "input",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "input",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "textarea",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "textarea",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "select",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "select",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "editable",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "editable",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "nested-editable",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "nested-editable",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "editable-false",
+            "key": "j",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 100,
+            "expectedScans": 1,
+            "expectedPrevented": true
+          },
+          {
+            "case": "editable-false",
+            "key": "m",
+            "prevented": true,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": true
+          },
+          {
+            "case": "dialog",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "dialog",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "dialog",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "dialog",
+            "key": "k",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "dialog",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "dialog",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "unbound",
+            "key": "r",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "unbound",
+            "key": "ｍ",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "unbound",
+            "key": "Enter",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "unbound",
+            "key": "Escape",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 100,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          }
+        ],
+        "accepted": [
+          {
+            "key": "ArrowLeft",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 600,
+            "restoredY": 600,
+            "navigated": true
+          },
+          {
+            "key": "k",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 600,
+            "restoredY": 600,
+            "navigated": true
+          },
+          {
+            "key": "K",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 600,
+            "restoredY": 600,
+            "navigated": true
+          },
+          {
+            "key": "ArrowRight",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 600,
+            "restoredY": 600,
+            "navigated": true
+          },
+          {
+            "key": "j",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 600,
+            "restoredY": 600,
+            "navigated": true
+          },
+          {
+            "key": "J",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 600,
+            "restoredY": 600,
+            "navigated": true
+          },
+          {
+            "key": "m",
+            "prevented": true,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 600,
+            "navigated": false
+          },
+          {
+            "key": "M",
+            "prevented": true,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 600,
+            "navigated": false
+          },
+          {
+            "key": "f",
+            "prevented": true,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 600,
+            "navigated": false
+          },
+          {
+            "key": "F",
+            "prevented": true,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 600,
+            "navigated": false
+          }
+        ],
+        "outside": {
+          "key": "j",
+          "prevented": false,
+          "scans": 0,
+          "atTarget": 0,
+          "positionY": 0
+        }
+      }
+    },
+    {
+      "width": 390,
+      "facts": {
+        "excluded": [
+          {
+            "case": "repeat",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "isComposing",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "altKey",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "ctrlKey",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "metaKey",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "shiftKey",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "already prevented",
+            "key": "ArrowLeft",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 641,
+            "expectedScans": 1,
+            "expectedPrevented": true
+          },
+          {
+            "case": "stopped at target",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 641,
+            "expectedScans": 1,
+            "expectedPrevented": false
+          },
+          {
+            "case": "repeat",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "isComposing",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "altKey",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "ctrlKey",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "metaKey",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "shiftKey",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "already prevented",
+            "key": "ArrowRight",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 641,
+            "expectedScans": 1,
+            "expectedPrevented": true
+          },
+          {
+            "case": "stopped at target",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 641,
+            "expectedScans": 1,
+            "expectedPrevented": false
+          },
+          {
+            "case": "repeat",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "isComposing",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "altKey",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "ctrlKey",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "metaKey",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "shiftKey",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "already prevented",
+            "key": "j",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 641,
+            "expectedScans": 1,
+            "expectedPrevented": true
+          },
+          {
+            "case": "stopped at target",
+            "key": "j",
+            "prevented": false,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 641,
+            "expectedScans": 1,
+            "expectedPrevented": false
+          },
+          {
+            "case": "repeat",
+            "key": "k",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "isComposing",
+            "key": "k",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "altKey",
+            "key": "k",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "ctrlKey",
+            "key": "k",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "metaKey",
+            "key": "k",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "shiftKey",
+            "key": "k",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "already prevented",
+            "key": "k",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 641,
+            "expectedScans": 1,
+            "expectedPrevented": true
+          },
+          {
+            "case": "stopped at target",
+            "key": "k",
+            "prevented": false,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 641,
+            "expectedScans": 1,
+            "expectedPrevented": false
+          },
+          {
+            "case": "repeat",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "isComposing",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "altKey",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "ctrlKey",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "metaKey",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "shiftKey",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "already prevented",
+            "key": "m",
+            "prevented": true,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": true
+          },
+          {
+            "case": "stopped at target",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "repeat",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "isComposing",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "altKey",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "ctrlKey",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "metaKey",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "shiftKey",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "already prevented",
+            "key": "f",
+            "prevented": true,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": true
+          },
+          {
+            "case": "stopped at target",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "input",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "input",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "textarea",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "textarea",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "select",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "select",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "editable",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "editable",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "nested-editable",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "nested-editable",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "editable-false",
+            "key": "j",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 641,
+            "expectedScans": 1,
+            "expectedPrevented": true
+          },
+          {
+            "case": "editable-false",
+            "key": "m",
+            "prevented": true,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": true
+          },
+          {
+            "case": "dialog",
+            "key": "ArrowLeft",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "dialog",
+            "key": "ArrowRight",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "dialog",
+            "key": "j",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "dialog",
+            "key": "k",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "dialog",
+            "key": "m",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "dialog",
+            "key": "f",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "unbound",
+            "key": "r",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "unbound",
+            "key": "ｍ",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "unbound",
+            "key": "Enter",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          },
+          {
+            "case": "unbound",
+            "key": "Escape",
+            "prevented": false,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 641,
+            "expectedScans": 0,
+            "expectedPrevented": false
+          }
+        ],
+        "accepted": [
+          {
+            "key": "ArrowLeft",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 600,
+            "restoredY": 600,
+            "navigated": true
+          },
+          {
+            "key": "k",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 600,
+            "restoredY": 600,
+            "navigated": true
+          },
+          {
+            "key": "K",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 600,
+            "restoredY": 600,
+            "navigated": true
+          },
+          {
+            "key": "ArrowRight",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 600,
+            "restoredY": 600,
+            "navigated": true
+          },
+          {
+            "key": "j",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 600,
+            "restoredY": 600,
+            "navigated": true
+          },
+          {
+            "key": "J",
+            "prevented": true,
+            "scans": 1,
+            "atTarget": 1,
+            "positionY": 600,
+            "restoredY": 600,
+            "navigated": true
+          },
+          {
+            "key": "m",
+            "prevented": true,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 600,
+            "navigated": false
+          },
+          {
+            "key": "M",
+            "prevented": true,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 600,
+            "navigated": false
+          },
+          {
+            "key": "f",
+            "prevented": true,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 600,
+            "navigated": false
+          },
+          {
+            "key": "F",
+            "prevented": true,
+            "scans": 0,
+            "atTarget": 0,
+            "positionY": 600,
+            "navigated": false
+          }
+        ],
+        "outside": {
+          "key": "j",
+          "prevented": false,
+          "scans": 0,
+          "atTarget": 0,
+          "positionY": 0
+        }
+      }
+    }
+  ]
+}

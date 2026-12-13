@@ -142,8 +142,11 @@
   grid-column: 1 / -1;
 }
 
-/* The last WebDAV synchronization needs the user (choose a direction, a failure, not recorded). */
-[data-field="webdav-sync-status"][data-state="invalid"] {
+[data-slot="settings-form-grid-item"] > [data-slot="page-intro"] {
+  margin: 6px 0 0;
+  font-size: .875rem;
+}
+[data-slot="page-intro"][data-state="invalid"] {
   color: var(--status-error-fg);
 }
 
@@ -247,11 +250,16 @@
 }
 
 [data-layout="theme-card"] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   padding: 16px;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-card-sm);
   background: var(--surface-chip);
 }
+
+[data-layout="theme-card"] .button { margin-top: auto; }
 
 [data-layout="theme-card"][data-state="active"] {
   border-color: var(--accent-line);
@@ -343,7 +351,7 @@
   color: var(--muted);
   font-size: 0.92rem;
   line-height: 1.55;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 [data-layout="feed-card-meta-group"] {

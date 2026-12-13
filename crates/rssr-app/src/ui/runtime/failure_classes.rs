@@ -251,6 +251,9 @@ async fn a_failed_config_import_keeps_the_text() {
         assert!(!state.exchange.importing(Format::Config), "{}: confirmation ended", class.name);
         assert_eq!(state.exchange.text(Format::Config), "{\"version\":2}", "{}: draft", class.name);
         status_is(&state.status, &state.status_tone, &class);
+        let request = FeedsPageIntent::ImportConfigRequested;
+        assert!(reduce_feeds_page_intent(&mut state, request.clone()).is_empty());
+        assert_eq!(reduce_feeds_page_intent(&mut state, request).len(), 1, "retry confirmed");
     }
 }
 

@@ -114,7 +114,7 @@
 
   /* ---- 第 2 层：布局尺寸 ---- */
   --shell-max-width: 1080px;
-  --rail-width: 188px;
+  --rail-width: 200px;
 
   /* ---- 第 2 层：动效 ---- */
   --transition-quick: 120ms ease;
@@ -270,6 +270,8 @@
     background: var(--app-bg-dark);
   }
 }
+
+:where(:root, .app-shell) { --control-border: var(--muted); }
 
 /* 支持 color-mix 的引擎上，强调态从 --accent 派生：
  * 主题作者只改 --accent 即可让 hover / 选中 / 焦点环整体跟随。

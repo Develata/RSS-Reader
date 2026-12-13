@@ -32,6 +32,7 @@ use crate::{
 pub(crate) struct SettingsPageSession {
     theme: ThemeController,
     theme_import_revision: Signal<u64>,
+    css_editor_revision: Signal<u64>,
     numeric_revisions: Signal<[u64; 4]>,
     numeric_feedback: Signal<NumericFeedback>,
     preview_owner: u64,
@@ -82,6 +83,17 @@ impl SettingsPageSession {
         })
     }
 
+    pub(crate) fn css_editor_revision(self) -> u64 {
+        (self.css_editor_revision)()
+    }
+
+    /// External replacements update the native editor. Typing leaves its selection and composition intact.
+    pub(crate) fn replace_css_editor_if_changed(mut self, css: &str) {
+        if self.draft.peek().custom_css != css {
+            self.css_editor_revision.with_mut(|revision| *revision = revision.wrapping_add(1));
+        }
+    }
+
     pub(crate) fn set_preset_choice(mut self, value: impl Into<String>) {
         self.invalidate_theme_import();
         self.preset_choice.set(value.into());
@@ -91,8 +103,11 @@ impl SettingsPageSession {
         (self.numeric_revisions)()
     }
 
-    pub(super) fn shows_numeric_hint(self, field: NumericField) -> bool {
-        self.numeric_feedback.read().shows_hint(field, self.numeric_revisions())
+    pub(super) fn invalid_numeric_input(self, field: NumericField) -> Option<String> {
+        self.numeric_feedback
+            .read()
+            .invalid_input(field, self.numeric_revisions())
+            .map(str::to_owned)
     }
 
     /// A draft kept before a reload or a sign-in becomes the pending edits, over the settings the
@@ -105,6 +120,7 @@ impl SettingsPageSession {
         let draft = use_signal(|| edits.peek().over(&stored.peek()));
         let requests = use_signal(SettingsRequestLifecycle::default);
         let theme_import_revision = use_signal(|| 0);
+        let css_editor_revision = use_signal(|| 0);
         let numeric_revisions = use_signal(|| [0; 4]);
         let numeric_feedback = use_signal(NumericFeedback::default);
         let preview_owner = use_hook(move || theme.begin_preview());
@@ -138,6 +154,7 @@ impl SettingsPageSession {
             status_tone,
             shell,
             theme_import_revision,
+            css_editor_revision,
             numeric_revisions,
             numeric_feedback,
         };
@@ -378,6 +395,7 @@ impl SettingsPageSession {
         if projection.clear_css_preview {
             self.preview_css.set(None);
         }
+        self.replace_css_editor_if_changed(&projection.draft.custom_css);
         self.draft.set(projection.draft);
     }
 
@@ -453,7 +471,10 @@ mod tests {
                 let import = page.begin_theme_import();
                 page.edit_numeric(NumericField::RefreshInterval, text);
                 assert!(!page.is_theme_import_current(import));
-                assert_eq!(page.shows_numeric_hint(NumericField::RefreshInterval), invalid);
+                assert_eq!(
+                    page.invalid_numeric_input(NumericField::RefreshInterval).is_some(),
+                    invalid
+                );
                 assert_eq!(page.draft(), initial);
                 assert!(page.pending_edits().is_empty());
             }
@@ -540,6 +561,7 @@ mod tests {
         dom.in_scope(ScopeId::APP, || {
             page.edit(|draft| draft.entries_page_size = 80);
             let request = page.begin_theme_import();
+            let initial_editor = page.css_editor_revision();
             page.apply_stored_settings(UserSettings {
                 custom_css: "/* remote */".into(),
                 ..Default::default()
@@ -547,6 +569,12 @@ mod tests {
             assert!(!page.complete_theme_import(request));
             assert_eq!(page.draft().entries_page_size, 80);
             assert_eq!(page.draft().custom_css, "/* remote */");
+            let projected_editor = page.css_editor_revision();
+            assert_ne!(projected_editor, initial_editor);
+            page.edit(|draft| draft.custom_css = "/* typing */".into());
+            page.apply_stored_settings(UserSettings::default());
+            assert_eq!(page.css_editor_revision(), projected_editor);
+            assert_eq!(page.draft().custom_css, "/* typing */");
         });
     }
 }

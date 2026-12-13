@@ -1364,6 +1364,7 @@ async function run() {
   }
   // Written last and every time, over any record an earlier run left.
   await writeFile(path.join(artifactDir, 'assertions.json'), JSON.stringify({
+    suite: 'acceptance', serverBuild: harness?.server?.buildId,
     status: failed || runError ? 'fail' : 'pass', long, error: runError, scenarios: results }, null, 2), 'utf8');
   if (runError) throw new Error(`acceptance did not run as asked: ${runError}`);
   if (failed) throw new Error('acceptance failed; see assertions.json');

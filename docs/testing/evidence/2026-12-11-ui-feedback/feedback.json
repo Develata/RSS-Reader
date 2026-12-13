@@ -1,0 +1,1277 @@
+{
+  "cases": [
+    {
+      "name": "LIST default-light 320 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-light 320 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-light 480 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-light 480 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-light 720 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-light 720 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-light 1000 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-light 1000 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-light 1001 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-light 1001 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-light 1440 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-light 1440 200%",
+      "status": "passed"
+    },
+    {
+      "name": "paint default light",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-dark 320 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-dark 320 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-dark 480 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-dark 480 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-dark 720 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-dark 720 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-dark 1000 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-dark 1000 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-dark 1001 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-dark 1001 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-dark 1440 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST default-dark 1440 200%",
+      "status": "passed"
+    },
+    {
+      "name": "paint default dark",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-light 320 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-light 320 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-light 480 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-light 480 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-light 720 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-light 720 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-light 1000 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-light 1000 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-light 1001 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-light 1001 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-light 1440 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-light 1440 200%",
+      "status": "passed"
+    },
+    {
+      "name": "paint amethyst-glass light",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-dark 320 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-dark 320 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-dark 480 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-dark 480 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-dark 720 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-dark 720 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-dark 1000 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-dark 1000 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-dark 1001 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-dark 1001 200%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-dark 1440 100%",
+      "status": "passed"
+    },
+    {
+      "name": "LIST amethyst-glass-dark 1440 200%",
+      "status": "passed"
+    },
+    {
+      "name": "paint amethyst-glass dark",
+      "status": "passed"
+    },
+    {
+      "name": "appearance",
+      "status": "passed"
+    },
+    {
+      "name": "directory",
+      "status": "passed"
+    },
+    {
+      "name": "reader",
+      "status": "passed"
+    },
+    {
+      "name": "fieldErrors",
+      "status": "passed"
+    },
+    {
+      "name": "discovery",
+      "status": "passed"
+    },
+    {
+      "name": "login",
+      "status": "passed"
+    },
+    {
+      "name": "repositoryLink",
+      "status": "passed"
+    }
+  ],
+  "measurements": [
+    {
+      "palette": "default-light",
+      "width": 320,
+      "scale": 100,
+      "pageWidth": 320,
+      "countWidth": 33,
+      "countContent": 33,
+      "rowHeight": 96,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-light",
+      "width": 320,
+      "scale": 200,
+      "pageWidth": 320,
+      "countWidth": 66,
+      "countContent": 66,
+      "rowHeight": 222.21875,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-light",
+      "width": 480,
+      "scale": 100,
+      "pageWidth": 480,
+      "countWidth": 33,
+      "countContent": 33,
+      "rowHeight": 96,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-light",
+      "width": 480,
+      "scale": 200,
+      "pageWidth": 480,
+      "countWidth": 66,
+      "countContent": 66,
+      "rowHeight": 98.609375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-light",
+      "width": 720,
+      "scale": 100,
+      "pageWidth": 720,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-light",
+      "width": 720,
+      "scale": 200,
+      "pageWidth": 720,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-light",
+      "width": 1000,
+      "scale": 100,
+      "pageWidth": 1000,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-light",
+      "width": 1000,
+      "scale": 200,
+      "pageWidth": 1000,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-light",
+      "width": 1001,
+      "scale": 100,
+      "pageWidth": 1001,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-light",
+      "width": 1001,
+      "scale": 200,
+      "pageWidth": 1001,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-light",
+      "width": 1440,
+      "scale": 100,
+      "pageWidth": 1440,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-light",
+      "width": 1440,
+      "scale": 200,
+      "pageWidth": 1440,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-light",
+      "checked": 5.0321009686780585,
+      "mixed": 5.4311559297066845,
+      "boundary": 5.724216469194443
+    },
+    {
+      "palette": "default-dark",
+      "width": 320,
+      "scale": 100,
+      "pageWidth": 320,
+      "countWidth": 33,
+      "countContent": 33,
+      "rowHeight": 96,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-dark",
+      "width": 320,
+      "scale": 200,
+      "pageWidth": 320,
+      "countWidth": 66,
+      "countContent": 66,
+      "rowHeight": 222.21875,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-dark",
+      "width": 480,
+      "scale": 100,
+      "pageWidth": 480,
+      "countWidth": 33,
+      "countContent": 33,
+      "rowHeight": 96,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-dark",
+      "width": 480,
+      "scale": 200,
+      "pageWidth": 480,
+      "countWidth": 66,
+      "countContent": 66,
+      "rowHeight": 98.609375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-dark",
+      "width": 720,
+      "scale": 100,
+      "pageWidth": 720,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-dark",
+      "width": 720,
+      "scale": 200,
+      "pageWidth": 720,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-dark",
+      "width": 1000,
+      "scale": 100,
+      "pageWidth": 1000,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-dark",
+      "width": 1000,
+      "scale": 200,
+      "pageWidth": 1000,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-dark",
+      "width": 1001,
+      "scale": 100,
+      "pageWidth": 1001,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-dark",
+      "width": 1001,
+      "scale": 200,
+      "pageWidth": 1001,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-dark",
+      "width": 1440,
+      "scale": 100,
+      "pageWidth": 1440,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-dark",
+      "width": 1440,
+      "scale": 200,
+      "pageWidth": 1440,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "default-dark",
+      "checked": 5.0891282996501195,
+      "mixed": 5.506592722543613,
+      "boundary": 7.974479047940059
+    },
+    {
+      "palette": "amethyst-glass-light",
+      "width": 320,
+      "scale": 100,
+      "pageWidth": 320,
+      "countWidth": 33,
+      "countContent": 33,
+      "rowHeight": 96,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-light",
+      "width": 320,
+      "scale": 200,
+      "pageWidth": 320,
+      "countWidth": 66,
+      "countContent": 66,
+      "rowHeight": 222.21875,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-light",
+      "width": 480,
+      "scale": 100,
+      "pageWidth": 480,
+      "countWidth": 33,
+      "countContent": 33,
+      "rowHeight": 96,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-light",
+      "width": 480,
+      "scale": 200,
+      "pageWidth": 480,
+      "countWidth": 66,
+      "countContent": 66,
+      "rowHeight": 98.609375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-light",
+      "width": 720,
+      "scale": 100,
+      "pageWidth": 720,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-light",
+      "width": 720,
+      "scale": 200,
+      "pageWidth": 720,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-light",
+      "width": 1000,
+      "scale": 100,
+      "pageWidth": 1000,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-light",
+      "width": 1000,
+      "scale": 200,
+      "pageWidth": 1000,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-light",
+      "width": 1001,
+      "scale": 100,
+      "pageWidth": 1001,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-light",
+      "width": 1001,
+      "scale": 200,
+      "pageWidth": 1001,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-light",
+      "width": 1440,
+      "scale": 100,
+      "pageWidth": 1440,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-light",
+      "width": 1440,
+      "scale": 200,
+      "pageWidth": 1440,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-light",
+      "checked": 5.602787399121738,
+      "mixed": 6.092043912356187,
+      "boundary": 5.8405864946967245
+    },
+    {
+      "palette": "amethyst-glass-dark",
+      "width": 320,
+      "scale": 100,
+      "pageWidth": 320,
+      "countWidth": 33,
+      "countContent": 33,
+      "rowHeight": 96,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-dark",
+      "width": 320,
+      "scale": 200,
+      "pageWidth": 320,
+      "countWidth": 66,
+      "countContent": 66,
+      "rowHeight": 222.21875,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-dark",
+      "width": 480,
+      "scale": 100,
+      "pageWidth": 480,
+      "countWidth": 33,
+      "countContent": 33,
+      "rowHeight": 96,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-dark",
+      "width": 480,
+      "scale": 200,
+      "pageWidth": 480,
+      "countWidth": 66,
+      "countContent": 66,
+      "rowHeight": 98.609375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-dark",
+      "width": 720,
+      "scale": 100,
+      "pageWidth": 720,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-dark",
+      "width": 720,
+      "scale": 200,
+      "pageWidth": 720,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-dark",
+      "width": 1000,
+      "scale": 100,
+      "pageWidth": 1000,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-dark",
+      "width": 1000,
+      "scale": 200,
+      "pageWidth": 1000,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-dark",
+      "width": 1001,
+      "scale": 100,
+      "pageWidth": 1001,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-dark",
+      "width": 1001,
+      "scale": 200,
+      "pageWidth": 1001,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-dark",
+      "width": 1440,
+      "scale": 100,
+      "pageWidth": 1440,
+      "countWidth": 35,
+      "countContent": 35,
+      "rowHeight": 72,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-dark",
+      "width": 1440,
+      "scale": 200,
+      "pageWidth": 1440,
+      "countWidth": 70,
+      "countContent": 70,
+      "rowHeight": 112.59375,
+      "targetSizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ],
+      "horizontal": true,
+      "overlappingGroups": false
+    },
+    {
+      "palette": "amethyst-glass-dark",
+      "checked": 5.602787399121738,
+      "mixed": 6.092043912356187,
+      "boundary": 7.836944335213992
+    }
+  ],
+  "pageErrors": [],
+  "browser": "158.0.8127.109",
+  "serverBuild": "dev-aac1f7ccff3a"
+}

@@ -44,7 +44,7 @@ fn FilterButton(
     onclick: EventHandler<MouseEvent>,
 ) -> Element {
     rsx! { button { r#type: "button", class: "workspace-icon-button filter-icon", title: label, aria_label: label, aria_pressed: active,
-    onclick, Icon { name: icon, filled } } }
+    onclick, Icon { name: icon, filled } span { class: "filter-label", aria_hidden: "true", "{label}" } } }
 }
 
 #[component]
@@ -84,9 +84,9 @@ fn SourceChooser(
     rsx! {
         button { id: "source-filter-trigger", r#type: "button", class: "source-filter-trigger", aria_haspopup: "dialog", aria_expanded: open(),
             aria_label: if selected_feed_urls.is_empty() { "筛选来源：全部来源".to_string() } else { format!("筛选来源：已选 {} 个", selected_feed_urls.len()) },
-            title: "筛选来源", "data-action": "open-source-filter",
+            title: "筛选来源", "data-active": !selected_feed_urls.is_empty(), "data-action": "open-source-filter",
             onclick: move |_| { draft.set(SourceFilterDraft::begin(open_urls.clone(), &applied_urls)); open.set(true); },
-            span { if selected_feed_urls.is_empty() { "全部来源" } else { "…" } }
+            span { if selected_feed_urls.is_empty() { "全部来源" } else { "已选 {selected_feed_urls.len()} 个" } }
             Icon { name: "chevron-down" }
         }
         if open() {

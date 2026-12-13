@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { connect, newPage, evaluate, sleep } from './cdp_session.mjs';
@@ -18,6 +19,8 @@ assert.ok(entries.length >= 2, 'the demo needs real articles for its direct read
 assert.equal((await fetch(`${base}/`)).status, 200);
 assert.equal((await fetch(direct)).status, 404, 'simulate real Pages deep-link status');
 const client = connect((await newPage()).webSocketDebuggerUrl);
+let indexSha256, wasmSha256, wasmPath;
+const cases = [];
 const failures = [];
 const network = [];
 const externalImages = new Map();
@@ -56,6 +59,13 @@ client.on('Network.requestWillBeSent', ({ request, requestId, type }) => {
     network.push(request.url);
   }
 });
+async function responseDigest(url, type) {
+  const match = [...requests].find(([, request]) => request.url === url && request.type === type);
+  assert.ok(match, 'Chrome loaded ' + url);
+  const response = await client.send('Network.getResponseBody', { requestId: match[0] });
+  return createHash('sha256').update(Buffer.from(response.body, response.base64Encoded ? 'base64' : 'utf8')).digest('hex');
+}
+
 async function waitFor(expression, timeoutMs = 30000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -66,7 +76,7 @@ async function waitFor(expression, timeoutMs = 30000) {
 }
 try {
   await client.send('Runtime.enable');
-  await client.send('Network.enable');
+  await client.send('Network.enable', { maxTotalBufferSize: 48 * 1024 * 1024, maxResourceBufferSize: 24 * 1024 * 1024 });
   await client.send('Page.enable');
   await client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   await client.send('Page.addScriptToEvaluateOnNewDocument', { source: `
@@ -103,6 +113,13 @@ try {
   })`);
   const heap = await client.send('Runtime.getHeapUsage');
   assert.ok(startup.wasmMemoryBytes.length > 0, 'measure the instantiated SQLite/WASM module');
+  const wasmUrls = [...new Set(startup.resources.map(item => item.name).filter(name => new URL(name).pathname.endsWith('.wasm')))];
+  assert.equal(wasmUrls.length, 1, 'one loaded Pages WASM');
+  assert.equal(new URL(wasmUrls[0]).origin, new URL(base).origin);
+  wasmPath = new URL(wasmUrls[0]).pathname.slice(new URL(base).pathname.replace(/\/$/, '').length + 1);
+  indexSha256 = await responseDigest(direct, 'Document');
+  wasmSha256 = await responseDigest(wasmUrls[0], 'Fetch');
+  cases.push({ name: 'deep-link-reader', status: 'passed' });
   // Read state through the actual UI, mutate with a pointer, then start a fresh memory library.
   const starred = `document.querySelector('[data-action="toggle-starred"]')?.getAttribute('aria-pressed')`;
   await waitFor(`document.querySelector('[data-action="toggle-starred"]')?.disabled === false`);
@@ -115,6 +132,7 @@ try {
   await waitFor(`document.querySelector('[data-action="toggle-starred"]')?.disabled === false`);
   assert.equal(await evaluate(client, starred), 'false', 'reloading resets the memory library');
   assert.equal(await evaluate(client, "localStorage.getItem('rssr-web-state-v1')"), 'old-library-left-untouched');
+  cases.push({ name: 'favorite-reload-reset', status: 'passed' });
   // Real navigation must keep the prefix; a second home click invokes the guarded refresh.
   await pointerClick(client, '[data-action="activate-home"]');
   await waitFor(`location.pathname === ${JSON.stringify(new URL(base).pathname.replace(/\/$/, '') + '/entries')}`);
@@ -133,6 +151,7 @@ try {
   assert.equal(await evaluate(client, `document.querySelectorAll('[data-layout="feed-card"]').length`), snapshot.feeds.length);
   const feedText = await evaluate(client, `document.querySelector('[data-page="feeds"]').textContent`);
   for (const { source } of snapshot.feeds) assert.ok(feedText.includes(source.title), `visible source: ${source.title}`);
+  cases.push({ name: 'network-action-feedback', status: 'passed' });
   // All source articles must survive the SQL conversion and remain reachable with attribution.
   for (const [index, entry] of entries.entries()) {
     await client.send('Page.navigate', { url: `${base}/entries/${index + 1}` });
@@ -210,7 +229,8 @@ try {
   for (const { title } of entries) assert.ok(!persisted.some(value => value.includes(title)), 'no article library in localStorage');
   assert.deepEqual(network, [], 'demo must not fetch feeds or auto-refresh');
   assert.deepEqual(failures, [], 'bundle assets and runtime must load without errors');
-  const result = { status: 'pass', base, loadTimeoutMs, imageTimeoutMs, interactionTimeoutMs: 30000,
+  cases.push({ name: 'article-rendering-and-attribution', status: 'passed' });
+  const result = { suite: 'pages', status: 'pass', indexSha256, wasmPath, wasmSha256, cases, base, loadTimeoutMs, imageTimeoutMs, interactionTimeoutMs: 30000,
     fetched_at: snapshot.fetched_at, feeds: snapshot.feeds.length, articles: entries.length,
     storage: 'memory-sqlite', reloadResets: true, startup, heap, transfers, articleRendering,
     sourceHashes: snapshot.feeds.map(({ source, sha256 }) => ({ url: source.url, sha256 })), externalImages: [...externalImages.values()] };
@@ -219,6 +239,8 @@ try {
 } catch (error) {
   const logDir = process.env.PAGES_SMOKE_LOG_DIR;
   if (logDir) {
+    await writeFile(join(logDir, 'result.json'), JSON.stringify({ suite: 'pages', status: 'failed',
+      indexSha256, wasmPath, wasmSha256, cases, error: String(error) }, null, 2));
     await writeFile(join(logDir, 'failure.json'), JSON.stringify({ error: String(error), base, loadTimeoutMs, imageTimeoutMs,
       failures, network, transfers, requests: [...requests.values()], articleRendering, externalImages: [...externalImages.values()] }, null, 2));
     try {
