@@ -48,7 +48,7 @@
 
 | 日期 | 记录 |
 | --- | --- |
-| 2026-12-13 | [阅读器正文和状态消息](./2026-12-13-reader-body-status.md) · [阅读动作、访问归属、页面状态复制与 #85 组合预检](./2026-12-13-reader-actions.md) · [文章信息、原文与图片查看](./2026-12-13-reader-metadata.md) |
+| 2026-12-13 | [阅读器第 4 项本地验收 · macOS 实窗与正式 Web 双视口](./2026-12-13-reader-native-verification.md) · [正文和状态消息](./2026-12-13-reader-body-status.md) · [阅读动作与访问归属](./2026-12-13-reader-actions.md) · [文章信息、原文与图片查看](./2026-12-13-reader-metadata.md) |
 | 2026-12-06 | [列表往返 PR 合并、共享文章写入与浏览偏好队列、离页回执归属](./2026-12-06-article-write-queues.md) |
 | 2026-12-06 | [目录 PR 合并、列表筛选与勾选、正文返回位置的共享 Rust 规则](./2026-12-06-list-reader-return.md) |
 | 2026-12-05 | [文章目录定位与重置共享库、第三页返回焦点和 macOS 原生窗口验收](./2026-12-05-shared-directory-navigation.md) |

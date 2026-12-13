@@ -119,7 +119,7 @@ DOM 适配器从正文中的 `p/h1/h2/h3/pre/li/blockquote` 选择块，用 `blo
 | 正文保留与异步归属 | Reader 纯 Rust 及 Dioxus 集成测试；现有宿主标记/切文回归 | 标记、重读、缓存完成、离页旧回执不销毁当前正文、选区和焦点 |
 | 图片与位置 | `reader_host_scenarios.cjs`、`reader_shortcut_scenarios.cjs`、真实 Windows/Android/正式 Web 回执 | 地址选择、图片失败、布局变化、锚点失效、窗口变化及卸载均在真实候选宿主验证 |
 | HTML/CSS 与主题 | [主题选择器契约](./theme-author-selector-reference.md)、[前端命令契约](./frontend-command-reference.md) | 既有 HTML 语义、官方主题与自定义 CSS 的支持边界；不能默认普通原生控件可解释 CSS，也不能静默删除兼容面 |
-| 链接 | 原文 URL 只接受 HTTP(S)；[external_link](../../crates/rssr-app/src/bootstrap/external_link.rs) 区分 Web 新上下文与原生系统处理 | 原文、正文链接、修饰键以及窗口/系统处理保持语义；本批没有重新执行外部系统处理器验收 |
+| 链接 | 原文 URL 只接受 HTTP(S)。[external_link](../../crates/rssr-app/src/bootstrap/external_link.rs) 区分 Web 新上下文与原生系统处理。[本地验收](../handoffs/2026-12-13-reader-native-verification.md)核对了正式 Web 弹出页与 macOS 默认浏览器打开回环 HTTP 原文 | 原文、正文链接、修饰键及各平台的窗口和系统处理保持语义 |
 | 选择复制、IME、无障碍 | 当前 DOM 的选择、图片 alt/按钮角色、具名阅读区、live region 和焦点规则 | 实际文本选择/剪贴板、系统 IME、键盘与辅助技术；合成事件和普通 Rust 测试不能替代 |
 
 历史证据按各自候选使用。PR #54 在 `465fead9` 将正文选择从页面移至命令的私有模块，见[正文选择交接](../handoffs/2026-10-31-reader-body-boundary.md)和[合并回执](../handoffs/2026-10-31-reader-body-merge.md)。读取恢复与宿主并发场景见[读取恢复交接](../handoffs/2026-10-31-reader-reread-recovery.md)和[并发修复交接](../handoffs/2026-10-30-reader-race-fixes.md)。
