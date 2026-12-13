@@ -1,0 +1,521 @@
+{
+  "date": "2026-12-14",
+  "main": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+  "base": "a560e3a163a372b68f3e0959436027708c6cba46",
+  "baseProducts": "78ad027e45986ab9cf4e2f55e3be9c7f31cfec87",
+  "docs": "ba2d20ae2baa6a4cbbfed44901f44b99227425e2",
+  "webTests": "d94f5ca966a9d69fa02a5339f4f2ec44813eee4e",
+  "candidate": "9bb90c5915f13d1e58049ad29dec3a4540cef6a2",
+  "baseline": {
+    "presentation": {
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0
+    },
+    "app": {
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0
+    },
+    "default": 412
+  },
+  "candidateFocused": {
+    "presentationDefault": {
+      "passed": 77,
+      "failed": 0,
+      "ignored": 0
+    },
+    "app": {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "differential": {
+    "approved": 1966,
+    "different": 0,
+    "legacyInfiniteRelease": true,
+    "newSize": 32,
+    "oldSize": 40,
+    "phases": [
+      145152,
+      5184,
+      5184
+    ],
+    "samples": 155520,
+    "traces": 38880,
+    "runnerSha256": "d82df3220920034c0b816514df637bfc6528fdb758e0b1f9da5b34f77718ece7",
+    "legacySourceSha256": "4efe6a634997b85501e6d8a5ab0c80c4a734b2fcc3695656f175d09eab4faeba"
+  },
+  "client": {
+    "normalTreeContainsGuiInfraDatabase": false,
+    "dependencies": [
+      "rssr-presentation"
+    ],
+    "results": [
+      "modifier, composition, navigation and mark passed",
+      "old visit, clamp, anchor motion, fallback, input, expiry and reopen passed",
+      "nested reversal, busy release, invalid contact, single refresh at 80 passed"
+    ],
+    "sourceSha256": "d5f82fe3fbeba6e6a2dbb9c36d55ddc2e1056aea58dff99ab82461a27eb7a08b"
+  },
+  "native": {
+    "baseline": {
+      "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+      "isolated": true,
+      "start": 2969.0,
+      "scrolled": 469.0,
+      "other": 2969.0,
+      "restored": 469.0,
+      "delta": 0.0,
+      "passed": true
+    },
+    "candidate": {
+      "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+      "isolated": true,
+      "start": 2969.0,
+      "scrolled": 469.0,
+      "other": 2969.0,
+      "restored": 469.0,
+      "delta": 0.0,
+      "passed": true
+    }
+  },
+  "sha256": {
+    "baseline": {
+      "js": "f6d7018050b92aacb15d2c41a5763d0bdb2a202f679bfd70b928653aabea5f87",
+      "wasm": "2ab4fd60db209f0e50fc3642bbc9f736931704292ae9d8359316f2f44e2d5221",
+      "server": "fc8e3cffebcd2bde32553327f4120901bfcad8c449010edfd63d7b269d0c290c",
+      "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9",
+      "macOSDebugApp": "a9b790601aaf5486be2d56b44078f03b4a6202358a0732d38ae89c05201f233e",
+      "nativeSeed": "178d23347b04be9a7fb7bc9e733cee145c4db5296035020c85e3eeeed2e3ed52"
+    },
+    "candidate": {
+      "js": "e37e4778d70e84397720e1c2ef2bb3e3bd62b47a893c39ff3256b560138c7d3c",
+      "wasm": "53352f14ab07b6fb9bb7514f1c708fa82a994ab0a04922c878bf1e31655b778d",
+      "server": "a80e29997e9f7161e998b4a4bdcc570faec8c05e6079c36f1029fe2e27e0ad1c",
+      "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9",
+      "macOSDebugApp": "e4c22a9290efdb65262b23230a9b49208f554f0b0454ea0039271e8127e6d037",
+      "nativeSeed": "178d23347b04be9a7fb7bc9e733cee145c4db5296035020c85e3eeeed2e3ed52",
+      "androidDebugApk": "f36598683706711ca8d54b99573bb4719c0ee3102a2f54d01760eb722b61f6bc"
+    },
+    "previewWith85": {
+      "js": "7f8c56fcda325f97a0d6078a61acebf7c4146355341fdaad06af2f2d15c7c913",
+      "wasm": "89fef6d50becd9043bfb279053c3734275d97959c1fea7f5f18096ac42c124d2",
+      "server": "ce7c036abe82a19d7f89912fec16648c8c9a64e548ec56e2e2d6983c1e299015",
+      "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9"
+    }
+  },
+  "web": {
+    "baseline": {
+      "total": 419,
+      "newChecks": {
+        "duringRefresh": {
+          "secondPhase": "idle",
+          "beforePull": 4,
+          "requests": 6
+        },
+        "360": {
+          "initial": 2800,
+          "afterGrowth": 2920,
+          "fallbackWithin4pxOf": 2800,
+          "wheel": 2960,
+          "afterSecondGrowth": 2960,
+          "elapsedMs": 764.7
+        },
+        "1280": {
+          "initial": 2800,
+          "afterGrowth": 2920,
+          "fallbackWithin4pxOf": 2800,
+          "wheel": 2960,
+          "afterSecondGrowth": 2960,
+          "elapsedMs": 868.8
+        }
+      }
+    },
+    "candidateHost": {
+      "checks": 8,
+      "widths": [
+        1280,
+        390
+      ],
+      "bodyCases": 6,
+      "statusCases": 4,
+      "sameAsPreviousHostReport": true,
+      "build": "dev-9bb90c5915f1"
+    },
+    "candidate": {
+      "total": 419,
+      "newChecks": {
+        "duringRefresh": {
+          "secondPhase": "idle",
+          "beforePull": 4,
+          "requests": 6
+        },
+        "360": {
+          "initial": 2800,
+          "afterGrowth": 2920,
+          "fallbackWithin4pxOf": 2800,
+          "wheel": 2960,
+          "afterSecondGrowth": 2960,
+          "elapsedMs": 768.3
+        },
+        "1280": {
+          "initial": 2800,
+          "afterGrowth": 2920,
+          "fallbackWithin4pxOf": 2800,
+          "wheel": 2960,
+          "afterSecondGrowth": 2960,
+          "elapsedMs": 764.3
+        }
+      }
+    }
+  },
+  "localCI": {
+    "macOSWorkspaceTemporaryAPFS": {
+      "passed": 1410,
+      "failed": 0,
+      "ignored": 6
+    },
+    "macOSBoundaries": {
+      "passed": 182,
+      "failed": 0,
+      "ignored": 1
+    },
+    "wasmContracts": {
+      "passed": 116,
+      "failed": 0,
+      "ignored": 0
+    },
+    "linuxPackages": [
+      "rssr-domain",
+      "rssr-application",
+      "rssr-presentation",
+      "rssr-api",
+      "rssr-infra",
+      "rssr-cli",
+      "rssr-web",
+      "rssr-app"
+    ],
+    "readingWorkspace": [
+      "response_probe",
+      "reader_host",
+      "workspace",
+      "entries_lifecycle",
+      "directory_window",
+      "directory_window_boundaries",
+      "directory_window_review",
+      "directory_page_order",
+      "native_preparation",
+      "transport"
+    ],
+    "tools": {
+      "node": 17,
+      "actionlint": "1.7.12",
+      "releaseUiInitialFailed": 2,
+      "releaseUiIsolatedPassed": 27
+    },
+    "additionalWeb": {
+      "amethyst-glass": 198,
+      "theme-matrix": 3,
+      "feed-smoke": 3
+    },
+    "android": {
+      "abi": "arm64-v8a",
+      "api": 34,
+      "fixtureVersion": "9.87.65",
+      "deviceTested": false
+    },
+    "pages": {
+      "status": "pass",
+      "feeds": 2,
+      "articles": 6,
+      "reloadResets": true
+    },
+    "serverLong": {
+      "scenarios": 30,
+      "checks": 142
+    }
+  },
+  "previewWith85": {
+    "prHead": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "tree": "3df3bdd5007856f896d8febc08ab9a25f47959c3",
+    "build": "preview-3df3bdd50078",
+    "sharedFilesThisBatch": [
+      "crates/rssr-app/src/pages/feeds_page/session.rs",
+      "crates/rssr-app/src/ui/shell.rs",
+      "docs/design/frontend-command-reference.md",
+      "docs/design/native-ui-preparation.md",
+      "scripts/browser/rssr_small_viewport_assertions.mjs"
+    ],
+    "hostChecksPassed": 16,
+    "totalWebPassed": 419,
+    "newChecks": {
+      "duringRefresh": {
+        "secondPhase": "idle",
+        "beforePull": 4,
+        "requests": 6
+      },
+      "360": {
+        "initial": 2800,
+        "afterGrowth": 2920,
+        "fallbackWithin4pxOf": 2800,
+        "wheel": 2960,
+        "afterSecondGrowth": 2960,
+        "elapsedMs": 872.9
+      },
+      "1280": {
+        "initial": 2800,
+        "afterGrowth": 2920,
+        "fallbackWithin4pxOf": 2800,
+        "wheel": 2960,
+        "afterSecondGrowth": 2960,
+        "elapsedMs": 872.5
+      }
+    },
+    "distinctNamesComparedWithCandidate": 4
+  },
+  "pr85HistoricalOnly": {
+    "commit": "7c2dc3498ca41c8043ca9bcf7e69b0529253cd9d",
+    "ciRun": 48980543156,
+    "pagesRun": 48980543158,
+    "ciWorkflowsPassed": 59,
+    "pagesP01": "passed",
+    "manualNotRun": [
+      "H01",
+      "H02",
+      "H03",
+      "H04",
+      "H05",
+      "H06"
+    ],
+    "artifactSha256": {
+      "ci-matrix": "836136a54610cb4694d1ac2be5bff0c2a1a7c1ad9fd72684b1c58dae71291262",
+      "pages": "3941e4e0f743c3b8cf61007934864823677d554b7a121a0cb11a1b2e9ba43330",
+      "android": "090a051151127b27cd2f685ca0b9300abf95e6047a57b7932c5de7cdc1683693"
+    },
+    "B08": {
+      "host": "CI emulator",
+      "webView": "124.0.6367.219",
+      "apkSha256": "f2eb089b1b7a766a840d917513d235f45ac3b56724bd78df53df8f5d41274158",
+      "readerSha256": "8f125e098d9c6e374d1b9036f4b7b6dd8231b536e994c7e65eb4145a9ce552d3",
+      "width": 393,
+      "events": [
+        {
+          "ms": 0.0,
+          "type": "start",
+          "paragraph": false,
+          "focus": "INPUT",
+          "search": true,
+          "selected": false,
+          "scroll": 117.09091186523438,
+          "offset": 0,
+          "article": "reader:100",
+          "bars": "visible"
+        },
+        {
+          "ms": 129.6,
+          "type": "escape",
+          "target": "INPUT",
+          "paragraph": false,
+          "trusted": true,
+          "focus": "INPUT",
+          "search": true,
+          "selected": false,
+          "scroll": 117.09091186523438,
+          "offset": 0,
+          "article": "reader:100",
+          "bars": "visible"
+        },
+        {
+          "ms": 134.5,
+          "type": "focusout",
+          "target": "INPUT",
+          "paragraph": false,
+          "trusted": true,
+          "focus": "BODY",
+          "search": true,
+          "selected": false,
+          "scroll": 117.09091186523438,
+          "offset": 0,
+          "article": "reader:100",
+          "bars": "visible"
+        },
+        {
+          "ms": 135.1,
+          "type": "focusin",
+          "target": "toggle-search",
+          "paragraph": false,
+          "trusted": true,
+          "focus": "toggle-search",
+          "search": true,
+          "selected": false,
+          "scroll": 0,
+          "offset": 0,
+          "article": "reader:100",
+          "bars": "visible"
+        },
+        {
+          "ms": 210.3,
+          "type": "scroll",
+          "paragraph": false,
+          "trusted": true,
+          "focus": "toggle-search",
+          "search": false,
+          "selected": false,
+          "scroll": 0,
+          "offset": 0,
+          "article": "reader:100",
+          "bars": "visible"
+        },
+        {
+          "ms": 366.8,
+          "type": "scroll",
+          "paragraph": false,
+          "trusted": true,
+          "focus": "toggle-search",
+          "search": false,
+          "selected": false,
+          "scroll": 1304,
+          "offset": 0,
+          "article": "reader:100",
+          "bars": "visible"
+        },
+        {
+          "ms": 617.6,
+          "type": "pointerdown",
+          "target": "P",
+          "paragraph": true,
+          "trusted": true,
+          "id": 6,
+          "x": 196.5454864501953,
+          "y": 377.1988830566406,
+          "focus": "toggle-search",
+          "search": false,
+          "selected": false,
+          "scroll": 1304,
+          "offset": 0,
+          "article": "reader:100",
+          "bars": "visible"
+        },
+        {
+          "ms": 650.2,
+          "type": "pointerup",
+          "target": "P",
+          "paragraph": true,
+          "trusted": true,
+          "id": 6,
+          "x": 196.5454864501953,
+          "y": 377.1988830566406,
+          "focus": "toggle-search",
+          "search": false,
+          "selected": false,
+          "scroll": 1304,
+          "offset": 0,
+          "article": "reader:100",
+          "bars": "visible"
+        },
+        {
+          "ms": 650.9,
+          "type": "focusout",
+          "target": "toggle-search",
+          "paragraph": false,
+          "trusted": true,
+          "focus": "BODY",
+          "search": false,
+          "selected": false,
+          "scroll": 1304,
+          "offset": 0,
+          "article": "reader:100",
+          "bars": "visible"
+        },
+        {
+          "ms": 651.5,
+          "type": "focusin",
+          "target": "reader-shortcut-scope",
+          "paragraph": false,
+          "trusted": true,
+          "focus": "reader-shortcut-scope",
+          "search": false,
+          "selected": false,
+          "scroll": 1304,
+          "offset": 0,
+          "article": "reader:100",
+          "bars": "visible"
+        },
+        {
+          "ms": 652.4,
+          "type": "click",
+          "target": "P",
+          "paragraph": true,
+          "trusted": true,
+          "id": 6,
+          "x": 196,
+          "y": 377,
+          "focus": "reader-shortcut-scope",
+          "search": false,
+          "selected": false,
+          "scroll": 1304,
+          "offset": 0,
+          "article": "reader:100",
+          "bars": "visible"
+        },
+        {
+          "ms": 656.3,
+          "type": "selectionchange",
+          "paragraph": false,
+          "trusted": true,
+          "focus": "reader-shortcut-scope",
+          "search": false,
+          "selected": false,
+          "scroll": 1304,
+          "offset": 0,
+          "article": "reader:100",
+          "bars": "visible"
+        },
+        {
+          "ms": 938.0,
+          "type": "data-reader-controls",
+          "paragraph": false,
+          "focus": "reader-shortcut-scope",
+          "search": false,
+          "selected": false,
+          "scroll": 1304,
+          "offset": 0,
+          "article": "reader:100",
+          "bars": "hidden"
+        },
+        {
+          "ms": 1407.0,
+          "type": "end",
+          "paragraph": false,
+          "focus": "reader-shortcut-scope",
+          "search": false,
+          "selected": false,
+          "scroll": 1304,
+          "offset": 0,
+          "article": "reader:100",
+          "bars": "hidden"
+        }
+      ],
+      "newDeviceAttempts": 0,
+      "cause": "unknown"
+    }
+  },
+  "tools": {
+    "Chrome": "158.0.8127.109",
+    "Node": "v22.24.0",
+    "Playwright": "1.64.1",
+    "dx": "0.7.9"
+  },
+  "evidenceSha256": {
+    "baseline/web-v3/assertions.json": "0690306879e1e11681c430bc3d5f70420aefdae70df29f6765049813fa793701",
+    "ci/serial/default/assertions.json": "f3340a0c9761e1661c836196d943c5e4e8dbc87b5e62dcd4194cc5037ec1c546",
+    "ci/serial/acceptance/assertions.json": "1d0520a8d85ba3b4d3e165fd04f11564ff5b146a1f3e9ad8243c44222caecde6",
+    "ci/workspace/reader_host/acceptance.json": "18bc5a1a921ed66cc2d714c75043424dde7096edd7f40795e62d716252f00dd2",
+    "preview/target/web/assertions.json": "b88fbd975fd26803f4d3dda88ba7f0681be43d80389bcc151b337110fbc052b6",
+    "preview/target/test/acceptance.json": "7a88a03fa9fccb849b1d189894b469b498de918b02a76ce79818be734f0dadd5",
+    "baseline/link-v1/results.json": "b4753ff9f849d43abe7737fbb6d82226bae485ba8edaab29956a3750d795a1f9",
+    "candidate/link-v1/results.json": "443ac29ddf41815279659596b934aed707134aa0aba366e9000985a3a8cd0fcd"
+  }
+}
