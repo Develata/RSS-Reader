@@ -24,11 +24,16 @@
 
 ## 订阅页的状态更新与命令执行
 
-订阅页的 reducer 接收现有的 `FeedsPageState` 和一个 `FeedsPageIntent`，同步更新状态并返回有序的 `UiCommand`。添加订阅时的在途地址与操作编号、来源编辑的代次、删除和配置导入的确认都由这份状态持有。其他 Rust 宿主可编译这组生产模块，再按请求归属规则执行返回的命令。Kotlin 和 Swift 的调用接口留到各自宿主接入时确定。
+现有应用和独立 Rust 宿主通过 [`rssr_presentation::subscriptions`](../../crates/rssr-presentation/src/subscriptions.rs) 使用下列同步规则。每次挂载订阅页创建独立状态，异步任务持有发起页的句柄。操作编号和编辑代次只在各自页面内有效。
 
-当前 Dioxus 会话在一次 `Signal::with_mut` 中调用 reducer，释放状态借用后才安排命令。配置导入回执中的全局设置交给主题控制器，页面卸载后的回执交给订阅页已有的离页规则。宿主持有任务、锁和计时器。[订阅命令契约](./frontend-command-reference.md#订阅相关)
+- **发现与添加。** `Discovery<C>` 持有地址草稿、在途地址、操作编号和本次发现的候选。宿主传入后端返回的整批候选，选择时只取选中项的 URL 和发现页的地址。共享库不重新探测或解析订阅。添加未结束前不能再次提交或选择。旧回执不解锁新的添加，提交期间改写的地址不能被旧候选或成功结果覆盖。
+- **编辑。** `FeedEditState` 按来源和编辑代次接收详情，关闭再打开同一来源也区分两次加载。保存期间不接受关闭、修改或再次提交。保存错误保留草稿，重试沿用本次编辑代次。是否正在删除该行同时约束编辑和单来源刷新。域服务仍负责地址校验和规范化。
+- **请求归属。** `Request` 区分快照、页面任务、跨页作业和手动刷新。快照代次只淘汰旧读取，不能使已接受的写入失效。将原页面是否仍在、当前代次和在途编号交给共享规则，整批回执只发往原页面、全局处理器或丢弃。宿主负责在应用作用域执行作业、取得工作区排序锁、通知重读、逐条应用设置和发布最后一条离页提示。
+- **刷新。** 刷新全部仍经 shell 同一入口去重。单来源刷新完成后按消息版本与原文判断延迟清除是否有效。共享规则依据最近尝试时间、最近成功时间和失败信息生成行状态与文案。宿主提供本地时间格式，执行定时与渲染。
 
-独立编译按功能使用各自的依赖。列表卡片解析和偏好保存只显式链接 domain。订阅页使用真实状态、命令、错误及回执类型，与设置页共用 API 构建产物。Reader 的正文清洗沿用 infra。每组都直接编译相应生产模块及测试，具体命令见[原生控件前置验收](../testing/native-control-acceptance.md#当前入口)。
+页面 reducer 在一次 `Signal::with_mut` 内同步受理操作，释放借用后调度命令。订阅页及其所有行和回调共享当次渲染的只读快照。删除、配置包和 OPML 的确认流程仍在页面，配置指纹和后端事务不变。详见[订阅命令契约](./frontend-command-reference.md#订阅相关)。
+
+独立编译按功能使用各自的依赖。列表卡片解析和偏好保存只显式链接 domain。订阅页的装配测试链接 API 与共享规则库，使用真实状态、命令、错误及回执类型。Reader 的正文清洗沿用 infra。每组都直接编译相应生产模块及测试，具体命令见[原生控件前置验收](../testing/native-control-acceptance.md#当前入口)。
 
 ## 文章列表的勾选、筛选与分页
 
@@ -114,7 +119,7 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 | [`rssr-presentation::directory`](../../crates/rssr-presentation/src/directory/controller.rs) | 上下文重置、活动路径、展开集合、跟随/手动、消息校验、回复和导航请求 | presenter 身份、Dioxus signal、事件桥接、渲染确认、滚动执行 |
 | `pages/entries_page/directory/window.rs` | 可变行高缓存、可见范围、占位高度、测量变化时的锚点补偿、未挂载目标与焦点保留 | 当前挂载行与视口测量、同步键盘默认动作、提交确认后的滚动/聚焦 |
 | [`rssr_presentation::reader`](../../crates/rssr-presentation/src/reader.rs) | 阅读快捷键、导航目标、按钮可用性、文章信息、正文、图片查看、消息、重读计划和访问归属 | 过滤平台输入，执行导航和 session 命令，绘制正文，发送通知 |
-| `pages/feeds_page/request_policy.rs`、`off_page.rs` | 订阅请求归属、来源保存的排序要求、快照代次、离页后要应用的设置和最后一条全局提示 | 持有页面和 App 的任务作用域、工作区锁及计时器，应用设置并显示提示。[订阅命令契约](./frontend-command-reference.md#订阅相关) |
+| `rssr-presentation::subscriptions`、`pages/feeds_page/off_page.rs` | 发现和编辑准入、请求归属、排序要求、快照代次、刷新摘要与提示期限、离页反馈 | 持有页面和 App 的任务作用域、工作区锁及计时器，应用设置并显示提示。[订阅命令契约](./frontend-command-reference.md#订阅相关) |
 | `pages/settings_page/numeric_input.rs` | 根据字段和输入文本解析数值，按字段投影代次决定提示 | 控件提供输入、焦点和输入法交互。会话更新草稿、发布预览并使旧的 CSS 文件导入失效。[输入和回填契约](./native-control-adapter-contracts.md#输入和回填) |
 | `hooks/use_mobile_back_navigation/policy.rs` | history/fallback 选择、系统返回决策、首页提示及代次、超时和恢复前台 | 页面 dismiss 事实、路由事实、signal 投影、计时器、位置采集和 Android 退后台 |
 | `ui/shell/settings_read_lifecycle.rs` | App 设置启动/只读读取、在途请求合并、页面读取归属、旧回执与错误归属 | App 任务作用域、命令执行、ThemeController 存储与响应式状态发布 |
@@ -212,7 +217,7 @@ Android 展开一个包含 597 篇文章的来源月份时，渲染 trace 显示
 
 - Entries 的 write_lifecycle.rs 输出写入准入和有序回执，后续读取映射到完整 Reread；preferences_policy.rs 只保留就绪准入，App 保存队列和来源编辑排序不变。
 - Reader 的 `result_lifecycle.rs` 将请求身份和页面状态交给共享库核对；主线的读取恢复、只读刷新和离页写入回执不变。
-- Feeds 的 edit_state.rs 与 request_policy.rs 提供编辑状态、读取代次和反馈规则；保留主线 typed failure、配置指纹与 App 作业。
+- Feeds 由共享订阅规则提供编辑状态、读取代次和反馈规则，保留类型化失败、配置指纹与 App 作业。
 - Settings 的 draft_edits.rs 独占 submitted/pending 补丁转换和失败恢复，request_lifecycle.rs 独占读取身份、写入门禁和暂存读取；状态字段私有，session 仅经转换方法装配副作用。save_policy.rs 只准备逐字段补丁和汇总回执；stored → submitted → pending 规则不变。旧分支的整份草稿替换策略已退役。
 - 保留 main 的主题卡片、导入与恢复默认仅预览、统一显式保存和离页撤销预览；主题文件归属、严格 UTF-8、可恢复文件错误和原生 BOM 传输兼容保留。数值解析提示改为字段投影代次，不影响逐字段保存。
 - 验收与未来控件输入/取消边界见[适配契约](./native-control-adapter-contracts.md)和[验收入口](../testing/native-control-acceptance.md)。旧 BrowserStore 场景由当前真实服务器入口替换。
