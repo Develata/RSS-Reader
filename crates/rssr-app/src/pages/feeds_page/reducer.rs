@@ -561,6 +561,24 @@ mod tests {
     }
 
     #[test]
+    fn confirmed_import_owns_its_slot_until_the_receipt() {
+        let mut state = loaded_state();
+        let import = FeedsPageIntent::ImportConfigRequested;
+        assert!(reduce_feeds_page_intent(&mut state, import.clone()).is_empty());
+        let work = task(reduce_feeds_page_intent(&mut state, import.clone()));
+        reduce_feeds_page_intent(&mut state, FeedsPageIntent::ConfigTextChanged("next".into()));
+        assert!(state.exchange.importing(Format::Config));
+        assert!(reduce_feeds_page_intent(&mut state, import.clone()).is_empty());
+        assert_eq!(state.exchange.confirmation(), None);
+        assert_eq!(state.status, "正在导入配置包…");
+
+        assert!(state.exchange.finish(work.ticket(), None));
+        assert_eq!(state.exchange.text(Format::Config), "next");
+        assert!(reduce_feeds_page_intent(&mut state, import).is_empty());
+        assert_eq!(state.exchange.confirmation(), Some(Confirmation::ImportConfig));
+    }
+
+    #[test]
     fn unrelated_user_action_clears_pending_delete_confirmation() {
         let mut state = FeedsPageState::new();
         assert_eq!(state.exchange.remove(42, "Example"), Decision::Confirm);
@@ -596,25 +614,35 @@ mod tests {
     }
 
     #[test]
-    fn editing_retires_only_its_own_prompt() {
+    fn editing_text_retires_only_the_pending_prompt() {
         use FeedsPageIntent::*;
-        let mut state = loaded_state();
-        reduce_feeds_page_intent(&mut state, ImportConfigRequested);
-        reduce_feeds_page_intent(&mut state, OpmlTextChanged("draft".into()));
-        assert_eq!(state.exchange.confirmation(), None);
-        assert!(state.status.is_empty());
-        reduce_feeds_page_intent(
-            &mut state,
+        for ask in [
+            ImportConfigRequested,
             RemoveFeedRequested { feed_id: 7, feed_title: "Example".into() },
-        );
-        reduce_feeds_page_intent(
-            &mut state,
-            SetStatus { message: "newer".into(), tone: "error".into() },
-        );
-        reduce_feeds_page_intent(&mut state, ConfigTextChanged("{".into()));
-        assert_eq!(state.exchange.confirmation(), None);
-        assert_eq!(state.status, "newer");
-        assert_eq!(state.status_tone, "error");
+        ] {
+            for change in [
+                FeedUrlChanged("next".into()),
+                ConfigTextChanged("{".into()),
+                OpmlTextChanged("draft".into()),
+            ] {
+                let mut state = loaded_state();
+                reduce_feeds_page_intent(&mut state, ask.clone());
+                assert!(state.status.contains("再次点击"));
+                reduce_feeds_page_intent(&mut state, change.clone());
+                assert_eq!(state.exchange.confirmation(), None);
+                assert!(state.status.is_empty());
+
+                reduce_feeds_page_intent(&mut state, ask.clone());
+                reduce_feeds_page_intent(
+                    &mut state,
+                    SetStatus { message: "刷新订阅失败".into(), tone: "error".into() },
+                );
+                reduce_feeds_page_intent(&mut state, change);
+                assert_eq!(state.exchange.confirmation(), None);
+                assert_eq!(state.status, "刷新订阅失败");
+                assert_eq!(state.status_tone, "error");
+            }
+        }
     }
 
     #[test]
