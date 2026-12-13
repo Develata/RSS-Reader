@@ -1,3 +1,4 @@
+use rssr_presentation::settings::PullTicket;
 use std::future::Future;
 
 use dioxus::prelude::*;
@@ -83,7 +84,7 @@ impl SettingsPageSyncSession {
         let pushing = execute(UiCommand::Settings(SettingsCommand::PushConfig { target }));
         self.shell.spawn_in_shell(async move {
             let intents = pushing.await;
-            self.finish(intents, false);
+            self.finish(intents, None);
         });
     }
 
@@ -117,20 +118,20 @@ impl SettingsPageSyncSession {
 
         // A pull replaces the stored settings: it waits for a save in flight, like a save waits
         // for it (the confirmation stays, so the next click pulls).
-        if !self.page.begin_write() {
+        let Some(ticket) = self.page.begin_pull() else {
             set_status_info(
                 self.page.status_signal(),
                 self.page.status_tone_signal(),
                 "设置仍在保存，完成后再从 WebDAV 下载配置。",
             );
             return;
-        }
+        };
         self.page.invalidate_theme_import();
         self.state.with_mut(|state| state.clear_pending_remote_pull());
         let pulling = execute(UiCommand::Settings(SettingsCommand::PullConfig { target }));
         self.shell.spawn_in_shell(async move {
             let intents = pulling.await;
-            self.finish(intents, true);
+            self.finish(intents, Some(ticket));
         });
     }
 
@@ -237,15 +238,16 @@ impl SettingsPageSyncSession {
 
     /// A job's end: the page re-reads; the results go to this page instance while it is open,
     /// else the settings a download stored still apply and the shell shows the status.
-    fn finish(self, intents: Vec<UiIntent>, pull: bool) {
+    fn finish(self, intents: Vec<UiIntent>, pull: Option<PullTicket>) {
         self.shell.reread_now();
         let intents = intents.into_iter().filter_map(UiIntent::into_settings_page_intent);
         if self.page.is_open() {
-            for intent in intents {
-                self.page.dispatch(intent);
-            }
-            if pull {
-                self.page.end_write();
+            if let Some(ticket) = pull {
+                self.page.finish_pull(ticket, intents);
+            } else {
+                for intent in intents {
+                    self.page.dispatch(intent);
+                }
             }
             return;
         }
@@ -382,7 +384,7 @@ mod tests {
         dom.in_scope(scope, || {
             assert_eq!(sync.page.status(), "已从 WebDAV 下载并导入配置。");
             assert_eq!(sync.page.draft().theme, ThemeMode::Dark);
-            assert!(sync.page.begin_write(), "the download's write ended");
+            assert!(sync.page.begin_pull().is_some(), "the download's write ended");
         });
         dom.in_scope(ScopeId::APP, || assert_eq!(shell.job_notice(), None));
     }

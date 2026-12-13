@@ -108,8 +108,7 @@ mod tests {
             ..UserSettings::default()
         });
         let page = SettingsPageSession::new(theme);
-        let save_state = use_signal(crate::pages::settings_page::save::SettingsPageSaveState::new);
-        let save = SettingsPageSaveSession::new(save_state, page);
+        let save = SettingsPageSaveSession::new(page);
         let sync_state = use_signal(SettingsPageSyncState::new);
         let sync = SettingsPageSyncSession::new(sync_state, page, crate::ui::use_app_shell_state());
         use_context_provider(|| {
@@ -165,7 +164,7 @@ mod tests {
                         message
                     }));
                     assert_eq!(facade.status_tone(), if edited { "info" } else { tone });
-                    assert!(!facade.is_save_pending());
+                    assert!(!facade.save_display().is_pending());
                 });
             }
         }
@@ -215,7 +214,7 @@ mod tests {
                 UserSettings::default().entries_page_size
             );
             assert!(facade.has_unsaved_changes());
-            assert!(!facade.is_save_pending());
+            assert!(!facade.save_display().is_pending());
             assert_eq!(facade.status_message(), "已从文件载入并预览自定义 CSS。 尚未保存。");
         });
     }
@@ -240,7 +239,7 @@ mod tests {
                 assert_eq!(theme.appearance().custom_css, appearance);
                 assert_eq!(facade.status_message(), status);
                 assert_eq!(theme.settings.peek().custom_css, "/* persisted */");
-                assert!(!facade.is_save_pending());
+                assert!(!facade.save_display().is_pending());
             });
         }
     }
@@ -287,7 +286,7 @@ mod tests {
                 assert_eq!(theme.settings.peek().custom_css, "/* persisted */");
                 assert_eq!(facade.status_message(), message);
                 assert_eq!(facade.status_tone(), tone);
-                assert!(!facade.is_save_pending());
+                assert!(!facade.save_display().is_pending());
             });
         }
     }

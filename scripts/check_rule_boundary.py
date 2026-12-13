@@ -13,7 +13,7 @@ SUITES = {
     "entries": ("rssr-presentation", ("rssr_domain", "rssr_presentation")),
     "entries_state": (("rssr-api", "rssr-presentation"), ("rssr_api", "rssr_domain", "rssr_presentation", "time")),
     "feeds": (("rssr-api", "rssr-presentation"), ("rssr_api", "rssr_application", "rssr_domain", "rssr_presentation", "time", "url")),
-    "settings": ("rssr-api", ("rssr_api", "rssr_application", "rssr_domain")),
+    "settings": (("rssr-api", "rssr-presentation"), ("rssr_api", "rssr_application", "rssr_domain", "rssr_presentation")),
     "reader": ("rssr-presentation/reader-html", ("rssr_api", "rssr_domain", "rssr_presentation", "serde", "url")),
 }
 

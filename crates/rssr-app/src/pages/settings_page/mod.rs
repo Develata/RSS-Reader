@@ -1,14 +1,9 @@
 mod appearance;
 mod browser;
-mod draft_edits;
-mod draft_projection;
 mod facade;
 pub(crate) mod intent;
-mod numeric_input;
 mod preferences;
-mod request_lifecycle;
 mod save;
-mod save_policy;
 mod session;
 mod sync;
 mod themes;
@@ -18,7 +13,7 @@ use dioxus::prelude::*;
 use self::{
     appearance::{AppearanceSettingsCard, SettingsSaveRegion},
     facade::SettingsPageFacade,
-    save::{SettingsPageSaveSession, SettingsPageSaveState},
+    save::SettingsPageSaveSession,
     session::SettingsPageSession,
     sync::{SettingsPageSyncSession, SettingsPageSyncState, WebDavSettingsCard},
 };
@@ -35,8 +30,7 @@ pub fn SettingsPage() -> Element {
 
     let theme = use_context::<ThemeController>();
     let session = SettingsPageSession::new(theme);
-    let save_state = use_signal(SettingsPageSaveState::new);
-    let save_session = SettingsPageSaveSession::new(save_state, session);
+    let save_session = SettingsPageSaveSession::new(session);
     let sync_state = use_signal(SettingsPageSyncState::new);
     let shell = use_context::<AppShellState>();
     let sync_session = SettingsPageSyncSession::new(sync_state, session, shell);
@@ -58,7 +52,7 @@ pub fn SettingsPage() -> Element {
         sync_session.load_remote_sync();
     });
     // A saved change schedules a synchronization: follow it (independent review, finding 7).
-    use_reactive_task(save_session.snapshot().pending_save, move |pending| {
+    use_reactive_task(save_session.snapshot().is_pending(), move |pending| {
         if !pending {
             sync_session.load_remote_sync();
         }

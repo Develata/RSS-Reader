@@ -22,22 +22,10 @@ pub(crate) fn AppearanceSettingsCard(facade: SettingsPageFacade) -> Element {
 
 #[component]
 pub(crate) fn SettingsSaveRegion(facade: SettingsPageFacade) -> Element {
-    let dirty = facade.has_unsaved_changes();
-    let pending = facade.is_save_pending();
-    let state = if pending {
-        "pending"
-    } else if dirty {
-        "dirty"
-    } else {
-        "clean"
-    };
-    let label = if pending {
-        "正在保存设置…"
-    } else if dirty {
-        "有未保存修改"
-    } else {
-        "没有未保存修改"
-    };
+    let display = facade.save_display();
+    let pending = display.is_pending();
+    let state = display.state();
+    let label = display.label();
     let save_facade = facade.clone();
 
     rsx! {
@@ -50,12 +38,12 @@ pub(crate) fn SettingsSaveRegion(facade: SettingsPageFacade) -> Element {
             button {
                 class: "button",
                 "data-variant": "primary",
-                "data-state": "{facade.save_state()}",
+                "data-state": "{display.button_state()}",
                 disabled: pending,
                 "data-action": "save-settings",
                 aria_describedby: "settings-save-hint",
                 onclick: move |_| save_facade.save(),
-                "{facade.save_button_label()}"
+                "{display.button_label()}"
             }
         }
     }

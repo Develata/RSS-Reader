@@ -1,18 +1,18 @@
 use super::themes::{detect_preset_key, preset_css, preset_display_name};
 
 use super::{
-    numeric_input::NumericField,
-    save::{SettingsPageSaveSession, SettingsPageSaveState},
+    save::SettingsPageSaveSession,
     session::{SettingsPageSession, ThemeImportRequest},
     sync::{SettingsPageSyncSession, SettingsPageSyncState},
 };
 use rssr_domain::UserSettings;
+use rssr_presentation::settings::{NumericField, SaveState};
 
 #[derive(Clone, PartialEq)]
 pub(crate) struct SettingsPageFacade {
     page: SettingsPageSession,
     save: SettingsPageSaveSession,
-    save_snapshot: SettingsPageSaveState,
+    save_snapshot: SaveState,
     sync: SettingsPageSyncSession,
     sync_snapshot: SettingsPageSyncState,
 }
@@ -21,7 +21,7 @@ impl SettingsPageFacade {
     pub(crate) fn new(
         page: SettingsPageSession,
         save: SettingsPageSaveSession,
-        save_snapshot: SettingsPageSaveState,
+        save_snapshot: SaveState,
         sync: SettingsPageSyncSession,
         sync_snapshot: SettingsPageSyncState,
     ) -> Self {
@@ -152,16 +152,8 @@ impl SettingsPageFacade {
         self.page.has_unsaved_changes()
     }
 
-    pub(crate) fn is_save_pending(&self) -> bool {
-        self.save_snapshot.pending_save
-    }
-
-    pub(crate) fn save_button_label(&self) -> &'static str {
-        if self.is_save_pending() { "正在保存…" } else { "保存设置" }
-    }
-
-    pub(crate) fn save_state(&self) -> &'static str {
-        if self.is_save_pending() { "pending" } else { "idle" }
+    pub(crate) fn save_display(&self) -> SaveState {
+        self.save_snapshot
     }
 
     pub(crate) fn endpoint(&self) -> &str {

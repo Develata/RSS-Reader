@@ -5,7 +5,8 @@ use rssr_domain::{
     validation::{MAX_READER_FONT_SCALE, MIN_READER_FONT_SCALE},
 };
 
-use super::{facade::SettingsPageFacade, numeric_input::NumericField};
+use super::facade::SettingsPageFacade;
+use rssr_presentation::settings::NumericField;
 
 #[component]
 pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
