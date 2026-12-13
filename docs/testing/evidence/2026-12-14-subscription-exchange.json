@@ -1,0 +1,571 @@
+{
+  "date": "2026-12-14",
+  "main": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+  "base": "ced7c5eaecefb268a416f2adb80195e1d52f3c3d",
+  "baselineProducts": "4618fd5c1d46dc4b01ce1e3bd02501fc1564902b",
+  "docs": "25ea8dbfaf6f7bb5a02fd5c7e846d0228e115707",
+  "webTests": "c0a4c1d1d3406390aa96168365c42483465518ad",
+  "candidate": "47f22bf6170a128643430537026b94512483ffdb",
+  "tools": {
+    "Chrome": "158.0.8127.109",
+    "Node": "v22.24.0",
+    "Playwright": "1.64.1",
+    "dx": "0.7.9",
+    "rustc": "1.100.1"
+  },
+  "sha256": {
+    "baseline": {
+      "js": "8ecf1eb0b8bb21b7d7dd8378a8b86b18d6d8a3574655b718b135426cb24074b3",
+      "wasm": "3de327500fe1d6595a9e4c61a07a4703225c05858c6976d5af803a18087461e1",
+      "server": "32a009343fa1b41f7807defdee377140479c783cabeb94ffb90ace3b2a85a158",
+      "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9",
+      "macOSDebugApp": "c698c947a2075c4d57999647c06445e740ebdd30452a3527f6446f3e58f21416"
+    },
+    "candidate": {
+      "js": "231e73129214b8cd6ccaf7d85c713b364f619ff3397df8bb91f7e4a38c13a6ed",
+      "wasm": "c69d0fc50ab1cecad1b56a46c990129a63c94b23929dfd84e9c4d354dedfc9c2",
+      "server": "affbad760364418d96e97dd1931006b9eb257392f01bed8f9c5ddb0a1f8c8b7c",
+      "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9",
+      "macOSDebugApp": "bb1aa00c902b4ba520b466be69faac5d9b77d17d2127aa3e5530e247e1498189",
+      "androidDebugApk": "2356b654d02bf696ee5cb7701a697e8c498a90705eb0fa60a11817034673e1aa"
+    },
+    "preview": {
+      "js": "b604da6d0abd3ebadad51c0a03d203aa6b69f7ccf426c8df92bfedc683003d01",
+      "wasm": "0706698e88c0867e09792ab6fa1cc665e87898eae9f1f0bbcf9ffe0e9f63c923",
+      "server": "b127cdb95101b51d2da3611f34b128059a1a287fb5964daf82c9b799f469aae5",
+      "fixture": "f7f094d48439129f009435255aa0c0c53bc4615ed484f11203532b6cbc904f38"
+    }
+  },
+  "web": {
+    "baseline": {
+      "build": "dev-4618fd5c1d46",
+      "repeatAndEdit": {
+        "revoked": {
+          "text": "导入配置会按配置包覆盖当前订阅集合，并清理缺失订阅的本地文章；再次点击才会执行。",
+          "button": "导入配置"
+        },
+        "import-config": {
+          "requests": 2,
+          "disabled": false,
+          "draftPreserved": true
+        },
+        "export-config": {
+          "requests": 2,
+          "disabled": false,
+          "draftPreserved": false
+        },
+        "import-opml": {
+          "requests": 2,
+          "disabled": false,
+          "draftPreserved": true
+        },
+        "export-opml": {
+          "requests": 2,
+          "disabled": false,
+          "draftPreserved": false
+        }
+      },
+      "workspacePassLines": 23
+    },
+    "candidate": {
+      "build": "dev-47f22bf6170a",
+      "repeatAndEdit": {
+        "revoked": {
+          "text": "",
+          "button": "导入配置"
+        },
+        "import-config": {
+          "requests": 1,
+          "disabled": true,
+          "draftPreserved": true
+        },
+        "export-config": {
+          "requests": 1,
+          "disabled": true,
+          "draftPreserved": true
+        },
+        "import-opml": {
+          "requests": 1,
+          "disabled": true,
+          "draftPreserved": true
+        },
+        "export-opml": {
+          "requests": 1,
+          "disabled": true,
+          "draftPreserved": true
+        }
+      },
+      "extraViewport": [
+        390,
+        880
+      ],
+      "workspacePassLines": 24,
+      "responseHeldAcrossRemount": {
+        "configImport": {
+          "before": 1440,
+          "after": 1441,
+          "committed": 200,
+          "requests": 1,
+          "shell": "配置包已导入：导入 6 个订阅，清理 0 个缺失订阅，设置已更新。\n\n知道了",
+          "local": "导入配置会按配置包覆盖当前订阅集合，并清理缺失订阅的本地文章；再次点击才会执行。",
+          "newDraftPreserved": true,
+          "button": "确认覆盖导入",
+          "errors": []
+        },
+        "pageTasks": [
+          {
+            "op": "remove-feed",
+            "status": 200,
+            "requests": 1,
+            "feedCount": [
+              6,
+              5
+            ],
+            "entryCount": [
+              72,
+              60
+            ],
+            "localPreserved": true,
+            "jobNotices": 0,
+            "errors": []
+          },
+          {
+            "op": "import-opml",
+            "status": 200,
+            "requests": 1,
+            "feedCount": [
+              6,
+              7
+            ],
+            "entryCount": [
+              72,
+              72
+            ],
+            "localPreserved": true,
+            "jobNotices": 0,
+            "errors": []
+          },
+          {
+            "op": "export-opml",
+            "status": 200,
+            "requests": 1,
+            "feedCount": [
+              6,
+              6
+            ],
+            "entryCount": [
+              72,
+              72
+            ],
+            "localPreserved": true,
+            "jobNotices": 0,
+            "errors": []
+          },
+          {
+            "op": "export-config",
+            "status": 200,
+            "requests": 1,
+            "feedCount": [
+              6,
+              6
+            ],
+            "entryCount": [
+              72,
+              72
+            ],
+            "localPreserved": true,
+            "jobNotices": 0,
+            "errors": []
+          }
+        ]
+      },
+      "draft85FeedCases": [
+        "discovery",
+        "feedRejection",
+        "removeFeed",
+        "pendingConfigImport",
+        "configRecovery",
+        "opmlRecovery"
+      ],
+      "changedSnapshot": {
+        "twoPages": {
+          "values": [
+            1440,
+            1442,
+            1441
+          ],
+          "status": 409,
+          "error": "订阅或设置在本页载入后已被修改，配置包未导入；已重新载入，请确认后再导入。",
+          "keptDraft": true,
+          "winnerFingerprintPreserved": true,
+          "noWriteOnReconfirm": true,
+          "requestsByA": 2
+        },
+        "changedWhileConfirmingDelete": {
+          "feedCount": [
+            6,
+            7
+          ],
+          "entryCount": [
+            72,
+            72
+          ],
+          "change": "订阅或设置已变化，请重新确认。",
+          "writes": 0,
+          "errors": []
+        }
+      },
+      "readerHostChecks": 8
+    },
+    "preview": {
+      "build": "preview-c0eca79bfbed",
+      "draft85FeedCases": [
+        "discovery",
+        "feedRejection",
+        "removeFeed",
+        "pendingConfigImport",
+        "configRecovery",
+        "opmlRecovery"
+      ],
+      "workspacePassLines": 24,
+      "feedSmoke": 6,
+      "readerHostChecks": 16
+    }
+  },
+  "macOS": {
+    "baseline": {
+      "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+      "isolated": true,
+      "cancelled": true,
+      "revoked": true,
+      "jsonFeeds": 6,
+      "opmlFeeds": 6,
+      "deleted": {
+        "2.xml": [
+          1,
+          0
+        ],
+        "3.xml": [
+          1,
+          0
+        ]
+      },
+      "counts": [
+        73,
+        61,
+        61,
+        49,
+        49
+      ],
+      "activeFeeds": [
+        6,
+        5,
+        6,
+        5,
+        6
+      ]
+    },
+    "candidate": {
+      "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+      "isolated": true,
+      "cancelled": true,
+      "revoked": true,
+      "jsonFeeds": 6,
+      "opmlFeeds": 6,
+      "deleted": {
+        "2.xml": [
+          1,
+          0
+        ],
+        "3.xml": [
+          1,
+          0
+        ]
+      },
+      "counts": [
+        73,
+        61,
+        61,
+        49,
+        49
+      ],
+      "activeFeeds": [
+        6,
+        5,
+        6,
+        5,
+        6
+      ]
+    },
+    "order": [
+      "before",
+      "afterDelete",
+      "afterOpml",
+      "afterDelete2",
+      "afterConfig"
+    ],
+    "deletedColumns": [
+      "is_deleted",
+      "remainingEntries"
+    ]
+  },
+  "rust": {
+    "baseline/app": {
+      "passed": 56,
+      "failed": 0,
+      "ignored": 0
+    },
+    "baseline/boundary": {
+      "passed": 35,
+      "failed": 0,
+      "ignored": 0
+    },
+    "baseline/shared": {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    "ci/app2": {
+      "passed": 60,
+      "failed": 0,
+      "ignored": 0
+    },
+    "ci/boundary2": {
+      "passed": 43,
+      "failed": 0,
+      "ignored": 0
+    },
+    "ci/presentation-final": {
+      "passed": 98,
+      "failed": 0,
+      "ignored": 0
+    },
+    "removedUntaggedReleases": {
+      "config": 4,
+      "remove": 1
+    }
+  },
+  "client": {
+    "directDependencies": [
+      "rssr-presentation"
+    ],
+    "passed": [
+      "destructive_confirmation_is_exclusive_and_bound_to_the_shown_snapshot",
+      "only_the_matching_delete_can_release_all_delete_buttons",
+      "confirmed_import_keeps_its_own_draft_and_does_not_cancel_a_new_prompt",
+      "opml_import_is_immediate_and_a_retry_owns_its_receipt",
+      "editing_even_back_to_the_same_value_invalidates_the_export_batch",
+      "each_format_owns_its_text_and_only_config_import_outlives_the_page"
+    ],
+    "auditOrder": [
+      "remove",
+      "importConfig",
+      "importOpml",
+      "exportConfig",
+      "exportOpml"
+    ],
+    "seededModel": {
+      "seed": "20261214",
+      "runs": 2048,
+      "stepsPerRun": 256,
+      "starts": [
+        2675,
+        4553,
+        14341,
+        14330,
+        14394
+      ],
+      "deniedWhileBusy": [
+        4710,
+        8167,
+        26253,
+        26173,
+        26112
+      ],
+      "discardedReplays": [
+        2412,
+        4135,
+        16668,
+        16208,
+        16489
+      ],
+      "discardedAfterEdit": [
+        0,
+        0,
+        0,
+        7476,
+        7483
+      ],
+      "acceptedReceipts": [
+        2401,
+        4101,
+        13000,
+        5478,
+        5564
+      ],
+      "edits": 60692,
+      "snapshotRevocations": 7371,
+      "mismatches": 0
+    }
+  },
+  "previewWith85": {
+    "prHead": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "draft": true,
+    "githubMergeCandidate": "7c2dc3498ca41c8043ca9bcf7e69b0529253cd9d",
+    "localResolvedTree": "c0eca79bfbed30c8ae56d057b50a57f0f6846c5b",
+    "overlapThisBatch": [
+      "crates/rssr-app/src/pages/feeds_page/facade.rs",
+      "crates/rssr-app/src/pages/feeds_page/intent.rs",
+      "crates/rssr-app/src/pages/feeds_page/off_page.rs",
+      "crates/rssr-app/src/pages/feeds_page/reducer.rs",
+      "crates/rssr-app/src/pages/feeds_page/sections/config_exchange.rs",
+      "crates/rssr-app/src/pages/feeds_page/session.rs",
+      "crates/rssr-app/src/pages/feeds_page/state.rs",
+      "crates/rssr-app/src/ui/runtime/characterization.transcript",
+      "crates/rssr-app/src/ui/runtime/failure_classes.rs",
+      "crates/rssr-app/src/ui/runtime/feeds.rs",
+      "docs/design/frontend-command-reference.md",
+      "docs/design/native-ui-preparation.md",
+      "scripts/browser/rssr_workspace_acceptance.cjs"
+    ],
+    "conflicts": [
+      "crates/rssr-app/src/pages/feeds_page/facade.rs",
+      "crates/rssr-app/src/pages/feeds_page/intent.rs",
+      "crates/rssr-app/src/pages/feeds_page/off_page.rs",
+      "crates/rssr-app/src/pages/feeds_page/reducer.rs",
+      "crates/rssr-app/src/pages/feeds_page/sections/config_exchange.rs",
+      "crates/rssr-app/src/pages/feeds_page/session.rs",
+      "crates/rssr-app/src/pages/feeds_page/state.rs",
+      "crates/rssr-app/src/ui/runtime/characterization.transcript",
+      "crates/rssr-app/src/ui/runtime/failure_classes.rs",
+      "crates/rssr-app/src/ui/runtime/feeds.rs",
+      "scripts/browser/rssr_workspace_acceptance.cjs"
+    ],
+    "merged": false,
+    "testOnlyOrderingFix": "ce18a3e62fc382f116b309efbb23d7f5e0d2160c",
+    "independentBoundary": 43,
+    "hostTests": 60
+  },
+  "localCI": {
+    "macOSWorkspaceTemporaryAPFS": {
+      "passed": 1431,
+      "failed": 0,
+      "ignored": 6
+    },
+    "macOSBoundaries": {
+      "passed": 188,
+      "failed": 0,
+      "ignored": 1
+    },
+    "linuxPackages": [
+      "rssr-domain",
+      "rssr-application",
+      "rssr-presentation",
+      "rssr-api",
+      "rssr-infra",
+      "rssr-cli",
+      "rssr-web",
+      "rssr-app"
+    ],
+    "tools": {
+      "node": 17,
+      "actionlint": "1.7.12",
+      "releaseUi": 27
+    },
+    "web": {
+      "default": 419,
+      "amethyst-glass": 198,
+      "theme-matrix": 3,
+      "feed-smoke": 6
+    },
+    "android": {
+      "abi": "arm64-v8a",
+      "api": 34,
+      "fixtureVersion": "9.87.65",
+      "deviceTested": false
+    },
+    "serverLong": {
+      "scenarios": 30,
+      "checks": 142
+    },
+    "browserSuites": [
+      "response_probe",
+      "reader_host",
+      "workspace",
+      "entries_lifecycle",
+      "directory_window",
+      "directory_window_boundaries",
+      "directory_window_review",
+      "directory_page_order",
+      "native_preparation",
+      "transport"
+    ],
+    "wasmContracts": {
+      "passed": 116,
+      "failed": 0,
+      "ignored": 0
+    },
+    "pages": {
+      "status": "pass",
+      "feeds": 2,
+      "articles": 6,
+      "reloadResets": true
+    }
+  },
+  "earlierAttempts": {
+    "reading": "Directory boundary failed while capturing navigation. Same script passed all 11 cases on retry.",
+    "reading-tail": "Directory page-order seed startup timed out. Retried from that suite without changes.",
+    "probe": "Initial port overlap, then a fixture replacement timeout. Isolated runs with longer setup wait.",
+    "return": "Seed with archive_after_months=0 gave HTTP 400. Reused valid 120-month workspace setting.",
+    "conflicts": "Compared stale fingerprint to pre-write snapshot. Now compare to winner snapshot.",
+    "native": "The first query expected physical row removal. Verified active rows and tombstones separately.",
+    "preview-rules": "Temporary merge checked the prior error after starting a retry. Moved the check before retry in the test-only tree."
+  },
+  "notCovered": [
+    "Android device",
+    "iOS device",
+    "Linux GUI",
+    "Windows GUI",
+    "manual H01-H06",
+    "Android B08 physical touch",
+    "cross-client idempotency"
+  ],
+  "evidenceSha256": {
+    "ci/receipts": "c5214ac15dfcd8940993fa05ec910a1511d3a4cb0d14dc8c59df67ae964f7daa",
+    "ci/preview-resolution.patch": "bd22eb94af5d8c82fb3696a07865ac54311b2769028bbe2c59c7da613dde705e",
+    "ci/preview-resolution-fixed.patch": "6801c3a3533b388996200810be6feba91be750d737537fcd937238e174dd58a2",
+    "ci/serial/feed-smoke/assertions.json": "813e342fa0ad16c75d5160e3703159c96dfbc7378eb8e982f2648a34b8c2ea64",
+    "ci/serial/acceptance/assertions.json": "ec7221d39a5e3318b3a9f35437b9e79c4c6519d10cffd9718f396e05b51381e8",
+    "ci/preview-rules.log": "47fc57d3d1f4dd7f2cf2f7ccdb70bfd1870d779dbb54fc54d22b5b61a0cf1abe",
+    "ci/preview-fixed.log": "e0afc41a599a29de435b804bedc858b320734066778e38996e77842f01a6a089",
+    "baseline/active/results.json": "96ffd2520d182033ffe1350e1aa65139630b43d7c9866739f128017ad198d6a5",
+    "candidate/active/results.json": "a720f91107f4f4601e3985e991433224689261bab48ef5e576341ea52180f1d1",
+    "baseline/red-web/run.log": "14fefa87106d213035299fd31effc6ee06e587ede6fec763331a197bbb1ae4b4",
+    "baseline/probe-solo/run.log": "a2b1b132882d6e1c4791cd25f02fb102d362983dd8898825e999a2ea0633a2bd",
+    "ci/probe2-result/run.log": "e9acfea27c731af3c91e819847d6d8eddf2b154d24afd48475244e6672b1be51",
+    "ci/feed85/feedback.json": "811123274492640314495a7a07b3275949020dd4766c09f6a81011288e831cea",
+    "ci/workspace/workspace/run.log": "6543768ed4d75b8439bea1fda86358ba0a14e1f9b8c584408123bc273e81876e",
+    "ci/narrow/exchange.png": "c0184476fcdeb5a02aeee358d64665f01e2c64dfd91bc2792bef0877a0600a81",
+    "ci/return2.log": "8d648a49bc51cc40bf4f2c6f105ffc5d6788d6f1d234fe6e4b21b496d972a070",
+    "ci/return2/reopened.png": "1bc79090ec118f369fa8d4de30310203a4c6391aa148449dfcf997d1f3a30271",
+    "ci/local-return.log": "e0b553ef2983fc92441779884771a16df6b591673b0fffa35fc4441afd35756b",
+    "ci/conflicts2.log": "4a20427073f1a27d47e3017cbb8490013e9f1f8037c8ef167a8da40f2c5d0c5d",
+    "ci/conflicts2/changed.png": "7cb1ee9ef154762c1747002e41d451306e4d2676328eef1716229c78102bd946",
+    "ci/conflicts2/conflict.png": "1c760d3f4e4e97077d7534c20bb7834bbd6ee9533ae668bbb148a8b3f7a6a572",
+    "ci/audit.log": "1fe8578fe1573ebca2cf9a0c8c4851be7571101191b3c13ebb01e49b347978fd",
+    "ci/app2.log": "a77c92a78cb87755ffbd7a437f7f8fc33692e8e11ae4770743fedb613c39a753",
+    "ci/boundary2.log": "858194f771c4bfd2ec4da0402936a9be8cae9798c03ad84d9fb8a435481c2398",
+    "ci/apfs-workspace.log": "5c16d7df57aba634bcea74a94f896ca982da4bd4f47f08a0988b89c59ee9982d",
+    "ci/wasm-contract.log": "2197e2805f76429c8e9e4c87a2c396866ddfc62e51be053239d8f895fc0b1e5e",
+    "ci/client.log": "c47248778fa1fcc23141c46f5d851d6dcef23adbc1b1282e232641b41a0d6edf",
+    "client/src/main.rs": "9a1fe366e8118918f9ba0da3e985deb1584d35249c754eb99eb30419576bbcd5",
+    "client/src/bin/audit.rs": "b00821716ea6b27b0367879c568a69338fbd3f22ecec906f798862df6d2addc9",
+    "conflicts2.cjs": "ca202d8c4fbc704389b6a90ee500650e0d51443764d90da23e497d9d6452f3fa",
+    "return-config-2.cjs": "bb0ae181fbcbf2be18f64a7af8265de9914b3e9897caf95232cdd71361cb360d",
+    "local-return.cjs": "af36f513c0ab906932ae9010cc20396f128d26897f024c5ba2690a226c0df8cc",
+    "new-probe-2.cjs": "97f1bcef97412d2c88ed2cdb9e4f25d00b741288c74cccf9404fc9e49043189e",
+    "native-flows.py": "febfbd4fc6424de6810e402e76851d47ed033de97939be810a05a6396f869c17",
+    "preview/target/feed85/feedback.json": "e444a7530a4f8b1c4bfde3755f96fdcb5d2c0e06003f035e3a64c26b0470c0eb",
+    "preview/target/workspace/run.log": "6543768ed4d75b8439bea1fda86358ba0a14e1f9b8c584408123bc273e81876e"
+  }
+}

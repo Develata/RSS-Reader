@@ -48,7 +48,7 @@
 
 | 日期 | 记录 |
 | --- | --- |
-| 2026-12-14 | [共享逻辑第 6 项 · 订阅发现、编辑与刷新](./2026-12-14-subscription-operations.md) · [共享逻辑第 5 项 · 阅读位置、快捷键与下拉刷新](./2026-12-14-reading-input.md) |
+| 2026-12-14 | [共享逻辑第 6 项 · 删除确认、配置导入与 OPML](./2026-12-14-subscription-exchange.md) · [共享逻辑第 6 项 · 订阅发现、编辑与刷新](./2026-12-14-subscription-operations.md) · [共享逻辑第 5 项 · 阅读位置、快捷键与下拉刷新](./2026-12-14-reading-input.md) |
 | 2026-12-13 | [阅读器第 4 项本地验收 · macOS 实窗与正式 Web 双视口](./2026-12-13-reader-native-verification.md) · [正文和状态消息](./2026-12-13-reader-body-status.md) · [阅读动作与访问归属](./2026-12-13-reader-actions.md) · [文章信息、原文与图片查看](./2026-12-13-reader-metadata.md) |
 | 2026-12-06 | [列表往返 PR 合并、共享文章写入与浏览偏好队列、离页回执归属](./2026-12-06-article-write-queues.md) |
 | 2026-12-06 | [目录 PR 合并、列表筛选与勾选、正文返回位置的共享 Rust 规则](./2026-12-06-list-reader-return.md) |
