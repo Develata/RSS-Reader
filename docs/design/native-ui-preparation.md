@@ -72,13 +72,13 @@
 - 图片激活消息携带已有的 `load_generation` 文本值；宿主解析代次，共享库确认正文已就绪、代次匹配且图片地址非空白后才打开。换文章及重新访问同一文章时，迟到消息均不能打开旧图片。图片状态仍只保存资源引用与替代文本，不复制 Reader 状态或新增访问计数器。
 - `scripts/check_reader_rule_boundary.py` 用同一生产源码和既有测试编译独立测试程序，显式链接 `rssr-api`、`rssr-domain`、`rssr-infra`、serde 和 url；本机依赖构建不得出现 Dioxus/web-sys/Wry/Tao。正文选择加入后使用真实 infra 清洗，不创建 Cargo package 或替身状态/清洗器。CI 的现有检查步骤移到 `rssr-infra` job 复用依赖缓存；完整 app 测试继续验证装配。原批证据见[规则交接](../handoffs/2026-10-30-reader-rule-boundary.md)，扩充后的 35 项见[正文选择交接](../handoffs/2026-10-31-reader-body-boundary.md)。
 
-## Settings 草稿与回填边界（2026-10-31）
+## Settings 草稿与回填边界（2026-12-14）
 
-- 页面私有的 `draft_edits.rs` 继续独占 submitted/pending 补丁转换；`request_lifecycle.rs` 继续管理读取身份、保存/下载共享门禁及暂存读取。读取真正投影时再比较 App 的设置版本，包括写入结束后释放的读取；版本已变则显示当前设置，不再次应用旧回执。
-- `draft_projection.rs` 接收已有编辑、存储设置、上次 CSS、数值提示代次及回填来源，返回草稿和发布决定。保持 stored → submitted → pending；未编辑数值字段即使值相同也更新提示代次，编辑字段保留提示；仅 CSS 实际改变使旧文件导入失效。读取/下载和保存成功分别沿用原预设选择、显式 CSS 预览保留规则。
-- `save_policy.rs` 直接使用 domain 的 CSS 校验，摆脱含 Dioxus 组件的 `themes` 聚合模块；仍只校验和规范化已编辑字段。成功仅清除 submitted，失败把 submitted 放回后来 pending 下方；状态文字本身不算保存确认，结果未知继续使用既有提示。
-- `SettingsPageSession` 仍是页面状态持有者，采集事实、按原顺序发布 Signal、更新 ThemeController 和预览；预设识别、文件选择、任务作用域、Shell 恢复草稿以及保存/下载命令装配留在当前适配层。未增加通用控制器或另一份草稿，不改变 Backend、配置格式与 0.2.x 密度兼容。
-- `scripts/check_settings_rule_boundary.py` 只构建既有 API/application/domain 依赖图，再直接编译同一生产模块及普通 Rust 事件序列；拒绝 Dioxus/web-sys/Wry/Tao。它与完整 app 的 Dioxus 集成测试分别验证规则独立性和实际装配，挂入已有 `rssr-api` CI job。具体源码、环境与覆盖范围见[本批交接](../handoffs/2026-10-31-settings-rule-boundary.md)。
+- 每次打开设置建立一个 [SettingsSession](../../crates/rssr-presentation/src/settings.rs)。独立 Rust 程序和页面用同一组公开操作。已存设置、已提交字段和后续编辑依次叠加，数值解析提示按字段回填。选择预设、实际预览、文件操作与持久化留在宿主。
+- 设置补丁沿用同一个值类型。字段、序列化、覆盖次序与校验随设置模型放在 domain，原有 `rssr_application::SettingsPatch` 与 `rssr_application::settings_service::SettingsPatch` 路径继续可用。服务、事务与跨端传输保留原职责。只用默认共享库的调用者无需异步运行时。
+- 保存和实际下载共用写入入口。提交前检查已改 CSS，页大小 0 仅在发出的补丁中规范化。新读取取代旧读取，成功写入使早先的读取失效。写入结束时才释放仍有效的暂存值，并在回填时核对全局版本。每次回执都交给发起操作的会话，其他会话或已消费的凭据不能结束当前请求。
+- 保存回执须包含实际存储结果。仅有提示文字、明确失败或结果未知时都要恢复未确认的编辑，后来的编辑优先。成功仅清除这一批，后续未保存修改仍在。宿主继续负责错误分类、Shell 草稿、主题发布、预设识别和异步任务。
+- `scripts/check_settings_rule_boundary.py` 用应用实际使用的适配代码与共享库验证普通 Rust 边界。另由只依赖共享库的程序验证独立使用。保留[原边界交接](../handoffs/2026-10-31-settings-rule-boundary.md)作历史对照。
 
 ## Reader 宿主入口（2026-10-30）
 
@@ -127,10 +127,10 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 | `pages/entries_page/directory/window.rs` | 可变行高缓存、可见范围、占位高度、测量变化时的锚点补偿、未挂载目标与焦点保留 | 当前挂载行与视口测量、同步键盘默认动作、提交确认后的滚动/聚焦 |
 | [`rssr_presentation::reader`](../../crates/rssr-presentation/src/reader.rs) | 阅读快捷键、导航目标、按钮可用性、文章信息、正文、图片查看、消息、重读计划和访问归属 | 过滤平台输入，执行导航和 session 命令，绘制正文，发送通知 |
 | `rssr-presentation::subscriptions`、`pages/feeds_page/off_page.rs` | 发现和编辑准入、删除与配置确认、交换草稿及提交归属、排序要求、快照代次、刷新摘要与提示期限、离页反馈 | 持有页面和 App 的任务作用域、工作区锁及计时器，应用设置并显示提示。[订阅命令契约](./frontend-command-reference.md#订阅相关) |
-| `pages/settings_page/numeric_input.rs` | 根据字段和输入文本解析数值，按字段投影代次决定提示 | 控件提供输入、焦点和输入法交互。会话更新草稿、发布预览并使旧的 CSS 文件导入失效。[输入和回填契约](./native-control-adapter-contracts.md#输入和回填) |
+| `rssr-presentation::settings::NumericField` | 数值解析和按字段代次保留提示 | 输入、焦点、输入法及 CSS 导入失效。[输入和回填契约](./native-control-adapter-contracts.md#输入和回填) |
 | `hooks/use_mobile_back_navigation/policy.rs` | history/fallback 选择、系统返回决策、首页提示及代次、超时和恢复前台 | 页面 dismiss 事实、路由事实、signal 投影、计时器、位置采集与 Android 任务结束 |
 | `ui/shell/settings_read_lifecycle.rs` | App 设置启动/只读读取、在途请求合并、页面读取归属、旧回执与错误归属 | App 任务作用域、命令执行、ThemeController 存储与响应式状态发布 |
-| `pages/settings_page/{draft_edits,draft_projection,request_lifecycle,save_policy}.rs` | 逐字段编辑/保存/恢复、回填来源、预览保留及字段提示代次 | 页面 Signal、ThemeController、预设识别、文件导入、命令和任务作用域 |
+| `rssr-presentation::settings::SettingsSession` | 逐字段编辑、保存与恢复、读写归属、回填与按钮状态 | 页面 Signal、ThemeController、预设识别、文件导入、命令与任务作用域 |
 | `rssr-presentation::article_list::ListRequests`、`pages/entries_page/request_lifecycle.rs` | 初始化/查询的独立代次、偏好就绪准入、旧结果过滤、写入后重查决策、列表到达后的返回页码顺序 | 页面任务作用域、命令执行、位置存储读取、signal 发布与既有查询触发 effect |
 
 这些模块不直接查询数据库或网络。业务动作继续走 facade/session → `UiCommand` → runtime → `Backend` → application；平台 I/O 由 infra 的本地或 HTTP 适配器承担。前端交互状态不下沉到 application/domain，不建立另一份文章数据或第二套业务状态。
@@ -225,7 +225,7 @@ Android 展开一个包含 597 篇文章的来源月份时，渲染 trace 显示
 - Entries 的 write_lifecycle.rs 输出写入准入和有序回执，后续读取映射到完整 Reread；preferences_policy.rs 只保留就绪准入，App 保存队列和来源编辑排序不变。
 - Reader 的 `result_lifecycle.rs` 将请求身份和页面状态交给共享库核对；主线的读取恢复、只读刷新和离页写入回执不变。
 - Feeds 由共享订阅规则提供编辑状态、读取代次和反馈规则，保留类型化失败、配置指纹与 App 作业。
-- Settings 的 draft_edits.rs 独占 submitted/pending 补丁转换和失败恢复，request_lifecycle.rs 独占读取身份、写入门禁和暂存读取；状态字段私有，session 仅经转换方法装配副作用。save_policy.rs 只准备逐字段补丁和汇总回执；stored → submitted → pending 规则不变。旧分支的整份草稿替换策略已退役。
+- Settings 通过共享会话接纳读写并投影草稿，宿主保留预览与异步任务。见[设置边界](#settings-草稿与回填边界2026-12-14)。
 - 保留 main 的主题卡片、导入与恢复默认仅预览、统一显式保存和离页撤销预览；主题文件归属、严格 UTF-8、可恢复文件错误和原生 BOM 传输兼容保留。数值解析提示改为字段投影代次，不影响逐字段保存。
 - 验收与未来控件输入/取消边界见[适配契约](./native-control-adapter-contracts.md)和[验收入口](../testing/native-control-acceptance.md)。旧 BrowserStore 场景由当前真实服务器入口替换。
 
