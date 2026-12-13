@@ -927,10 +927,16 @@ async function checkHomeRefreshAndGestures(client) {
     assertThat('pull starting away from top does not refresh', requestCount() === beforePull, {requests: requestCount()});
     await evaluate(client, 'window.scrollTo(0, 0)');
     held = holdFetches();
-    const phase = await touchPull(client, 130);
+    // In-flight feedback covers the title. Use the same exposed target both times.
+    const target = '[data-slot="entry-card-meta"]';
+    const phase = await touchPull(client, 130, target);
     assertThat('top pull arms at threshold', phase === 'armed', {phase});
     await waitFor(client, `document.querySelector('[data-action="activate-home"]').dataset.refreshState === 'refreshing'`);
     await bothHeld(held);
+    const secondPhase = await touchPull(client, 130, target);
+    assertThat('a second pull stays idle during refresh',
+      secondPhase === 'idle' && held.waiting() === 2 && requestCount() === beforePull + 2,
+      {secondPhase, beforePull, requests: requestCount()});
     await clickSelector(client, '[data-action="activate-home"]');
     await sleep(150);
     assertThat('pull and Home share in-flight refresh', requestCount() === beforePull + 2, {beforePull, requests: requestCount()});
@@ -1507,6 +1513,43 @@ async function checkNavCollapse(client) {
   await setViewport(client, width, height, true, deviceScaleFactor);
 }
 
+// Exercise both sides of cancellation within the same two-second restoration.
+// Disable Chromium's own anchoring so it cannot produce the expected correction.
+async function checkActiveRestoration(client, label, adjacent, centre) {
+  const saved = await evaluate(client, 'scrollTo(0, 2800); scrollY');
+  await clickSelector(client, `[data-nav="${adjacent}"]`);
+  await waitFor(client, `location.pathname !== '/entries/1' && document.querySelector('[data-page="reader"][data-position-ready="true"]') !== null`);
+  const start = await evaluate(client, 'history.back(); performance.now()');
+  const near = async y => Math.abs(await evaluate(client, 'scrollY') - y) < 4;
+  await waitUntil('the original reading position', 5000, async () =>
+    await evaluate(client, `!!document.querySelector('[data-position-key="reader:1"][data-position-ready="true"]')`) && await near(saved));
+  const first = `document.querySelector('[data-layout="reader-body"] p')`;
+  const original = await evaluate(client, 'document.documentElement.style.overflowAnchor');
+  try {
+    await evaluate(client, `document.documentElement.style.overflowAnchor = 'none'; ${first}.style.paddingTop = '120px'`);
+    await waitUntil('correction after layout growth', 2000, () => near(saved + 120));
+    const corrected = await evaluate(client, 'scrollY');
+    assertThat(`${label}: a delayed layout change keeps the anchor in place`, Math.abs(corrected - saved - 120) < 4, {saved, corrected});
+
+    // A hidden paragraph shifts block identities without moving any content.
+    await evaluate(client, `${first}.insertAdjacentHTML('beforebegin', '<p hidden id="missing-anchor"></p>')`);
+    await waitUntil('fallback to the saved coordinate', 2000, () => near(saved));
+    assertThat(`${label}: a missing anchor falls back to the saved coordinate`, await near(saved), {saved});
+
+    await client.send('Input.dispatchMouseEvent', {type:'mouseWheel', ...centre, deltaX:0, deltaY:160});
+    await waitUntil('manual wheel scroll', 2000, () => evaluate(client, `scrollY > ${saved + 100}`));
+    const manual = await evaluate(client, 'scrollY');
+    await evaluate(client, `document.querySelector('#missing-anchor').remove(); ${first}.style.paddingTop = '300px'`);
+    await sleep(350);
+    const {y, elapsed} = await evaluate(client, `({y: scrollY, elapsed: performance.now() - ${start}})`);
+    assertThat(`${label}: user scrolling stops further correction before expiry`,
+      elapsed < 2000 && Math.abs(y - manual) < 4, {manual, y, elapsed});
+  } finally {
+    await evaluate(client, `document.querySelector('#missing-anchor')?.remove(); ${first}.style.removeProperty('padding-top');
+      document.documentElement.style.overflowAnchor = ${JSON.stringify(original)}`);
+  }
+}
+
 async function checkReadingPosition(client) {
   const longBody = Array.from({length: 2000}, (_, i) =>
     `<p>Block ${i}: ${'Reading position performance. '.repeat(12)}</p>`).join('');
@@ -1597,6 +1640,7 @@ async function checkReadingPosition(client) {
       const actual = await scrollY();
       assertThat(`${label}: ${edge} edge is captured`, Math.abs(actual - expected) < 4, {expected, actual});
     }
+    await checkActiveRestoration(client, label, adjacent, centre);
   }
   await setViewport(client, width, height, true, deviceScaleFactor);
 }
