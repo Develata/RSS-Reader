@@ -1864,6 +1864,59 @@ async function checkReaderThemeMatrix(client) {
   }
 }
 
+async function checkSubscriptionReceipts(client, feedUrl) {
+  const input = '[data-field="feed-url-input"]';
+  const add = '[data-action="add-feed"]';
+  const choices = '[data-action="select-feed-candidate"]';
+  const site = '/discover/two-feeds.html';
+  const url = path => harness.feeds.base + path;
+  const feeds = async () => (await serverState('/api/v1/feeds')).feeds;
+  const row = `document.querySelector('[data-feed-url="${feedUrl}"]')`;
+  const success = await evaluate(client, `${row}.dataset.lastSuccessAt`);
+  const stored = (await feeds()).find(feed => feed.url === feedUrl);
+  harness.feeds.failNext(new URL(feedUrl).pathname);
+  await evaluate(client, `${row}.querySelector('[data-action="refresh-feed"]').click()`);
+  await waitFor(client, `${row}?.dataset.refreshState === 'failed'`);
+  const failure = await evaluate(client, `(() => {
+    const card = ${row};
+    return {success: card.dataset.lastSuccessAt, attempt: card.dataset.lastFetchedAt,
+      label: card.querySelector('[data-action="refresh-feed"]').title, text: card.innerText};
+  })()`);
+  const failed = (await feeds()).find(feed => feed.url === feedUrl);
+  assertThat('failed refresh preserves the earlier success in the card and server',
+    success && success === failure.success && BigInt(failure.attempt) > BigInt(success) &&
+    failure.text.includes('最近失败') && failure.label.includes('最近尝试') && failure.label.includes('最近成功') &&
+    failure.text.includes(failure.label.replace('刷新来源 · ', '')) && failed.fetch_error && stored.last_success_at &&
+    JSON.stringify(stored.last_success_at) === JSON.stringify(failed.last_success_at), failure);
+
+  const held = harness.feeds.hold(path => path === site);
+  const draft = url('/new/later-draft.xml');
+  try {
+    await fillField(client, input, url(site));
+    await clickSelector(client, add);
+    await waitUntil('discovery at the server', 15000, async () => held.waiting() === 1);
+    await fillField(client, input, draft);
+    await evaluate(client, `document.querySelector('[data-layout="feed-form"]').requestSubmit()`);
+  } finally {
+    held.release();
+  }
+  await waitFor(client, `!document.querySelector('${add}').disabled`);
+  assertThat('a pending discovery ignores a second submit and keeps the new draft',
+    harness.feeds.count(site) === 1 && harness.feeds.count('/new/later-draft.xml') === 0 &&
+    await evaluate(client, `document.querySelector('${input}').value === ${JSON.stringify(draft)} && !document.querySelector('${choices}')`));
+  await fillField(client, input, url(site));
+  await clickSelector(client, add);
+  await waitFor(client, `document.querySelectorAll('${choices}').length === 2 && !document.querySelector('${choices}').disabled`);
+  const review = url('/new/reviews.xml');
+  await evaluate(client, `[...document.querySelectorAll('${choices}')].find(button => button.textContent.includes(${JSON.stringify(review)})).click()`);
+  await waitFor(client, `!!document.querySelector('[data-feed-url="${review}"]') && document.querySelector('${input}').value === ''`);
+  const saved = (await feeds()).map(feed => feed.url);
+  assertThat('only the selected discovery candidate is persisted and fetched once',
+    saved.length === 2 && saved.includes(feedUrl) && saved.includes(review) &&
+    harness.feeds.count('/new/news.xml') === 0 && harness.feeds.count('/new/reviews.xml') === 1, {saved});
+  await captureArtifact(client, 'subscription-receipts');
+}
+
 /// A first run: the server creates the library; the page adds a subscription through the form,
 /// refreshes it and opens its entries.
 async function checkFeedSmoke(client) {
@@ -1883,6 +1936,7 @@ async function checkFeedSmoke(client) {
   })()`, 90000);
   assertThat('the added subscription was fetched when added and when refreshed',
     harness.feeds.count(`/new/${name}.xml`) === 2, {fetches: harness.feeds.count(`/new/${name}.xml`)});
+  await checkSubscriptionReceipts(client, feedUrl);
   await evaluate(client, `${card}.querySelector('[data-nav="feed-entries"]').click()`);
   await selectorExists(client, '[data-page="entries"][data-entry-scope="feed"]', 90000);
   await textShown(client, `Added fixture entry ${name}`, '[data-slot="entry-card-title"]');
