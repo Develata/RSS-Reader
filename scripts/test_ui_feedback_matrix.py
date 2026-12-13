@@ -528,11 +528,15 @@ class WorkflowResultsTests(unittest.TestCase):
         base = dict(article="reader:100", ready="true", bars="visible", scroll=1300, search=False)
         point = dict(base, paragraph=True, pointer="touch", trusted=True, selected=False, id=6, focus="toggle-search")
         events = [dict(base, type="start"), dict(base, type="escape", search=True, focus="INPUT"),
-                  dict(point, type="pointerdown"), dict(point, type="pointerup"),
-                  dict(point, type="click", focus="reader-shortcut-scope", detail=1),
+                  dict(point, type="pointerdown", time=47692, now=47958.8), dict(point, type="pointerup", time=48142),
+                  dict(point, type="click", time=48142, now=48437.7, focus="reader-shortcut-scope", detail=1),
                   dict(base, type="data-reader-controls", bars="hidden"), dict(base, type="end", bars="hidden")]
+        # 450 ms is eligible even with slower callback delivery. The observed 738.1 ms
+        # event gap cannot explain a transition, even if a report claims one.
         for index, change in [(0, {}), (2, {"focus": "INPUT"}), (2, {"paragraph": False}), (3, {"id": 8}),
                               (3, {"type": "pointercancel"}), (4, {"trusted": False}), (4, {"detail": 2}),
+                              (4, {"time": 48430.1}), (4, {"time": 48142.1, "now": 48143}),
+                              (4, {"time": 47691}), (2, {"time": None}), (4, {"time": True}),
                               (4, {"selected": True}), (5, {"bars": "visible"}), (6, {"scroll": 1302}),
                               (6, {"article": "reader:99"})]:
             with self.subTest(change=change):

@@ -112,9 +112,9 @@ def search_tap(data):
         raise ValueError("article changed or was not ready during search tap")
     actions = [e for e in events if e["type"] in
                ("escape", "pointerdown", "pointerup", "pointercancel", "click", "data-reader-controls")]
-    if [e["type"] for e in actions] != ["escape", "pointerdown", "pointerup", "click", "data-reader-controls"]:
-        raise ValueError("expected Escape, one complete touch, one click and one toolbar transition")
-    escape, down, up, click, change = actions
+    if [e["type"] for e in actions[:4]] != ["escape", "pointerdown", "pointerup", "click"]:
+        raise ValueError("expected Escape, one complete touch and one click")
+    escape, down, up, click = actions[:4]
     if not (escape["search"] and escape["focus"] == "INPUT" and down["focus"] == "toggle-search"):
         raise ValueError("Escape did not restore focus to search before touch")
     if type(down["id"]) is not int or down["id"] != up["id"] or click["detail"] != 1 or any(
@@ -123,6 +123,16 @@ def search_tap(data):
         for e in (down, up, click)
     ):
         raise ValueError("expected one trusted tap on the intended, unselected paragraph")
+    # Match reading_controls.js. Listener delivery (now) can lag the event by
+    # hundreds of milliseconds and pointerup is not the end of this check.
+    start, end = down.get("time"), click.get("time")
+    if any(type(t) not in (int, float) or not math.isfinite(t) or t < 0 for t in (start, end)):
+        raise ValueError("missing or invalid Android tap event timestamps")
+    if not 0 <= end - start <= 450:
+        raise ValueError(f"pointerdown to click outside the 0–450 ms tap interval: {end - start:.3f} ms")
+    if len(actions) != 5 or actions[4]["type"] != "data-reader-controls":
+        raise ValueError("expected one toolbar transition after the click")
+    change = actions[4]
     if any(e["bars"] != "visible" for e in (escape, down, up, click)) or any(
         e["bars"] != "hidden" or e["search"] or abs(e["scroll"] - down["scroll"]) > 1
         for e in (change, events[-1])
