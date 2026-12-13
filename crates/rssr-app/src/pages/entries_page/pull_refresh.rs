@@ -1,11 +1,9 @@
 use std::{cell::Cell, rc::Rc};
 
 use dioxus::prelude::*;
+use rssr_presentation::pull_refresh::{Gesture, Phase, TouchSample};
 
 use crate::ui::AppShellState;
-
-mod gesture;
-use gesture::{Gesture, Phase, TouchSample};
 
 #[component]
 pub(super) fn PullRefresh() -> Element {
@@ -26,7 +24,7 @@ pub(super) fn PullRefresh() -> Element {
             // Coordinate changes stay local; only a new visible phase updates UI.
             let mut gesture = Gesture::default();
             while let Ok(sample) = eval.recv::<TouchSample>().await {
-                let refresh = gesture.update(sample, shell.refresh_state().is_refreshing());
+                let refresh = gesture.update(sample, shell.is_refreshing());
                 let next = gesture.phase();
                 if next != *phase.peek() {
                     phase.set(next);

@@ -51,7 +51,7 @@ impl FeedsPageSession {
     }
 
     pub(crate) fn is_refreshing(self) -> bool {
-        self.shell.refresh_state().is_refreshing()
+        self.shell.is_refreshing()
     }
 
     pub(crate) fn set_feed_url(self, value: String) {

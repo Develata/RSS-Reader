@@ -1,38 +1,47 @@
-//! Pure gesture policy. Adapters report points, target facts and scroll capacity;
-//! this module owns movement history, eligibility, phase and release decisions.
+//! Pull-to-refresh policy for the global article list.
+//! Feed samples in order and drop the gesture when its view goes away.
 use serde::Deserialize;
 
 const THRESHOLD: f64 = 80.0;
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "lowercase")]
-enum TouchKind {
+pub enum TouchKind {
     Start,
     Move,
     End,
     Cancel,
 }
 
+/// Viewport coordinates in logical pixels (CSS px), with y increasing downwards.
 #[derive(Debug, Clone, Copy, Deserialize)]
-struct Point {
-    x: f64,
-    y: f64,
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
 }
 
+/// Facts at the time of this event. Report both scroll directions so a
+/// reversal can be checked against the last point, including on release.
 #[derive(Debug, Clone, Copy, Deserialize)]
-pub(super) struct TouchSample {
-    kind: TouchKind,
-    point: Option<Point>,
-    at_top: bool,
-    on_control: bool,
-    has_selection: bool,
-    nested_above: bool,
-    nested_below: bool,
-    touches: usize,
+pub struct TouchSample {
+    pub kind: TouchKind,
+    /// Current contact, or the released contact on End. Missing points cancel.
+    pub point: Option<Point>,
+    /// The outer page is at its upper edge.
+    pub at_top: bool,
+    pub on_control: bool,
+    pub has_selection: bool,
+    /// Any nested scroll ancestor has content above its visible area.
+    pub nested_above: bool,
+    /// Any nested scroll ancestor has content below its visible area.
+    pub nested_below: bool,
+    /// Contacts still down after this event (zero on a valid release).
+    pub touches: usize,
 }
 
+/// Feedback only. Even an armed pull can be cancelled at release.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Phase {
+pub enum Phase {
     #[default]
     Idle,
     Pulling,
@@ -42,74 +51,93 @@ pub(super) enum Phase {
 struct Tracking {
     start: Point,
     last_y: f64,
-    distance: f64,
 }
 
+/// One instance per mounted list. The visible phase does not authorize a job.
+///
+/// ```
+/// use rssr_presentation::pull_refresh::{Gesture, Phase, Point, TouchKind, TouchSample};
+///
+/// let mut gesture = Gesture::default();
+/// let start = TouchSample {
+///     kind: TouchKind::Start, point: Some(Point { x: 30.0, y: 100.0 }),
+///     at_top: true, on_control: false, has_selection: false,
+///     nested_above: false, nested_below: false, touches: 1,
+/// };
+/// let drag = TouchSample {
+///     kind: TouchKind::Move, point: Some(Point { x: 30.0, y: 185.0 }), ..start
+/// };
+/// let release = TouchSample { kind: TouchKind::End, touches: 0, ..drag };
+/// assert!(!gesture.update(start, false));
+/// assert!(!gesture.update(drag, false));
+/// assert_eq!(gesture.phase(), Phase::Armed);
+/// // Another control started a refresh before the finger lifted.
+/// assert!(!gesture.update(release, true));
+/// assert_eq!(gesture.phase(), Phase::Idle);
+/// assert!(!gesture.update(release, false));
+/// // A fresh gesture can request one refresh even without a move sample.
+/// assert!(!gesture.update(start, false));
+/// assert!(gesture.update(release, false));
+/// ```
 #[derive(Default)]
-pub(super) struct Gesture(Option<Tracking>);
+pub struct Gesture(Option<Tracking>);
 
 impl Gesture {
-    pub(super) fn phase(&self) -> Phase {
-        match &self.0 {
-            Some(tracking) if tracking.distance >= THRESHOLD => Phase::Armed,
-            Some(tracking) if tracking.distance > 8.0 => Phase::Pulling,
-            _ => Phase::Idle,
+    pub fn phase(&self) -> Phase {
+        let Some(tracking) = &self.0 else { return Phase::Idle };
+        let distance = tracking.last_y - tracking.start.y;
+        if distance >= THRESHOLD {
+            Phase::Armed
+        } else if distance > 8.0 {
+            Phase::Pulling
+        } else {
+            Phase::Idle
         }
     }
 
-    pub(super) fn update(&mut self, sample: TouchSample, refreshing: bool) -> bool {
+    /// Returns true once on an eligible release. The host owns the refresh
+    /// job and reports whether it is in progress on each sample.
+    pub fn update(&mut self, sample: TouchSample, refreshing: bool) -> bool {
+        // Only a valid start or move continues tracking. Every early return
+        // consumes the previous state, including an armed but invalid release.
+        let previous = self.0.take();
         let expected_touches = match sample.kind {
             TouchKind::Start | TouchKind::Move => 1,
-            TouchKind::End | TouchKind::Cancel => 0,
+            TouchKind::End => 0,
+            TouchKind::Cancel => return false,
         };
-        if matches!(sample.kind, TouchKind::Cancel)
-            || refreshing
+        let Some(point) = sample.point else { return false };
+        if refreshing
             || !sample.at_top
             || sample.on_control
             || sample.has_selection
             || sample.touches != expected_touches
+            || !point.x.is_finite()
+            || !point.y.is_finite()
         {
-            self.0 = None;
             return false;
         }
-        let Some(point) = sample.point else {
-            self.0 = None;
+        if matches!(sample.kind, TouchKind::Start) {
+            // No movement yet, even if a nested scroller has room.
+            self.0 = Some(Tracking { start: point, last_y: point.y });
             return false;
-        };
-        match sample.kind {
-            TouchKind::Start => {
-                // There is no movement yet, even if a nested scroller has room.
-                self.0 = Some(Tracking { start: point, last_y: point.y, distance: 0.0 });
-            }
-            TouchKind::Move | TouchKind::End => {
-                let Some(tracking) = &self.0 else {
-                    return false;
-                };
-                let delta_y = point.y - tracking.last_y;
-                let nested_consumes = delta_y.abs() >= 0.5
-                    && ((delta_y > 0.0 && sample.nested_above)
-                        || (delta_y < 0.0 && sample.nested_below));
-                let distance = point.y - tracking.start.y;
-                let valid_direction =
-                    distance >= -8.0 && (point.x - tracking.start.x).abs() <= distance.max(12.0);
-                if nested_consumes || !valid_direction {
-                    self.0 = None;
-                    return false;
-                }
-                // Recheck the final contact against both the origin and the
-                // previous sample; the last delivered move may be out of date.
-                if matches!(sample.kind, TouchKind::End) {
-                    self.0 = None;
-                    return distance >= THRESHOLD;
-                }
-                self.0 = Some(Tracking {
-                    start: tracking.start,
-                    last_y: point.y,
-                    distance: distance.max(0.0),
-                });
-            }
-            TouchKind::Cancel => unreachable!("cancel is handled before reading a point"),
         }
+        let Some(tracking) = previous else { return false };
+        let delta_y = point.y - tracking.last_y;
+        let nested_consumes = delta_y.abs() >= 0.5
+            && ((delta_y > 0.0 && sample.nested_above) || (delta_y < 0.0 && sample.nested_below));
+        let distance = point.y - tracking.start.y;
+        let valid_direction = distance.is_finite()
+            && distance >= -8.0
+            && (point.x - tracking.start.x).abs() <= distance.max(12.0);
+        if nested_consumes || !valid_direction {
+            return false;
+        }
+        // The final point can differ from the last delivered move.
+        if matches!(sample.kind, TouchKind::End) {
+            return distance >= THRESHOLD;
+        }
+        self.0 = Some(Tracking { last_y: point.y, ..tracking });
         false
     }
 }
@@ -313,6 +341,28 @@ mod tests {
             assert_eq!(gesture.phase(), Phase::Idle);
             assert!(!gesture.update(sample(TouchKind::End, 200.0), false));
         }
+    }
+
+    #[test]
+    fn non_finite_coordinates_or_distance_cancel_tracking() {
+        for point in [
+            Point { x: f64::NAN, y: 200.0 },
+            Point { x: 10.0, y: f64::INFINITY },
+            Point { x: f64::NEG_INFINITY, y: 200.0 },
+        ] {
+            for kind in [TouchKind::Start, TouchKind::Move, TouchKind::End] {
+                let mut gesture = armed();
+                assert!(
+                    !gesture
+                        .update(TouchSample { point: Some(point), ..sample(kind, 200.0) }, false)
+                );
+                assert_eq!(gesture.phase(), Phase::Idle);
+                assert!(!gesture.update(sample(TouchKind::End, 300.0), false));
+            }
+        }
+        let mut gesture = Gesture::default();
+        gesture.update(sample(TouchKind::Start, -f64::MAX), false);
+        assert!(!gesture.update(sample(TouchKind::End, f64::MAX), false));
     }
 
     #[test]

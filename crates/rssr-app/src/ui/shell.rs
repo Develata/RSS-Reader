@@ -70,6 +70,11 @@ impl AppShellState {
     pub(crate) fn refresh_state(self) -> ManualRefreshState {
         self.refresh.read().clone()
     }
+
+    pub(crate) fn is_refreshing(self) -> bool {
+        self.refresh.read().is_refreshing()
+    }
+
     /// What the pages subscribe to for their read-only refresh (C4b item 2).
     pub(crate) fn library_revision(self) -> u64 {
         *self.library_revision.read()
