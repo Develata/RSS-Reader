@@ -416,6 +416,12 @@ async fn ui_commands_produce_the_recorded_intents() {
     let _host = test_host::install(library().backend());
 
     let feeds = |command| UiCommand::Feeds(command);
+    use rssr_presentation::subscriptions::exchange::{Decision, Exchange, Format};
+    let exchange = |task| feeds(FeedsCommand::Exchange(task));
+    let submit = |decision| match decision {
+        Decision::Run(task) => exchange(task),
+        other => panic!("expected accepted transfer, got {other:?}"),
+    };
     let entries = |command| UiCommand::Entries(command);
     let reader = |command| UiCommand::Reader(command);
     let settings = |command| UiCommand::Settings(command);
@@ -628,7 +634,9 @@ async fn ui_commands_produce_the_recorded_intents() {
         .await;
     transcript.run("manual refresh", shell(ShellCommand::ManualRefresh)).await;
 
-    let exported = transcript.run("export config", feeds(FeedsCommand::ExportConfig)).await;
+    let exported = transcript
+        .run("export config", exchange(Exchange::default().export(Format::Config).unwrap()))
+        .await;
     let config = exported
         .into_iter()
         .find_map(|intent| match intent {
@@ -636,21 +644,30 @@ async fn ui_commands_produce_the_recorded_intents() {
             _ => None,
         })
         .expect("exported config");
-    transcript.run("export opml", feeds(FeedsCommand::ExportOpml)).await;
+    transcript
+        .run("export opml", exchange(Exchange::default().export(Format::Opml).unwrap()))
+        .await;
     let opml = format!(
         "<?xml version=\"1.0\"?><opml version=\"2.0\"><head><title>t</title></head><body>\
          <outline type=\"rss\" text=\"Extra\" xmlUrl=\"{}\"/></body></opml>",
         server.url("/extra.xml")
     );
-    transcript.run("import opml", feeds(FeedsCommand::ImportOpml { raw: opml })).await;
-    transcript
-        .run("import opml, broken", feeds(FeedsCommand::ImportOpml { raw: "<opml".into() }))
-        .await;
+    let import_opml = |text| {
+        let mut state = Exchange::default();
+        state.change_text(Format::Opml, text);
+        exchange(state.import_opml().unwrap())
+    };
+    transcript.run("import opml", import_opml(opml)).await;
+    transcript.run("import opml, broken", import_opml("<opml".into())).await;
     let config_before_settings = config.clone();
     let shown = transcript.run("feeds snapshot before import", feeds(FeedsCommand::LoadSnapshot));
     let expected = shown_fingerprint(&shown.await);
     let import = |raw: String, expected: &rssr_domain::ConfigFingerprint| {
-        feeds(FeedsCommand::ImportConfig { raw, expected: expected.clone() })
+        let mut state = Exchange::default();
+        state.show_snapshot(expected.clone());
+        state.change_text(Format::Config, raw);
+        assert_eq!(state.import_config(), Decision::Confirm);
+        submit(state.import_config())
     };
     transcript.run("import config", import(config.clone(), &expected)).await;
     transcript.run("import config, broken", import("{".into(), &expected)).await;
@@ -741,10 +758,11 @@ async fn ui_commands_produce_the_recorded_intents() {
 
     transcript.run("startup route, last feed", shell(ShellCommand::ResolveStartupRoute)).await;
     transcript
-        .run(
-            "remove feed 2",
-            feeds(FeedsCommand::RemoveFeed { feed_id: 2, feed_title: "Feed B".into() }),
-        )
+        .run("remove feed 2", {
+            let mut state = Exchange::default();
+            assert_eq!(state.remove(2, "Feed B"), Decision::Confirm);
+            submit(state.remove(2, "Feed B"))
+        })
         .await;
     // Removing purges the entries: re-adding brings them back unread (they were marked read).
     transcript

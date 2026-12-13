@@ -20,5 +20,7 @@ mod reducer;
 mod request_policy;
 #[path = "../src/pages/feeds_page/state.rs"]
 mod state;
+#[path = "../../rssr-presentation/tests/subscription_exchange.rs"]
+mod subscription_exchange;
 #[path = "../../rssr-presentation/tests/subscriptions.rs"]
 mod subscriptions;

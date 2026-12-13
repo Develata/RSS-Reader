@@ -64,10 +64,6 @@ impl FeedsPageSession {
         self.dispatch_intent(FeedsPageIntent::OpmlTextChanged(value));
     }
 
-    pub(crate) fn pending_delete_feed(self) -> Option<i64> {
-        self.state.read().pending_delete_feed
-    }
-
     pub(crate) fn load_snapshot(self) {
         self.dispatch_intent(FeedsPageIntent::LoadRequested);
     }
@@ -98,13 +94,17 @@ impl FeedsPageSession {
             }
             let workspace_order =
                 plan.requires_workspace_order().then(|| self.shell.workspace_write_order());
+            let ticket = match &command {
+                UiCommand::Feeds(crate::ui::FeedsCommand::Exchange(task)) => Some(task.ticket()),
+                _ => None,
+            };
             let task = execute(command);
             let completion = async move {
                 let _workspace_order = match workspace_order {
                     Some(order) => Some(order.lock_owned().await),
                     None => None,
                 };
-                let intents = task.await;
+                let mut intents = task.await;
                 if plan.outlives_page() {
                     self.shell.reread_now();
                 }
@@ -113,6 +113,22 @@ impl FeedsPageSession {
                     || *self.query_generation.peek(),
                     || self.state.peek().discovery.pending_token(),
                 );
+                // Do not touch a released signal. Settings and the final global
+                // notice still belong to the shell after a configuration import.
+                if delivery == Delivery::Page
+                    && let Some(ticket) = ticket
+                {
+                    let exported = intents.iter_mut().find_map(|intent| match intent {
+                        UiIntent::FeedsPage(
+                            FeedsPageIntent::ConfigTextExported(raw)
+                            | FeedsPageIntent::OpmlTextExported(raw),
+                        ) => Some(std::mem::take(raw)),
+                        _ => None,
+                    });
+                    if !self.state.with_mut(|state| state.exchange.finish(ticket, exported)) {
+                        return;
+                    }
+                }
                 let intents = intents.into_iter().filter_map(UiIntent::into_feeds_page_intent);
                 match delivery {
                     Delivery::Discard => return,
@@ -150,10 +166,6 @@ impl FeedsPageSession {
                 spawn(completion);
             }
         }
-    }
-
-    pub(crate) fn is_delete_pending_for(self, feed_id: i64) -> bool {
-        self.pending_delete_feed() == Some(feed_id)
     }
 
     pub(crate) fn add_feed(self) {
@@ -201,6 +213,7 @@ mod tests {
         ui::{FeedsCommand, use_app_shell_state},
     };
     use rssr_domain::UserSettings;
+    use rssr_presentation::subscriptions::exchange::Format;
     use tokio::sync::oneshot;
 
     fn harness() -> Element {
@@ -302,9 +315,9 @@ mod tests {
         let mut receiver = Some(receiver);
         dom.in_scope(page_scope, || {
             session.dispatch_intent(shown_snapshot());
-            session.dispatch_intent(FeedsPageIntent::PendingConfigImportSet(true));
+            session.dispatch_intent(FeedsPageIntent::ImportConfigRequested);
             session.dispatch_intent_with(FeedsPageIntent::ImportConfigRequested, |command| {
-                assert!(matches!(command, UiCommand::Feeds(FeedsCommand::ImportConfig { .. })));
+                assert!(matches!(command, UiCommand::Feeds(FeedsCommand::Exchange(_))));
                 let receiver = receiver.take().expect("one import command");
                 async move { receiver.await.expect("import result") }
             });
@@ -316,6 +329,31 @@ mod tests {
         dom.render_immediate_to_vec();
         assert!(session.state.try_peek().is_err(), "the feeds page must be unmounted");
 
+        // Both page instances issue their first import. Equal local sequence
+        // numbers must never let the old completion release the new request.
+        dom.in_scope(ScopeId::APP, || show_page.set(true));
+        dom.render_immediate_to_vec();
+        let (second, scope) = probe.page.peek().expect("reopened");
+        let (next_tx, next_rx) = oneshot::channel();
+        let mut next_rx = Some(next_rx);
+        dom.in_scope(scope, || {
+            second.dispatch_intent(shown_snapshot());
+            second.set_config_text("next".into());
+            second.import_config();
+            second.dispatch_intent_with(FeedsPageIntent::ImportConfigRequested, |_| {
+                let rx = next_rx.take().unwrap();
+                async move { rx.await.unwrap() }
+            });
+            second.set_config_text("later".into());
+            second.dispatch_intent_with(
+                FeedsPageIntent::ImportConfigRequested,
+                |_| -> std::future::Ready<Vec<UiIntent>> { panic!("duplicate import") },
+            );
+        });
+        dom.render_immediate_to_vec();
+        let waiting = dom.in_scope(scope, || second.snapshot());
+        assert!(waiting.exchange.importing(Format::Config));
+
         let replaced = UserSettings {
             theme: rssr_domain::ThemeMode::Dark,
             custom_css: "body { color: red; }".into(),
@@ -323,7 +361,6 @@ mod tests {
         };
         sender
             .send(vec![
-                UiIntent::FeedsPage(FeedsPageIntent::PendingConfigImportSet(false)),
                 UiIntent::FeedsPage(FeedsPageIntent::BumpReload),
                 UiIntent::FeedsPage(FeedsPageIntent::SettingsReplaced(replaced.clone())),
                 UiIntent::FeedsPage(FeedsPageIntent::SetStatus {
@@ -333,7 +370,12 @@ mod tests {
             ])
             .expect("deliver import result");
         dom.render_immediate_to_vec();
-
+        dom.in_scope(scope, || assert_eq!(second.snapshot(), waiting));
+        next_tx
+            .send(vec![UiIntent::FeedsPage(FeedsPageIntent::Failed(crate::ui::failure::plain(
+                "retry",
+            )))])
+            .unwrap();
         dom.in_scope(ScopeId::APP, || {
             let theme = consume_context::<ThemeController>();
             let shell = consume_context::<AppShellState>();
@@ -342,6 +384,13 @@ mod tests {
             let notice = shell.job_notice().expect("import result reaches the app");
             assert_eq!(notice.message, "配置包已导入");
             assert_eq!(notice.tone, "info");
+        });
+        dom.render_immediate_to_vec();
+        dom.in_scope(scope, || {
+            let state = second.snapshot();
+            assert!(!state.exchange.importing(Format::Config));
+            assert_eq!(state.exchange.text(Format::Config), "later");
+            assert_eq!(state.status_tone, "error");
         });
     }
 
@@ -357,14 +406,13 @@ mod tests {
         let reply = replaced.clone();
         dom.in_scope(ScopeId::APP, || {
             session.dispatch_intent(shown_snapshot());
-            session.dispatch_intent(FeedsPageIntent::PendingConfigImportSet(true));
+            session.dispatch_intent(FeedsPageIntent::ImportConfigRequested);
             let mut reply = Some(reply);
             session.dispatch_intent_with(FeedsPageIntent::ImportConfigRequested, |command| {
-                assert!(matches!(command, UiCommand::Feeds(FeedsCommand::ImportConfig { .. })));
+                assert!(matches!(command, UiCommand::Feeds(FeedsCommand::Exchange(_))));
                 let settings = reply.take().expect("one import command");
                 async move {
                     vec![
-                        UiIntent::FeedsPage(FeedsPageIntent::PendingConfigImportSet(false)),
                         UiIntent::FeedsPage(FeedsPageIntent::BumpReload),
                         UiIntent::FeedsPage(FeedsPageIntent::SettingsReplaced(settings)),
                     ]
@@ -375,7 +423,12 @@ mod tests {
         dom.in_scope(ScopeId::APP, || {
             let theme = consume_context::<ThemeController>();
             assert_eq!(*theme.settings.peek(), replaced);
-            assert!(!session.snapshot().pending_config_import);
+            assert!(
+                !session
+                    .snapshot()
+                    .exchange
+                    .importing(rssr_presentation::subscriptions::exchange::Format::Config)
+            );
             // Every page re-reads what the import changed, a settings page opened meanwhile
             // too (review C4B-B-03).
             assert_eq!(session.shell.library_revision(), 1);
@@ -577,6 +630,68 @@ mod tests {
         let probe: UnmountProbe = probe;
         let (session, scope) = probe.page.peek().expect("feeds page mounted");
         (dom, probe, shell, session, scope)
+    }
+
+    #[test]
+    fn page_scoped_exchanges_stop_waiting_on_unmount() {
+        use FeedsPageIntent::*;
+        for action in [
+            ExportConfigRequested,
+            ExportOpmlRequested,
+            ImportOpmlRequested,
+            RemoveFeedRequested { feed_id: 7, feed_title: "A".into() },
+        ] {
+            let (mut dom, mut probe, shell, page, scope) = app_with_jobs();
+            let (tx, rx) = oneshot::channel();
+            let mut rx = Some(rx);
+            dom.in_scope(scope, || {
+                if matches!(action, RemoveFeedRequested { .. }) {
+                    page.dispatch_intent(action.clone());
+                }
+                page.dispatch_intent_with(action.clone(), |_| {
+                    let rx = rx.take().expect("one request");
+                    async move { rx.await.unwrap() }
+                });
+                page.dispatch_intent_with(action, |_| -> std::future::Ready<Vec<UiIntent>> {
+                    panic!("duplicate request")
+                });
+            });
+            dom.render_immediate_to_vec();
+            assert!(rx.is_none() && !tx.is_closed());
+            dom.in_scope(ScopeId::APP, || probe.show_page.set(false));
+            dom.render_immediate_to_vec();
+            assert!(tx.is_closed());
+            dom.in_scope(ScopeId::APP, || {
+                assert_eq!(shell.library_revision(), 0);
+                assert!(shell.job_notice().is_none());
+            });
+        }
+    }
+
+    #[test]
+    fn late_export_after_edit_drops_text_and_the_rest_of_the_batch() {
+        use FeedsPageIntent::*;
+        let (mut dom, page) = setup();
+        dom.in_scope(ScopeId::APP, || {
+            page.dispatch_intent_with(ExportOpmlRequested, |_| async {
+                vec![
+                    UiIntent::FeedsPage(OpmlTextExported("obsolete".into())),
+                    UiIntent::FeedsPage(SetStatus { message: "stale".into(), tone: "info".into() }),
+                    UiIntent::FeedsPage(BumpReload),
+                ]
+            });
+            page.set_opml_text("new".into());
+            page.dispatch_intent(SetStatus { message: "keep".into(), tone: "error".into() });
+        });
+        dom.render_immediate_to_vec();
+        dom.in_scope(ScopeId::APP, || {
+            let state = page.snapshot();
+            assert_eq!(state.exchange.text(Format::Opml), "new");
+            assert!(!state.exchange.exporting(Format::Opml));
+            assert_eq!(state.reload_tick, 0);
+            assert_eq!(state.status, "keep");
+            assert_eq!(state.status_tone, "error");
+        });
     }
 
     #[test]

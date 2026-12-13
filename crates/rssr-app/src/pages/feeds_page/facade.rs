@@ -1,4 +1,5 @@
 use rssr_domain::FeedSummary;
+use rssr_presentation::subscriptions::exchange::{Confirmation, Format};
 use std::rc::Rc;
 
 use super::{session::FeedsPageSession, state::FeedsPageState};
@@ -83,7 +84,7 @@ impl FeedsPageFacade {
     }
 
     pub(crate) fn config_text(&self) -> &str {
-        &self.snapshot.config_text
+        self.snapshot.exchange.text(Format::Config)
     }
 
     pub(crate) fn set_config_text(&self, value: String) {
@@ -91,39 +92,58 @@ impl FeedsPageFacade {
     }
 
     pub(crate) fn opml_text(&self) -> &str {
-        &self.snapshot.opml_text
+        self.snapshot.exchange.text(Format::Opml)
     }
 
     pub(crate) fn set_opml_text(&self, value: String) {
         self.session.set_opml_text(value);
     }
 
-    pub(crate) fn is_config_import_pending(&self) -> bool {
-        self.snapshot.pending_config_import
+    pub(crate) fn is_confirming_config_import(&self) -> bool {
+        self.snapshot.exchange.confirmation() == Some(Confirmation::ImportConfig)
+    }
+
+    pub(crate) fn is_importing(&self, format: Format) -> bool {
+        self.snapshot.exchange.importing(format)
+    }
+    pub(crate) fn is_exporting(&self, format: Format) -> bool {
+        self.snapshot.exchange.exporting(format)
     }
 
     pub(crate) fn config_import_button_variant(&self) -> &'static str {
-        if self.is_config_import_pending() { "danger" } else { "secondary" }
+        if self.is_confirming_config_import() { "danger" } else { "secondary" }
     }
 
     pub(crate) fn config_import_button_label(&self) -> &'static str {
-        if self.is_config_import_pending() { "确认覆盖导入" } else { "导入配置" }
+        if self.is_importing(Format::Config) {
+            "正在导入…"
+        } else if self.is_confirming_config_import() {
+            "确认覆盖导入"
+        } else {
+            "导入配置"
+        }
     }
 
     pub(crate) fn config_import_state(&self) -> &'static str {
-        if self.is_config_import_pending() { "confirm" } else { "idle" }
+        if self.is_importing(Format::Config) {
+            "pending"
+        } else if self.is_confirming_config_import() {
+            "confirm"
+        } else {
+            "idle"
+        }
     }
 
     pub(crate) fn is_delete_pending_for(&self, feed_id: i64) -> bool {
-        self.session.is_delete_pending_for(feed_id)
+        self.snapshot.exchange.confirmation() == Some(Confirmation::Remove(feed_id))
     }
 
     pub(crate) fn is_removing_feed(&self, feed_id: i64) -> bool {
-        !rssr_presentation::subscriptions::row_available(feed_id, self.snapshot.removing_feed)
+        !rssr_presentation::subscriptions::row_available(feed_id, self.snapshot.exchange.removing())
     }
 
     pub(crate) fn is_delete_busy(&self) -> bool {
-        self.snapshot.removing_feed.is_some()
+        self.snapshot.exchange.removing().is_some()
     }
 
     pub(crate) fn empty_feeds_message(&self) -> &'static str {

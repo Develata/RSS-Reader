@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use rssr_presentation::subscriptions::exchange::Format;
 
 use crate::pages::feeds_page::facade::FeedsPageFacade;
 
@@ -35,6 +36,8 @@ pub(crate) fn ConfigExchangeSection(facade: FeedsPageFacade) -> Element {
                         class: "button inline-actions__item",
                         "data-variant": "secondary",
                         "data-action": "export-config",
+                        disabled: facade.is_exporting(Format::Config),
+                        aria_busy: facade.is_exporting(Format::Config),
                         onclick: move |_| export_config_facade.export_config(),
                         "导出配置"
                     }
@@ -43,11 +46,13 @@ pub(crate) fn ConfigExchangeSection(facade: FeedsPageFacade) -> Element {
                         "data-variant": "{facade.config_import_button_variant()}",
                         "data-state": "{facade.config_import_state()}",
                         "data-action": "import-config",
+                        disabled: facade.is_importing(Format::Config),
+                        aria_busy: facade.is_importing(Format::Config),
                         onclick: move |_| import_config_facade.import_config(),
                         "{facade.config_import_button_label()}"
                     }
                 }
-                if facade.is_config_import_pending() {
+                if facade.is_confirming_config_import() {
                     p { "data-slot": "confirm-hint",
                         "导入配置会按配置包覆盖当前订阅集合，并清理缺失订阅的本地文章；再次点击「确认覆盖导入」才会执行。"
                     }
@@ -72,6 +77,8 @@ pub(crate) fn ConfigExchangeSection(facade: FeedsPageFacade) -> Element {
                         class: "button inline-actions__item",
                         "data-variant": "secondary",
                         "data-action": "export-opml",
+                        disabled: facade.is_exporting(Format::Opml),
+                        aria_busy: facade.is_exporting(Format::Opml),
                         onclick: move |_| export_opml_facade.export_opml(),
                         "导出 OPML"
                     }
@@ -79,6 +86,8 @@ pub(crate) fn ConfigExchangeSection(facade: FeedsPageFacade) -> Element {
                         class: "button inline-actions__item",
                         "data-variant": "secondary",
                         "data-action": "import-opml",
+                        disabled: facade.is_importing(Format::Opml),
+                        aria_busy: facade.is_importing(Format::Opml),
                         onclick: move |_| import_opml_facade.import_opml(),
                         "导入 OPML"
                     }

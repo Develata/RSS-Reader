@@ -7,6 +7,7 @@
 use std::sync::Arc;
 
 use rssr_api::{BackendError, ErrorCode};
+use rssr_presentation::subscriptions::exchange::{Decision, Format};
 
 use super::execute_ui_command;
 use super::fake_backend::Scripted;
@@ -235,19 +236,20 @@ async fn a_failed_config_import_keeps_the_text() {
             backend.load_feeds_snapshot().await.expect("snapshot").fingerprint
         };
         let mut state = FeedsPageState::new();
-        state.config_text = "{\"version\":2}".into();
-        state.pending_config_import = true;
-        let command = UiCommand::Feeds(FeedsCommand::ImportConfig {
-            raw: state.config_text.clone(),
-            expected: fingerprint,
-        });
-        for intent in run(command, &class).await {
+        state.exchange.show_snapshot(fingerprint);
+        state.exchange.change_text(Format::Config, "{\"version\":2}".into());
+        assert_eq!(state.exchange.import_config(), Decision::Confirm);
+        let Decision::Run(task) = state.exchange.import_config() else { panic!("expected import") };
+        let ticket = task.ticket();
+        let intents = run(UiCommand::Feeds(FeedsCommand::Exchange(task)), &class).await;
+        assert!(state.exchange.finish(ticket, None));
+        for intent in intents {
             if let Some(intent) = intent.into_feeds_page_intent() {
                 reduce_feeds_page_intent(&mut state, intent);
             }
         }
-        assert!(!state.pending_config_import, "{}: confirmation ended", class.name);
-        assert_eq!(state.config_text, "{\"version\":2}", "{}: draft", class.name);
+        assert!(!state.exchange.importing(Format::Config), "{}: confirmation ended", class.name);
+        assert_eq!(state.exchange.text(Format::Config), "{\"version\":2}", "{}: draft", class.name);
         status_is(&state.status, &state.status_tone, &class);
     }
 }
@@ -258,15 +260,19 @@ async fn a_failed_removal_ends_the_confirmation() {
     for class in classes() {
         let (_backend, _host) = failing("remove_feed", &class);
         let mut state = FeedsPageState::new();
-        state.pending_delete_feed = Some(1);
-        let command =
-            UiCommand::Feeds(FeedsCommand::RemoveFeed { feed_id: 1, feed_title: "订阅".into() });
-        for intent in run(command, &class).await {
+        assert_eq!(state.exchange.remove(1, "订阅"), Decision::Confirm);
+        let Decision::Run(task) = state.exchange.remove(1, "订阅") else {
+            panic!("expected delete")
+        };
+        let ticket = task.ticket();
+        let intents = run(UiCommand::Feeds(FeedsCommand::Exchange(task)), &class).await;
+        assert!(state.exchange.finish(ticket, None));
+        for intent in intents {
             if let Some(intent) = intent.into_feeds_page_intent() {
                 reduce_feeds_page_intent(&mut state, intent);
             }
         }
-        assert_eq!(state.pending_delete_feed, None, "{}", class.name);
+        assert_eq!(state.exchange.removing(), None, "{}", class.name);
         status_is(&state.status, &state.status_tone, &class);
     }
 }

@@ -10,13 +10,9 @@ pub(super) fn for_command(command: &UiCommand, current_generation: u64) -> Reque
             FeedsCommand::LoadSnapshot => Request::next_snapshot(current_generation),
             FeedsCommand::RefreshFeed { .. } => Request::SingleRefresh,
             FeedsCommand::AddFeed { token, .. } => Request::Add { token: *token },
-            FeedsCommand::ImportConfig { .. } => Request::ImportConfig,
+            FeedsCommand::Exchange(task) => task.ticket().request(),
             FeedsCommand::SaveEdit { .. } => Request::SaveEdit,
             FeedsCommand::LoadEdit { .. } => Request::LoadEdit,
-            FeedsCommand::RemoveFeed { .. }
-            | FeedsCommand::ExportConfig
-            | FeedsCommand::ExportOpml
-            | FeedsCommand::ImportOpml { .. } => Request::PageTask,
         },
         _ => Request::PageTask,
     }
@@ -29,7 +25,7 @@ mod tests {
 
     #[test]
     fn subscription_commands_select_their_scope_and_ordering() {
-        use Request::{Add, ImportConfig, LoadEdit, PageTask, SaveEdit, SingleRefresh};
+        use Request::{Add, LoadEdit, PageTask, SaveEdit, SingleRefresh};
 
         let cases = [
             (
@@ -55,21 +51,6 @@ mod tests {
                 SaveEdit,
                 true,
             ),
-            (FeedsCommand::RemoveFeed { feed_id: 1, feed_title: "feed".into() }, PageTask, false),
-            (FeedsCommand::ExportConfig, PageTask, false),
-            (
-                FeedsCommand::ImportConfig {
-                    raw: "config".into(),
-                    expected: rssr_domain::ConfigFingerprint::compute(
-                        vec![],
-                        &rssr_domain::UserSettings::default(),
-                    ),
-                },
-                ImportConfig,
-                true,
-            ),
-            (FeedsCommand::ExportOpml, PageTask, false),
-            (FeedsCommand::ImportOpml { raw: "opml".into() }, PageTask, false),
         ];
         for (command, expected, outlives_page) in cases {
             let command = UiCommand::Feeds(command);
@@ -79,6 +60,27 @@ mod tests {
             assert_eq!(plan.requires_workspace_order(), plan == SaveEdit);
         }
         assert_eq!(for_command(&UiCommand::Settings(SettingsCommand::Load), 7), PageTask);
+    }
+
+    #[test]
+    fn exchanges_follow_their_own_receipt_scope() {
+        use rssr_presentation::subscriptions::exchange::{Decision, Exchange, Format};
+        let mut state = Exchange::default();
+        state.show_snapshot(rssr_domain::ConfigFingerprint::compute(vec![], &Default::default()));
+        assert_eq!(state.import_config(), Decision::Confirm);
+        let Decision::Run(import) = state.import_config() else { panic!("expected submit") };
+        assert_eq!(state.remove(1, "A"), Decision::Confirm);
+        let Decision::Run(remove) = state.remove(1, "A") else { panic!("expected removal") };
+        let plan = |task| for_command(&UiCommand::Feeds(FeedsCommand::Exchange(task)), 7);
+        assert_eq!(plan(import), Request::ImportConfig);
+        for work in [
+            remove,
+            state.export(Format::Config).unwrap(),
+            state.export(Format::Opml).unwrap(),
+            state.import_opml().unwrap(),
+        ] {
+            assert_eq!(plan(work), Request::PageTask);
+        }
     }
 
     #[test]

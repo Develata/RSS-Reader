@@ -6,6 +6,7 @@ use crate::{
     },
 };
 use rssr_application::{ConfigImportOutcome, OpmlImportOutcome};
+use rssr_presentation::subscriptions::exchange::{Format, Work};
 
 pub(super) async fn execute(command: FeedsCommand) -> Vec<UiIntent> {
     match command {
@@ -67,23 +68,27 @@ pub(super) async fn execute(command: FeedsCommand) -> Vec<UiIntent> {
                 Err(error) => feeds_failed("刷新订阅", error),
             }
         }
-        FeedsCommand::RemoveFeed { feed_id, feed_title } => {
+        FeedsCommand::Exchange(task) => exchange(task.into_work()).await,
+    }
+}
+
+async fn exchange(work: Work) -> Vec<UiIntent> {
+    match work {
+        Work::Remove { feed_id, feed_title } => {
             match async { backend().await?.remove_feed(feed_id).await }.await {
                 Ok(()) => feeds_intents(vec![
-                    FeedsPageIntent::PendingDeleteFeedSet(None),
                     FeedsPageIntent::SetStatus {
                         message: format!("已删除订阅：{feed_title}"),
                         tone: "info".to_string(),
                     },
                     FeedsPageIntent::BumpReload,
                 ]),
-                Err(error) => feeds_intents(vec![
-                    FeedsPageIntent::PendingDeleteFeedSet(None),
-                    FeedsPageIntent::Failed(UiFailure::new("删除订阅", error)),
-                ]),
+                Err(error) => {
+                    feeds_intents(vec![FeedsPageIntent::Failed(UiFailure::new("删除订阅", error))])
+                }
             }
         }
-        FeedsCommand::ExportConfig => {
+        Work::Export(Format::Config) => {
             match async { backend().await?.export_config_json().await }.await {
                 Ok(raw) => feeds_intents(vec![
                     FeedsPageIntent::ConfigTextExported(raw),
@@ -95,7 +100,7 @@ pub(super) async fn execute(command: FeedsCommand) -> Vec<UiIntent> {
                 Err(error) => feeds_failed("导出配置包", error),
             }
         }
-        FeedsCommand::ImportConfig { raw, expected } => {
+        Work::ImportConfig { raw, expected } => {
             let result =
                 match async { backend().await?.import_config_json(&raw, &expected).await }.await {
                     Ok(outcome) => ConfigImportResult::Imported(outcome),
@@ -110,7 +115,7 @@ pub(super) async fn execute(command: FeedsCommand) -> Vec<UiIntent> {
                 };
             import_config_result(result)
         }
-        FeedsCommand::ExportOpml => match async { backend().await?.export_opml().await }.await {
+        Work::Export(Format::Opml) => match async { backend().await?.export_opml().await }.await {
             Ok(raw) => feeds_intents(vec![
                 FeedsPageIntent::OpmlTextExported(raw),
                 FeedsPageIntent::SetStatus {
@@ -120,7 +125,7 @@ pub(super) async fn execute(command: FeedsCommand) -> Vec<UiIntent> {
             ]),
             Err(error) => feeds_failed("导出 OPML", error),
         },
-        FeedsCommand::ImportOpml { raw } => {
+        Work::ImportOpml { raw } => {
             match async { backend().await?.import_opml(&raw).await }.await {
                 Ok(outcome) => feeds_intents(vec![
                     FeedsPageIntent::SetStatus {
@@ -153,7 +158,7 @@ enum ConfigImportResult {
 }
 
 fn import_config_result(result: ConfigImportResult) -> Vec<UiIntent> {
-    let mut intents = vec![FeedsPageIntent::PendingConfigImportSet(false)];
+    let mut intents = Vec::new();
     let (message, tone) = match result {
         ConfigImportResult::Imported(outcome) => {
             let summary = super::config_import_summary(&outcome);
@@ -285,7 +290,6 @@ mod tests {
                 .into_iter()
                 .filter_map(UiIntent::into_feeds_page_intent)
                 .collect::<Vec<_>>();
-            assert!(matches!(intents[0], FeedsPageIntent::PendingConfigImportSet(false)));
             let settings = intents.iter().find_map(|intent| match intent {
                 FeedsPageIntent::SettingsReplaced(settings) => Some(settings),
                 _ => None,

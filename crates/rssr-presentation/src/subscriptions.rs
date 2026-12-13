@@ -2,12 +2,13 @@
 //! originating page handle with each task, even when the same route reopens.
 mod discovery;
 mod edit;
+pub mod exchange;
 mod refresh;
 
 pub use discovery::{AddRequest, Discovery};
 pub use edit::{FeedEditState, FeedEditSubmission};
 pub use refresh::{RefreshFeedback, RefreshState, RefreshSummary};
-pub use rssr_domain::{FeedEditDetails, FeedEditRequest, FeedSummary};
+pub use rssr_domain::{ConfigFingerprint, FeedEditDetails, FeedEditRequest, FeedSummary};
 
 /// Both the edit and per-feed refresh controls follow the confirmed removal.
 /// Other rows remain usable. Pending confirmation alone does not block either.

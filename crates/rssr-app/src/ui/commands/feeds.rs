@@ -19,18 +19,5 @@ pub(crate) enum FeedsCommand {
         feed_id: i64,
         feed_title: String,
     },
-    RemoveFeed {
-        feed_id: i64,
-        feed_title: String,
-    },
-    ExportConfig,
-    /// `expected`: the fingerprint of the snapshot the page shows.
-    ImportConfig {
-        raw: String,
-        expected: rssr_domain::ConfigFingerprint,
-    },
-    ExportOpml,
-    ImportOpml {
-        raw: String,
-    },
+    Exchange(rssr_presentation::subscriptions::exchange::Submission),
 }
