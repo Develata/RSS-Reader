@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const { expect } = require('playwright/test');
 const fixture = require('./directory_fixture.cjs');
+const exchangeScenarios = require('./subscription_exchange.cjs');
 const { installWorkspaceResponseProbe, workspaceResponseCompleted } = require('./workspace_response_probe.cjs');
 const rows = '[data-layout="entry-card"]';
 const action = name => `[data-action="${name}"]`;
@@ -293,10 +294,6 @@ async function queryStability(page) {
   assert.equal(queries, 1, 'only the filter change queries the server');
   page.off('request', countQuery);
   assert.equal(await page.locator(selected).count(), 0, 'a filter change still queries and clears selection');
-}
-
-async function subscriptionExchange(page) {
-  await require('./subscription_exchange.cjs')(page, seed);
 }
 
 async function importNames(page) {
@@ -975,7 +972,7 @@ async function dialogComposition(page) {
   }
 }
 
-const scenarios = { selection, sources, editing, responsive, editEdges, queryStability, subscriptionExchange, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, markingWhilePaging, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes };
+const scenarios = { selection, sources, editing, responsive, editEdges, queryStability, ...exchangeScenarios, importNames, sourceIdentity, pendingWrites, preferenceOrdering, twoPagesSaveDifferentFields, stalePageSaveAfterSourceEdit, clearFiltersFromStalePage, shortSourceDialog, dialogComposition, preferencesSurviveNavigation, reopeningDuringSourceEdit, markingWhilePaging, articleWritesSurviveNavigation, preferencesRecoveredAfterArticleWrites, readerWritesSurviveNavigation, toolbarThemes };
 
 module.exports = { seed, ...scenarios };
 
