@@ -126,7 +126,6 @@ impl SettingsPageSyncSession {
             );
             return;
         };
-        self.page.invalidate_theme_import();
         self.state.with_mut(|state| state.clear_pending_remote_pull());
         let pulling = execute(UiCommand::Settings(SettingsCommand::PullConfig { target }));
         self.shell.spawn_in_shell(async move {

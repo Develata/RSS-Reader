@@ -1,7 +1,9 @@
 use rssr_presentation::settings::{
     LoadProjection, LoadTicket, LoadedSettings, Notice, NumericField, Projection, PullOutcome,
     PullTicket, SaveEvent, SaveOutcome, SaveState, SaveTicket, SettingsSession, Submission,
+    ThemeAction, ThemeExport, ThemeImport, ThemeImportTicket, ThemeUpdate,
 };
+use rssr_presentation::theme::{Preset, PreviewOwner};
 use std::future::Future;
 
 use dioxus::prelude::*;
@@ -9,9 +11,9 @@ use dioxus::prelude::*;
 use rssr_application::SettingsPatch;
 use rssr_domain::UserSettings;
 
-use super::{browser::open_repository_url, intent::SettingsPageIntent, themes::detect_preset_key};
+use super::{browser::open_repository_url, intent::SettingsPageIntent};
 use crate::{
-    theme::{ThemeAppearance, ThemeController},
+    theme::ThemeController,
     ui::{
         AppShellState, SettingsCommand, UiCommand, UiIntent, apply_projected_ui_intents, drafts,
         run_ui_command,
@@ -25,14 +27,9 @@ use crate::{
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct SettingsPageSession {
     theme: ThemeController,
-    theme_import_revision: Signal<u64>,
     css_editor_revision: Signal<u64>,
     rules: Signal<SettingsSession>,
-    preview_owner: u64,
-    /// Explicit CSS preview, or the current stored CSS when none was requested on this page.
-    /// Typing and restoring an editor draft never implicitly apply that draft.
-    preview_css: Signal<Option<String>>,
-    preset_choice: Signal<String>,
+    preview_owner: Signal<PreviewOwner>,
     status: Signal<String>,
     status_tone: Signal<String>,
     /// The app's shell, which keeps the edits not stored yet across a reload or a sign-in
@@ -40,51 +37,86 @@ pub(crate) struct SettingsPageSession {
     shell: Option<AppShellState>,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-pub(crate) struct ThemeImportRequest(u64);
-
 impl SettingsPageSession {
-    /// Start at picker opening, before any await. Even a later cancellation supersedes old reads.
-    pub(crate) fn begin_theme_import(mut self) -> ThemeImportRequest {
-        self.theme_import_revision.with_mut(|revision| {
-            *revision = revision.wrapping_add(1);
-            ThemeImportRequest(*revision)
-        })
+    pub(super) fn begin_theme_import(mut self) -> ThemeImportTicket {
+        self.rules.write().begin_theme_import()
     }
 
-    pub(crate) fn invalidate_theme_import(self) {
-        self.begin_theme_import();
+    pub(super) fn is_theme_import_current(self, request: &ThemeImportTicket) -> bool {
+        self.rules.peek().is_theme_import_current(request)
     }
 
-    pub(crate) fn is_theme_import_current(self, request: ThemeImportRequest) -> bool {
-        *self.theme_import_revision.peek() == request.0
-    }
-
-    /// Consume admission before validation, status publication, draft changes or persistence.
-    pub(crate) fn complete_theme_import(mut self, request: ThemeImportRequest) -> bool {
-        self.theme_import_revision.with_mut(|revision| {
-            if *revision != request.0 {
-                return false;
-            }
-            *revision = revision.wrapping_add(1);
-            true
-        })
-    }
-
-    pub(crate) fn css_editor_revision(self) -> u64 {
-        (self.css_editor_revision)()
-    }
-
-    /// External replacements update the native editor. Typing leaves its selection and composition intact.
-    pub(crate) fn replace_css_editor_if_changed(mut self, css: &str) {
-        if self.rules.peek().draft().custom_css != css {
-            self.css_editor_revision.with_mut(|revision| *revision = revision.wrapping_add(1));
+    pub(super) fn finish_theme_import(mut self, request: ThemeImportTicket, result: ThemeImport) {
+        let update = self.rules.write().finish_theme_import(request, result);
+        if let Some(update) = update {
+            self.publish_theme(update);
         }
     }
 
-    pub(crate) fn set_preset_choice(mut self, value: impl Into<String>) {
-        self.invalidate_theme_import();
-        self.preset_choice.set(value.into());
+    pub(super) fn begin_theme_export(self) -> Option<ThemeExport> {
+        match self.rules.peek().begin_theme_export() {
+            Ok(job) => Some(job),
+            Err(notice) => {
+                self.set_status(notice.message, notice.tone);
+                None
+            }
+        }
+    }
+
+    pub(super) fn finish_theme_export(self, job: ThemeExport, result: Result<bool, String>) {
+        if let Some(notice) = self.rules.peek().finish_theme_export(job, result) {
+            self.set_status(notice.message, notice.tone);
+        }
+    }
+
+    pub(super) fn css_editor_revision(self) -> u64 {
+        (self.css_editor_revision)()
+    }
+
+    pub(super) fn preset(self) -> Preset {
+        self.rules.read().preset()
+    }
+
+    #[cfg(test)]
+    pub(super) fn select_preset(mut self, preset: Preset) {
+        self.rules.write().select_preset(preset);
+    }
+
+    pub(super) fn custom_css(self) -> String {
+        self.rules.read().draft().custom_css.clone()
+    }
+
+    pub(super) fn set_custom_css(mut self, raw: String) {
+        let changed = self.rules.write().set_custom_css(raw);
+        if changed {
+            self.set_status("", "info");
+            self.publish_draft();
+        }
+    }
+
+    pub(super) fn preview_theme(mut self, action: ThemeAction) {
+        let update = self.rules.write().preview_theme(action);
+        self.publish_theme(update);
+    }
+
+    fn publish_theme(mut self, update: ThemeUpdate) {
+        let notice = match update {
+            ThemeUpdate::Feedback(notice) => notice,
+            ThemeUpdate::Preview { editor_changed, notice } => {
+                if editor_changed {
+                    self.replace_css_editor();
+                    self.publish_draft();
+                }
+                self.refresh_preview();
+                notice
+            }
+        };
+        self.set_status(notice.message, notice.tone);
+    }
+
+    // An external replacement remounts the editor. Typing keeps selection and composition.
+    fn replace_css_editor(&mut self) {
+        self.css_editor_revision.with_mut(|revision| *revision = revision.wrapping_add(1));
     }
 
     #[cfg(test)]
@@ -103,13 +135,10 @@ impl SettingsPageSession {
         let rules = use_signal(|| {
             SettingsSession::new(theme.settings.peek().clone(), drafts::peek().unwrap_or_default())
         });
-        let theme_import_revision = use_signal(|| 0);
         let css_editor_revision = use_signal(|| 0);
-        let preview_owner = use_hook(move || theme.begin_preview());
-        let preview_css = use_signal(|| None);
-        use_drop(move || theme.end_preview(preview_owner));
-        let preset_choice =
-            use_signal(|| detect_preset_key(&rules.peek().draft().custom_css).to_string());
+        let owner = use_hook(move || theme.begin_preview());
+        let preview_owner = use_signal(|| owner.clone());
+        use_drop(move || theme.end_preview(&owner));
         let status = use_signal(|| {
             if !rules.peek().pending().is_empty() {
                 let mut message = "已恢复重新加载前未保存的设置修改，尚未保存。".to_string();
@@ -124,18 +153,8 @@ impl SettingsPageSession {
         let status_tone = use_signal(|| "info".to_string());
         let shell = try_consume_context::<AppShellState>();
 
-        let session = Self {
-            theme,
-            preview_owner,
-            preview_css,
-            rules,
-            preset_choice,
-            status,
-            status_tone,
-            shell,
-            theme_import_revision,
-            css_editor_revision,
-        };
+        let session =
+            Self { theme, preview_owner, rules, status, status_tone, shell, css_editor_revision };
         // The shell now owns any restored edits. Also consume a legacy draft whose only
         // field was retired; it must not stay in storage just because no edits remain.
         use_effect(move || {
@@ -159,7 +178,6 @@ impl SettingsPageSession {
     }
 
     pub(crate) fn edit(mut self, change: impl FnOnce(&mut UserSettings)) {
-        self.invalidate_theme_import();
         let changed = self.rules.write().edit(change);
         if changed {
             self.draft_changed();
@@ -167,7 +185,6 @@ impl SettingsPageSession {
     }
 
     pub(super) fn edit_numeric(mut self, field: NumericField, text: &str) {
-        self.invalidate_theme_import();
         let changed = self.rules.write().edit_numeric(field, text);
         if changed {
             self.draft_changed();
@@ -181,22 +198,10 @@ impl SettingsPageSession {
     }
 
     fn refresh_preview(self) {
-        let appearance = {
-            let rules = self.rules.peek();
-            ThemeAppearance::for_preview(
-                rules.draft(),
-                rules.stored(),
-                self.preview_css.peek().as_deref(),
-            )
-        };
-        self.theme.preview(self.preview_owner, appearance);
+        self.theme.preview(&self.preview_owner.peek(), self.rules.peek().appearance());
     }
 
-    pub(crate) fn preview_custom_css(mut self, css: String) {
-        self.preview_css.set(Some(css));
-        self.refresh_preview();
-    }
-
+    #[cfg(test)]
     pub(crate) fn has_unsaved_changes(self) -> bool {
         self.save_state() != SaveState::Clean
     }
@@ -211,7 +216,8 @@ impl SettingsPageSession {
     }
 
     pub(super) fn begin_save(mut self, message: String) -> Result<Submission, Notice> {
-        let job = self.rules.write().begin_save(message, &self.preset_choice.peek())?;
+        let preset = self.rules.peek().preset().key();
+        let job = self.rules.write().begin_save(message, preset)?;
         self.publish_draft();
         Ok(job)
     }
@@ -221,7 +227,8 @@ impl SettingsPageSession {
         ticket: SaveTicket,
         events: impl IntoIterator<Item = SaveEvent>,
     ) {
-        let result = self.rules.write().finish_save(ticket, events, &self.preset_choice.peek());
+        let preset = self.rules.peek().preset().key();
+        let result = self.rules.write().finish_save(ticket, events, preset);
         let Some(result) = result else { return };
         self.publish_draft();
         match result {
@@ -265,10 +272,6 @@ impl SettingsPageSession {
         if let Some(status) = status {
             self.dispatch(status);
         }
-    }
-
-    pub(crate) fn preset_choice(self) -> Signal<String> {
-        self.preset_choice
     }
 
     pub(crate) fn status_signal(self) -> Signal<String> {
@@ -362,15 +365,7 @@ impl SettingsPageSession {
 
     fn publish_projection(mut self, projection: Projection, publish_to_app: bool) {
         if projection.css_changed {
-            self.invalidate_theme_import();
-            self.css_editor_revision.with_mut(|revision| *revision = revision.wrapping_add(1));
-        }
-        if projection.refresh_preset {
-            let preset = detect_preset_key(&self.rules.peek().draft().custom_css).to_string();
-            self.preset_choice.set(preset);
-        }
-        if projection.clear_css_preview {
-            self.preview_css.set(None);
+            self.replace_css_editor();
         }
         if publish_to_app {
             self.theme.store(self.rules.peek().stored().clone());
@@ -423,7 +418,7 @@ mod tests {
             for (text, invalid) in [("", true), (current.as_str(), false)] {
                 let import = page.begin_theme_import();
                 page.edit_numeric(NumericField::RefreshInterval, text);
-                assert!(!page.is_theme_import_current(import));
+                assert!(!page.is_theme_import_current(&import));
                 assert_eq!(
                     page.invalid_numeric_input(NumericField::RefreshInterval).is_some(),
                     invalid
@@ -516,7 +511,8 @@ mod tests {
                 custom_css: "/* remote */".into(),
                 ..Default::default()
             });
-            assert!(!page.complete_theme_import(request));
+            assert!(!page.is_theme_import_current(&request));
+            page.finish_theme_import(request, ThemeImport::Css("/* stale */".into()));
             assert_eq!(page.draft().entries_page_size, 80);
             assert_eq!(page.draft().custom_css, "/* remote */");
             let projected_editor = page.css_editor_revision();

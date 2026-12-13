@@ -3,7 +3,8 @@ use dioxus::prelude::spawn;
 #[cfg(not(target_arch = "wasm32"))]
 use std::future::Future;
 
-use crate::pages::settings_page::{facade::SettingsPageFacade, session::ThemeImportRequest};
+use crate::pages::settings_page::facade::SettingsPageFacade;
+use rssr_presentation::settings::{ThemeImport, ThemeImportTicket};
 
 #[cfg(not(target_arch = "wasm32"))]
 use super::theme_file_io::{pick_css_file_contents, save_css_file};
@@ -24,7 +25,7 @@ fn import_css_file_with(
     let request = facade.begin_theme_import();
     let facade = facade.clone();
     spawn(async move {
-        if !facade.is_theme_import_current(request) {
+        if !facade.is_theme_import_current(&request) {
             return;
         }
         complete_css_import(&facade, request, read.await);
@@ -33,56 +34,39 @@ fn import_css_file_with(
 
 pub(super) fn complete_css_import(
     facade: &SettingsPageFacade,
-    request: ThemeImportRequest,
+    request: ThemeImportTicket,
     result: anyhow::Result<Option<String>>,
 ) {
-    if !facade.complete_theme_import(request) {
-        return;
-    }
-    match result {
-        Ok(Some(raw)) => super::theme_apply::apply_custom_css_from_raw(
-            facade,
-            raw,
-            "已从文件载入并预览自定义 CSS。",
-        ),
-        Ok(None) => facade.set_status("已取消载入 CSS 文件。", "info"),
-        Err(err) => facade.set_status(format!("载入 CSS 文件失败：{err}"), "error"),
-    }
+    let outcome = match result {
+        Ok(Some(raw)) => ThemeImport::Css(raw),
+        Ok(None) => ThemeImport::Cancelled,
+        Err(err) => ThemeImport::Failed(err.to_string()),
+    };
+    facade.finish_theme_import(request, outcome);
 }
 
-pub(super) fn export_css_file(raw: String, facade: &SettingsPageFacade) {
-    if raw.trim().is_empty() {
-        facade.set_status("当前没有可导出的自定义 CSS。", "info");
-        return;
-    }
-
-    #[cfg(target_arch = "wasm32")]
-    {
-        match save_css_file_in_browser(&raw) {
-            Ok(()) => facade.set_status("已导出当前自定义 CSS。", "info"),
-            Err(err) => facade.set_status(format!("导出 CSS 文件失败：{err}"), "error"),
-        }
-    }
-
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        export_css_file_with(raw, facade, |raw| async move { save_css_file(&raw).await });
-    }
+#[cfg(target_arch = "wasm32")]
+pub(super) fn export_css_file(facade: &SettingsPageFacade) {
+    let Some(job) = facade.begin_theme_export() else { return };
+    let result = save_css_file_in_browser(job.css()).map(|()| true);
+    facade.finish_theme_export(job, result);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn export_css_file_with<F: Future<Output = anyhow::Result<bool>> + 'static>(
-    raw: String,
+pub(super) fn export_css_file(facade: &SettingsPageFacade) {
+    export_css_file_with(facade, save_css_file);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn export_css_file_with(
     facade: &SettingsPageFacade,
-    save: impl FnOnce(String) -> F + 'static,
+    save: impl AsyncFnOnce(&str) -> anyhow::Result<bool> + 'static,
 ) {
+    let Some(job) = facade.begin_theme_export() else { return };
     let facade = facade.clone();
     spawn(async move {
-        match save(raw).await {
-            Ok(true) => facade.set_status("已导出当前自定义 CSS。", "info"),
-            Ok(false) => facade.set_status("已取消导出 CSS 文件。", "info"),
-            Err(err) => facade.set_status(format!("导出 CSS 文件失败：{err}"), "error"),
-        }
+        let result = save(job.css()).await;
+        facade.finish_theme_export(job, result);
     });
 }
 
@@ -99,6 +83,7 @@ mod tests {
     };
     use dioxus::prelude::*;
     use rssr_domain::UserSettings;
+    use rssr_presentation::{settings::ThemeAction, theme::ThemeChoice};
     use tokio::sync::oneshot;
 
     fn harness() -> Element {
@@ -225,11 +210,12 @@ mod tests {
             let (mut dom, facade, theme) = setup();
             let (sender, receiver) = oneshot::channel();
             dom.in_scope(ScopeId::APP, || {
+                facade.set_custom_css(css.into());
                 import_css_file_with(&facade, async move { receiver.await.unwrap() });
             });
             dom.render_immediate_to_vec();
             let (draft, appearance, status) = dom.in_scope(ScopeId::APP, || {
-                facade.preview_custom_css(css.into(), "manual preview");
+                facade.preview_theme(ThemeAction::Editor);
                 (facade.custom_css(), theme.appearance().custom_css, facade.status_message())
             });
             sender.send(Ok(Some("/* obsolete file */".into()))).unwrap();
@@ -255,7 +241,7 @@ mod tests {
                 observed.set(true);
                 Ok(None)
             });
-            facade.set_preset_choice("amethyst-glass");
+            facade.preview_theme(ThemeAction::Select(ThemeChoice::AmethystGlass));
         });
         dom.render_immediate_to_vec();
         assert!(!polled.get());
@@ -272,7 +258,7 @@ mod tests {
             let (sender, receiver) = oneshot::channel();
             dom.in_scope(ScopeId::APP, || {
                 facade.set_custom_css("/* clicked draft */".into());
-                export_css_file_with(facade.custom_css(), &facade, |raw| async move {
+                export_css_file_with(&facade, async move |raw| {
                     assert_eq!(raw, "/* clicked draft */");
                     receiver.await.unwrap()
                 });
@@ -295,7 +281,8 @@ mod tests {
     fn empty_export_reports_no_content_without_opening_a_picker() {
         let (dom, facade, _) = setup();
         dom.in_scope(ScopeId::APP, || {
-            export_css_file(" \r\n ".into(), &facade);
+            facade.set_custom_css(" \r\n ".into());
+            export_css_file(&facade);
             assert_eq!(facade.status_message(), "当前没有可导出的自定义 CSS。");
         });
     }
@@ -307,9 +294,7 @@ mod tests {
         let (export_sender, export_receiver) = oneshot::channel();
         dom.in_scope(ScopeId::APP, || {
             import_css_file_with(&facade, async move { import_receiver.await.unwrap() });
-            export_css_file_with(facade.custom_css(), &facade, |_| async move {
-                export_receiver.await.unwrap()
-            });
+            export_css_file_with(&facade, async move |_| export_receiver.await.unwrap());
         });
         dom.render_immediate_to_vec();
         assert!(!import_sender.is_closed());

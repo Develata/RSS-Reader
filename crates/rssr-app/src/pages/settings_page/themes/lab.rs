@@ -1,7 +1,10 @@
 use crate::pages::settings_page::facade::SettingsPageFacade;
 use dioxus::prelude::*;
 
-use super::{theme_apply::apply_custom_css_from_raw, theme_io::export_css_file};
+use super::theme_io::export_css_file;
+use rssr_presentation::settings::ThemeAction;
+#[cfg(target_arch = "wasm32")]
+use rssr_presentation::settings::ThemeImport;
 
 #[cfg(not(target_arch = "wasm32"))]
 use super::theme_io::import_css_file;
@@ -32,10 +35,10 @@ pub(super) fn ThemeLabSection(facade: SettingsPageFacade) -> Element {
             onchange: move |event| {
                 let Some(request) = picker_request.write().take() else { return; };
                 let Some(file) = event.files().into_iter().next() else {
-                    import_file_facade.complete_theme_import(request);
+                    import_file_facade.finish_theme_import(request,ThemeImport::Dismissed);
                     return;
                 };
-                if !import_file_facade.is_theme_import_current(request) { return; }
+                if !import_file_facade.is_theme_import_current(&request) { return; }
                 let import_facade = import_file_facade.clone();
 
                 spawn(async move {
@@ -57,7 +60,7 @@ pub(super) fn ThemeLabSection(facade: SettingsPageFacade) -> Element {
             "data-action": "import-custom-css-file",
             onclick: move |_| {
                 let request = import_trigger_facade.begin_theme_import();
-                picker_request.set(Some(request));
+                picker_request.set(Some(request.clone()));
                 if let Err(err) = trigger_css_file_input_in_browser() {
                     picker_request.set(None);
                     complete_css_import(&import_trigger_facade, request, Err(err));
@@ -111,11 +114,7 @@ pub(super) fn ThemeLabSection(facade: SettingsPageFacade) -> Element {
                         "data-variant": "secondary",
                         "data-action": "apply-custom-css",
                         onclick: move |_| {
-                            apply_custom_css_from_raw(
-                                &apply_facade,
-                                apply_facade.custom_css(),
-                                "正在预览当前输入框中的自定义 CSS。",
-                            );
+                            apply_facade.preview_theme(ThemeAction::Editor);
                         },
                         "预览当前 CSS"
                     }
@@ -124,7 +123,7 @@ pub(super) fn ThemeLabSection(facade: SettingsPageFacade) -> Element {
                         "data-variant": "secondary",
                         "data-action": "export-custom-css-file",
                         onclick: move |_| {
-                            export_css_file(export_facade.custom_css(), &export_facade);
+                            export_css_file(&export_facade);
                         },
                         "导出当前 CSS"
                     }

@@ -11,8 +11,6 @@ mod ui {
 
 #[path = "../src/pages/settings_page/intent.rs"]
 mod intent;
-#[path = "../src/theme/preview.rs"]
-mod theme_preview;
 
 use intent::SettingsPageIntent;
 use rssr_api::{BackendError, ErrorCode};
@@ -144,4 +142,41 @@ fn failed_save_restores_edits_over_the_current_source_after_releasing_a_held_rea
             assert_eq!(&retry.patch.applied(&source), form.draft());
         }
     }
+}
+
+#[test]
+fn theme_preview_follows_current_page_and_stored_fallback() {
+    use rssr_presentation::theme::ThemePreview;
+    let stored = UserSettings { custom_css: "/* persisted */".into(), ..Default::default() };
+    let mut page = SettingsSession::new(stored, Default::default());
+    let (_, stale) = ThemePreview::open();
+    let (preview, current) = ThemePreview::open();
+    page.edit(|draft| {
+        draft.theme = ThemeMode::Dark;
+        draft.reader_font_scale = f32::NAN;
+        draft.custom_css = "/* not applied */".into();
+    });
+    let shown = preview.updated(&current, page.appearance()).unwrap();
+    assert!(shown.ended(&stale).is_none());
+    let appearance = shown.appearance().unwrap();
+    assert_eq!(appearance.theme, ThemeMode::Dark);
+    assert_eq!(appearance.reader_font_scale, page.stored().reader_font_scale);
+    assert_eq!(appearance.inline_css(), Some("/* persisted */"));
+    let closed = shown.ended(&current).unwrap();
+    assert!(closed.updated(&current, page.appearance()).is_none());
+}
+
+#[test]
+fn late_import_and_export_do_not_publish_on_a_reopened_page() {
+    use rssr_presentation::settings::ThemeImport;
+    let mut old = SettingsSession::new(UserSettings::default(), Default::default());
+    old.set_custom_css("/* clicked */".into());
+    let export = old.begin_theme_export().unwrap();
+    let earlier = old.begin_theme_import();
+    let mut new = SettingsSession::new(UserSettings::default(), Default::default());
+    let latest = new.begin_theme_import();
+    assert!(new.finish_theme_import(earlier, ThemeImport::Css("/* stale */".into())).is_none());
+    assert!(new.finish_theme_export(export, Ok(true)).is_none());
+    assert!(new.is_theme_import_current(&latest));
+    assert!(new.unsaved().is_none());
 }

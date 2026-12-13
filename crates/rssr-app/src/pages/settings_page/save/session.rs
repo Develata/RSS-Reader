@@ -71,6 +71,10 @@ mod tests {
     use crate::ui::AppShellState;
     use rssr_application::SettingsPatch;
     use rssr_domain::{DEFAULT_ENTRIES_PAGE_SIZE, StartupView, ThemeMode, UserSettings};
+    use rssr_presentation::{
+        settings::{ThemeAction, ThemeImport},
+        theme::{Preset, ThemeChoice},
+    };
     use tokio::sync::oneshot;
 
     fn harness() -> Element {
@@ -113,7 +117,7 @@ mod tests {
     /// preset/reset button may silently persist the other fields the user has changed.
     #[test]
     fn theme_selection_import_and_reset_wait_for_an_explicit_save() {
-        use crate::pages::settings_page::{facade::SettingsPageFacade, themes::preset_css};
+        use crate::pages::settings_page::facade::SettingsPageFacade;
 
         let mut dom = VirtualDom::new(theme_selection_harness);
         dom.rebuild_in_place();
@@ -130,8 +134,8 @@ mod tests {
                 draft.reader_font_scale = 1.1;
                 draft.refresh_interval_minutes = 99;
             });
-            facade.apply_builtin_theme("amethyst-glass");
-            assert_eq!(theme.appearance().custom_css, preset_css("amethyst-glass"));
+            facade.preview_theme(ThemeAction::Select(ThemeChoice::AmethystGlass));
+            assert_eq!(theme.appearance().custom_css, ThemeChoice::AmethystGlass.css());
             assert_eq!(theme.appearance().theme, ThemeMode::Dark);
             assert_eq!(theme.appearance().reader_font_scale, 1.1);
             assert_eq!(*theme.settings.peek(), stored);
@@ -141,14 +145,15 @@ mod tests {
             facade.set_custom_css(imported.clone());
             assert_eq!(
                 theme.appearance().custom_css,
-                preset_css("amethyst-glass"),
+                ThemeChoice::AmethystGlass.css(),
                 "typing is not a preview"
             );
-            facade.preview_custom_css(imported.clone(), "已载入 CSS。");
+            let ticket = facade.begin_theme_import();
+            facade.finish_theme_import(ticket, ThemeImport::Css(imported.clone()));
             assert_eq!(theme.appearance().custom_css, imported);
             assert!(!session.snapshot().is_pending());
 
-            facade.clear_custom_css("正在预览默认主题。");
+            facade.preview_theme(ThemeAction::Select(ThemeChoice::Default));
             assert!(theme.appearance().custom_css.is_empty());
             assert!(facade.has_unsaved_changes());
             assert_eq!(*theme.settings.peek(), stored);
@@ -178,7 +183,7 @@ mod tests {
                 draft.theme = ThemeMode::Light;
                 draft.custom_css = "body { color: blue; }".into();
             });
-            session.page.preview_custom_css("body { color: blue; }".into());
+            session.page.preview_theme(ThemeAction::Editor);
             load
         });
         load.send(customized()).expect("deliver the late load");
@@ -200,13 +205,13 @@ mod tests {
         let raw = "body { color: purple; }";
         let save = dom.in_scope(ScopeId::APP, || {
             session.page.edit(|draft| draft.custom_css = first.into());
-            session.page.preview_custom_css(first.into());
+            session.page.preview_theme(ThemeAction::Editor);
             start_save(session)
         });
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
             session.page.edit(|draft| draft.custom_css = later.into());
-            session.page.preview_custom_css(later.into());
+            session.page.preview_theme(ThemeAction::Editor);
             session.page.edit(|draft| draft.custom_css = raw.into());
         });
         save.send(true).expect("save the first preview");
@@ -301,7 +306,7 @@ mod tests {
                 draft.theme = ThemeMode::Light;
                 draft.custom_css = "body { color: green; }".into();
             });
-            page.preview_custom_css("body { color: green; }".into());
+            page.preview_theme(ThemeAction::Editor);
         });
         dom.in_scope(ScopeId::APP, || {
             theme.store(customized());
@@ -370,7 +375,7 @@ mod tests {
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
             session.page.edit(|draft| draft.theme = ThemeMode::Light);
-            session.page.preset_choice().set("amethyst-glass".into());
+            session.page.select_preset(Preset::Available(ThemeChoice::AmethystGlass));
             let called = Rc::new(Cell::new(false));
             let check = Rc::clone(&called);
             session.save_with("second save".into(), move |_| {
@@ -385,7 +390,7 @@ mod tests {
         dom.in_scope(ScopeId::APP, || {
             assert_eq!(theme.settings.peek().theme, ThemeMode::Dark);
             assert_eq!(session.page.draft().theme, ThemeMode::Light);
-            assert_eq!(session.page.preset_choice().peek().as_str(), "amethyst-glass");
+            assert_eq!(session.page.preset().key(), "amethyst-glass");
             assert!(session.page.status().contains("尚未保存"));
             assert!(!session.snapshot().is_pending());
         });
@@ -483,14 +488,14 @@ mod tests {
         });
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
-            session.page.preset_choice().set("amethyst-glass".into());
+            session.page.select_preset(Preset::Available(ThemeChoice::AmethystGlass));
         });
         sender.send(true).expect("persist normalized value");
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
             assert_eq!(session.page.draft().entries_page_size, DEFAULT_ENTRIES_PAGE_SIZE);
             assert_eq!(theme.settings.peek().entries_page_size, DEFAULT_ENTRIES_PAGE_SIZE);
-            assert_eq!(session.page.preset_choice().peek().as_str(), "amethyst-glass");
+            assert_eq!(session.page.preset().key(), "amethyst-glass");
             assert!(!session.page.status().contains("尚未保存"));
         });
     }
@@ -954,7 +959,7 @@ mod tests {
                 customized().custom_css,
                 "the late load supplies the stored CSS, not the restored draft"
             );
-            session.page.preview_custom_css(session.page.draft().custom_css);
+            session.page.preview_theme(ThemeAction::Editor);
             assert_eq!(
                 theme.appearance().custom_css,
                 "body { color: blue; }",

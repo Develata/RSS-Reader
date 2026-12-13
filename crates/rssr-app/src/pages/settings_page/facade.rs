@@ -1,12 +1,13 @@
-use super::themes::{detect_preset_key, preset_css, preset_display_name};
-
 use super::{
     save::SettingsPageSaveSession,
-    session::{SettingsPageSession, ThemeImportRequest},
+    session::SettingsPageSession,
     sync::{SettingsPageSyncSession, SettingsPageSyncState},
 };
 use rssr_domain::UserSettings;
-use rssr_presentation::settings::{NumericField, SaveState};
+use rssr_presentation::{
+    settings::{NumericField, SaveState, ThemeAction, ThemeExport, ThemeImport, ThemeImportTicket},
+    theme::Preset,
+};
 
 #[derive(Clone, PartialEq)]
 pub(crate) struct SettingsPageFacade {
@@ -44,44 +45,44 @@ impl SettingsPageFacade {
         self.page.invalid_numeric_input(field)
     }
 
-    pub(crate) fn begin_theme_import(&self) -> ThemeImportRequest {
+    pub(super) fn begin_theme_import(&self) -> ThemeImportTicket {
         self.page.begin_theme_import()
     }
 
-    pub(crate) fn invalidate_theme_import(&self) {
-        self.page.invalidate_theme_import();
-    }
-
-    pub(crate) fn is_theme_import_current(&self, request: ThemeImportRequest) -> bool {
+    pub(super) fn is_theme_import_current(&self, request: &ThemeImportTicket) -> bool {
         self.page.is_theme_import_current(request)
     }
 
-    pub(crate) fn complete_theme_import(&self, request: ThemeImportRequest) -> bool {
-        self.page.complete_theme_import(request)
+    pub(super) fn finish_theme_import(&self, request: ThemeImportTicket, result: ThemeImport) {
+        self.page.finish_theme_import(request, result);
     }
 
-    pub(crate) fn custom_css(&self) -> String {
-        self.draft().custom_css
+    pub(super) fn begin_theme_export(&self) -> Option<ThemeExport> {
+        self.page.begin_theme_export()
     }
 
-    pub(crate) fn css_editor_revision(&self) -> u64 {
+    pub(super) fn finish_theme_export(&self, job: ThemeExport, result: anyhow::Result<bool>) {
+        self.page.finish_theme_export(job, result.map_err(|err| err.to_string()));
+    }
+
+    pub(super) fn custom_css(&self) -> String {
+        self.page.custom_css()
+    }
+
+    pub(super) fn css_editor_revision(&self) -> u64 {
         self.page.css_editor_revision()
     }
 
-    pub(crate) fn set_custom_css(&self, value: String) {
-        let preset = detect_preset_key(&value).to_string();
-        self.update_draft(|next| {
-            next.custom_css = value;
-        });
-        self.set_preset_choice(preset);
+    pub(super) fn set_custom_css(&self, value: String) {
+        self.page.set_custom_css(value);
     }
 
-    pub(crate) fn preset_choice(&self) -> String {
-        (self.page.preset_choice())()
+    pub(super) fn preset(&self) -> Preset {
+        self.page.preset()
     }
 
-    pub(crate) fn set_preset_choice(&self, value: impl Into<String>) {
-        self.page.set_preset_choice(value);
+    pub(super) fn preview_theme(&self, action: ThemeAction) {
+        self.page.preview_theme(action);
     }
 
     pub(crate) fn status_message(&self) -> String {
@@ -92,51 +93,9 @@ impl SettingsPageFacade {
         self.page.status_tone()
     }
 
+    #[cfg(test)]
     pub(crate) fn set_status(&self, message: impl Into<String>, tone: impl Into<String>) {
         self.page.set_status(message, tone);
-    }
-
-    pub(crate) fn apply_builtin_theme(&self, preset_key: &str) {
-        self.preview_custom_css(
-            preset_css(preset_key).to_string(),
-            format!("正在预览 {}。", preset_display_name(preset_key)),
-        );
-    }
-
-    pub(crate) fn clear_custom_css(&self, success_message: impl Into<String>) {
-        self.preview_custom_css(String::new(), success_message);
-    }
-
-    pub(crate) fn preview_custom_css(&self, raw: String, message: impl Into<String>) {
-        self.invalidate_theme_import();
-        if let Err(err) = super::themes::validate_custom_css(&raw) {
-            self.set_status(format!("自定义 CSS 格式无效：{err}"), "error");
-            return;
-        }
-        self.page.replace_css_editor_if_changed(&raw);
-        self.set_custom_css(raw.clone());
-        self.page.preview_custom_css(raw);
-        let mut message = message.into();
-        if self.has_unsaved_changes() {
-            message.push_str(" 尚未保存。");
-        }
-        self.set_status(message, "info");
-    }
-
-    pub(crate) fn is_theme_preset_active(&self, preset_key: &str) -> bool {
-        detect_preset_key(&self.custom_css()) == preset_key
-    }
-
-    pub(crate) fn theme_card_state(&self, preset_key: &str) -> &'static str {
-        if self.is_theme_preset_active(preset_key) { "active" } else { "inactive" }
-    }
-
-    pub(crate) fn theme_apply_button_variant(&self, preset_key: &str) -> &'static str {
-        if self.is_theme_preset_active(preset_key) { "primary" } else { "secondary" }
-    }
-
-    pub(crate) fn theme_apply_button_label(&self, preset_key: &str) -> &'static str {
-        if self.is_theme_preset_active(preset_key) { "当前已选" } else { "预览主题" }
     }
 
     pub(crate) fn open_repository(&self) {
@@ -144,10 +103,10 @@ impl SettingsPageFacade {
     }
 
     pub(crate) fn save(&self) {
-        self.invalidate_theme_import();
         self.save.save();
     }
 
+    #[cfg(test)]
     pub(crate) fn has_unsaved_changes(&self) -> bool {
         self.page.has_unsaved_changes()
     }
