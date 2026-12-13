@@ -1,0 +1,849 @@
+{
+  "date": "2026-12-14",
+  "localOnly": true,
+  "artifactRoot": "target/shared-ui85-20261214",
+  "inputs": {
+    "main": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+    "subscriptionExchange": "0ffe76bbac4d4676c4c85750b60889906a319e6e",
+    "pr85Head": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "pr85RemoteMergeOnly": "7c2dc3498ca41c8043ca9bcf7e69b0529253cd9d",
+    "localIntegration": "1673cb2cdcfc3eebbcb787b23fc55b06b91a52ae",
+    "matrix": "f0c6ded2db9e3bc6b774ccd724cff1c599087c46",
+    "rustTests": "3330aa818fba3772f6a5bb67044444c5c0cc3226",
+    "testedCommit": "7e8c8b47b2a8fd617e43bb48296e475e85dc5fc9",
+    "testedTree": "14d48f7cfd41dbacb29a57b2ce6aa69f66652592",
+    "overlap": [
+      "crates/rssr-app/src/pages/feeds_page/facade.rs",
+      "crates/rssr-app/src/pages/feeds_page/intent.rs",
+      "crates/rssr-app/src/pages/feeds_page/off_page.rs",
+      "crates/rssr-app/src/pages/feeds_page/reducer.rs",
+      "crates/rssr-app/src/pages/feeds_page/sections/config_exchange.rs",
+      "crates/rssr-app/src/pages/feeds_page/session.rs",
+      "crates/rssr-app/src/pages/feeds_page/state.rs",
+      "crates/rssr-app/src/pages/reader_page/facade.rs",
+      "crates/rssr-app/src/pages/reader_page/mod.rs",
+      "crates/rssr-app/src/pages/reader_page/webview/mod.rs",
+      "crates/rssr-app/src/ui/runtime/characterization.transcript",
+      "crates/rssr-app/src/ui/runtime/failure_classes.rs",
+      "crates/rssr-app/src/ui/runtime/feeds.rs",
+      "crates/rssr-app/src/ui/shell.rs",
+      "docs/design/frontend-command-reference.md",
+      "docs/design/native-ui-preparation.md",
+      "scripts/browser/rssr_reader_host_acceptance.cjs",
+      "scripts/browser/rssr_small_viewport_assertions.mjs",
+      "scripts/browser/rssr_workspace_acceptance.cjs"
+    ],
+    "conflicts": [
+      "crates/rssr-app/src/pages/feeds_page/facade.rs",
+      "crates/rssr-app/src/pages/feeds_page/intent.rs",
+      "crates/rssr-app/src/pages/feeds_page/off_page.rs",
+      "crates/rssr-app/src/pages/feeds_page/reducer.rs",
+      "crates/rssr-app/src/pages/feeds_page/sections/config_exchange.rs",
+      "crates/rssr-app/src/pages/feeds_page/session.rs",
+      "crates/rssr-app/src/pages/feeds_page/state.rs",
+      "crates/rssr-app/src/ui/runtime/characterization.transcript",
+      "crates/rssr-app/src/ui/runtime/failure_classes.rs",
+      "crates/rssr-app/src/ui/runtime/feeds.rs",
+      "scripts/browser/rssr_workspace_acceptance.cjs"
+    ]
+  },
+  "ci": {
+    "receipts": {
+      "mac": "PASS",
+      "wasm": "PASS",
+      "mac-window": "PASS",
+      "server": "PASS",
+      "phone-width": "PASS",
+      "tools": "PASS",
+      "pages": "FAIL",
+      "pages-pinned": "PASS",
+      "linux": "PASS",
+      "wasm-contract": "PASS",
+      "mac-exchange": "PASS",
+      "apfs-workspace": "PASS",
+      "presentation-final": "PASS",
+      "linux-ui": "PASS",
+      "android": "PASS",
+      "clients": "PASS",
+      "android-ui": "PASS",
+      "web": "PASS",
+      "diagnose": "FAIL",
+      "diagnose-retry": "PASS",
+      "startup": "FAIL",
+      "started": "PASS",
+      "animated": "PASS",
+      "early": "PASS"
+    },
+    "workspace": {
+      "passed": 1437,
+      "failed": 0,
+      "ignored": 6
+    },
+    "boundaries": {
+      "passed": 189,
+      "failed": 0,
+      "ignored": 1
+    },
+    "presentation": {
+      "passed": 98,
+      "failed": 0,
+      "ignored": 0
+    },
+    "wasmContracts": {
+      "passed": 116,
+      "failed": 0,
+      "ignored": 0
+    },
+    "wasmSuites": 14,
+    "linuxPackagesAndBoundariesWithRepetitions": {
+      "passed": 1619,
+      "failed": 0,
+      "ignored": 7
+    },
+    "pythonTestGroups": [
+      31,
+      4,
+      8,
+      4,
+      1,
+      27
+    ],
+    "nodeTests": 20,
+    "independentClient": {
+      "groups": 6,
+      "directDependency": "rssr-presentation",
+      "audit": {
+        "seed": "20261214",
+        "runs": 2048,
+        "stepsPerRun": 256,
+        "starts": [
+          2675,
+          4553,
+          14341,
+          14330,
+          14394
+        ],
+        "deniedWhileBusy": [
+          4710,
+          8167,
+          26253,
+          26173,
+          26112
+        ],
+        "discardedReplays": [
+          2412,
+          4135,
+          16668,
+          16208,
+          16489
+        ],
+        "discardedAfterEdit": [
+          0,
+          0,
+          0,
+          7476,
+          7483
+        ],
+        "acceptedReceipts": [
+          2401,
+          4101,
+          13000,
+          5478,
+          5564
+        ],
+        "edits": 60692,
+        "snapshotRevocations": 7371,
+        "mismatches": 0
+      },
+      "treeSha256": "dac27e90e99257cfb233aa9dbd808bf4810d9bcca0c6fbeabeec38c929c8d675"
+    }
+  },
+  "matrix": {
+    "autoPassed": 56,
+    "automatic": 60,
+    "manualExecuted": 0,
+    "manual": 6,
+    "unexecuted": {
+      "windows": [
+        "W01",
+        "W02",
+        "W03",
+        "W04"
+      ],
+      "device": [
+        "H01",
+        "H02",
+        "H03",
+        "H04",
+        "H05",
+        "H06"
+      ]
+    },
+    "localRegrade": {
+      "web": {
+        "report": "matrix/workflow-results.json",
+        "sha256": "fe1beb4163042038f659f162fd84101565d18b2b31d17875e7de434491394637",
+        "passed": [
+          "A01",
+          "A02",
+          "A03",
+          "A04",
+          "F01",
+          "F02",
+          "F03",
+          "F04",
+          "F05",
+          "F06",
+          "L01",
+          "L02",
+          "L03",
+          "L04",
+          "L05",
+          "D01",
+          "D02",
+          "D03",
+          "R01",
+          "R02",
+          "R03",
+          "R04",
+          "R05",
+          "R06",
+          "R07",
+          "S01",
+          "S02",
+          "S03",
+          "S04",
+          "S05",
+          "X01",
+          "X02",
+          "X03",
+          "E01",
+          "E02",
+          "E03",
+          "X04",
+          "X07",
+          "X05",
+          "X06"
+        ]
+      },
+      "macos": {
+        "report": "mac/workflow-results.json",
+        "sha256": "72ee2b5333be1d63fa3671fdeaa97b07ebda6feeccc92af27969e416ddee2670",
+        "passed": [
+          "P03",
+          "P04"
+        ]
+      },
+      "linux": {
+        "report": "desktop/workflow-results.json",
+        "sha256": "a9b759d21f931222e4dfdd28fb8e4d9fd5949e43b66128ba5b61596e61d5958d",
+        "passed": [
+          "G01",
+          "G02"
+        ]
+      },
+      "pages": {
+        "report": "pages-pinned/run.cRHQXU/workflow-results.json",
+        "sha256": "49b30c815a0cce45b05facef27ca01fa8123dca2030b2757df569f787a4117cc",
+        "passed": [
+          "P01"
+        ]
+      },
+      "android": {
+        "report": "android/native/workflow-results.json",
+        "sha256": "2dc4e89f82c786295712eb4bfae73d25c4d5acabce890da5a09ef0a4e4c1855b",
+        "passed": [
+          "B01",
+          "B02",
+          "B03",
+          "B04",
+          "B05",
+          "B06",
+          "B07",
+          "B08",
+          "B09",
+          "B10",
+          "B11"
+        ]
+      }
+    },
+    "negativeRegradeAfterRemovingOneResult": {
+      "WS/deleteAfterSnapshotChange": {
+        "F05": "missing"
+      },
+      "WS/subscriptionExchange": {
+        "X01": "missing"
+      },
+      "WS/configConflict": {
+        "X01": "missing"
+      },
+      "WS/configImportAfterReturn": {
+        "E01": "missing"
+      }
+    }
+  },
+  "web": {
+    "js": "b92574dc15296a91f6bd2464355d17803dea2c4063f8eeb3a1555277434e5441",
+    "wasm": "39941b1513a9b54ab079237d9fcc8717393aed899574e61cc88015219c34c8f0",
+    "server": "2469b6e524cb073d6acd9f249abf6d7ac7e4d37ba8a7561ebc8b03a984625e87",
+    "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9",
+    "build": "dev-7e8c8b47b2a8",
+    "assertions": {
+      "default": 419,
+      "amethyst-glass": 198,
+      "theme-matrix": 3,
+      "feed-smoke": 6
+    },
+    "longScenarios": 30,
+    "longChecks": 142,
+    "workspace": 26,
+    "additionalViewport": "390x890",
+    "additionalViewportPassed": {
+      "subscriptionExchange": "d57a78bc4fb6fa7f29ada0309e755a25220e4173fb9b8ca84c9a5f73f62d69c0",
+      "configConflict": "d4cf3586438b0ebf3bbe61f7dfdaa324e33d7b340d2da40db26aa2db983b4e39",
+      "deleteAfterSnapshotChange": "b43e3490e01bb9d509b8f903a8be8f52895f23cc8e6f7a5951a6075ac663dab5",
+      "configImportAfterReturn": "8813f58bc70714cb2b5529337d552bd123f043625f04515c646c78c486aa4ccc"
+    }
+  },
+  "pages": {
+    "feeds": 2,
+    "articles": 6,
+    "index": "f5c5ff3d008f395661f68846aba4f5f8e3e302ddc04f03389ebd7d30bbf70376",
+    "loadedWasm": "f37a3de4e536dd285f2203dde37375b15410c7b94453b5e2d4209ab6314ee43c",
+    "firstRun": {
+      "status": "invalid",
+      "error": "reader shows the fetched RSS title",
+      "snapshot": "50c1339647cfcf79d78c3b04b8c72c7207989f9073a7d4e013725ed478493d29",
+      "report": "pages-results/run.B4nc2Z/workflow-results.json"
+    },
+    "retry": {
+      "status": "passed",
+      "snapshot": "e77bd1d956dbb93fd7753e9614a19a9e51bc0724796d2bb9c65876af756b04a9",
+      "sameBuildReceipt": "858e65131a895059c2220feb16bc0ef785b66148bdbc6f6a23d6412c8a8a5898"
+    }
+  },
+  "macos": {
+    "binary": "c545d6e44db19814a37d9e6fe13f2cdc4e5825ef86fa27c9efe27781b5b77e09",
+    "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "isolated": true,
+    "passed": true,
+    "cancelled": true,
+    "revoked": true,
+    "opmlFeeds": 6,
+    "jsonFeeds": 6,
+    "requests": 6,
+    "counts": [
+      73,
+      61,
+      61,
+      49,
+      49
+    ],
+    "sourceCounts": [
+      6,
+      5,
+      6,
+      5,
+      6
+    ],
+    "reportSha256": "6f229cde0984c6a25d17de98aedc7a75a2153407dcdffddce912a4045b99c0c0"
+  },
+  "linux": {
+    "binary": "636d2dc170edd92173317c8da2886f6d3c77c66d705aa4b64b95f742feee950d",
+    "environment": "Ubuntu 24.04 ARM64 WebKitGTK, Xvfb"
+  },
+  "android": {
+    "artifacts": {
+      "commit": "7e8c8b47b2a8fd617e43bb48296e475e85dc5fc9",
+      "release": {
+        "apk": "574718756b5a690a84e28fb3d17b49d7d710bc8a72f8e4bd5e1c4df022484570",
+        "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+      },
+      "package": "io.github.develata.rssreader.backpolicytest",
+      "abi": "arm64-v8a",
+      "apk": "90d1521147d45525117a47fbb8c886ea4966cc0ab7d8986035f9cbd0f2f1f019",
+      "lock": "b3ce7f1e2fb3cbbeb17444e41d203fce75f7ad419ef9055e9718b09fc3dc2b2b",
+      "libmain": "e76a43d6f6ca86f8e382ffbcb99a70ecf1cfeb071d787c8ed6bf46e72ecc7f08"
+    },
+    "debugPackage": "8b011e8abd93f44c0984ddf0d4d1287a6d9e71758517b39d00f469be07aa32bc",
+    "emulator": "API 35 Android/sdk_phone64_arm64/emu64a:15/AE3A.240806.019/12368160:userdebug/test-keys",
+    "inputMethod": "com.android.inputmethod.latin/.LatinIME",
+    "webview": "124.0.6367.219",
+    "viewportCss": 393,
+    "b08": {
+      "article": "reader:100",
+      "nonEmptyParagraph": 9,
+      "attempts": 11,
+      "misses": 0,
+      "manualAttempts": 0,
+      "rootCause": null,
+      "stockCapture": "android/native/android/reader/acceptance.json",
+      "stockImeLog": "android/emulator/ime.log",
+      "observed": "Each trace passed android_ui_evidence.search_tap. One trusted touch and click on the paragraph with search closed and no selection, then visible to hidden in place.",
+      "timing": "msSinceEsc measures pointerdown, pointerup, click and toolbar hidden against Escape with performance.now. Ten diagnostic runs also match ImeTracker and page wall times by PID. Negative imeHiddenToDownMs means the touch came first.",
+      "focusOrder": "escape, pointerdown, click, toolbar hidden",
+      "traces": [
+        {
+          "mode": "matrix",
+          "visit": 1,
+          "pid": 2716,
+          "report": "android/native/android/reader/acceptance.json",
+          "sha256": "0fa517f06bd392355a3662e87aaeec355e644e8c2364c6302c74e22c59edd8ee",
+          "pointCss": [
+            196.55,
+            365.2
+          ],
+          "msSinceEsc": [
+            171.7,
+            191,
+            192.8,
+            477.6
+          ],
+          "focus": [
+            "INPUT",
+            "toggle-search",
+            "reader-shortcut-scope",
+            "reader-shortcut-scope"
+          ],
+          "scrollDelta": 0,
+          "animationScale": 0
+        },
+        {
+          "mode": "normal",
+          "visit": 1,
+          "pid": 2350,
+          "report": "android/diagnosis/animated/process-01/visit-01/trace.json",
+          "sha256": "38ec34cb1d4d8f08cc6113068185fcfa10582beaaa698772f7fa2ae60f5e3186",
+          "pointCss": [
+            196.55,
+            365.2
+          ],
+          "msSinceEsc": [
+            310.5,
+            330.2,
+            332.5,
+            616.1
+          ],
+          "focus": [
+            "INPUT",
+            "toggle-search",
+            "reader-shortcut-scope",
+            "reader-shortcut-scope"
+          ],
+          "scrollDelta": 0,
+          "imeShownHiddenMsSinceEsc": [
+            -441,
+            281
+          ],
+          "imeHiddenToDownMs": 30,
+          "overlaysAtDown": [],
+          "hitOwner": "reader-body",
+          "cssXY": [
+            196.55,
+            365.2
+          ],
+          "animationScale": 1
+        },
+        {
+          "mode": "normal",
+          "visit": 2,
+          "pid": 2350,
+          "report": "android/diagnosis/animated/process-01/visit-02/trace.json",
+          "sha256": "e6c6ecccf62cfef22d220d338bf6dfc71bb7657550327a9093779364f917ae1f",
+          "pointCss": [
+            196.55,
+            365.2
+          ],
+          "msSinceEsc": [
+            467.9,
+            484.8,
+            486.8,
+            769.6
+          ],
+          "focus": [
+            "INPUT",
+            "toggle-search",
+            "reader-shortcut-scope",
+            "reader-shortcut-scope"
+          ],
+          "scrollDelta": 0,
+          "imeShownHiddenMsSinceEsc": [
+            -365,
+            401
+          ],
+          "imeHiddenToDownMs": 67,
+          "overlaysAtDown": [],
+          "hitOwner": "reader-body",
+          "cssXY": [
+            196.55,
+            365.2
+          ],
+          "animationScale": 1
+        },
+        {
+          "mode": "dismiss",
+          "visit": 1,
+          "pid": 2582,
+          "report": "android/diagnosis/dismiss/process-01/visit-01/trace.json",
+          "sha256": "494d877d4ad55d58765dbc2e30a8ed3e59f370b1f4ede82cda6f7e6239568b6d",
+          "pointCss": [
+            196.55,
+            365.2
+          ],
+          "msSinceEsc": [
+            64.8,
+            89.3,
+            91.5,
+            377.9
+          ],
+          "focus": [
+            "INPUT",
+            "toggle-search",
+            "reader-shortcut-scope",
+            "reader-shortcut-scope"
+          ],
+          "scrollDelta": 0,
+          "imeShownHiddenMsSinceEsc": [
+            -336,
+            -52
+          ],
+          "imeHiddenToDownMs": 117,
+          "overlaysAtDown": [],
+          "hitOwner": "reader-body",
+          "cssXY": [
+            196.55,
+            365.2
+          ],
+          "animationScale": 0
+        },
+        {
+          "mode": "dismiss",
+          "visit": 2,
+          "pid": 2582,
+          "report": "android/diagnosis/dismiss/process-01/visit-02/trace.json",
+          "sha256": "6ad2bc8a464227d69dfc32ed1d1968a62aa025abe09cfbceaf1275896341a8f7",
+          "pointCss": [
+            196.55,
+            365.2
+          ],
+          "msSinceEsc": [
+            43.5,
+            62.4,
+            64.7,
+            348.9
+          ],
+          "focus": [
+            "INPUT",
+            "toggle-search",
+            "reader-shortcut-scope",
+            "reader-shortcut-scope"
+          ],
+          "scrollDelta": 0,
+          "imeShownHiddenMsSinceEsc": [
+            -280,
+            -38
+          ],
+          "imeHiddenToDownMs": 82,
+          "overlaysAtDown": [],
+          "hitOwner": "reader-body",
+          "cssXY": [
+            196.55,
+            365.2
+          ],
+          "animationScale": 0
+        },
+        {
+          "mode": "early-cdp",
+          "visit": 1,
+          "pid": 2346,
+          "report": "android/diagnosis/early/process-01/visit-01/trace.json",
+          "sha256": "56ebd1bfa58848a4349bd50f1a7cacca50aaf85e149d46260880e1c81eba91b9",
+          "pointCss": [
+            196.55,
+            365.2
+          ],
+          "msSinceEsc": [
+            40.4,
+            106.4,
+            110.1,
+            400.8
+          ],
+          "focus": [
+            "INPUT",
+            "toggle-search",
+            "reader-shortcut-scope",
+            "reader-shortcut-scope"
+          ],
+          "scrollDelta": 0,
+          "imeShownHiddenMsSinceEsc": [
+            -231,
+            300
+          ],
+          "imeHiddenToDownMs": -260,
+          "overlaysAtDown": [],
+          "hitOwner": "reader-body",
+          "cssXY": [
+            196.55,
+            365.2
+          ],
+          "animationScale": 1
+        },
+        {
+          "mode": "early-cdp",
+          "visit": 2,
+          "pid": 2346,
+          "report": "android/diagnosis/early/process-01/visit-02/trace.json",
+          "sha256": "4de09c1cf86a44886e097f8000e6666f8b6dc9aa607f76b8f5f32879380b8787",
+          "pointCss": [
+            196.55,
+            365.2
+          ],
+          "msSinceEsc": [
+            190.6,
+            208.0,
+            210.1,
+            501.2
+          ],
+          "focus": [
+            "INPUT",
+            "toggle-search",
+            "reader-shortcut-scope",
+            "reader-shortcut-scope"
+          ],
+          "scrollDelta": 0,
+          "imeShownHiddenMsSinceEsc": [
+            -403,
+            244
+          ],
+          "imeHiddenToDownMs": -53,
+          "overlaysAtDown": [],
+          "hitOwner": "reader-body",
+          "cssXY": [
+            196.55,
+            365.2
+          ],
+          "animationScale": 1
+        },
+        {
+          "mode": "normal",
+          "visit": 1,
+          "pid": 2365,
+          "report": "android/diagnosis/normal-retry/process-01/visit-01/trace.json",
+          "sha256": "80d0bb9224d4a4561c1eff9007b1c70bde1bf17c67f91fa9928287c9b3bcee7e",
+          "pointCss": [
+            196.55,
+            365.2
+          ],
+          "msSinceEsc": [
+            81.7,
+            95.2,
+            97.3,
+            384.7
+          ],
+          "focus": [
+            "INPUT",
+            "toggle-search",
+            "reader-shortcut-scope",
+            "reader-shortcut-scope"
+          ],
+          "scrollDelta": 0,
+          "imeShownHiddenMsSinceEsc": [
+            -138,
+            24
+          ],
+          "imeHiddenToDownMs": 58,
+          "overlaysAtDown": [],
+          "hitOwner": "reader-body",
+          "cssXY": [
+            196.55,
+            365.2
+          ],
+          "animationScale": 0
+        },
+        {
+          "mode": "normal",
+          "visit": 2,
+          "pid": 2365,
+          "report": "android/diagnosis/normal-retry/process-01/visit-02/trace.json",
+          "sha256": "495df1203a35a23805f99fa6757afae4059a3b6d8724bcdd0b99cd6ee0aa8883",
+          "pointCss": [
+            196.55,
+            365.2
+          ],
+          "msSinceEsc": [
+            102.7,
+            117.6,
+            118.8,
+            409.5
+          ],
+          "focus": [
+            "INPUT",
+            "toggle-search",
+            "reader-shortcut-scope",
+            "reader-shortcut-scope"
+          ],
+          "scrollDelta": 0,
+          "imeShownHiddenMsSinceEsc": [
+            -125,
+            30
+          ],
+          "imeHiddenToDownMs": 73,
+          "overlaysAtDown": [],
+          "hitOwner": "reader-body",
+          "cssXY": [
+            196.55,
+            365.2
+          ],
+          "animationScale": 0
+        },
+        {
+          "mode": "os",
+          "visit": 1,
+          "pid": 2920,
+          "report": "android/diagnosis/os/process-01/visit-01/trace.json",
+          "sha256": "b6e0b8937a08e42671f2ee031e3c4de3a1d22c6600a2cf84d31a17924d4f01b8",
+          "pointCss": [
+            196.73,
+            365.09
+          ],
+          "msSinceEsc": [
+            183.7,
+            184.1,
+            189.8,
+            475.6
+          ],
+          "focus": [
+            "INPUT",
+            "toggle-search",
+            "reader-shortcut-scope",
+            "reader-shortcut-scope"
+          ],
+          "scrollDelta": 0,
+          "imeShownHiddenMsSinceEsc": [
+            -240,
+            89
+          ],
+          "imeHiddenToDownMs": 95,
+          "overlaysAtDown": [],
+          "hitOwner": "reader-body",
+          "cssXY": [
+            196.73,
+            365.09
+          ],
+          "screenXY": [
+            541,
+            1140
+          ],
+          "animationScale": 0
+        },
+        {
+          "mode": "os",
+          "visit": 2,
+          "pid": 2920,
+          "report": "android/diagnosis/os/process-01/visit-02/trace.json",
+          "sha256": "8e10311ba441613378a8d024d21553a8efc1cc40ff4283095051e598c7107b81",
+          "pointCss": [
+            196.73,
+            365.09
+          ],
+          "msSinceEsc": [
+            182.1,
+            187.0,
+            193.7,
+            477.8
+          ],
+          "focus": [
+            "INPUT",
+            "toggle-search",
+            "reader-shortcut-scope",
+            "reader-shortcut-scope"
+          ],
+          "scrollDelta": 0,
+          "imeShownHiddenMsSinceEsc": [
+            -259,
+            31
+          ],
+          "imeHiddenToDownMs": 151,
+          "overlaysAtDown": [],
+          "hitOwner": "reader-body",
+          "cssXY": [
+            196.73,
+            365.09
+          ],
+          "screenXY": [
+            541,
+            1140
+          ],
+          "animationScale": 0
+        }
+      ]
+    },
+    "startup": {
+      "earlyDiagnosticFailure": {
+        "file": "android/diagnosis/normal/process-01/app.log",
+        "sha256": "b53fc5edef39690f3a4841366155cc10c7e60366b71730998d9754b373135684",
+        "phase": "First normal process gone before PID check, no reader input. FORTIFY reported. No system relaunch log in that run."
+      },
+      "design": "Six more independent API 35 boots with the same host APK and isolated seed. No user interaction. startup uses existing boot predicates. settled also observes a launcher relaunch with 80000000 before installation. Check PID at session start and after 5 seconds.",
+      "observations": [
+        {
+          "group": "startup-1",
+          "pid": 2205,
+          "desktopRelaunchBeforeStart": false,
+          "appRelaunched": true,
+          "sameProcessAfter5s": false,
+          "eventLogSha256": "68a59edf57b65b72bb4db9dd5ec70ad7f447fdad9ac13e74714d82bb754fa5aa",
+          "eventSequence": [
+            "04:04:35.153   548   578 I am_proc_start: [0,2205,10148,io.github.develata.rssreader.backpolicytest,next-top-activity,{io.github.develata.rssreader.backpolicytest/dev.dioxus.main.MainActivity}]",
+            "04:04:36.399   548   567 I wm_relaunch_resume_activity: [0,28638037,8,io.github.develata.rssreader.backpolicytest/dev.dioxus.main.MainActivity,80000000]",
+            "04:04:37.321  2205  2205 I wm_on_stop_called: [28638037,dev.dioxus.main.MainActivity,handleRelaunchActivity,0]",
+            "04:04:37.322  2205  2205 I wm_on_destroy_called: [28638037,dev.dioxus.main.MainActivity,performDestroy,0]",
+            "04:04:37.323  2205  2296 F libc    : FORTIFY: pthread_mutex_lock called on a destroyed mutex (0x79a5602b08)",
+            "04:04:37.345   548  1002 I am_proc_died: [0,2205,io.github.develata.rssreader.backpolicytest,0,2]"
+          ]
+        },
+        {
+          "group": "startup-2",
+          "pid": 2375,
+          "desktopRelaunchBeforeStart": true,
+          "appRelaunched": false,
+          "sameProcessAfter5s": true,
+          "eventLogSha256": "fc2e46f1577e49dff4747531e8a09e2fc395ee2ba8c7257ddca5e0d6031eb461"
+        },
+        {
+          "group": "startup-3",
+          "pid": 2336,
+          "desktopRelaunchBeforeStart": true,
+          "appRelaunched": false,
+          "sameProcessAfter5s": true,
+          "eventLogSha256": "8b09902638a3eb63eb93967a758a00ae6e34ffd56cfdd13bb2821c528f9dc0b6"
+        },
+        {
+          "group": "settled-1",
+          "pid": 2368,
+          "desktopRelaunchBeforeStart": true,
+          "appRelaunched": false,
+          "sameProcessAfter5s": true,
+          "eventLogSha256": "2a93f5f298b6f5e1226defadf8d8665646656a77179ceedcbb0eec5e9cd3bb1c"
+        },
+        {
+          "group": "settled-2",
+          "pid": 2347,
+          "desktopRelaunchBeforeStart": true,
+          "appRelaunched": false,
+          "sameProcessAfter5s": true,
+          "eventLogSha256": "accd297c5dc9afb3b8549ced2971c73b5a37561bcdca7cd5ee128b91935513b6"
+        },
+        {
+          "group": "settled-3",
+          "pid": 2333,
+          "desktopRelaunchBeforeStart": true,
+          "appRelaunched": false,
+          "sameProcessAfter5s": true,
+          "eventLogSha256": "f4e6054a9df94904c5462a11cfa8ac3210ce12e5d6cf598f4380e274ad368fb5"
+        }
+      ],
+      "scope": "Observed sequence only. No change to app, launcher or CI gates. Independent of the tap attempts."
+    }
+  }
+}
