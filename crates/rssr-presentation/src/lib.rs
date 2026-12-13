@@ -9,5 +9,6 @@ pub mod pagination;
 pub mod pull_refresh;
 pub mod reader;
 pub mod reading_position;
+pub mod settings;
 pub mod subscriptions;
 pub mod write_receipts;
