@@ -11,4 +11,5 @@ pub mod reader;
 pub mod reading_position;
 pub mod settings;
 pub mod subscriptions;
+pub mod theme;
 pub mod write_receipts;

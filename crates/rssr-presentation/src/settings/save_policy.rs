@@ -1,8 +1,6 @@
 //! Preparation and receipt folding for per-field SettingsPatch saves. Draft overlays
 //! live in draft_edits, read/write ordering in request_lifecycle; the session owns effects.
-use rssr_domain::{
-    DEFAULT_ENTRIES_PAGE_SIZE, SettingsPatch, UserSettings, validation::validate_custom_css,
-};
+use rssr_domain::{DEFAULT_ENTRIES_PAGE_SIZE, SettingsPatch, UserSettings};
 
 use super::{
     LoadedSettings, Projection, ProjectionSource, SettingsSession, request_lifecycle::Identity,
@@ -93,6 +91,7 @@ impl SettingsSession {
         mut success_message: String,
         preset: &str,
     ) -> Result<Submission, Notice> {
+        self.theme.invalidate_import();
         if self.edits.saving() {
             return Err(Notice {
                 message: "上一份设置仍在保存；新修改已保留在草稿中，完成后请再次保存。".into(),
@@ -154,7 +153,7 @@ impl SettingsSession {
 
 pub(super) fn validate_patch(patch: &SettingsPatch) -> Result<(), String> {
     if let Some(css) = &patch.custom_css {
-        validate_custom_css(css).map_err(|err| format!("自定义 CSS 格式无效：{err}"))?;
+        super::theme::check_css(css)?;
     }
     Ok(())
 }

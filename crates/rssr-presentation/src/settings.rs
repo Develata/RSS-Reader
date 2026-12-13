@@ -1,10 +1,13 @@
 //! Synchronous rules for one open settings form. Hosts keep the async jobs,
-//! storage revision, controls and preview, and return each ticket to its owner.
+//! storage revision, controls and rendering, and return each ticket to its owner.
 mod draft_edits;
 mod draft_projection;
 mod numeric_input;
 mod request_lifecycle;
 mod save_policy;
+mod theme;
+
+pub use theme::{ThemeAction, ThemeExport, ThemeImport, ThemeImportTicket, ThemeUpdate};
 
 pub use numeric_input::NumericField;
 pub use request_lifecycle::{LoadProjection, LoadTicket, LoadedSettings, PullTicket};
@@ -36,14 +39,17 @@ pub struct SettingsSession {
     feedback: NumericFeedback,
     numeric_revisions: [u64; 4],
     requests: Requests,
+    theme: theme::ThemeDraft,
 }
 
 impl SettingsSession {
     /// Restoring a draft never starts a save or applies a CSS preview.
     pub fn new(stored: UserSettings, restored: SettingsPatch) -> Self {
         let edits = Edits::restored(restored);
+        let draft = edits.over(&stored);
         Self {
-            draft: edits.over(&stored),
+            theme: theme::ThemeDraft::new(&draft.custom_css),
+            draft,
             stored,
             edits,
             feedback: NumericFeedback::default(),
@@ -71,6 +77,7 @@ impl SettingsSession {
     }
 
     pub fn edit(&mut self, change: impl FnOnce(&mut UserSettings)) -> bool {
+        self.theme.invalidate_import();
         let mut next = self.draft.clone();
         change(&mut next);
         self.record(next)
@@ -78,6 +85,7 @@ impl SettingsSession {
 
     /// Returns whether a value changed. Invalid text still updates field feedback.
     pub fn edit_numeric(&mut self, field: NumericField, text: &str) -> bool {
+        self.theme.invalidate_import();
         let Some(patch) = self.feedback.input(field, text, self.numeric_revisions) else {
             return false;
         };
@@ -89,6 +97,9 @@ impl SettingsSession {
         let changed = SettingsPatch::between(&self.draft, &next);
         if changed.is_empty() {
             return false;
+        }
+        if let Some(raw) = &changed.custom_css {
+            self.select_preset(crate::theme::Preset::detect(raw));
         }
         self.edits.record(changed);
         self.draft = next;
@@ -127,7 +138,9 @@ impl SettingsSession {
     }
 
     pub fn begin_pull(&mut self) -> Option<PullTicket> {
-        self.requests.begin_write().map(PullTicket)
+        let ticket = self.requests.begin_write()?;
+        self.theme.invalidate_import();
+        Some(PullTicket(ticket))
     }
 
     /// Only the owning download may publish a result or release a held read.
@@ -159,10 +172,12 @@ impl SettingsSession {
         self.stored = settings;
         self.draft = projection.draft;
         self.numeric_revisions = projection.numeric_revisions;
-        Projection {
+        let effects = Projection {
             css_changed: projection.invalidate_theme_import,
             refresh_preset: projection.refresh_preset,
             clear_css_preview: projection.clear_css_preview,
-        }
+        };
+        self.theme.project(&self.draft.custom_css, &effects);
+        effects
     }
 }
