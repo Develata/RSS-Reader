@@ -135,10 +135,11 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 | `pages/entries_page/directory/window.rs` | 可变行高缓存、可见范围、占位高度、测量变化时的锚点补偿、未挂载目标与焦点保留 | 当前挂载行与视口测量、同步键盘默认动作、提交确认后的滚动/聚焦 |
 | [`rssr_presentation::reader`](../../crates/rssr-presentation/src/reader.rs) | 阅读快捷键、导航目标、按钮可用性、文章信息、正文、图片查看、消息、重读计划和访问归属 | 过滤平台输入，执行导航和 session 命令，绘制正文，发送通知 |
 | `rssr-presentation::subscriptions`、`pages/feeds_page/off_page.rs` | 发现和编辑准入、删除与配置确认、交换草稿及提交归属、排序要求、快照代次、刷新摘要与提示期限、离页反馈 | 持有页面和 App 的任务作用域、工作区锁及计时器，应用设置并显示提示。[订阅命令契约](./frontend-command-reference.md#订阅相关) |
-| `rssr-presentation::settings::NumericField` | 数值解析和按字段代次保留提示 | 输入、焦点、输入法及 CSS 导入失效。[输入和回填契约](./native-control-adapter-contracts.md#输入和回填) |
+| `rssr-presentation::settings::NumericField` | 数值解析和按字段代次保留提示 | 输入、焦点与输入法。[输入和回填契约](./native-control-adapter-contracts.md#输入和回填) |
 | `hooks/use_mobile_back_navigation/policy.rs` | history/fallback 选择、系统返回决策、首页提示及代次、超时和恢复前台 | 页面 dismiss 事实、路由事实、signal 投影、计时器、位置采集与 Android 任务结束 |
 | `ui/shell/settings_read_lifecycle.rs` | App 设置启动/只读读取、在途请求合并、页面读取归属、旧回执与错误归属 | App 任务作用域、命令执行、ThemeController 存储与响应式状态发布 |
-| `rssr-presentation::settings::SettingsSession` | 逐字段编辑、保存与恢复、读写归属、回填与按钮状态 | 页面 Signal、ThemeController、预设识别、文件导入、命令与任务作用域 |
+| `rssr-presentation::settings::SettingsSession` | 逐字段编辑、保存与恢复、读写归属、回填、按钮状态、预设选择和文件回执失效 | 页面 Signal、命令与任务作用域 |
+| [`rssr_presentation::theme`](../../crates/rssr-presentation/src/theme.rs) | 预览归属与外观、历史预设识别、卡片内容、UTF-8 和 BOM 处理 | ThemeController 发布、系统选择器、文件读写和编辑器更新 |
 | `rssr-presentation::article_list::ListRequests`、`pages/entries_page/request_lifecycle.rs` | 初始化/查询的独立代次、偏好就绪准入、旧结果过滤、写入后重查决策、列表到达后的返回页码顺序 | 页面任务作用域、命令执行、位置存储读取、signal 发布与既有查询触发 effect |
 
 这些模块不直接查询数据库或网络。业务动作继续走 facade/session → `UiCommand` → runtime → `Backend` → application；平台 I/O 由 infra 的本地或 HTTP 适配器承担。前端交互状态不下沉到 application/domain，不建立另一份文章数据或第二套业务状态。

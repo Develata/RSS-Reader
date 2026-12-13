@@ -33,7 +33,7 @@
 | 原生返回策略 | [Windows / Android 实际宿主验收](./2026-10-30-native-back-validation.md)、[返回导航与退出提示提取](./2026-10-29-native-back-policy.md)、[E 盘接续与背景交接](./2026-10-29-pr40-worktree-handoff.md)、[本批范围评估](./2026-10-29-native-preparation-next-batch.md) |
 | PR #40 主线整合 | [main CI 与 Docker 核验](./2026-10-29-pr40-main-ci-docker.md)、[最终审查与合并回执](./2026-10-29-pr40-final-review-merge.md)、[逐字段保存、原生适配与验收](./2026-10-29-pr40-main-integration.md)、[最新主线与原生复验](./2026-10-29-pr40-directory-order-integration.md)、[CI 等待边界](./2026-10-29-pr40-ci-wait-boundaries.md) |
 | 目录滚动突跳与顺序模型 | [分页与分组一致性修正](./2026-10-29-directory-reading-order.md)、[Windows 原生复测](./2026-10-29-directory-native-verification.md) |
-| 主题预览与设计细节 | [设计审查改进与验收](./2026-10-29-design-refinements.md)、[原始审查依据](./2026-10-29-design-audit.md) |
+| 主题预览与设计细节 | [共享预览与主题文件验收](./2026-12-14-theme-session.md)、[设计审查改进与验收](./2026-10-29-design-refinements.md)、[原始审查依据](./2026-10-29-design-audit.md) |
 | 订阅与设置顶部层级 | [导航与独立主面板统一](./2026-10-29-secondary-page-surfaces.md) |
 | 2026-10-29 | [目录入口、固定标题与 Penpot 同步](./2026-10-29-directory-toolbar-sticky-header.md) |
 | 正文性能与后台图片调度 | [PR 与 CI 验收](./2026-10-29-parse-image-pr-ci.md)、[实现及证据](./2026-10-28-parse-image-performance.md)、[长期预算契约](../design/reader-processing-budgets.md) |
@@ -48,7 +48,7 @@
 
 | 日期 | 记录 |
 | --- | --- |
-| 2026-12-14 | [共享逻辑第 7 项 · 设置草稿、保存与 Android 资源重建](./2026-12-14-activity-settings-session.md) · [共享逻辑与 #85 本地整合、订阅冲突及 Android 复验](./2026-12-14-shared-ui85-integration.md) · [共享逻辑第 6 项 · 删除确认、配置导入与 OPML](./2026-12-14-subscription-exchange.md) · [共享逻辑第 6 项 · 订阅发现、编辑与刷新](./2026-12-14-subscription-operations.md) · [共享逻辑第 5 项 · 阅读位置、快捷键与下拉刷新](./2026-12-14-reading-input.md) |
+| 2026-12-14 | [共享逻辑第 8 项 · 主题预览、预设与文件操作](./2026-12-14-theme-session.md) · [共享逻辑第 7 项 · 设置草稿、保存与 Android 资源重建](./2026-12-14-activity-settings-session.md) · [共享逻辑与 #85 本地整合、订阅冲突及 Android 复验](./2026-12-14-shared-ui85-integration.md) · [共享逻辑第 6 项 · 删除确认、配置导入与 OPML](./2026-12-14-subscription-exchange.md) · [共享逻辑第 6 项 · 订阅发现、编辑与刷新](./2026-12-14-subscription-operations.md) · [共享逻辑第 5 项 · 阅读位置、快捷键与下拉刷新](./2026-12-14-reading-input.md) |
 | 2026-12-13 | [阅读器第 4 项本地验收 · macOS 实窗与正式 Web 双视口](./2026-12-13-reader-native-verification.md) · [正文和状态消息](./2026-12-13-reader-body-status.md) · [阅读动作与访问归属](./2026-12-13-reader-actions.md) · [文章信息、原文与图片查看](./2026-12-13-reader-metadata.md) |
 | 2026-12-06 | [列表往返 PR 合并、共享文章写入与浏览偏好队列、离页回执归属](./2026-12-06-article-write-queues.md) |
 | 2026-12-06 | [目录 PR 合并、列表筛选与勾选、正文返回位置的共享 Rust 规则](./2026-12-06-list-reader-return.md) |
