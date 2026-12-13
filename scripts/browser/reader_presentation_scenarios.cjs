@@ -31,6 +31,7 @@ async function statuses(page, stored) {
   const initial = await banner.elementHandle();
   const star = page.locator('[data-action="toggle-starred"]');
   const facts = [await message(banner, 'info', '', false)];
+  assert.equal((await stored()).is_starred, false);
   await star.click();
   facts.push(await message(banner, 'info', '已收藏当前文章。', false));
   assert.equal((await stored()).is_starred, true);
@@ -139,9 +140,18 @@ async function revisit(page, stored) {
 
 exports.readerPresentation = async ({page, server, cookie}) => {
   const stored = async () => (await server.api('GET', '/api/v1/entries/72', cookie)).entry;
-  await page.setViewportSize({width:1280,height:844});
-  await page.locator('[data-slot="entry-card-title"]').first().click();
-  const facts = {revisit:await revisit(page, stored), bodies:[]};
+  const runs = [];
+  for (const width of [1280, 390]) {
+    const viewport = {width, height:844};
+    await page.setViewportSize(viewport);
+    await page.goto(server.origin + '/entries');
+    assert.equal((await stored()).is_starred, false);
+    await page.locator('[data-slot="entry-card-title"]').first().click();
+    // Visit IDs belong to one mounted reader. Only the effects are comparable across reloads.
+    const {visits, ...outcome} = await revisit(page, stored);
+    runs.push({viewport, visits, facts:{revisit:outcome, bodies:[]}});
+  }
+  // Seed each content variant once. Both viewports read the same stored article.
   for (const [name, html, text, summary, kind, expected, markup] of cases) {
     await page.goto('about:blank');
     ({cookie} = await server.useSeed('directory-contract', {edit:({core, entry_content:content}) => {
@@ -158,20 +168,26 @@ exports.readerPresentation = async ({page, server, cookie}) => {
       url:server.origin, httpOnly:true, sameSite:'Strict'}]);
     const entry = await stored();
     assert.deepEqual([entry.content_html, entry.content_text, entry.summary], [html, text, summary], name);
-    await page.goto(server.origin + '/entries/72');
-    const reader = page.locator('[data-page="reader"][data-state="loaded"]');
-    await expect(reader.locator('[data-slot="reader-title"]')).toHaveText(entry.title);
-    const body = reader.locator('[data-layout="reader-body"]');
-    await expect(body).toHaveAttribute('data-state', kind);
-    const slot = body.locator('[data-slot="reader-body-' + kind + '"]');
-    await expect(slot).toHaveCount(1);
-    if (expected) await expect(slot).toBeVisible();
-    const actual = await slot.innerText();
-    assert.equal(actual, expected, name);
-    if (kind === 'html') assert.equal(await slot.innerHTML(), markup);
-    else assert.equal(await slot.evaluate(n => n.tagName === 'PRE' && !n.children.length), true);
-    facts.bodies.push({id:72, name, kind, text:actual, markup});
-    if (name === 'html') facts.statuses = await statuses(page, stored);
+    for (const {viewport, facts} of runs) {
+      await page.setViewportSize(viewport);
+      await page.goto(server.origin + '/entries/72');
+      const reader = page.locator('[data-page="reader"][data-state="loaded"]');
+      await expect(reader.locator('[data-slot="reader-title"]')).toHaveText(entry.title);
+      const body = reader.locator('[data-layout="reader-body"]');
+      await expect(body).toHaveAttribute('data-state', kind);
+      const slot = body.locator('[data-slot="reader-body-' + kind + '"]');
+      await expect(slot).toHaveCount(1);
+      if (expected) await expect(slot, name + ' at ' + viewport.width).toBeVisible();
+      const actual = await slot.innerText();
+      assert.equal(actual, expected, name);
+      if (kind === 'html') assert.equal(await slot.innerHTML(), markup);
+      else assert.equal(await slot.evaluate(n => n.tagName === 'PRE' && !n.children.length), true);
+      facts.bodies.push({id:72, name, kind, text:actual, markup});
+      if (name === 'html') facts.statuses = await statuses(page, stored);
+    }
   }
-  return facts;
+  const [wide, narrow] = runs;
+  assert.deepEqual(narrow.facts, wide.facts);
+  const viewports = runs.map(({viewport, visits}) => ({...viewport, visits}));
+  return {...wide.facts, revisit:{visits:wide.visits, ...wide.facts.revisit}, viewports};
 };
