@@ -1,0 +1,362 @@
+{
+  "date": "2026-12-14",
+  "main": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+  "base": "99669776b258a16214e98df0a1acdb1792602364",
+  "baselineProducts": "9bb90c5915f13d1e58049ad29dec3a4540cef6a2",
+  "docs": "631b5c32c8d051bf141617eb58c8595f19df31ae",
+  "webTests": "515c302a8cf27362e049da5bb18526e5a6d1df31",
+  "candidate": "4618fd5c1d46dc4b01ce1e3bd02501fc1564902b",
+  "tools": {
+    "Chrome": "158.0.8127.109",
+    "Node": "v22.24.0",
+    "Playwright": "1.64.1",
+    "dx": "0.7.9",
+    "rustc": "1.100.1"
+  },
+  "tests": {
+    "baseline/app": {
+      "passed": 54,
+      "failed": 0,
+      "ignored": 0
+    },
+    "baseline/boundary": {
+      "passed": 37,
+      "failed": 0,
+      "ignored": 0
+    },
+    "ci/origin-app": {
+      "passed": 44,
+      "failed": 0,
+      "ignored": 0
+    },
+    "ci/origin-expanded": {
+      "passed": 56,
+      "failed": 0,
+      "ignored": 0
+    },
+    "ci/origin-boundary": {
+      "passed": 35,
+      "failed": 0,
+      "ignored": 0
+    },
+    "ci/presentation-final": {
+      "passed": 92,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "redThenGreen": {
+    "baseline/guards.log": [
+      "queued_actions_cannot_edit_or_refresh_a_row_being_removed",
+      "a_blank_edit_url_cannot_bypass_the_disabled_save_button"
+    ],
+    "baseline/mismatched-details.log": [
+      "switching_loading_feed_rejects_wrong_identity_and_duplicate_results"
+    ]
+  },
+  "comparison": {
+    "synchronousReducerPrefixes": {
+      "depth": 5,
+      "discovery": 177155,
+      "editAndRefresh": 402233
+    },
+    "refreshCards": 75,
+    "mismatches": 0,
+    "facadeCloneProbe": {
+      "feedCount": 100,
+      "liveClones": 400,
+      "distinctListsIncludingOriginal": [
+        401,
+        1
+      ],
+      "sessionStub": true
+    }
+  },
+  "client": {
+    "directDependencies": [
+      "rssr-presentation"
+    ],
+    "noUiStorageOrAsyncRuntime": true,
+    "passed": [
+      "only_the_matching_discovery_can_offer_choices_and_release_the_form",
+      "failure_unknown_and_cancelling_choices_keep_the_draft",
+      "matching_editor_keeps_its_draft_and_accepts_one_success_on_retry",
+      "stale_batches_are_discarded_before_any_status_is_published",
+      "leaving_never_reads_the_new_page_even_if_counters_repeat",
+      "delayed_feedback_needs_the_same_message_and_revision",
+      "refresh_card_keeps_attempt_and_success_distinct"
+    ],
+    "timeCases": "never refreshed only"
+  },
+  "sha256": {
+    "baseline": {
+      "js": "e37e4778d70e84397720e1c2ef2bb3e3bd62b47a893c39ff3256b560138c7d3c",
+      "wasm": "53352f14ab07b6fb9bb7514f1c708fa82a994ab0a04922c878bf1e31655b778d",
+      "server": "a80e29997e9f7161e998b4a4bdcc570faec8c05e6079c36f1029fe2e27e0ad1c",
+      "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9",
+      "macOSDebugApp": "e4c22a9290efdb65262b23230a9b49208f554f0b0454ea0039271e8127e6d037",
+      "smokeScreenshot": "bcec8b002602b5cb1c6657d6879e6b68e4804aea156b27375a4af8b2c87b27f4"
+    },
+    "candidate": {
+      "js": "8ecf1eb0b8bb21b7d7dd8378a8b86b18d6d8a3574655b718b135426cb24074b3",
+      "wasm": "3de327500fe1d6595a9e4c61a07a4703225c05858c6976d5af803a18087461e1",
+      "server": "32a009343fa1b41f7807defdee377140479c783cabeb94ffb90ace3b2a85a158",
+      "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9",
+      "macOSDebugApp": "c698c947a2075c4d57999647c06445e740ebdd30452a3527f6446f3e58f21416",
+      "smokeScreenshot": "e47768b8ce52ac9c5129dc5b839e539cf706130a651e6ee1dccc8aa7aa9c7712",
+      "androidDebugApk": "a31084a30370c876426fe9d4be955fdb55f8c8f0b120b5002bcfb7a686284993"
+    },
+    "preview": {
+      "js": "985c767e9c962e637d6c529cd8e0e22da04131312fa9e103c9b58557b41d787f",
+      "wasm": "16ca2f009ea03e4f0485145de7443597a15c900e011e72ede5b9050c329b3a71",
+      "server": "ee2e2e974ed87781064a6758cf5fc1286072b963ecef30550a65dc4bca42225e",
+      "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9",
+      "smokeScreenshot": "71f884ce7962a338c0463f00e24fb06dedc8bfbb58e8da533abcba338cb77142"
+    },
+    "rebuild": {
+      "macOSDebugApp": "087edf1f756f4db1a005f4fd13ee18db028697c2d7ea7555fc8f521443696436"
+    }
+  },
+  "native": {
+    "platform": "macOS 27.2.1 arm64",
+    "entryMethod": "reset custom title with the original-name button",
+    "unsupportedInput": [
+      "AXValue",
+      "type"
+    ],
+    "fixture": "d1f329891e216d5d80ac11d67b92b30c151ad9bc337a10b2ffc27733ae2fdc07",
+    "seedSetSha256": "bc8363aa4408626297a1e9772dc7a368c63ae329dcdd1e8720551defae29e82f",
+    "entryContentSha256": "e0f90514ce6732e879c630ab2bbb96a6f8894e2d0876774a7ea636e751e3dab3",
+    "seedFiles": 4,
+    "baseline": {
+      "isolated": true,
+      "restored": "Alpha",
+      "discarded": true,
+      "urlPreserved": true,
+      "reopened": true,
+      "manualRefreshes": 2,
+      "success": "2026-12-13T18:21:04.073174Z",
+      "failure": "解析订阅失败: 解析 RSS/Atom feed 失败",
+      "newAttempt": "2026-12-13T18:21:04.740853Z",
+      "priorSuccessKept": "2026-12-13T18:21:04.073174Z",
+      "label": "最近尝试：2026-12-14 02:21 UTC+08:00 · 最近成功：2026-12-14 02:21 UTC+08:00"
+    },
+    "candidate": {
+      "isolated": true,
+      "restored": "Alpha",
+      "discarded": true,
+      "urlPreserved": true,
+      "reopened": true,
+      "manualRefreshes": 2,
+      "success": "2026-12-13T18:21:15.336468Z",
+      "failure": "解析订阅失败: 解析 RSS/Atom feed 失败",
+      "newAttempt": "2026-12-13T18:21:16.168966Z",
+      "priorSuccessKept": "2026-12-13T18:21:15.336468Z",
+      "label": "最近尝试：2026-12-14 02:21 UTC+08:00 · 最近成功：2026-12-14 02:21 UTC+08:00"
+    },
+    "rebuild": {
+      "isolated": true,
+      "restored": "Alpha",
+      "discarded": true,
+      "urlPreserved": true,
+      "reopened": true,
+      "manualRefreshes": 2,
+      "success": "2026-12-13T18:29:19.120816Z",
+      "failure": "解析订阅失败: 解析 RSS/Atom feed 失败",
+      "newAttempt": "2026-12-13T18:29:19.820181Z",
+      "priorSuccessKept": "2026-12-13T18:29:19.120816Z",
+      "label": "最近尝试：2026-12-14 02:29 UTC+08:00 · 最近成功：2026-12-14 02:29 UTC+08:00"
+    }
+  },
+  "web": {
+    "originalSmokeChecks": 3,
+    "workspace": [
+      "selection",
+      "sources",
+      "editing",
+      "responsive",
+      "editEdges",
+      "queryStability",
+      "importNames",
+      "sourceIdentity",
+      "pendingWrites",
+      "preferenceOrdering",
+      "twoPagesSaveDifferentFields",
+      "stalePageSaveAfterSourceEdit",
+      "clearFiltersFromStalePage",
+      "shortSourceDialog",
+      "dialogComposition",
+      "preferencesSurviveNavigation",
+      "reopeningDuringSourceEdit",
+      "markingWhilePaging",
+      "articleWritesSurviveNavigation",
+      "preferencesRecoveredAfterArticleWrites",
+      "readerWritesSurviveNavigation",
+      "toolbarThemes",
+      "no page errors"
+    ],
+    "baseline": {
+      "build": "dev-9bb90c5915f1",
+      "workspaceChecks": 23,
+      "attemptNs": "1797185196748550000",
+      "successNs": "1797185195316378000",
+      "title": "刷新来源 · 最近尝试：2026-12-14 02:06 UTC+08:00 · 最近成功：2026-12-14 02:06 UTC+08:00",
+      "persisted": [
+        "reviews.xml",
+        "smoke-feed.xml"
+      ]
+    },
+    "candidate": {
+      "build": "dev-4618fd5c1d46",
+      "workspaceChecks": 23,
+      "attemptNs": "1797186145614724000",
+      "successNs": "1797186145103894000",
+      "title": "刷新来源 · 最近尝试：2026-12-14 02:22 UTC+08:00 · 最近成功：2026-12-14 02:22 UTC+08:00",
+      "persisted": [
+        "reviews.xml",
+        "smoke-feed.xml"
+      ],
+      "readerHostChecks": 8
+    },
+    "preview": {
+      "build": "preview-c363443b368f",
+      "workspaceChecks": 23,
+      "attemptNs": "1797186074905214000",
+      "successNs": "1797186074400230000",
+      "title": "刷新来源 · 最近尝试：2026-12-14 02:21 UTC+08:00 · 最近成功：2026-12-14 02:21 UTC+08:00",
+      "persisted": [
+        "reviews.xml",
+        "smoke-feed.xml"
+      ],
+      "readerHostChecks": 16
+    },
+    "smokeChecks": [
+      "the added subscription was fetched when added and when refreshed",
+      "failed refresh preserves the earlier success in the card and server",
+      "a pending discovery ignores a second submit and keeps the new draft",
+      "only the selected discovery candidate is persisted and fetched once",
+      "a first run adds, refreshes and reads a subscription",
+      "browser console has no errors"
+    ]
+  },
+  "previewWith85": {
+    "prHead": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "draft": true,
+    "githubMergeCandidate": "7c2dc3498ca41c8043ca9bcf7e69b0529253cd9d",
+    "localResolvedTree": "c363443b368f705dae1751d7649e7ecb28d1cc08",
+    "sharedFiles": [
+      "crates/rssr-app/src/pages/feeds_page/facade.rs",
+      "crates/rssr-app/src/pages/feeds_page/intent.rs",
+      "crates/rssr-app/src/pages/feeds_page/reducer.rs",
+      "crates/rssr-app/src/pages/feeds_page/session.rs",
+      "crates/rssr-app/src/pages/feeds_page/state.rs",
+      "crates/rssr-app/src/ui/runtime/failure_classes.rs",
+      "docs/design/frontend-command-reference.md",
+      "docs/design/native-ui-preparation.md",
+      "scripts/browser/rssr_small_viewport_assertions.mjs"
+    ],
+    "conflict": "crates/rssr-app/src/pages/feeds_page/reducer.rs",
+    "resolvedBlob": "6fe31c4ec4f1f013f68c38ff3162a3a9ce6c65b0",
+    "boundary": 37,
+    "app": 46,
+    "merged": false
+  },
+  "localCI": {
+    "macOSWorkspaceTemporaryAPFS": {
+      "passed": 1414,
+      "failed": 0,
+      "ignored": 6
+    },
+    "macOSBoundaries": {
+      "passed": 180,
+      "failed": 0,
+      "ignored": 1
+    },
+    "wasmContracts": {
+      "passed": 116,
+      "failed": 0,
+      "ignored": 0
+    },
+    "linuxPackages": [
+      "rssr-domain",
+      "rssr-application",
+      "rssr-presentation",
+      "rssr-api",
+      "rssr-infra",
+      "rssr-cli",
+      "rssr-web",
+      "rssr-app"
+    ],
+    "browserSuites": [
+      "response_probe",
+      "reader_host",
+      "workspace",
+      "entries_lifecycle",
+      "directory_window",
+      "directory_window_boundaries",
+      "directory_window_review",
+      "directory_page_order",
+      "native_preparation",
+      "transport"
+    ],
+    "tools": {
+      "node": 17,
+      "actionlint": "1.7.12",
+      "releaseUi": 27
+    },
+    "web": {
+      "default": 419,
+      "amethyst-glass": 198,
+      "theme-matrix": 3,
+      "feed-smoke": 6
+    },
+    "android": {
+      "abi": "arm64-v8a",
+      "api": 34,
+      "fixtureVersion": "9.87.65",
+      "deviceTested": false
+    },
+    "pages": {
+      "status": "pass",
+      "feeds": 2,
+      "articles": 6,
+      "reloadResets": true
+    },
+    "serverLong": {
+      "scenarios": 30,
+      "checks": 142
+    }
+  },
+  "excludedSharedCacheRuns": {
+    "cause": "local preview test binary reused after building two source trees with the same Cargo target",
+    "discarded": [
+      "ci/same-filter.log",
+      "ci/app-candidate.log",
+      "ci/pinned-app.log"
+    ],
+    "rerun": [
+      "ci/origin-app.log",
+      "ci/origin-expanded.log",
+      "ci/origin-boundary.log"
+    ],
+    "candidatePackageRootVerified": true
+  },
+  "evidenceSha256": {
+    "ci/receipts": "dec65f443c8f963103c24405befeab909ee678507c416aa8a1c7365e398b0774",
+    "ci/extra.log": "fe74f603be42a1402343882874da44674377de50aabf8a28e8b2f16e4db73fb2",
+    "ci/preview-resolution.patch": "96ad0ddd1b071acef2b7909cacbc5abced2b892e625fe583bf3ef990e78f5803",
+    "ci/serial/feed-smoke/assertions.json": "fb25ab52b8fd143b602fe970ed97cc6eb0cb908fea87dc9a7c5fd09140e767ba",
+    "ci/serial/acceptance/assertions.json": "44a3440c056b6b8b453407e8f2f45df8fa56e0270338b209405ec9510ae08507",
+    "ci/preview-rules.log": "11fd40612b6c94e6c732cf16f1037b20dd8070524ff60e73fc1a8f3fc254d380",
+    "baseline/exercise/results.json": "616d24529389018424e4e4fdb1bb73ecdffe380cd6d29eb2a91338abd95f524d",
+    "candidate/exercise/results.json": "b0c2a6db9b7209679c7950bb5c0b4d85a87c2500b9f082af234f040bfcf61655",
+    "rebuild/exercise/results.json": "496bbb4ef9e54e1153c61990b8e8e01cab048768476e2c59149995daa10bd257",
+    "ci/origin-app.log": "21098d9712e31a13fcc7cc5424aa1ff99733044a9d21cc162b28f9fef8cbc77f",
+    "ci/origin-expanded.log": "ca4eedd0b696170c9d0d54c4024ddc27e3f81662c92c5d785f9fc77b862f12f0",
+    "ci/origin-boundary.log": "3fe1bdcaa12260c6645f537992892509d7a953037c65e7d8cd07231c8bcfb39d",
+    "client/src/main.rs": "14a40af82352fc5998c15d46658198e6ab4266b76af10ba70743ee62093c3d65",
+    "compare-extra.rs": "8a4d42b3e6805308f928e541796078a84874a41fa4a3274ceea412de77ffaa55",
+    "model.rs": "473d61ad5db12b7ff9786d81339968d1e09ca2026b12992ee0758194a9d99357",
+    "native-flows.py": "957b02da9a787b164053101a6468cc13f91d5084c6210bdfd99beb298f179544"
+  }
+}
