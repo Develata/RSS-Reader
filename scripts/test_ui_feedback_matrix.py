@@ -1,6 +1,8 @@
 """Counterexamples to a green UI workflow result. No browser or network is required."""
+from contextlib import redirect_stdout
 from copy import deepcopy
 import hashlib
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -9,7 +11,7 @@ from unittest.mock import patch
 
 from android_ui_evidence import release_hint_evidence
 from macos_ui_evidence import PRESET, settings_digests
-from check_ui_feedback_matrix import SOURCES, expand, grade, load_matrix
+from check_ui_feedback_matrix import SOURCES, expand, grade, load_matrix, run
 
 
 class WorkflowResultsTests(unittest.TestCase):
@@ -308,6 +310,36 @@ class WorkflowResultsTests(unittest.TestCase):
         for bad in ["<", "<root/>", '<node text="Copy" bounds="[1,2][1,2]"/>']:
             xml.write_text(bad)
             self.assertEqual(self.receipt("android")["workflows"]["B05"]["status"], "invalid")
+
+    def test_asset_path_diagnostic_checks_continuous_edits_without_adding_a_matrix_row(self):
+        report = self.input_report()
+        xml = self.write("INPUT", report).with_name("selection.xml")
+        xml.write_text('<root><node text="Copy" bounds="[1,2][3,4]"/></root>')
+        name = "system-asset-paths-keep-settings-draft"
+        report["checks"].append({"name": name, "pass": True})
+        facts = {"status": "passed", "pid": 33, "activity": "54da263", "sequences": [5, 6, 7],
+                 "overlay": "com.android.theme.font.notoserifsource", "initialValue": "73",
+                 "edits": [{"enabled": True, "retained": "73", "updated": "74"},
+                           {"enabled": False, "retained": "74", "updated": "75"}]}
+        output = self.root / "graded.json"
+        args = ["grade", "--profile", "android", "--commit", self.commit,
+                "--evidence", str(self.root), "--output", str(output)]
+        for corrupt in (None, lambda d: d.update(status="unavailable"), lambda d: d.update(pid=34),
+                        lambda d: d.update(activity=""), lambda d: d.update(sequences=[5, 6, 6]),
+                        lambda d: d["edits"].pop(), lambda d: d["edits"][1].update(enabled=True),
+                        lambda d: d["edits"][1].update(retained="73"),
+                        lambda d: d["edits"][1].update(updated="74")):
+            sample = deepcopy(facts)
+            if corrupt:
+                corrupt(sample)
+            self.write("INPUT", {**report, "assetPaths": sample})
+            with self.subTest(sample=sample), patch("sys.argv", args), redirect_stdout(io.StringIO()), \
+                    patch("check_ui_feedback_matrix.load_matrix", return_value=(self.cases, set())):
+                self.assertEqual(run(), int(corrupt is not None))
+                result = json.loads(output.read_text())
+                self.assertTrue(all(row["status"] == "passed" for row in result["workflows"].values()))
+                key = "evidenceErrors" if corrupt else "observations"
+                self.assertIn(name, result["sources"]["INPUT"][key])
 
     def test_android_delayed_picker_requires_one_real_open_after_a_trusted_click(self):
         self.cases = {"B07": self.matrix["B07"]}

@@ -55,10 +55,34 @@ def font_actions(data, _directory):
         raise ValueError("reader feedback and list star disagree on the same article")
 
 
+def asset_paths(data, _directory):
+    facts = data["assetPaths"]
+    if (facts["status"] != "passed" or facts["pid"] != data["identity"]["pid"]
+            or not re.fullmatch("[0-9a-fA-F]+", facts["activity"])
+            or facts["overlay"] != "com.android.theme.font.notoserifsource"):
+        raise ValueError("missing original Activity or system font overlay")
+    sequences = facts["sequences"]
+    if (not isinstance(sequences, list) or len(sequences) != 3
+            or any(type(value) is not int for value in sequences)
+            or len(set(sequences)) != 3):
+        raise ValueError("expected distinct asset sequences before, during and after the overlay")
+    value = facts["initialValue"]
+    edits = facts["edits"]
+    if not re.fullmatch("[1-9][0-9]{0,5}", value) or not isinstance(edits, list) or len(edits) != 2:
+        raise ValueError("missing settings draft or overlay transitions")
+    for enabled, edit in zip((True, False), edits):
+        if (edit["enabled"] is not enabled or edit["retained"] != value
+                or edit["updated"] != str(int(value) + 1)):
+            raise ValueError("draft did not survive the overlay or could not be edited again")
+        value = edit["updated"]
+    return facts
+
+
 INPUT_CHECKS = {
     "system-keyboard-back-keeps-search": keyboard,
     "long-press-copy-and-paste": copy_paste,
     "system-font-scale-and-action-hit-test": font_actions,
+    "system-asset-paths-keep-settings-draft": asset_paths,
 }
 
 

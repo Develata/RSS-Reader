@@ -344,6 +344,8 @@ def run():
         if "reason" in source:
             print(f"\n{alias} {source['status']} · {source['reason']}")
         for name, reason in source.get("evidenceErrors", {}).items():
+            # Diagnostics outside the numbered rows can also carry invalid evidence.
+            passed = False
             print(f"\n{alias}/{name} invalid · {reason}")
     return 0 if passed else 1
 
