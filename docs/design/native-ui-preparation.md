@@ -31,7 +31,14 @@
 - **请求归属。** `Request` 区分快照、页面任务、跨页作业和手动刷新。快照代次只淘汰旧读取，不能使已接受的写入失效。将原页面是否仍在、当前代次和在途编号交给共享规则，整批回执只发往原页面、全局处理器或丢弃。宿主负责在应用作用域执行作业、取得工作区排序锁、通知重读、逐条应用设置和发布最后一条离页提示。
 - **刷新。** 刷新全部仍经 shell 同一入口去重。单来源刷新完成后按消息版本与原文判断延迟清除是否有效。共享规则依据最近尝试时间、最近成功时间和失败信息生成行状态与文案。宿主提供本地时间格式，执行定时与渲染。
 
-页面 reducer 在一次 `Signal::with_mut` 内同步受理操作，释放借用后调度命令。订阅页及其所有行和回调共享当次渲染的只读快照。删除、配置包和 OPML 的确认流程仍在页面，配置指纹和后端事务不变。详见[订阅命令契约](./frontend-command-reference.md#订阅相关)。
+页面 reducer 在一次 `Signal::with_mut` 内同步受理操作，释放借用后调度命令。订阅页及其所有行和回调共享当次渲染的只读快照。[共享交换规则](../../crates/rssr-presentation/src/subscriptions/exchange.rs) 持有以下状态，配置指纹和后端事务不变。
+
+- 同一时刻至多有一个待确认操作，指向具体来源的删除或本次配置覆盖。配置未载入时禁止覆盖。输入、其他已受理的操作和不同指纹的新快照会撤销确认，重复读取相同快照则保留。撤销只清除对应的确认提示，保留更新的错误或结果消息。
+- 用户确认后立即登记在途操作。所有来源共用一个删除位置，JSON 与 OPML 各自区分导入和导出。重复提交不产生第二个命令。导入取提交时的原文，配置覆盖同时使用所示快照的指纹。OPML 沿用追加导入，不新增覆盖确认。
+- 宿主将提交凭据随异步任务保存。页面仍在时，整批结果先核对原操作及编号，再一次性释放对应的在途状态。输入可继续修改。导入回执不清空下一份草稿。导出等待中一旦编辑了目标文本，即使改回原值，旧结果和同批提示也失效。
+- 只有配置导入由应用继续等待，离页后仍按顺序应用设置并发布全局提示。删除、导出和 OPML 的等待随页面结束。取消等待不保证已发出的后端写入回滚。新挂载的页面不能接收旧页面的局部回执。
+
+详见[订阅命令契约](./frontend-command-reference.md#订阅相关)。
 
 独立编译按功能使用各自的依赖。列表卡片解析和偏好保存只显式链接 domain。订阅页的装配测试链接 API 与共享规则库，使用真实状态、命令、错误及回执类型。Reader 的正文清洗沿用 infra。每组都直接编译相应生产模块及测试，具体命令见[原生控件前置验收](../testing/native-control-acceptance.md#当前入口)。
 
@@ -119,7 +126,7 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 | [`rssr-presentation::directory`](../../crates/rssr-presentation/src/directory/controller.rs) | 上下文重置、活动路径、展开集合、跟随/手动、消息校验、回复和导航请求 | presenter 身份、Dioxus signal、事件桥接、渲染确认、滚动执行 |
 | `pages/entries_page/directory/window.rs` | 可变行高缓存、可见范围、占位高度、测量变化时的锚点补偿、未挂载目标与焦点保留 | 当前挂载行与视口测量、同步键盘默认动作、提交确认后的滚动/聚焦 |
 | [`rssr_presentation::reader`](../../crates/rssr-presentation/src/reader.rs) | 阅读快捷键、导航目标、按钮可用性、文章信息、正文、图片查看、消息、重读计划和访问归属 | 过滤平台输入，执行导航和 session 命令，绘制正文，发送通知 |
-| `rssr-presentation::subscriptions`、`pages/feeds_page/off_page.rs` | 发现和编辑准入、请求归属、排序要求、快照代次、刷新摘要与提示期限、离页反馈 | 持有页面和 App 的任务作用域、工作区锁及计时器，应用设置并显示提示。[订阅命令契约](./frontend-command-reference.md#订阅相关) |
+| `rssr-presentation::subscriptions`、`pages/feeds_page/off_page.rs` | 发现和编辑准入、删除与配置确认、交换草稿及提交归属、排序要求、快照代次、刷新摘要与提示期限、离页反馈 | 持有页面和 App 的任务作用域、工作区锁及计时器，应用设置并显示提示。[订阅命令契约](./frontend-command-reference.md#订阅相关) |
 | `pages/settings_page/numeric_input.rs` | 根据字段和输入文本解析数值，按字段投影代次决定提示 | 控件提供输入、焦点和输入法交互。会话更新草稿、发布预览并使旧的 CSS 文件导入失效。[输入和回填契约](./native-control-adapter-contracts.md#输入和回填) |
 | `hooks/use_mobile_back_navigation/policy.rs` | history/fallback 选择、系统返回决策、首页提示及代次、超时和恢复前台 | 页面 dismiss 事实、路由事实、signal 投影、计时器、位置采集和 Android 退后台 |
 | `ui/shell/settings_read_lifecycle.rs` | App 设置启动/只读读取、在途请求合并、页面读取归属、旧回执与错误归属 | App 任务作用域、命令执行、ThemeController 存储与响应式状态发布 |
