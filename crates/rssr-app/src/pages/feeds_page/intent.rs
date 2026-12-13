@@ -37,10 +37,7 @@ pub(crate) enum FeedsPageIntent {
     SelectFeedCandidate(usize),
     CancelFeedCandidates,
 
-    ClearRefreshStatus {
-        revision: u64,
-        message: String,
-    },
+    ClearRefreshStatus(rssr_presentation::subscriptions::RefreshFeedback),
     LoadRequested,
     FeedUrlChanged(String),
     ConfigTextChanged(String),

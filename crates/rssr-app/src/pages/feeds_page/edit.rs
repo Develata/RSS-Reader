@@ -38,7 +38,7 @@ pub(super) fn FeedEditDialog(facade: FeedsPageFacade) -> Element {
                     p { class: "feed-edit-hint", "更换地址后，已有文章及阅读、收藏状态保留。" }
                     div { class: "workspace-dialog-actions",
                         button { r#type: "button", class: "button", "data-variant": "secondary", disabled: saving, onclick: move |_| cancel.edit_close(), "取消" }
-                        button { r#type: "submit", class: "button", "data-action": "save-feed-edit", disabled: saving || details.url.trim().is_empty(), if saving { "正在保存…" } else { "保存" } }
+                        button { r#type: "submit", class: "button", "data-action": "save-feed-edit", disabled: !facade.can_save_edit(), if saving { "正在保存…" } else { "保存" } }
                     }
                 }
             } else if facade.edit_busy() { p { role: "status", "正在读取来源…" } }

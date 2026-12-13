@@ -1,12 +1,10 @@
 use std::future::Future;
 
 use dioxus::prelude::*;
+use rssr_presentation::subscriptions::{Delivery, RefreshFeedback, Request};
 
 use super::{
-    intent::FeedsPageIntent,
-    off_page,
-    reducer::reduce_feeds_page_intent,
-    request_policy::{FeedsRequestPlan, RefreshFeedback},
+    intent::FeedsPageIntent, off_page, reducer::reduce_feeds_page_intent, request_policy,
     state::FeedsPageState,
 };
 use crate::{
@@ -90,16 +88,16 @@ impl FeedsPageSession {
         }
         let commands = self.state.with_mut(|state| reduce_feeds_page_intent(state, intent));
         for command in commands {
-            let plan = FeedsRequestPlan::for_command(&command, *self.query_generation.peek());
-            if plan == FeedsRequestPlan::ManualRefresh {
+            let plan = request_policy::for_command(&command, *self.query_generation.peek());
+            if plan == Request::ManualRefresh {
                 self.shell.manual_refresh();
                 continue;
             }
-            if let Some(generation) = plan.query_generation() {
+            if let Request::Snapshot { generation } = plan {
                 self.query_generation.set(generation);
             }
-            let workspace_order = (plan == FeedsRequestPlan::OrderedWorkspaceWrite)
-                .then(|| self.shell.workspace_write_order());
+            let workspace_order =
+                plan.requires_workspace_order().then(|| self.shell.workspace_write_order());
             let task = execute(command);
             let completion = async move {
                 let _workspace_order = match workspace_order {
@@ -110,22 +108,29 @@ impl FeedsPageSession {
                 if plan.outlives_page() {
                     self.shell.reread_now();
                 }
-                if !plan.accepts(|| *self.query_generation.peek()) {
-                    return;
-                }
+                let delivery = plan.delivery(
+                    self.state.try_peek().is_ok(),
+                    || *self.query_generation.peek(),
+                    || self.state.peek().discovery.pending_token(),
+                );
                 let intents = intents.into_iter().filter_map(UiIntent::into_feeds_page_intent);
-                if self.state.try_peek().is_err() {
-                    if let Some((message, tone)) =
-                        off_page::finish(intents, |settings| self.theme.store(settings))
-                    {
-                        self.shell.report_job(message, tone);
+                match delivery {
+                    Delivery::Discard => return,
+                    Delivery::Shell => {
+                        if let Some((message, tone)) =
+                            off_page::finish(intents, |settings| self.theme.store(settings))
+                        {
+                            self.shell.report_job(message, tone);
+                        }
+                        return;
                     }
-                    return;
+                    Delivery::Page => {
+                        for intent in intents {
+                            self.dispatch_intent(intent);
+                        }
+                    }
                 }
-                for intent in intents {
-                    self.dispatch_intent(intent);
-                }
-                if plan == FeedsRequestPlan::SingleRefresh {
+                if plan == Request::SingleRefresh {
                     let feedback = self.state.with_peek(|state| {
                         RefreshFeedback::capture(
                             state.status_revision,
@@ -135,7 +140,7 @@ impl FeedsPageSession {
                     });
                     crate::ui::wait_for_refresh_feedback(feedback.delay).await;
                     if self.state.try_peek().is_ok() {
-                        self.dispatch_intent(feedback.clear);
+                        self.dispatch_intent(FeedsPageIntent::ClearRefreshStatus(feedback));
                     }
                 }
             };
@@ -226,7 +231,7 @@ mod tests {
             });
             assert!(session.dismiss_edit(), "loading dialog closes before navigation");
             assert!(state.peek().edit.feed_id().is_none());
-            state.with_mut(|state| {
+            let generation = state.with_mut(|state| {
                 let generation = state.edit.begin_load(42).unwrap();
                 state.edit.finish_load(
                     42,
@@ -238,12 +243,12 @@ mod tests {
                         custom_title: Some("Draft".into()),
                     }),
                 );
-                state.edit.begin_save().unwrap();
+                state.edit.begin_save().unwrap().generation
             });
             assert!(session.dismiss_edit(), "saving consumes Back without navigation");
             assert_eq!(state.peek().edit.feed_id(), Some(42));
             state.with_mut(|state| {
-                state.edit.finish_save(42, state.edit.generation(), Err("failed".into()));
+                state.edit.finish_save(42, generation, Err("failed".into()));
             });
             assert!(session.dismiss_edit(), "an idle draft can close");
             assert!(!session.dismiss_edit(), "the following Back can navigate normally");
@@ -416,16 +421,62 @@ mod tests {
         sender.send(true).expect("complete submitted subscription");
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
-            assert_eq!(session.snapshot().feed_url, "https://next.example/订阅");
-            assert!(session.snapshot().adding_feed_url.is_none());
+            assert_eq!(session.snapshot().discovery.draft(), "https://next.example/订阅");
+            assert!(session.snapshot().discovery.pending_token().is_none());
         });
         let next = dom.in_scope(ScopeId::APP, || start_add(session, "https://next.example/订阅"));
         next.send(true).expect("complete next subscription");
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
-            assert!(session.snapshot().feed_url.is_empty());
-            assert!(session.snapshot().adding_feed_url.is_none());
+            assert!(session.snapshot().discovery.draft().is_empty());
+            assert!(session.snapshot().discovery.pending_token().is_none());
         });
+    }
+
+    #[test]
+    fn a_superseded_add_cannot_publish_the_rest_of_its_batch() {
+        let (mut dom, page) = setup();
+        let (tx, rx) = oneshot::channel();
+        let mut rx = Some(rx);
+        dom.in_scope(ScopeId::APP, || {
+            page.set_feed_url("https://old.test/".into());
+            page.dispatch_intent_with(FeedsPageIntent::AddFeedRequested, |command| {
+                let UiCommand::Feeds(FeedsCommand::AddFeed { token, .. }) = command else {
+                    panic!("expected add")
+                };
+                let rx = rx.take().unwrap();
+                async move {
+                    rx.await.unwrap();
+                    vec![
+                        UiIntent::FeedsPage(FeedsPageIntent::AddFeedFinished {
+                            token,
+                            saved: true,
+                        }),
+                        UiIntent::FeedsPage(FeedsPageIntent::SetStatus {
+                            message: "obsolete status".into(),
+                            tone: "info".into(),
+                        }),
+                    ]
+                }
+            });
+        });
+        dom.render_immediate_to_vec();
+        // A duplicate batch arrives after the original operation already finished.
+        let (next, before) = dom.in_scope(ScopeId::APP, || {
+            let token = page.snapshot().discovery.pending_token().unwrap();
+            page.dispatch_intent(FeedsPageIntent::AddFeedFinished { token, saved: false });
+            page.set_feed_url("https://new.test/".into());
+            let next = start_add(page, "https://new.test/");
+            (next, page.snapshot())
+        });
+        tx.send(()).unwrap();
+        dom.render_immediate_to_vec();
+        dom.in_scope(ScopeId::APP, || {
+            assert_eq!(page.shell.library_revision(), 1, "the old job did complete");
+            assert_eq!(page.snapshot(), before);
+        });
+        next.send(false).unwrap();
+        dom.render_immediate_to_vec();
     }
 
     #[test]
@@ -438,13 +489,13 @@ mod tests {
         sender.send(false).expect("fail submitted subscription");
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
-            assert_eq!(session.snapshot().feed_url, "https://retry.example/feed");
-            assert!(session.snapshot().adding_feed_url.is_none());
+            assert_eq!(session.snapshot().discovery.draft(), "https://retry.example/feed");
+            assert!(session.snapshot().discovery.pending_token().is_none());
         });
         let retry = dom.in_scope(ScopeId::APP, || start_add(session, "https://retry.example/feed"));
         retry.send(true).expect("successful retry");
         dom.render_immediate_to_vec();
-        dom.in_scope(ScopeId::APP, || assert!(session.snapshot().feed_url.is_empty()));
+        dom.in_scope(ScopeId::APP, || assert!(session.snapshot().discovery.draft().is_empty()));
     }
 
     /// The page showing an empty library: an import from it expects that configuration.
@@ -608,10 +659,69 @@ mod tests {
         run_until(&mut dom, "the add's notice", || shell.job_notice().is_some()).await;
         dom.in_scope(scope, || {
             let state = second.snapshot();
-            assert_eq!(state.feed_url, "https://b.example/feed.xml");
-            assert_eq!(state.adding_feed_url, None);
+            assert_eq!(state.discovery.draft(), "https://b.example/feed.xml");
+            assert_eq!(state.discovery.pending_token(), None);
             assert!(state.status.is_empty(), "{}", state.status);
-            assert!(state.feed_candidates.is_none());
+            assert!(state.discovery.candidates().is_empty());
+        });
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_save_after_reopen_updates_the_shell_only_even_with_the_same_editor_generation() {
+        let (mut dom, mut probe, shell, first, scope) = app_with_jobs();
+        let open = |mut session: FeedsPageSession, title: &str| {
+            session.state.with_mut(|page| {
+                let generation = page.edit.begin_load(42).unwrap();
+                page.edit.finish_load(
+                    42,
+                    generation,
+                    Ok(rssr_domain::FeedEditDetails {
+                        feed_id: 42,
+                        url: "https://feed.test/".into(),
+                        original_title: None,
+                        custom_title: Some(title.into()),
+                    }),
+                );
+                generation
+            })
+        };
+        let (tx, rx) = oneshot::channel();
+        let mut rx = Some(rx);
+        let saved_generation = dom.in_scope(scope, || {
+            let saved = open(first, "original");
+            first.dispatch_intent_with(FeedsPageIntent::EditSaveRequested, |command| {
+                let UiCommand::Feeds(FeedsCommand::SaveEdit { edit, generation }) = command else {
+                    panic!("expected save")
+                };
+                assert_eq!(edit.custom_title.as_deref(), Some("original"));
+                let rx = rx.take().unwrap();
+                async move {
+                    rx.await.unwrap();
+                    vec![UiIntent::FeedsPage(FeedsPageIntent::EditSaved {
+                        feed_id: edit.feed_id,
+                        generation,
+                        result: Ok(()),
+                    })]
+                }
+            });
+            saved
+        });
+        dom.render_immediate_to_vec();
+        dom.in_scope(ScopeId::APP, || probe.show_page.set(false));
+        dom.render_immediate_to_vec();
+        dom.in_scope(ScopeId::APP, || probe.show_page.set(true));
+        dom.render_immediate_to_vec();
+        let (second, scope) = probe.page.peek().unwrap();
+        let before = dom.in_scope(scope, || {
+            assert_eq!(open(second, "new draft"), saved_generation);
+            second.snapshot()
+        });
+        tx.send(()).unwrap();
+        run_until(&mut dom, "the departed editor's notice", || shell.job_notice().is_some()).await;
+        dom.in_scope(scope, || {
+            assert_eq!(shell.job_notice().unwrap().message, "来源已保存。");
+            assert_eq!(shell.library_revision(), 1);
+            assert_eq!(second.snapshot(), before);
         });
     }
 

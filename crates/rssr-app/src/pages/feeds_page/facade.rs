@@ -1,11 +1,13 @@
 use rssr_domain::FeedSummary;
+use std::rc::Rc;
 
 use super::{session::FeedsPageSession, state::FeedsPageState};
 
 #[derive(Clone, PartialEq)]
 pub(crate) struct FeedsPageFacade {
     session: FeedsPageSession,
-    snapshot: FeedsPageState,
+    // Every row and callback of this render shares the same immutable snapshot.
+    snapshot: Rc<FeedsPageState>,
 }
 
 impl FeedsPageFacade {
@@ -23,6 +25,9 @@ impl FeedsPageFacade {
     }
     pub(crate) fn edit_saving(&self) -> bool {
         self.snapshot.edit.is_saving()
+    }
+    pub(crate) fn can_save_edit(&self) -> bool {
+        self.snapshot.edit.can_save()
     }
     pub(crate) fn edit_error(&self) -> Option<&str> {
         self.snapshot.edit.error()
@@ -49,15 +54,11 @@ impl FeedsPageFacade {
         self.snapshot.archived_count
     }
     pub(crate) fn new(session: FeedsPageSession, snapshot: FeedsPageState) -> Self {
-        Self { session, snapshot }
+        Self { session, snapshot: Rc::new(snapshot) }
     }
 
     pub(super) fn feed_candidates(&self) -> &[rssr_application::FeedDiscoveryCandidate] {
-        self.snapshot
-            .feed_candidates
-            .as_ref()
-            .map(|(_, candidates)| candidates.as_slice())
-            .unwrap_or(&[])
+        self.snapshot.discovery.candidates()
     }
     pub(super) fn select_feed_candidate(&self, index: usize) {
         self.session.dispatch_intent(super::intent::FeedsPageIntent::SelectFeedCandidate(index));
@@ -66,11 +67,11 @@ impl FeedsPageFacade {
         self.session.dispatch_intent(super::intent::FeedsPageIntent::CancelFeedCandidates);
     }
     pub(crate) fn feed_url(&self) -> &str {
-        &self.snapshot.feed_url
+        self.snapshot.discovery.draft()
     }
 
     pub(crate) fn is_adding_feed(&self) -> bool {
-        self.snapshot.adding_feed_url.is_some()
+        self.snapshot.discovery.pending_token().is_some()
     }
 
     pub(crate) fn is_refreshing(&self) -> bool {
@@ -118,7 +119,7 @@ impl FeedsPageFacade {
     }
 
     pub(crate) fn is_removing_feed(&self, feed_id: i64) -> bool {
-        self.snapshot.removing_feed == Some(feed_id)
+        !rssr_presentation::subscriptions::row_available(feed_id, self.snapshot.removing_feed)
     }
 
     pub(crate) fn is_delete_busy(&self) -> bool {

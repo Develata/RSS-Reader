@@ -2,8 +2,8 @@
 //! command execution and page-wide feedback remain in the existing adapters.
 use rssr_domain::{FeedEditDetails, FeedEditRequest};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct FeedEditState {
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FeedEditState {
     feed_id: Option<i64>,
     generation: u64,
     details: Option<FeedEditDetails>,
@@ -11,37 +11,39 @@ pub(super) struct FeedEditState {
     error: Option<String>,
 }
 
-pub(super) struct FeedEditSubmission {
+pub struct FeedEditSubmission {
     pub generation: u64,
     pub request: FeedEditRequest,
 }
 
 impl FeedEditState {
-    pub(super) fn new() -> Self {
-        Self { feed_id: None, generation: 0, details: None, busy: false, error: None }
+    pub fn new() -> Self {
+        Self::default()
     }
 
-    pub(super) fn feed_id(&self) -> Option<i64> {
+    pub fn feed_id(&self) -> Option<i64> {
         self.feed_id
     }
 
-    pub(super) fn details(&self) -> Option<&FeedEditDetails> {
+    pub fn details(&self) -> Option<&FeedEditDetails> {
         self.details.as_ref()
     }
 
-    pub(super) fn is_busy(&self) -> bool {
+    pub fn is_busy(&self) -> bool {
         self.busy
     }
 
-    pub(super) fn is_saving(&self) -> bool {
+    pub fn is_saving(&self) -> bool {
         self.busy && self.details.is_some()
     }
 
-    pub(super) fn error(&self) -> Option<&str> {
+    pub fn error(&self) -> Option<&str> {
         self.error.as_deref()
     }
 
-    pub(super) fn begin_load(&mut self, feed_id: i64) -> Option<u64> {
+    /// Return the generation to echo with the loaded details. Closing or
+    /// reopening, even on the same feed, invalidates outstanding reads.
+    pub fn begin_load(&mut self, feed_id: i64) -> Option<u64> {
         if self.is_saving() {
             return None;
         }
@@ -53,7 +55,7 @@ impl FeedEditState {
         Some(self.generation)
     }
 
-    pub(super) fn finish_load(
+    pub fn finish_load(
         &mut self,
         feed_id: i64,
         generation: u64,
@@ -64,6 +66,7 @@ impl FeedEditState {
             && self.generation == generation
             && self.busy
             && self.details.is_none()
+            && !matches!(&result, Ok(details) if details.feed_id != feed_id)
         {
             self.busy = false;
             match result {
@@ -73,7 +76,7 @@ impl FeedEditState {
         }
     }
 
-    pub(super) fn change_title(&mut self, title: String) {
+    pub fn change_title(&mut self, title: String) {
         if !self.busy
             && let Some(edit) = &mut self.details
         {
@@ -81,7 +84,7 @@ impl FeedEditState {
         }
     }
 
-    pub(super) fn change_url(&mut self, url: String) {
+    pub fn change_url(&mut self, url: String) {
         if !self.busy
             && let Some(edit) = &mut self.details
         {
@@ -89,7 +92,7 @@ impl FeedEditState {
         }
     }
 
-    pub(super) fn close(&mut self) {
+    pub fn close(&mut self) {
         if !self.is_saving() {
             self.generation = self.generation.wrapping_add(1);
             self.feed_id = None;
@@ -99,8 +102,14 @@ impl FeedEditState {
         }
     }
 
-    pub(super) fn begin_save(&mut self) -> Option<FeedEditSubmission> {
-        if self.busy {
+    /// Check the same precondition at render time and again on submission.
+    /// The application still receives the original, untrimmed draft.
+    pub fn can_save(&self) -> bool {
+        !self.busy && self.details.as_ref().is_some_and(|edit| !edit.url.trim().is_empty())
+    }
+
+    pub fn begin_save(&mut self) -> Option<FeedEditSubmission> {
+        if !self.can_save() {
             return None;
         }
         let edit = self.details.as_ref()?;
@@ -118,7 +127,9 @@ impl FeedEditState {
 
     /// True only for an accepted success, which asks the page reducer to reload
     /// and publish its existing success message. Errors retain the draft.
-    pub(super) fn finish_save(
+    /// A generation identifies the editor, including retries. Deliver each
+    /// accepted submission once, with the original feed ID and generation.
+    pub fn finish_save(
         &mut self,
         feed_id: i64,
         generation: u64,
@@ -140,11 +151,6 @@ impl FeedEditState {
                 false
             }
         }
-    }
-
-    #[cfg(test)]
-    pub(super) fn generation(&self) -> u64 {
-        self.generation
     }
 }
 
@@ -210,6 +216,8 @@ mod tests {
         let before = state.clone();
         state.finish_load(1, current, Ok(details(1)));
         assert_eq!(state, before);
+        state.finish_load(2, current, Ok(details(1)));
+        assert_eq!(state, before, "the returned draft itself belongs to another feed");
         state.finish_load(2, current, Err("read failed".into()));
         let failed = state.clone();
         state.finish_load(2, current, Ok(details(2)));

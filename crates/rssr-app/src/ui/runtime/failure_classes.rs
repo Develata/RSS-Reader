@@ -204,17 +204,22 @@ async fn a_failed_add_keeps_the_typed_address() {
     for class in classes() {
         let (backend, _host) = failing("add_subscription", &class);
         let mut state = FeedsPageState::new();
-        state.feed_url = "https://example.invalid/feed.xml".into();
+        state.discovery.change_draft("https://example.invalid/feed.xml".into());
         let commands = reduce_feeds_page_intent(&mut state, FeedsPageIntent::AddFeedRequested);
-        assert!(state.adding_feed_url.is_some());
+        assert!(state.discovery.pending_token().is_some());
         let [command] = <[UiCommand; 1]>::try_from(commands).expect("one command");
         for intent in run(command, &class).await {
             if let Some(intent) = intent.into_feeds_page_intent() {
                 reduce_feeds_page_intent(&mut state, intent);
             }
         }
-        assert_eq!(state.adding_feed_url, None, "{}: marker released", class.name);
-        assert_eq!(state.feed_url, "https://example.invalid/feed.xml", "{}: draft", class.name);
+        assert_eq!(state.discovery.pending_token(), None, "{}: marker released", class.name);
+        assert_eq!(
+            state.discovery.draft(),
+            "https://example.invalid/feed.xml",
+            "{}: draft",
+            class.name
+        );
         status_is(&state.status, &state.status_tone, &class);
         assert_eq!(backend.calls("add_subscription"), 1, "{}: sent once", class.name);
     }

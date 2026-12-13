@@ -5,8 +5,9 @@ use crate::{
     router::AppRoute,
 };
 
-use super::support::{feed_refresh_state_attr, feed_refresh_status_text};
 use crate::components::icon::Icon;
+use crate::datetime::format_datetime;
+use rssr_presentation::subscriptions::{RefreshState, RefreshSummary};
 
 #[component]
 pub(crate) fn SavedFeedsSection(facade: FeedsPageFacade) -> Element {
@@ -43,6 +44,13 @@ pub(crate) fn SavedFeedsSection(facade: FeedsPageFacade) -> Element {
 
 fn render_feed_card(feed: &rssr_domain::FeedSummary, facade: FeedsPageFacade) -> Element {
     let feed_id = feed.id;
+    let refresh = RefreshSummary::for_feed(feed, |at| format_datetime(Some(at)));
+    let refresh_state = match refresh.state {
+        RefreshState::Never => "never",
+        RefreshState::Attempted => "attempted",
+        RefreshState::Success => "success",
+        RefreshState::Failed => "failed",
+    };
     let refresh_feed_title = feed.title.clone();
     let delete_feed_title = feed.title.clone();
     let refresh_facade = facade.clone();
@@ -62,7 +70,7 @@ fn render_feed_card(feed: &rssr_domain::FeedSummary, facade: FeedsPageFacade) ->
             "data-feed-url": "{feed.url}",
             "data-entry-count": "{feed.entry_count}",
             "data-unread-count": "{feed.unread_count}",
-            "data-refresh-state": "{feed_refresh_state_attr(feed)}",
+            "data-refresh-state": "{refresh_state}",
             "data-last-fetched-at": "{feed.last_fetched_at.map(|value| value.unix_timestamp_nanos()).unwrap_or_default()}",
             "data-last-success-at": "{feed.last_success_at.map(|value| value.unix_timestamp_nanos()).unwrap_or_default()}",
             "data-fetch-error": "{feed.fetch_error.clone().unwrap_or_default()}",
@@ -75,7 +83,7 @@ fn render_feed_card(feed: &rssr_domain::FeedSummary, facade: FeedsPageFacade) ->
             p { "data-slot": "feed-card-url", "{feed.url}" }
             div { "data-layout": "feed-card-meta-group",
                 p { "data-slot": "feed-card-meta", "本地文章 {feed.entry_count} · 未读 {feed.unread_count}" }
-                p { "data-slot": "feed-card-meta", "{feed_refresh_status_text(&feed)}" }
+                p { "data-slot": "feed-card-meta", "{refresh.label}" }
                 if let Some(error) = &feed.fetch_error {
                     p { "data-slot": "feed-card-meta", "data-state": "error", "最近失败：{error}" }
                 }
@@ -90,7 +98,7 @@ fn render_feed_card(feed: &rssr_domain::FeedSummary, facade: FeedsPageFacade) ->
                     "data-variant": "secondary",
                     "data-slot": "entry-card-action",
                     "data-action": "refresh-feed",
-                    aria_label: "刷新来源：{feed.title}", title: "刷新来源 · {feed_refresh_status_text(&feed)}",
+                    aria_label: "刷新来源：{feed.title}", title: "刷新来源 · {refresh.label}",
                     disabled: removing,
                     onclick: move |_| refresh_facade.refresh_feed(feed_id, refresh_feed_title.clone()),
                     Icon { name: "refresh" }

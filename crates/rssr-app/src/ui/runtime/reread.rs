@@ -12,7 +12,9 @@ use super::fake_backend::Scripted;
 use crate::pages::entries_page::{
     intent::EntriesPageIntent, reducer::reduce_entries_page_intent, state::EntriesPageState,
 };
-use crate::pages::feeds_page::{reducer::reduce_feeds_page_intent, state::FeedsPageState};
+use crate::pages::feeds_page::{
+    intent::FeedsPageIntent, reducer::reduce_feeds_page_intent, state::FeedsPageState,
+};
 use crate::ui::commands::{
     EntriesCommand, FeedsCommand, ReaderCommand, SettingsCommand, ShellCommand, UiCommand,
 };
@@ -116,13 +118,9 @@ async fn a_read_after_an_unknown_write_claims_no_success() {
     // The subscriptions: adding one.
     backend.fail("add_subscription", unknown.clone());
     let mut feeds = FeedsPageState::new();
-    feeds.feed_url = "https://example.com/feed.xml".into();
-    feeds.adding_feed_url = Some(feeds.feed_url.clone());
-    let write = UiCommand::Feeds(FeedsCommand::AddFeed {
-        raw_url: feeds.feed_url.clone(),
-        fallback_site_url: None,
-        token: feeds.add_token,
-    });
+    feeds.discovery.change_draft("https://example.com/feed.xml".into());
+    let mut commands = reduce_feeds_page_intent(&mut feeds, FeedsPageIntent::AddFeedRequested);
+    let write = commands.pop().expect("the submitted add");
     for command in [write, UiCommand::Feeds(FeedsCommand::LoadSnapshot)] {
         for intent in execute_ui_command(command).await {
             if let Some(intent) = intent.into_feeds_page_intent() {
@@ -132,6 +130,6 @@ async fn a_read_after_an_unknown_write_claims_no_success() {
     }
     assert!(feeds.fingerprint.is_some(), "the snapshot was read");
     assert_eq!(feeds.status_tone, TONE_UNKNOWN, "{}", feeds.status);
-    assert_eq!(feeds.feed_url, "https://example.com/feed.xml", "the address is kept");
+    assert_eq!(feeds.discovery.draft(), "https://example.com/feed.xml", "the address is kept");
     assert_eq!(backend.calls("add_subscription"), 1);
 }

@@ -1,13 +1,18 @@
-use super::{
-    intent::FeedsPageIntent, request_policy::refresh_status_matches, state::FeedsPageState,
-};
+use super::{intent::FeedsPageIntent, state::FeedsPageState};
 use crate::ui::{FeedsCommand, ShellCommand, UiCommand};
+use rssr_presentation::subscriptions::{AddRequest, row_available};
 
 pub(crate) fn reduce_feeds_page_intent(
     state: &mut FeedsPageState,
     intent: FeedsPageIntent,
 ) -> Vec<UiCommand> {
     match intent {
+        FeedsPageIntent::EditRequested(feed_id)
+        | FeedsPageIntent::RefreshFeedRequested { feed_id, .. }
+            if !row_available(feed_id, state.removing_feed) =>
+        {
+            Vec::new()
+        }
         FeedsPageIntent::EditRequested(feed_id) => {
             let Some(generation) = state.edit.begin_load(feed_id) else {
                 return Vec::new();
@@ -54,43 +59,25 @@ pub(crate) fn reduce_feeds_page_intent(
             Vec::new()
         }
         FeedsPageIntent::FeedCandidates { token, page_url, candidates } => {
-            if token == state.add_token
-                && state.adding_feed_url.as_deref() == Some(state.feed_url.as_str())
-            {
-                state.feed_candidates = Some((page_url, candidates));
+            if state.discovery.offer(token, page_url, candidates) {
                 state.status = "发现多个订阅，请选择一个地址。".into();
                 state.status_tone = "info".into();
             }
             Vec::new()
         }
         FeedsPageIntent::CancelFeedCandidates => {
-            state.feed_candidates = None;
+            state.discovery.cancel_choices();
             state.status.clear();
             Vec::new()
         }
         FeedsPageIntent::SelectFeedCandidate(index) => {
-            if state.adding_feed_url.is_some() {
-                return Vec::new();
-            }
-            let Some((page_url, candidates)) = &state.feed_candidates else {
+            let Some(request) = state.discovery.select(index, |candidate| candidate.url) else {
                 return Vec::new();
             };
-            let Some(candidate) = candidates.get(index) else {
-                return Vec::new();
-            };
-            state.add_token = state.add_token.wrapping_add(1);
-            let command = FeedsCommand::AddFeed {
-                raw_url: candidate.url.to_string(),
-                fallback_site_url: Some(page_url.clone()),
-                token: state.add_token,
-            };
-            state.adding_feed_url = Some(state.feed_url.clone());
-            state.feed_candidates = None;
-            vec![UiCommand::Feeds(command)]
+            vec![add_command(request)]
         }
-
-        FeedsPageIntent::ClearRefreshStatus { revision, message } => {
-            if refresh_status_matches(revision, &message, state.status_revision, &state.status) {
+        FeedsPageIntent::ClearRefreshStatus(feedback) => {
+            if feedback.matches(state.status_revision, &state.status) {
                 state.status.clear();
             }
             Vec::new()
@@ -98,8 +85,7 @@ pub(crate) fn reduce_feeds_page_intent(
         FeedsPageIntent::LoadRequested => vec![UiCommand::Feeds(FeedsCommand::LoadSnapshot)],
         FeedsPageIntent::FeedUrlChanged(value) => {
             clear_pending_confirmations(state);
-            state.feed_candidates = None;
-            state.feed_url = value;
+            state.discovery.change_draft(value);
             Vec::new()
         }
         FeedsPageIntent::ConfigTextChanged(value) => {
@@ -113,30 +99,14 @@ pub(crate) fn reduce_feeds_page_intent(
             Vec::new()
         }
         FeedsPageIntent::AddFeedRequested => {
-            if state.adding_feed_url.is_some() {
+            let Some(request) = state.discovery.begin_add() else {
                 return Vec::new();
-            }
+            };
             clear_pending_confirmations(state);
-            state.adding_feed_url = Some(state.feed_url.clone());
-            state.add_token = state.add_token.wrapping_add(1);
-            vec![UiCommand::Feeds(FeedsCommand::AddFeed {
-                raw_url: state.feed_url.clone(),
-                fallback_site_url: None,
-                token: state.add_token,
-            })]
+            vec![add_command(request)]
         }
         FeedsPageIntent::AddFeedFinished { token, saved } => {
-            if token != state.add_token {
-                return Vec::new();
-            }
-            // Adding includes the first network refresh. Keep a new address typed while
-            // that request was running; only the successfully submitted draft is cleared.
-            if let Some(submitted_url) = state.adding_feed_url.take()
-                && saved
-                && state.feed_url == submitted_url
-            {
-                state.feed_url.clear();
-            }
+            state.discovery.finish(token, saved);
             Vec::new()
         }
         FeedsPageIntent::RefreshAllRequested => {
@@ -278,6 +248,10 @@ pub(crate) fn reduce_feeds_page_intent(
     }
 }
 
+fn add_command(AddRequest { raw_url, fallback_site_url, token }: AddRequest) -> UiCommand {
+    UiCommand::Feeds(FeedsCommand::AddFeed { raw_url, fallback_site_url, token })
+}
+
 fn clear_pending_confirmations(state: &mut FeedsPageState) {
     state.pending_config_import = false;
     state.pending_delete_feed = None;
@@ -287,6 +261,16 @@ fn clear_pending_confirmations(state: &mut FeedsPageState) {
 mod tests {
     use super::super::intent::FeedsPageSnapshot;
     use super::*;
+
+    fn open_edit(state: &mut FeedsPageState) -> u64 {
+        let commands = reduce_feeds_page_intent(state, FeedsPageIntent::EditRequested(42));
+        let [UiCommand::Feeds(FeedsCommand::LoadEdit { feed_id: 42, generation })] =
+            commands.as_slice()
+        else {
+            panic!("expected one edit load, got {commands:?}")
+        };
+        *generation
+    }
 
     fn edit_details() -> rssr_domain::FeedEditDetails {
         rssr_domain::FeedEditDetails {
@@ -325,10 +309,45 @@ mod tests {
     }
 
     #[test]
+    fn queued_actions_cannot_edit_or_refresh_a_row_being_removed() {
+        let mut state = FeedsPageState::new();
+        let remove = FeedsPageIntent::RemoveFeedRequested { feed_id: 42, feed_title: "A".into() };
+        reduce_feeds_page_intent(&mut state, remove.clone());
+        assert_eq!(reduce_feeds_page_intent(&mut state, remove).len(), 1);
+        for intent in [
+            FeedsPageIntent::EditRequested(42),
+            FeedsPageIntent::RefreshFeedRequested { feed_id: 42, feed_title: "A".into() },
+        ] {
+            let before = state.clone();
+            assert!(reduce_feeds_page_intent(&mut state, intent).is_empty());
+            assert_eq!(state, before);
+        }
+        assert_eq!(
+            reduce_feeds_page_intent(&mut state, FeedsPageIntent::EditRequested(43)).len(),
+            1
+        );
+        reduce_feeds_page_intent(&mut state, FeedsPageIntent::PendingDeleteFeedSet(None));
+        let refresh = FeedsPageIntent::RefreshFeedRequested { feed_id: 42, feed_title: "A".into() };
+        assert_eq!(reduce_feeds_page_intent(&mut state, refresh).len(), 1);
+    }
+
+    #[test]
+    fn a_blank_edit_url_cannot_bypass_the_disabled_save_button() {
+        let mut state = FeedsPageState::new();
+        let generation = state.edit.begin_load(42).unwrap();
+        state.edit.finish_load(42, generation, Ok(edit_details()));
+        state.edit.change_url("  ".into());
+        let before = state.clone();
+        assert!(
+            reduce_feeds_page_intent(&mut state, FeedsPageIntent::EditSaveRequested).is_empty()
+        );
+        assert_eq!(state, before);
+    }
+
+    #[test]
     fn rejected_open_during_save_preserves_page_confirmations_and_feedback() {
         let mut state = FeedsPageState::new();
-        reduce_feeds_page_intent(&mut state, FeedsPageIntent::EditRequested(42));
-        let generation = state.edit.generation();
+        let generation = open_edit(&mut state);
         reduce_feeds_page_intent(
             &mut state,
             FeedsPageIntent::EditLoaded { feed_id: 42, generation, result: Ok(edit_details()) },
@@ -346,8 +365,7 @@ mod tests {
     #[test]
     fn accepted_save_success_publishes_reload_and_feedback_once() {
         let mut state = FeedsPageState::new();
-        reduce_feeds_page_intent(&mut state, FeedsPageIntent::EditRequested(42));
-        let generation = state.edit.generation();
+        let generation = open_edit(&mut state);
         reduce_feeds_page_intent(
             &mut state,
             FeedsPageIntent::EditLoaded { feed_id: 42, generation, result: Ok(edit_details()) },
@@ -372,11 +390,9 @@ mod tests {
     #[test]
     fn old_edit_load_cannot_replace_reopened_draft_or_release_save_gate() {
         let mut state = FeedsPageState::new();
-        reduce_feeds_page_intent(&mut state, FeedsPageIntent::EditRequested(42));
-        let older = state.edit.generation();
+        let older = open_edit(&mut state);
         reduce_feeds_page_intent(&mut state, FeedsPageIntent::EditClosed);
-        reduce_feeds_page_intent(&mut state, FeedsPageIntent::EditRequested(42));
-        let latest = state.edit.generation();
+        let latest = open_edit(&mut state);
         assert_ne!(older, latest);
         // A late failure must not dismiss the new visit's loading state either.
         reduce_feeds_page_intent(
@@ -687,7 +703,7 @@ mod tests {
     #[test]
     fn an_add_result_reaches_only_its_operation() {
         let mut state = FeedsPageState::new();
-        state.feed_url = "https://example.com".into();
+        state.discovery.change_draft("https://example.com".into());
         let commands = reduce_feeds_page_intent(&mut state, FeedsPageIntent::AddFeedRequested);
         let [UiCommand::Feeds(FeedsCommand::AddFeed { token, .. })] = commands.as_slice() else {
             panic!("{commands:?}")
@@ -706,15 +722,15 @@ mod tests {
             &mut state,
             FeedsPageIntent::AddFeedFinished { token: older, saved: true },
         );
-        assert!(state.adding_feed_url.is_some(), "still adding");
-        assert!(state.feed_candidates.is_none());
-        assert_eq!(state.feed_url, "https://example.com");
+        assert!(state.discovery.pending_token().is_some(), "still adding");
+        assert!(state.discovery.candidates().is_empty());
+        assert_eq!(state.discovery.draft(), "https://example.com");
 
         reduce_feeds_page_intent(
             &mut state,
             FeedsPageIntent::AddFeedFinished { token, saved: true },
         );
-        assert!(state.adding_feed_url.is_none());
-        assert!(state.feed_url.is_empty());
+        assert!(state.discovery.pending_token().is_none());
+        assert!(state.discovery.draft().is_empty());
     }
 }

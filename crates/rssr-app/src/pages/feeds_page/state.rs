@@ -1,16 +1,12 @@
-use super::edit_state::FeedEditState;
 use rssr_domain::FeedSummary;
+use rssr_presentation::subscriptions::{Discovery, FeedEditState};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct FeedsPageState {
     pub(super) edit: FeedEditState,
     pub(crate) unread_count: u64,
     pub(crate) archived_count: u64,
-    pub(crate) feed_candidates: Option<(url::Url, Vec<rssr_application::FeedDiscoveryCandidate>)>,
-    pub(crate) feed_url: String,
-    pub(crate) adding_feed_url: Option<String>,
-    /// The latest add's operation token: only its results apply (C4b item 3).
-    pub(crate) add_token: u64,
+    pub(crate) discovery: Discovery<rssr_application::FeedDiscoveryCandidate>,
     pub(crate) config_text: String,
     pub(crate) opml_text: String,
     pub(crate) pending_config_import: bool,
@@ -34,10 +30,7 @@ impl FeedsPageState {
             edit: FeedEditState::new(),
             unread_count: 0,
             archived_count: 0,
-            feed_candidates: None,
-            feed_url: String::new(),
-            adding_feed_url: None,
-            add_token: 0,
+            discovery: Discovery::default(),
             config_text: String::new(),
             opml_text: String::new(),
             pending_config_import: false,
