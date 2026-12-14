@@ -54,7 +54,7 @@ R 的可访问名称随实际动作变化：全局文章页为“Read / 刷新�
 | `data-action="activate-home"` | `resolve_home_action(AppRoute)`：只有全局 `EntriesPage` 返回 `ManualRefresh`；其他路由只导航到全局文章页 |
 | `data-action="refresh-all"`、首页下拉刷新 | 与 Home 再次点击共用 `AppShellState::manual_refresh` → `ShellCommand::ManualRefresh` → 既有 `RefreshPort` / application 刷新用例 |
 | `data-action="toggle-search"` | shell 的 `NavMode::Normal / Search` 切换；与 `Collapsed` 共用单一状态，收起时搜索操作不展开导航 |
-| `data-field="entry-search"` | 系统输入框保留当前文字、选区与组词，shell 记录每次输入；Enter 提交标题查询，Esc 退出搜索态（组词期间放行）。显式清除筛选同步清空输入框和已提交查询 |
+| `data-field="entry-search"` | 首帧恢复设备搜索词。输入即时更新标题查询，键入期间控件保留选区与组词。Enter 前往全局文章列表。无修饰且未组词的 Esc 关闭搜索并回焦。显式清除筛选替换输入框并清空查询 |
 | `data-nav="feeds"` / `settings` / `back` | 纯导航；返回按钮和 Android 系统返回复用 history / fallback 策略 |
 | `data-action="entry-page-previous"` / `entry-page-next` | 既有 Entries reducer 更新并限制页号，保持筛选和分组，滚至新页起点 |
 | `data-action="open-reader-image"` / `close-reader-image` | `ImageViewerState::Closed / Open`，复用已渲染图片地址；Esc、背景或 Android back 同样关闭 |
@@ -134,7 +134,7 @@ Reader 根节点的 `data-state` 由 Rust 中的当前文章身份、内容完�
 
 Android 外壳通过 `OnBackPressedDispatcher` 将系统返回及其单调时间戳经 JNI 交给当前 Rust 页面。首页的有界队列可保留两次按键，其他页面在等待导航时合并重复输入。页面卸载只注销自己的监听代次。尚无页面接收返回键时，Android 将任务移到后台。
 
-返回选择与首页提示由 `hooks/use_mobile_back_navigation/policy.rs` 管理。首页首次系统返回显示“再按一次返回键退出”。在第一次按键的 5 秒期限内再次返回，宿主结束根 Activity 并将任务移出最近任务列表；到期后的按键开始新一轮。系统 Home 键保留任务，恢复前台清除退出提示。旧计时器按提示代次失效。工具栏使用同步导航，浮层与编辑保存继续优先消费系统返回。
+返回选择与首页提示由[共享导航规则](./native-ui-preparation.md#导航搜索与启动2026-12-15)管理。首页首次系统返回显示“再按一次返回键退出”。在第一次按键的 5 秒期限内再次返回，宿主结束根 Activity 并将任务移出最近任务列表；到期后的按键开始新一轮。系统 Home 键保留任务，恢复前台清除退出提示。旧计时器按提示代次失效。工具栏使用同步导航，浮层与编辑保存继续优先消费系统返回。
 - `stats-grid` 中 `data-stat=feeds|entries|unread|archived` 是全局统计；归档计数为手动与自动归档的并集，不重复计数。
 
 `library.sqlite3` 的增量迁移 `0002_manual_archive.sql` 增加 `entries.is_archived`；`custom_title` 使用 v0.2 基线既有字段。已发布基线与根目录 v0.1 历史迁移保持原样。原生、正式 Web 与 Pages 共用 SQL 事务；批量写入仅处理已验证的显式 ID，单次提交失败整批回滚。来源编辑保持 feed ID，地址变化时清除旧缓存验证器并提升 generation，迟到的旧刷新不能覆盖新地址；工作区已选 URL 同步迁移。配置格式未增字段：JSON `title` 和 OPML 显示名导入时作为自定义名，刷新不会覆盖；导入不覆盖已有的远端原名，新导入来源在抓取前不伪造远端原名。重新导入后仍可用“使用原名”恢复已有远端名称。

@@ -136,7 +136,7 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 | [`rssr_presentation::reader`](../../crates/rssr-presentation/src/reader.rs) | 阅读快捷键、导航目标、按钮可用性、文章信息、正文、图片查看、消息、重读计划和访问归属 | 过滤平台输入，执行导航和 session 命令，绘制正文，发送通知 |
 | `rssr-presentation::subscriptions`、`pages/feeds_page/off_page.rs` | 发现和编辑准入、删除与配置确认、交换草稿及提交归属、排序要求、快照代次、刷新摘要与提示期限、离页反馈 | 持有页面和 App 的任务作用域、工作区锁及计时器，应用设置并显示提示。[订阅命令契约](./frontend-command-reference.md#订阅相关) |
 | `rssr-presentation::settings::NumericField` | 数值解析和按字段代次保留提示 | 输入、焦点与输入法。[输入和回填契约](./native-control-adapter-contracts.md#输入和回填) |
-| `hooks/use_mobile_back_navigation/policy.rs` | history/fallback 选择、系统返回决策、首页提示及代次、超时和恢复前台 | 页面 dismiss 事实、路由事实、signal 投影、计时器、位置采集与 Android 任务结束 |
+| [`rssr_presentation::navigation`](../../crates/rssr-presentation/src/navigation.rs) | 启动结果、语义目的地、首页与搜索动作、输入替换、返回选择、退出提示和代次 | 设备读写、实际输入与焦点、页面消费返回、路由和历史、计时器、位置采集与任务结束 |
 | `ui/shell/settings_read_lifecycle.rs` | App 设置启动/只读读取、在途请求合并、页面读取归属、旧回执与错误归属 | App 任务作用域、命令执行、ThemeController 存储与响应式状态发布 |
 | `rssr-presentation::settings::SettingsSession` | 逐字段编辑、保存与恢复、读写归属、回填、按钮状态、预设选择和文件回执失效 | 页面 Signal、命令与任务作用域 |
 | [`rssr_presentation::theme`](../../crates/rssr-presentation/src/theme.rs) | 预览归属与外观、历史预设识别、卡片内容、UTF-8 和 BOM 处理 | ThemeController 发布、系统选择器、文件读写和编辑器更新 |
@@ -153,10 +153,17 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 - 页面应用存储设置后，启动错误立即隐藏；恢复 effect 只订阅 ThemeController 的存储变化，对生命周期使用 `peek`，避免错误/忙碌状态通知触发自我重试。读取任务仍属于 App，200 ms 输入合并计时器、监听与各页面读取策略保持原处。
 - [本批交接](../handoffs/2026-10-30-shell-settings-lifecycle.md)区分普通 Rust、Dioxus 适配、正式 Web、真实 Windows WebView2 与 Android 编译检查；不以旧 Android 返回专项替代本批设备运行。
 
-## 返回导航与退出提示的使用约束（2026-10-29）
+## 导航、搜索与启动（2026-12-15）
 
-- `policy.rs` 是 hook 内的私有普通 Rust 模块。工具栏与系统返回共用 history 优先、不同 fallback 次之、无目标则停留的选择；fallback 等于当前路由时不替换。
-- 页面继续拥有浮层状态和 dismiss gate。策略只接收已消费、首页或已解析导航目标的事实；Entries 的来源筛选先于目录，Reader 图片查看器和 Feeds 来源编辑仍先消费返回。来源保存中消费返回但不关闭，不建立全局浮层副本。
+- [路由适配](../../crates/rssr-app/src/router.rs)在启动、全部文章、订阅、单订阅文章、阅读和设置六种目的地间双向映射，保留原始 ID。路径和导航器只出现在宿主。启动用例继续决定上次订阅能否使用，成功时进入它选定的列表，失败时回全部文章并保留原错误供全局提示。宿主替换启动页，不把它压入历史。
+- 仅在全局文章页，首页按钮显示“Read / 刷新全部订阅”并进入原手动刷新流程。其余页面显示“Read / 首页”，前往全部文章。提交搜索始终前往全部文章，保持搜索模式，不触发刷新。
+- 顶栏模式与搜索词独立。设备原文在首次渲染前同步恢复，缺失或不可读时为空；恢复不打开搜索，也不恢复折叠。输入立即更新设备偏好并参与列表查询，纯空白由现有 `query_title` 视为无条件。用户键入不替换输入框，显式清除筛选才更换编辑控件，即使文字已经为空。收起再展开回到普通模式，文字保留。原生仍读写 `shell-prefs.json` 和历史兼容字段，Web 使用 `rssr-entry-search`。
+- 只有搜索框内无修饰且不在组词的 Esc 才触发应用关闭搜索并回焦。宿主仍处理浏览器默认行为、组合输入、选区与焦点；默认动作产生的输入继续按普通输入接收。
+
+## 返回导航与退出提示的使用约束（2026-12-15）
+
+- [返回策略](../../crates/rssr-presentation/src/navigation/back.rs)让工具栏与系统路由返回共用选择。先走历史，无历史时单订阅列表回订阅页，订阅、设置和阅读回全部文章。无目标或回退路径与实际当前路径相同则停留。启动页不注册系统返回。
+- 页面拥有浮层状态。列表按来源筛选、窄屏目录的顺序只关一层。阅读大图、订阅编辑沿用各自状态处理，编辑保存中消费返回但不关闭。已消费时不读取历史、不采集位置，也不改变首页确认期限。
 - 首页系统返回不沿历史后退；首次显示提示并开始 5 秒计时，按键时间在期限内时，再次返回会结束根 Activity 并移除最近任务。`BackPolicy` 独占提示状态与代次，返回给页面的 `Signal<bool>` 仅为显示投影，不参与决策。
 - 超时是带提示代次的显式事件，旧超时不能清除新提示；恢复前台清除提示，不复用旧计时器身份。真实 sleep、窗口恢复和 JNI 执行仍在 hook/宿主适配器。
 - 工具栏返回同步执行，继续由 DOM 捕获阶段保存位置。Android 系统返回才使用既有原子 guard，采集最多等待 500 ms，失败/超时仍继续；完成后只在路由未变化时重新解析并导航。`back_capture::finish_capture` 持有 guard 至该流程结束，任务未轮询或等待中取消均释放。
