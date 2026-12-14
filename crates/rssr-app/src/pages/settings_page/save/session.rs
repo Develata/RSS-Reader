@@ -95,19 +95,15 @@ mod tests {
 
     fn theme_selection_harness() -> Element {
         use crate::pages::settings_page::{
-            facade::SettingsPageFacade,
-            sync::{SettingsPageSyncSession, SettingsPageSyncState},
+            facade::SettingsPageFacade, sync::SettingsPageSyncSession,
         };
 
         let theme = crate::theme::use_theme_controller();
         let page = SettingsPageSession::new(theme);
         let save = SettingsPageSaveSession::new(page);
         let shell = crate::ui::use_app_shell_state();
-        let sync_state = use_signal(SettingsPageSyncState::new);
-        let sync = SettingsPageSyncSession::new(sync_state, page, shell);
-        use_context_provider(|| {
-            SettingsPageFacade::new(page, save, save.snapshot(), sync, sync.snapshot())
-        });
+        let sync = SettingsPageSyncSession::new(page, shell);
+        use_context_provider(|| SettingsPageFacade::new(page, save, save.snapshot(), sync));
         use_context_provider(|| save);
         use_context_provider(|| theme);
         rsx! {}
@@ -724,13 +720,24 @@ mod tests {
         }
     }
 
+    fn request_download(
+        mut page: SettingsPageSession,
+    ) -> Option<rssr_presentation::settings::webdav::TransferTicket> {
+        use rssr_presentation::settings::webdav::Direction;
+        let mut rules = page.rules.write();
+        if !rules.webdav().confirming() {
+            assert!(rules.begin_transfer(Direction::Download, |_| Ok(())).is_err());
+        }
+        rules.begin_transfer(Direction::Download, |_| Ok(())).ok().map(|t| t.ticket)
+    }
+
     /// One settings write at a time: a save while a pull is in flight is not sent, so the two
     /// replies are never merged against a baseline the other one changed.
     #[test]
     fn a_save_is_not_sent_while_a_pull_is_in_flight() {
         let (dom, session, _theme) = setup();
         dom.in_scope(ScopeId::APP, || {
-            let pull = session.page.begin_pull().unwrap();
+            let pull = request_download(session.page).unwrap();
             session.page.edit(|draft| draft.theme = ThemeMode::Dark);
             let called = Rc::new(Cell::new(false));
             let check = Rc::clone(&called);
@@ -744,7 +751,12 @@ mod tests {
 
             // The pull stores other settings; the draft keeps its edit, which a save now sends.
             let pulled = UserSettings { refresh_interval_minutes: 45, ..UserSettings::default() };
-            session.page.finish_pull(pull, [SettingsPageIntent::SettingsLoaded(pulled.clone())]);
+            assert!(
+                session
+                    .page
+                    .finish_transfer(pull, [SettingsPageIntent::SettingsLoaded(pulled.clone())])
+                    .is_none()
+            );
             assert_eq!(session.page.draft(), UserSettings { theme: ThemeMode::Dark, ..pulled });
             assert_eq!(
                 submitted_patch(session),
@@ -762,12 +774,12 @@ mod tests {
             start_save(session)
         });
         dom.render_immediate_to_vec();
-        dom.in_scope(ScopeId::APP, || assert!(session.page.begin_pull().is_none()));
+        dom.in_scope(ScopeId::APP, || assert!(request_download(session.page).is_none()));
         save.send(true).expect("complete the save");
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
             assert_eq!(theme.settings.peek().theme, ThemeMode::Dark);
-            assert!(session.page.begin_pull().is_some(), "the save has ended");
+            assert!(request_download(session.page).is_some(), "the save has ended");
         });
     }
 
@@ -778,7 +790,7 @@ mod tests {
         for pull_stores in [false, true] {
             let (mut dom, session, _theme) = setup();
             let load = dom.in_scope(ScopeId::APP, || start_load(session));
-            let pull = dom.in_scope(ScopeId::APP, || session.page.begin_pull().unwrap());
+            let pull = dom.in_scope(ScopeId::APP, || request_download(session.page).unwrap());
             load.send(customized()).expect("deliver the load");
             dom.render_immediate_to_vec();
             dom.in_scope(ScopeId::APP, || {
@@ -793,7 +805,7 @@ mod tests {
                         tone: "info".into(),
                     }
                 };
-                session.page.finish_pull(pull, [reply]);
+                assert!(session.page.finish_transfer(pull, [reply]).is_none());
                 let expected = if pull_stores { pulled } else { customized() };
                 assert_eq!(session.page.draft(), expected, "pull stores: {pull_stores}");
                 assert_eq!(submitted_patch(session), SettingsPatch::default());

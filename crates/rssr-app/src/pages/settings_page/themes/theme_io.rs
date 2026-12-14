@@ -75,9 +75,8 @@ mod tests {
     use super::*;
     use crate::{
         pages::settings_page::{
-            save::SettingsPageSaveSession,
-            session::SettingsPageSession,
-            sync::{SettingsPageSyncSession, SettingsPageSyncState},
+            save::SettingsPageSaveSession, session::SettingsPageSession,
+            sync::SettingsPageSyncSession,
         },
         theme::ThemeController,
     };
@@ -94,11 +93,8 @@ mod tests {
         });
         let page = SettingsPageSession::new(theme);
         let save = SettingsPageSaveSession::new(page);
-        let sync_state = use_signal(SettingsPageSyncState::new);
-        let sync = SettingsPageSyncSession::new(sync_state, page, crate::ui::use_app_shell_state());
-        use_context_provider(|| {
-            SettingsPageFacade::new(page, save, save.snapshot(), sync, sync.snapshot())
-        });
+        let sync = SettingsPageSyncSession::new(page, crate::ui::use_app_shell_state());
+        use_context_provider(|| SettingsPageFacade::new(page, save, save.snapshot(), sync));
         use_context_provider(|| theme);
         rsx! {}
     }

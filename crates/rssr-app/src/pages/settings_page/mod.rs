@@ -15,7 +15,7 @@ use self::{
     facade::SettingsPageFacade,
     save::SettingsPageSaveSession,
     session::SettingsPageSession,
-    sync::{SettingsPageSyncSession, SettingsPageSyncState, WebDavSettingsCard},
+    sync::{SettingsPageSyncSession, WebDavSettingsCard},
 };
 use crate::{
     app::AppNav,
@@ -31,16 +31,10 @@ pub fn SettingsPage() -> Element {
     let theme = use_context::<ThemeController>();
     let session = SettingsPageSession::new(theme);
     let save_session = SettingsPageSaveSession::new(session);
-    let sync_state = use_signal(SettingsPageSyncState::new);
     let shell = use_context::<AppShellState>();
-    let sync_session = SettingsPageSyncSession::new(sync_state, session, shell);
-    let facade = SettingsPageFacade::new(
-        session,
-        save_session,
-        save_session.snapshot(),
-        sync_session,
-        sync_session.snapshot(),
-    );
+    let sync_session = SettingsPageSyncSession::new(session, shell);
+    let facade =
+        SettingsPageFacade::new(session, save_session, save_session.snapshot(), sync_session);
     let repository_facade = facade.clone();
 
     // Read at start, and again for every read-only refresh (C4b item 2). While open, the page

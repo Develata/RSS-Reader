@@ -1,7 +1,8 @@
 use rssr_presentation::settings::{
     LoadProjection, LoadTicket, LoadedSettings, Notice, NumericField, Projection, PullOutcome,
-    PullTicket, SaveEvent, SaveOutcome, SaveState, SaveTicket, SettingsSession, Submission,
-    ThemeAction, ThemeExport, ThemeImport, ThemeImportTicket, ThemeUpdate,
+    SaveEvent, SaveOutcome, SaveState, SaveTicket, SettingsSession, Submission, ThemeAction,
+    ThemeExport, ThemeImport, ThemeImportTicket, ThemeUpdate,
+    webdav::{Reread, TransferTicket},
 };
 use rssr_presentation::theme::{Preset, PreviewOwner};
 use std::future::Future;
@@ -28,7 +29,7 @@ use crate::{
 pub(crate) struct SettingsPageSession {
     theme: ThemeController,
     css_editor_revision: Signal<u64>,
-    rules: Signal<SettingsSession>,
+    pub(super) rules: Signal<SettingsSession>,
     preview_owner: Signal<PreviewOwner>,
     status: Signal<String>,
     status_tone: Signal<String>,
@@ -245,41 +246,50 @@ impl SettingsPageSession {
         }
     }
 
-    pub(super) fn begin_pull(mut self) -> Option<PullTicket> {
-        self.rules.write().begin_pull()
-    }
-
-    pub(super) fn finish_pull(
+    /// The original mount can disappear while the shell awaits the result.
+    /// Return only the notice that now belongs to the shell.
+    pub(super) fn finish_transfer(
         mut self,
-        ticket: PullTicket,
+        ticket: TransferTicket,
         intents: impl IntoIterator<Item = SettingsPageIntent>,
-    ) {
+    ) -> Option<(String, String)> {
         let mut stored = None;
-        let mut status = None;
+        let mut notice = None;
         for intent in intents {
             match intent {
                 SettingsPageIntent::SettingsLoaded(settings) => stored = Some(settings),
-                other => status = Some(other),
+                SettingsPageIntent::SetStatus { message, tone } => notice = Some((message, tone)),
+                SettingsPageIntent::Failed(failure) => {
+                    notice = Some((failure.message(), failure.tone().to_string()))
+                }
             }
         }
-        let result = self.rules.write().finish_pull(ticket, stored);
-        match result {
-            None => return,
-            Some(PullOutcome::Stored(projection)) => self.publish_projection(projection, true),
-            Some(PullOutcome::Unchanged(Some(loaded))) => self.apply_load(loaded),
-            Some(PullOutcome::Unchanged(None)) => {}
+        let recipient = if self.is_open() {
+            ticket.finish(Some(&mut self.rules.write()), stored)
+        } else {
+            ticket.finish(None, stored)
+        };
+        match recipient {
+            Reread::Shell(settings) => {
+                if let Some(settings) = settings {
+                    self.theme.store(settings);
+                }
+                notice
+            }
+            Reread::Page(outcome) => {
+                match outcome {
+                    Some(PullOutcome::Stored(projection)) => {
+                        self.publish_projection(projection, true)
+                    }
+                    Some(PullOutcome::Unchanged(Some(loaded))) => self.apply_load(loaded),
+                    Some(PullOutcome::Unchanged(None)) | None => {}
+                }
+                if let Some((message, tone)) = notice {
+                    self.set_status(message, tone);
+                }
+                None
+            }
         }
-        if let Some(status) = status {
-            self.dispatch(status);
-        }
-    }
-
-    pub(crate) fn status_signal(self) -> Signal<String> {
-        self.status
-    }
-
-    pub(crate) fn status_tone_signal(self) -> Signal<String> {
-        self.status_tone
     }
 
     pub(crate) fn status(self) -> String {
@@ -376,11 +386,6 @@ impl SettingsPageSession {
     /// Whether the page (this instance) is still open: its state is dropped with it.
     pub(crate) fn is_open(self) -> bool {
         self.status.try_peek().is_ok()
-    }
-
-    /// Applies settings the library stored to the app (its theme), with the page gone.
-    pub(crate) fn store_theme(self, settings: UserSettings) {
-        self.theme.store(settings);
     }
 
     pub(crate) fn set_status(self, message: impl Into<String>, tone: impl Into<String>) {

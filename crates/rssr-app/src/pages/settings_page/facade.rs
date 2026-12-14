@@ -1,9 +1,8 @@
 use super::{
-    save::SettingsPageSaveSession,
-    session::SettingsPageSession,
-    sync::{SettingsPageSyncSession, SettingsPageSyncState},
+    save::SettingsPageSaveSession, session::SettingsPageSession, sync::SettingsPageSyncSession,
 };
 use rssr_domain::UserSettings;
+use rssr_presentation::settings::webdav::{Card, Edit};
 use rssr_presentation::{
     settings::{NumericField, SaveState, ThemeAction, ThemeExport, ThemeImport, ThemeImportTicket},
     theme::Preset,
@@ -15,7 +14,6 @@ pub(crate) struct SettingsPageFacade {
     save: SettingsPageSaveSession,
     save_snapshot: SaveState,
     sync: SettingsPageSyncSession,
-    sync_snapshot: SettingsPageSyncState,
 }
 
 impl SettingsPageFacade {
@@ -24,9 +22,8 @@ impl SettingsPageFacade {
         save: SettingsPageSaveSession,
         save_snapshot: SaveState,
         sync: SettingsPageSyncSession,
-        sync_snapshot: SettingsPageSyncState,
     ) -> Self {
-        Self { page, save, save_snapshot, sync, sync_snapshot }
+        Self { page, save, save_snapshot, sync }
     }
 
     pub(crate) fn draft(&self) -> UserSettings {
@@ -115,87 +112,16 @@ impl SettingsPageFacade {
         self.save_snapshot
     }
 
-    pub(crate) fn endpoint(&self) -> &str {
-        &self.sync_snapshot.endpoint
+    pub(super) fn with_webdav<T>(&self, render: impl FnOnce(&Card) -> T) -> T {
+        self.sync.with_card(render)
     }
 
-    pub(crate) fn set_endpoint(&self, endpoint: String) {
-        self.sync.set_endpoint(endpoint);
+    pub(super) fn edit_webdav(&self, edit: Edit) {
+        self.sync.edit(edit);
     }
 
-    pub(crate) fn username(&self) -> &str {
-        &self.sync_snapshot.username
-    }
-
-    pub(crate) fn set_username(&self, username: String) {
-        self.sync.set_username(username);
-    }
-
-    pub(crate) fn password(&self) -> &str {
-        &self.sync_snapshot.password
-    }
-
-    pub(crate) fn set_password(&self, password: String) {
-        self.sync.set_password(password);
-    }
-
-    pub(crate) fn is_password_visible(&self) -> bool {
-        self.sync_snapshot.password_visible
-    }
-
-    pub(crate) fn toggle_password_visible(&self) {
-        self.sync.toggle_password_visible();
-    }
-
-    pub(crate) fn is_remote_pull_pending(&self) -> bool {
-        self.sync_snapshot.pending_remote_pull
-    }
-
-    pub(crate) fn remote_pull_button_variant(&self) -> &'static str {
-        if self.is_remote_pull_pending() { "danger" } else { "secondary" }
-    }
-
-    pub(crate) fn remote_pull_button_label(&self) -> &'static str {
-        if self.is_remote_pull_pending() { "确认下载并覆盖" } else { "下载配置" }
-    }
-
-    pub(crate) fn remote_pull_state(&self) -> &'static str {
-        if self.is_remote_pull_pending() { "confirm" } else { "idle" }
-    }
-
-    pub(crate) fn push(&self) {
+    pub(super) fn push(&self) {
         self.sync.push();
-    }
-
-    /// Whether this backend can keep an endpoint for automatic synchronization.
-    pub(crate) fn remote_sync_available(&self) -> bool {
-        self.sync_snapshot.remote_sync.as_ref().is_some_and(|view| view.available)
-    }
-
-    /// The saved endpoint (without its password) and the line about the last synchronization.
-    pub(crate) fn saved_remote_sync(&self) -> Option<(String, String)> {
-        let profile = self.sync_snapshot.remote_sync.as_ref()?.profile.as_ref()?;
-        let status = match &profile.last_report {
-            Some(report) => crate::ui::remote_sync_text::report_text(report),
-            None if profile.has_base => String::new(),
-            None => "尚未同步：请先手动上传或下载一次，之后会自动同步。".to_string(),
-        };
-        Some((profile.endpoint.clone(), status))
-    }
-
-    /// Whether the last synchronization needs the user (choose a direction, or it failed).
-    pub(crate) fn remote_sync_needs_attention(&self) -> bool {
-        self.sync_snapshot
-            .remote_sync
-            .as_ref()
-            .and_then(|view| view.profile.as_ref())
-            .and_then(|profile| profile.last_report.as_ref())
-            .is_some_and(crate::ui::remote_sync_text::report_needs_attention)
-    }
-
-    /// Why the saved profile cannot be read, if it cannot.
-    pub(crate) fn remote_sync_problem(&self) -> Option<String> {
-        self.sync_snapshot.remote_sync.as_ref()?.problem.clone()
     }
 
     pub(crate) fn save_remote_sync(&self) {
