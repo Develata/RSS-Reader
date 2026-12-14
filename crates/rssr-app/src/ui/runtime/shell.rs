@@ -1,13 +1,11 @@
-use crate::{
-    router::AppRoute,
-    ui::{
-        commands::ShellCommand,
-        failure::UiFailure,
-        runtime::backend::backend,
-        snapshot::{AuthenticatedShellSnapshot, StartupRouteSnapshot, UiIntent},
-    },
+use crate::ui::{
+    commands::ShellCommand,
+    failure::UiFailure,
+    runtime::backend::backend,
+    snapshot::{AuthenticatedShellSnapshot, StartupRouteSnapshot, UiIntent},
 };
 use rssr_application::StartupTarget;
+use rssr_presentation::navigation::Destination;
 
 pub(super) async fn execute(command: ShellCommand) -> Vec<UiIntent> {
     match command {
@@ -59,22 +57,16 @@ pub(super) async fn execute(command: ShellCommand) -> Vec<UiIntent> {
             }
         }
         ShellCommand::ResolveStartupRoute => {
-            match async { backend().await?.resolve_startup_target().await }.await {
-                Ok(target) => {
-                    let route = match target {
-                        StartupTarget::AllEntries => AppRoute::EntriesPage {},
-                        StartupTarget::FeedEntries { feed_id } => {
-                            AppRoute::FeedEntriesPage { feed_id }
-                        }
-                    };
-                    vec![UiIntent::StartupRouteResolved(StartupRouteSnapshot { route })]
-                }
-                Err(error) => vec![
-                    UiIntent::Failed(UiFailure::new("解析启动页面", error)),
-                    UiIntent::StartupRouteResolved(StartupRouteSnapshot {
-                        route: AppRoute::EntriesPage {},
-                    }),
-                ],
+            let target = async { backend().await?.resolve_startup_target().await }.await;
+            let (destination, failure) = Destination::startup(target.map(|target| match target {
+                StartupTarget::AllEntries => None,
+                StartupTarget::FeedEntries { feed_id } => Some(feed_id),
+            }));
+            let route =
+                UiIntent::StartupRouteResolved(StartupRouteSnapshot { route: destination.into() });
+            match failure {
+                Some(error) => vec![UiIntent::Failed(UiFailure::new("解析启动页面", error)), route],
+                None => vec![route],
             }
         }
     }

@@ -90,25 +90,19 @@ mod platform {
         })
     }
 
-    /// 改动缓存并落盘。值没变就直接返回：搜索框每次按键都会调到这里，
-    /// 但重复设置同一个值（例如页面重渲染回填）不该产生一次写盘。
-    ///
-    /// 落盘时刻意持锁：这样「缓存里的值」与「文件里的值」不会因为两次并发写入交错而错位。
-    /// 当前同步写入避免进程退出时丢掉尚未保存的搜索词。首帧约束只要求同步读取，
-    /// 并不要求写入必须同步；若目标设备上写入成为瓶颈，再衡量合并写入与退出刷盘的代价。
-    ///
-    /// 路径在取锁之前解析：`prefs_path()` 自己也走一个 `OnceLock`，留在锁里只是给将来
-    /// 埋一个「路径解析回头读偏好就死锁」的坑，挪出来零成本。
-    fn update(mutate: impl FnOnce(&mut ShellPrefs)) {
-        let path = prefs_path();
+    pub(super) fn initial_entry_search() -> Option<String> {
+        Some(locked().entry_search.clone())
+    }
 
+    // Only an actual change is written. Keep the lock through the synchronous
+    // write so that overlapping updates cannot leave an older value on disk.
+    pub(super) fn remember_entry_search(value: &str) {
+        let path = prefs_path();
         let mut prefs = locked();
-        let before = prefs.clone();
-        mutate(&mut prefs);
-        if *prefs == before {
+        if prefs.entry_search == value {
             return;
         }
-
+        value.clone_into(&mut prefs.entry_search);
         let Some(path) = path else {
             return;
         };
@@ -118,14 +112,6 @@ mod platform {
         if let Err(error) = std::fs::write(path, encoded) {
             tracing::debug!(%error, "写入界面偏好失败，本次改动只留在内存里");
         }
-    }
-
-    pub(super) fn initial_entry_search() -> String {
-        locked().entry_search.clone()
-    }
-
-    pub(super) fn remember_entry_search(value: &str) {
-        update(|prefs| prefs.entry_search = value.to_string());
     }
 
     #[cfg(test)]
@@ -194,10 +180,8 @@ mod platform {
         web_sys::window()?.local_storage().ok().flatten()
     }
 
-    pub(super) fn initial_entry_search() -> String {
-        storage()
-            .and_then(|storage| storage.get_item(ENTRY_SEARCH_KEY).ok().flatten())
-            .unwrap_or_default()
+    pub(super) fn initial_entry_search() -> Option<String> {
+        storage()?.get_item(ENTRY_SEARCH_KEY).ok().flatten()
     }
 
     pub(super) fn remember_entry_search(value: &str) {
@@ -207,8 +191,10 @@ mod platform {
     }
 }
 
-pub(crate) fn initial_entry_search() -> String {
-    platform::initial_entry_search()
+use rssr_presentation::navigation::EntrySearch;
+
+pub(crate) fn initial_entry_search() -> EntrySearch {
+    EntrySearch::restore(platform::initial_entry_search())
 }
 
 pub(crate) fn remember_entry_search(value: &str) {

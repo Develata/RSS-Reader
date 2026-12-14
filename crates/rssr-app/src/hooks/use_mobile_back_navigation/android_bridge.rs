@@ -1,4 +1,4 @@
-//! Android Activity input transport. Route and overlay policy stays in the Rust page hook.
+//! Android Activity input transport. The page hook dispatches each timestamp to the shared policy.
 use std::time::Instant;
 use tokio::sync::mpsc::{self, Receiver, Sender, error::TrySendError};
 

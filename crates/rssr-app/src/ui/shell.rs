@@ -3,6 +3,7 @@ use std::{cell::Cell, rc::Rc, sync::Arc};
 use dioxus::core::{Runtime, current_scope_id};
 use dioxus::prelude::*;
 use dioxus_router::Navigator;
+use rssr_presentation::navigation::{Destination, EntrySearch, NavAction, NavCommand, NavMode};
 
 mod settings_read_lifecycle;
 use settings_read_lifecycle::{ReadMode, ReadTrigger, SettingsReadLifecycle};
@@ -15,14 +16,13 @@ use crate::{
     ui::recovery::{APP_RECOVERY, DRAFT_NOT_KEPT},
     ui::shell_browser::{sleep, wait_for_refresh_feedback},
     ui::shell_prefs::{initial_entry_search, remember_entry_search},
-    ui::shell_state::{HomeAction, ManualRefreshState, NavMode, resolve_home_action},
+    ui::shell_state::ManualRefreshState,
     ui::{ShellCommand, UiCommand, UiIntent, run_ui_command},
 };
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct AppShellState {
-    entry_search: Signal<String>,
-    search_replacement: Signal<u64>,
+    entry_search: Signal<EntrySearch>,
     nav_mode: Signal<NavMode>,
     refresh: Signal<ManualRefreshState>,
     /// Manual refreshes finished; their feedback is dismissed only while no later one finished.
@@ -60,18 +60,18 @@ impl AppShellState {
     }
 
     pub(crate) fn entry_search(self) -> String {
-        (self.entry_search)()
+        self.entry_search.read().text().to_owned()
     }
 
     fn record_entry_search(mut self, value: String) {
         remember_entry_search(&value);
-        self.entry_search.set(value);
+        self.entry_search.write().input(value);
     }
 
     /// Filter commands can replace the draft while the search editor is open.
     pub(crate) fn set_entry_search(mut self, value: String) {
-        self.record_entry_search(value);
-        self.search_replacement.with_mut(|revision| *revision = revision.wrapping_add(1));
+        remember_entry_search(&value);
+        self.entry_search.write().replace(value);
     }
 
     pub(crate) fn refresh_state(self) -> ManualRefreshState {
@@ -312,10 +312,6 @@ impl AppShellState {
         self.settings_read.read().is_loading()
     }
 
-    pub(crate) fn submit_search(self, navigator: Navigator) {
-        navigator.push(AppRoute::EntriesPage {});
-    }
-
     /// 在 App 作用域里运行任务，页面卸载不会取消它。只给完成后还要改全局状态的命令用
     /// （例如配置导入替换了设置，审计 E1）；页面自己的回执要先确认页面仍然挂载。
     pub(crate) fn spawn_in_shell(self, task: impl std::future::Future<Output = ()> + 'static) {
@@ -335,7 +331,6 @@ pub(crate) struct JobNotice {
 pub(crate) fn use_app_shell_state() -> AppShellState {
     AppShellState {
         entry_search: use_signal(initial_entry_search),
-        search_replacement: use_signal(|| 0),
         nav_mode: use_signal(NavMode::default),
         refresh: use_signal(ManualRefreshState::default),
         refresh_revision: use_signal(|| 0),
@@ -352,11 +347,11 @@ pub(crate) fn use_app_shell_state() -> AppShellState {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub(crate) struct AppNavShell {
     shell: AppShellState,
     navigator: Navigator,
-    route: AppRoute,
+    destination: Destination,
 }
 
 impl AppNavShell {
@@ -364,21 +359,17 @@ impl AppNavShell {
         *self.shell.nav_mode.read() == NavMode::Search
     }
     pub(crate) fn nav_state(&self) -> &'static str {
-        match *self.shell.nav_mode.read() {
-            NavMode::Normal => "normal",
-            NavMode::Search => "search",
-            NavMode::Collapsed => "collapsed",
-        }
+        self.shell.nav_mode.read().as_str()
     }
     pub(crate) fn is_collapsed(&self) -> bool {
         *self.shell.nav_mode.read() == NavMode::Collapsed
     }
-    pub(crate) fn toggle_collapsed(&mut self) {
+    pub(crate) fn toggle_collapsed(mut self) {
         let mode = self.shell.nav_mode.peek().toggle_collapsed();
         self.shell.nav_mode.set(mode);
     }
     pub(crate) fn is_reader(&self) -> bool {
-        matches!(self.route, AppRoute::ReaderPage { .. })
+        matches!(self.destination, Destination::Reader { .. })
     }
     pub(crate) fn entry_search(&self) -> String {
         self.shell.entry_search()
@@ -387,36 +378,39 @@ impl AppNavShell {
         self.shell.record_entry_search(value);
     }
     pub(crate) fn search_replacement(&self) -> u64 {
-        (self.shell.search_replacement)()
+        self.shell.entry_search.read().editor_revision()
     }
     pub(crate) fn refresh_state(&self) -> ManualRefreshState {
         self.shell.refresh_state()
     }
 
-    pub(crate) fn toggle_search(&mut self) {
+    pub(crate) fn toggle_search(mut self) {
         let mode = self.shell.nav_mode.peek().toggle_search();
         self.shell.nav_mode.set(mode);
     }
-    pub(crate) fn close_search(&mut self) {
-        let mode = self.shell.nav_mode.peek().close_search();
-        self.shell.nav_mode.set(mode);
+    pub(crate) fn escape_search(mut self, modified: bool, composing: bool) -> bool {
+        let mode = self.shell.nav_mode.peek().escape(modified, composing);
+        if let Some(mode) = mode {
+            self.shell.nav_mode.set(mode);
+        }
+        mode.is_some()
     }
-    pub(crate) fn submit_search(&self) {
-        self.shell.submit_search(self.navigator);
-    }
+
     pub(crate) fn home_label(&self) -> &'static str {
-        match resolve_home_action(&self.route) {
-            HomeAction::Navigate => "Read / 首页",
-            HomeAction::ManualRefresh => "Read / 刷新全部订阅",
+        self.destination.home_label()
+    }
+
+    pub(crate) fn activate(self, command: NavCommand) {
+        match self.destination.action(command) {
+            NavAction::Push(target) => {
+                self.navigator.push(AppRoute::from(target));
+            }
+            NavAction::ManualRefresh => self.shell.manual_refresh(),
         }
     }
-    pub(crate) fn activate_home(&self) {
-        match resolve_home_action(&self.route) {
-            HomeAction::Navigate => {
-                self.navigator.push(AppRoute::EntriesPage {});
-            }
-            HomeAction::ManualRefresh => self.shell.manual_refresh(),
-        }
+
+    pub(crate) fn back(self) {
+        crate::hooks::use_mobile_back_navigation::navigate_back(self.navigator, self.destination);
     }
 }
 
@@ -424,7 +418,7 @@ pub(crate) fn use_app_nav_shell() -> AppNavShell {
     AppNavShell {
         shell: use_context::<AppShellState>(),
         navigator: use_navigator(),
-        route: use_route::<AppRoute>(),
+        destination: use_route::<AppRoute>().into(),
     }
 }
 

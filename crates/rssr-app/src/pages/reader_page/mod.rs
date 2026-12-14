@@ -14,7 +14,7 @@ use rssr_presentation::reader::{ImageViewerState, ReaderAction, ReaderTarget};
 use crate::{
     app::AppNav,
     components::{icon::Icon, status_banner::StatusBanner},
-    hooks::use_mobile_back_navigation::{navigate_back, use_mobile_back_navigation_with_dismiss},
+    hooks::use_mobile_back_navigation::use_mobile_back_navigation,
     router::AppRoute,
     ui::{AppShellState, use_reactive_side_effect, use_reactive_task},
 };
@@ -30,10 +30,11 @@ use self::state::ReaderFlag;
 pub fn ReaderPage(entry_id: i64) -> Element {
     let state = use_signal(state::ReaderPageState::new);
     let mut viewer = image_viewer::use_reader_image_viewer(entry_id, state);
-    use_mobile_back_navigation_with_dismiss(Some(AppRoute::EntriesPage {}), move || {
+    let dismiss_image = move || {
         let mut viewer = viewer;
         viewer.write().close()
-    });
+    };
+    use_mobile_back_navigation(dismiss_image);
 
     let reading_controls = webview::use_reading_controls();
     let navigator = use_navigator();
@@ -59,9 +60,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
             "data-layout": "reader-page",
             "data-state": facade.load_state(entry_id),
             aria_busy: facade.load_state(entry_id) == "pending",
-            AppNav { on_back: move |_| {
-                if !viewer.write().close() { navigate_back(navigator, Some(AppRoute::EntriesPage {})); }
-            } }
+            AppNav { consume_back: move |_| dismiss_image() }
             // 快捷键监听整个页面（shortcuts.rs），输入框里的按键不算；阅读区
             // 仍可用 Tab 进入，读屏在这里读出快捷键说明。
             div {

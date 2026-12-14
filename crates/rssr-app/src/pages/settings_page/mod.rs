@@ -26,7 +26,7 @@ use crate::{
 
 #[component]
 pub fn SettingsPage() -> Element {
-    use_mobile_back_navigation(Some(crate::router::AppRoute::EntriesPage {}));
+    use_mobile_back_navigation(|| false);
 
     let theme = use_context::<ThemeController>();
     let session = SettingsPageSession::new(theme);

@@ -1,49 +1,4 @@
-//! Shared shell interaction policy. No routing, network or DOM operations live here.
-use crate::router::AppRoute;
-
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum NavMode {
-    #[default]
-    Normal,
-    Search,
-    Collapsed,
-}
-
-impl NavMode {
-    pub(crate) fn toggle_search(self) -> Self {
-        match self {
-            Self::Normal => Self::Search,
-            Self::Search => Self::Normal,
-            Self::Collapsed => Self::Collapsed,
-        }
-    }
-
-    pub(crate) fn close_search(self) -> Self {
-        if self == Self::Search { Self::Normal } else { self }
-    }
-
-    pub(crate) fn toggle_collapsed(self) -> Self {
-        match self {
-            Self::Normal | Self::Search => Self::Collapsed,
-            Self::Collapsed => Self::Normal,
-        }
-    }
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) enum HomeAction {
-    Navigate,
-    ManualRefresh,
-}
-
-pub(crate) fn resolve_home_action(route: &AppRoute) -> HomeAction {
-    if matches!(route, AppRoute::EntriesPage {}) {
-        HomeAction::ManualRefresh
-    } else {
-        HomeAction::Navigate
-    }
-}
-
+//! Manual refresh admission and feedback for the application shell.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(crate) enum ManualRefreshState {
     #[default]
@@ -105,34 +60,6 @@ impl ManualRefreshState {
 mod tests {
     use super::*;
     use crate::ui::failure::TONE_UNKNOWN;
-
-    #[test]
-    fn home_refreshes_only_on_the_global_entries_route() {
-        assert_eq!(resolve_home_action(&AppRoute::EntriesPage {}), HomeAction::ManualRefresh);
-        for route in [
-            AppRoute::StartupPage {},
-            AppRoute::FeedsPage {},
-            AppRoute::SettingsPage {},
-            AppRoute::FeedEntriesPage { feed_id: 7 },
-            AppRoute::ReaderPage { entry_id: 9 },
-        ] {
-            assert_eq!(resolve_home_action(&route), HomeAction::Navigate);
-        }
-    }
-
-    #[test]
-    fn collapsing_search_reopens_normal_and_hidden_search_events_do_not_expand_nav() {
-        let search = NavMode::Normal.toggle_search();
-        assert_eq!(search, NavMode::Search);
-        assert_eq!(search.toggle_search(), NavMode::Normal);
-        assert_eq!(search.close_search(), NavMode::Normal);
-        let collapsed = search.toggle_collapsed();
-        assert_eq!(collapsed, NavMode::Collapsed);
-        assert_eq!(NavMode::Normal.toggle_collapsed(), collapsed);
-        assert_eq!(collapsed.close_search(), collapsed);
-        assert_eq!(collapsed.toggle_search(), collapsed);
-        assert_eq!(collapsed.toggle_collapsed(), NavMode::Normal);
-    }
 
     #[test]
     fn refresh_deduplicates_until_success_or_failure_finishes() {

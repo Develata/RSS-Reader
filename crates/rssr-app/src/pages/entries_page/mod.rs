@@ -22,7 +22,10 @@ mod write_feedback;
 mod write_lifecycle;
 
 use dioxus::prelude::*;
-use rssr_presentation::article_list::{EmptyEntriesReason, FilterFeedback, query_title};
+use rssr_presentation::{
+    article_list::{EmptyEntriesReason, FilterFeedback, query_title},
+    navigation::back::ListOverlay,
+};
 
 use self::cards::render_entry_card_at;
 use self::clock::{current_time_utc, use_sampled_clock};
@@ -35,7 +38,7 @@ use self::{
 use crate::{
     app::AppNav,
     components::status_banner::StatusBanner,
-    hooks::use_mobile_back_navigation::use_mobile_back_navigation_with_dismiss,
+    hooks::use_mobile_back_navigation::use_mobile_back_navigation,
     router::AppRoute,
     ui::{AppShellState, use_reactive_side_effect, use_reactive_task, use_startup_route_bus},
 };
@@ -75,22 +78,17 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
     let mut mobile_directory_open = use_signal(|| false);
     let narrow_directory = browser_interactions::use_narrow_directory(mobile_directory_open);
     let source_filter_open = use_signal(|| false);
-    let exit_hint = use_mobile_back_navigation_with_dismiss(
-        feed_id.map(|_| AppRoute::FeedsPage {}),
-        move || {
-            let mut source_filter_open = source_filter_open;
-            let mut mobile_directory_open = mobile_directory_open;
-            if *source_filter_open.peek() {
-                source_filter_open.set(false);
-                true
-            } else if *mobile_directory_open.peek() {
-                mobile_directory_open.set(false);
-                true
-            } else {
-                false
-            }
-        },
-    );
+    let exit_hint = use_mobile_back_navigation(move || {
+        let mut source = source_filter_open;
+        let mut directory = mobile_directory_open;
+        let top = ListOverlay::top(*source.peek(), *directory.peek());
+        match top {
+            Some(ListOverlay::SourceFilter) => source.set(false),
+            Some(ListOverlay::Directory) => directory.set(false),
+            None => return false,
+        }
+        true
+    });
     directory::use_directory_store(directory_state);
     let controls = render_entry_controls(
         &facade,
