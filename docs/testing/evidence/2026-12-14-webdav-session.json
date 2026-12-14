@@ -1,0 +1,893 @@
+{
+  "date": "2026-12-14",
+  "localOnly": true,
+  "artifactRoot": "target/webdav-session-20261214",
+  "inputs": {
+    "base": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+    "pr85": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "upstreamMerge": "7c2dc3498ca41c8043ca9bcf7e69b0529253cd9d",
+    "start": "3b6751b66cc9209bdad74296337b84c7d927ef15",
+    "previousBuild": "8df9e66782811740e8a70ffa0095f821ea007418",
+    "code": "b0367b4a19725f17b29621514559787cd6678e6d",
+    "grader": "b0367b4a19725f17b29621514559787cd6678e6d",
+    "libVersions": {
+      "rust": "1.100.1",
+      "dx": "0.7.9",
+      "chrome": "158.0.8127.109",
+      "playwright": "1.64.1"
+    }
+  },
+  "ci": {
+    "apfs-workspace": {
+      "passed": 1432,
+      "failed": 0,
+      "ignored": 6
+    },
+    "presentation-final": {
+      "passed": 138,
+      "failed": 0,
+      "ignored": 0
+    },
+    "mac": {
+      "passed": 172,
+      "failed": 0,
+      "ignored": 1,
+      "scope": "five rustc boundary groups"
+    },
+    "wasm-contract": {
+      "passed": 116,
+      "failed": 0,
+      "ignored": 0,
+      "suites": 14
+    },
+    "linux": {
+      "passed": 1598,
+      "failed": 0,
+      "ignored": 7,
+      "scope": "eight packages plus three boundary invocations covering five groups"
+    },
+    "receipts": [
+      "baseline PASS 19:13:43",
+      "protection FAIL 101 19:15:56",
+      "endpoint PASS 19:18:11",
+      "client PASS 19:25:05",
+      "adapter PASS 19:25:35",
+      "server PASS 19:25:53",
+      "wasm PASS 19:26:52",
+      "compare PASS 19:27:45",
+      "mac PASS 19:27:54",
+      "mac-window PASS 19:29:13",
+      "mac-extra FAIL 1 19:29:32",
+      "mac-input FAIL 1 19:30:17",
+      "swap PASS 19:30:23",
+      "gtk-prepare PASS 19:30:34",
+      "linux PASS 19:30:54",
+      "mac-profile FAIL 1 19:32:17",
+      "gtk-build PASS 19:32:33",
+      "pages PASS 19:32:39",
+      "gtk-extra FAIL 1 19:32:59",
+      "tools FAIL 1 19:33:28",
+      "gtk-paced PASS 19:33:30",
+      "mac-live PASS 19:33:57",
+      "apfs-workspace PASS 19:36:52",
+      "workspace-replay FAIL 1 19:36:56",
+      "presentation-final PASS 19:37:02",
+      "mac-lock PASS 19:37:05",
+      "android PASS 19:37:28",
+      "web-volume PASS 19:38:17",
+      "tools-volume PASS 19:38:49",
+      "wasm-contract PASS 19:39:11",
+      "android-ui FAIL 1 19:41:32",
+      "gtk-probe-prep PASS 19:41:38",
+      "gtk-speed FAIL 1 19:41:39",
+      "android-retry FAIL 1 19:42:50",
+      "gtk-compare PASS 19:43:06",
+      "web FAIL 1 19:44:49",
+      "android-stable PASS 19:47:02",
+      "verify-matrix PASS 19:47:03"
+    ],
+    "linuxPackages": [
+      "rssr-domain",
+      "rssr-application",
+      "rssr-presentation",
+      "rssr-api",
+      "rssr-infra",
+      "rssr-cli",
+      "rssr-web",
+      "rssr-app"
+    ],
+    "client": {
+      "result": "passed: typed, redacted, stale, write gate, follow, saved, busy, pull, reopen, upload",
+      "tree": "e3078d4ade3952be7dad034e67eb58889f87ac8600460210530a60153e57a957"
+    },
+    "focused": {
+      "baseline": {
+        "app": 63,
+        "boundary": 6,
+        "presentation": 132
+      },
+      "adapter": {
+        "app": 61,
+        "boundary": 6,
+        "presentation": 138
+      },
+      "webdav": {
+        "retiredStateModuleTests": 6,
+        "publicRulesTests": 6,
+        "adapterTests": 2,
+        "newHostSessionTests": 2
+      }
+    },
+    "notes": {
+      "counts": "Includes overlapping filters. Ignored tests and zero-match filters count as neither passed nor failed.",
+      "protection": "25 infra tests passed. rssr-web has no lib target. Corrected to --bin rssr-web and the client round trip passed.",
+      "mac-extra, mac-input, mac-profile": "Prior WKWebView input could not be set by automation. One later notice expired before a second snapshot. The saved-profile comparison reads the notice in one snapshot. Direct macOS text entry is unverified.",
+      "gtk-extra, gtk-speed": "Fast simulated typing truncated the address. A separate input probe initially lacked fixture files. After providing them both app builds were compared. No real keyboard was tested.",
+      "tools": "First release-ui run had one failure and three errors. All 27 passed on a separate temporary APFS volume with unchanged tests.",
+      "workspace-replay, web": "The original run missed two workspace sources. directory_page_order also timed out on the first replay. Both passed with temporary APFS scratch space. The joined reports retain the other original suites.",
+      "android-ui, android-retry": "Initial entries readiness timed out. Reader-only run lost the page while taking the opening screenshot. Neither reached the B08 tap."
+    }
+  },
+  "matrix": {
+    "passed": {
+      "web": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "D01",
+        "D02",
+        "D03",
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "X01",
+        "X02",
+        "X03",
+        "E01",
+        "E02",
+        "E03",
+        "X04",
+        "X07",
+        "X05",
+        "X06"
+      ],
+      "pages": [
+        "P01"
+      ],
+      "macos": [
+        "P03",
+        "P04"
+      ],
+      "linux": [
+        "G01",
+        "G02"
+      ],
+      "android": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11"
+      ]
+    },
+    "total": 60,
+    "notRun": {
+      "Windows": [
+        "W01",
+        "W02",
+        "W03",
+        "W04"
+      ],
+      "physicalOrAssistive": [
+        "H03",
+        "H05",
+        "H01",
+        "H06",
+        "H02",
+        "H04"
+      ]
+    },
+    "reports": {
+      "web": {
+        "file": "graded/web.json",
+        "sha256": "ed206970b4af8ee4683bb4c34c64e553d399196d87e8f9a8271d510eea96eef0"
+      },
+      "pages": {
+        "file": "graded/pages.json",
+        "sha256": "d34ad01aac704f93715e7c4ccfd8d944073c70d1d3d2834b30b4bb0bc9e747c6"
+      },
+      "macos": {
+        "file": "graded/macos.json",
+        "sha256": "3f72ff9c328abd40b0e9b7e55a8e327f00b26508b0f13804cbbb051864bb7c6c"
+      },
+      "linux": {
+        "file": "graded/linux.json",
+        "sha256": "d9f9356ad375e2cd0e3b6206479c47d4902637f9bbd37850f01d03f7ba5cedaa"
+      },
+      "android": {
+        "file": "graded/android.json",
+        "sha256": "7fb4b2ac1bea867d91292cee01074d1e555690dfbeefcb830050669e57af5cb0"
+      }
+    }
+  },
+  "web": {
+    "sha256": {
+      "candidate/public/index.html": "acf65176bad653cf749de9f0acc84cb0d3fccd2cc0841518d8c7fc05487bdc60",
+      "candidate/public/assets/rssr-app-dxhfb28129cf7455ad7.js": "ec5c6deef256afd847c8300c57495778d1b7f47b47fc7f18847f7d817c790cb7",
+      "candidate/public/assets/rssr-app_bg-dxhf1f335487f924b9.wasm": "db9b769d5b95f931c86a12b4b445260e362a50314b3a2a78a6cd8c64201d77c4",
+      "ci/release/rssr-web": "9fbb7ff6741cf597fe942d890a6d05c0b0d0d5c610a9e617b2165b8cb267719a",
+      "ci/release/browser_fixture_library": "804c244adb15412d72c0c4c0405cbca62a4eb87e6cca46c55c786a170b83cbd5"
+    },
+    "default": 419,
+    "amethyst-glass": 198,
+    "theme-matrix": 3,
+    "feed-smoke": 6,
+    "acceptance": {
+      "scenarios": 30,
+      "checks": 142,
+      "long": true
+    },
+    "nativePreparation": {
+      "matchedPrior": true,
+      "checks": [
+        "per-field-save-and-later-edit-1536",
+        "equal-value-save-retires-parse-feedback-1536",
+        "download-merges-per-field-and-retains-edit-feedback-1536",
+        "font-overflow-keeps-previous-edit-and-retires-file-1536",
+        "theme-utf8-bom-export-and-stale-file-1536",
+        "per-field-save-and-later-edit-390",
+        "equal-value-save-retires-parse-feedback-390",
+        "download-merges-per-field-and-retains-edit-feedback-390",
+        "font-overflow-keeps-previous-edit-and-retires-file-390",
+        "theme-utf8-bom-export-and-stale-file-390",
+        "remember-and-stop-webdav",
+        "webdav-upload-denied-and-retried",
+        "webdav-conflict-and-explicit-resolution"
+      ],
+      "patches": [
+        {
+          "entries_page_size": 100
+        },
+        {
+          "refresh_interval_minutes": 75
+        },
+        {},
+        {
+          "entries_page_size": 80
+        },
+        {
+          "reader_font_scale": 1.25
+        },
+        {
+          "custom_css": "/* 中文 🦀 */\r\nbody { --pr40-color: #123456; }"
+        },
+        {
+          "custom_css": "/* latest */"
+        },
+        {
+          "entries_page_size": 100
+        },
+        {
+          "refresh_interval_minutes": 75
+        },
+        {},
+        {
+          "entries_page_size": 80
+        },
+        {
+          "reader_font_scale": 1.25
+        },
+        {
+          "custom_css": "/* 中文 🦀 */\r\nbody { --pr40-color: #123456; }"
+        },
+        {
+          "custom_css": "/* latest */"
+        },
+        {
+          "entries_page_size": 81
+        },
+        {
+          "refresh_interval_minutes": 91
+        }
+      ],
+      "oldSha256": "dde15874f4d211bb3d713259a15473594d75bec086c41778b22a767aa943559c",
+      "newSha256": "e71dd9c95578070181a6bbf039690c931f8bf91350cb2ef19a9c3885a347afa1"
+    },
+    "comparisons": {
+      "transfer": {
+        "reports": {
+          "before/results.json": "4597bad6ec463c93f19f677bb70c30ffdc77ac2c6fe0f123bc781f44762d5ab5",
+          "current/results.json": "9df62b85935bfd71795dd0046ef32296a99b9209f8a3172543747e629c56179d"
+        },
+        "matchIgnoringBuild": true,
+        "observations": {
+          "status": "passed",
+          "widths": [
+            {
+              "width": 1536,
+              "checks": [
+                "first-click",
+                "change-address",
+                "change-password",
+                "incomplete",
+                "toggle-only",
+                "change-user",
+                "remember",
+                "forget",
+                "push",
+                "blocked-by-save",
+                "admitted",
+                "reopened",
+                "shell-and-reread"
+              ],
+              "jobs": [
+                "POST /api/v1/jobs/remote-config/push",
+                "PATCH /api/v1/settings",
+                "POST /api/v1/jobs/remote-config/pull"
+              ],
+              "dav": [
+                "PUT /dav/rss-reader.json",
+                "GET /dav/rss-reader.json"
+              ],
+              "persisted": [
+                11,
+                8
+              ],
+              "notice": "已从 WebDAV 下载并导入配置：导入 6 个订阅，清理 0 个缺失订阅，设置已更新。\n\n知道了"
+            },
+            {
+              "width": 390,
+              "checks": [
+                "first-click",
+                "change-address",
+                "change-password",
+                "incomplete",
+                "toggle-only",
+                "change-user",
+                "remember",
+                "forget",
+                "push",
+                "blocked-by-save",
+                "admitted",
+                "reopened",
+                "shell-and-reread"
+              ],
+              "jobs": [
+                "POST /api/v1/jobs/remote-config/push",
+                "PATCH /api/v1/settings",
+                "POST /api/v1/jobs/remote-config/pull"
+              ],
+              "dav": [
+                "PUT /dav/rss-reader.json",
+                "GET /dav/rss-reader.json"
+              ],
+              "persisted": [
+                11,
+                8
+              ],
+              "notice": "已从 WebDAV 下载并导入配置：导入 6 个订阅，清理 0 个缺失订阅，设置已更新。\n\n知道了"
+            }
+          ],
+          "errors": []
+        }
+      },
+      "staleSavedTarget": {
+        "reports": {
+          "swap-before/results.json": "cf175074039fccc8005b924f521fcd0749f957d635b49b196212825390b82714",
+          "swap-current/results.json": "a5884a916b4dc3820bcd1fd3be899c508dad56b864be0d534a409e8d941396e5"
+        },
+        "matchIgnoringBuild": true,
+        "observations": {
+          "status": "passed",
+          "dav": [
+            "GET /b/rss-reader.json"
+          ],
+          "targets": [
+            [
+              "saved",
+              "a/",
+              "rss-reader.json"
+            ],
+            [
+              "saved",
+              "b/",
+              "rss-reader.json"
+            ]
+          ],
+          "errors": [],
+          "conflict": "下载配置失败：保存的 WebDAV 端点已更改，请重新读取后再操作",
+          "absent": "远端配置不存在。",
+          "persisted": 8
+        }
+      }
+    },
+    "workspace": {
+      "workspace": {
+        "files": {
+          "matrix/workspace/workspace/acceptance.json": "67fb1f18cf8b6ad728417c6b11a50f9d486f8a1e0865e10bdd0518954802b5e0",
+          "replay2/workspace/acceptance.json": "8093c234c37f4039ffd33f853d63179cd60e371d319605cca536314af6b36576"
+        },
+        "passedAfterReplay": 26
+      },
+      "directory_page_order": {
+        "files": {
+          "matrix/workspace/directory_page_order/acceptance.json": "9fabd56d82281e281e226c5f0d6b6a8a7d0b9cb611e6853ffbb3b66700079d05",
+          "replay2/directory_page_order/acceptance.json": "723563570fcf866174d24947709d0f61eb4873abc74adc0a407f2e96b824475c"
+        },
+        "passedAfterReplay": 26
+      }
+    }
+  },
+  "native": {
+    "mac": {
+      "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+      "binarySha256": "b54ed11f20e5bdcf83cea60cab243fca431e6e38a6426afebcd7fa409bd23b11",
+      "cases": [
+        {
+          "name": "directory-modal",
+          "status": "passed"
+        },
+        {
+          "name": "theme-persistence",
+          "status": "passed"
+        }
+      ]
+    },
+    "linux": {
+      "host": "Linux aarch64 / WebKitGTK",
+      "binarySha256": "5a712c2ca148f4082f0cf5096695f96e540c5db9a32e90140637db7113eb4d35",
+      "cases": [
+        {
+          "name": "keyboard-overlays-reader-and-original",
+          "status": "passed"
+        },
+        {
+          "name": "system-file-cancel-import-save",
+          "status": "passed"
+        }
+      ]
+    },
+    "linuxWebdav": {
+      "suite": "webdav_extra",
+      "commit": "b0367b4a19725f17b29621514559787cd6678e6d",
+      "binarySha256": "5a712c2ca148f4082f0cf5096695f96e540c5db9a32e90140637db7113eb4d35",
+      "host": "Linux aarch64 / WebKitGTK",
+      "status": "passed",
+      "cases": [
+        {
+          "name": "settings-and-shell",
+          "status": "passed"
+        }
+      ],
+      "dav": [
+        "PUT /test/rss-reader.json",
+        "GET /test/rss-reader.json"
+      ],
+      "steps": [
+        "confirmation-only",
+        "edit-invalidates-toggle-preserves",
+        "remember",
+        "clear",
+        "one-upload",
+        "reopened-without-old-input",
+        "shell-notice-and-settings-reread"
+      ],
+      "sqliteEntriesPageSize": [
+        50,
+        17
+      ]
+    },
+    "macWebdav": {
+      "before": {
+        "commit": "8df9e66782811740e8a70ffa0095f821ea007418",
+        "binarySha256": "2d3532d43872b7f38738b2672fb1aa205aaeb3b253d2f0621650e9203395dcbf",
+        "dav": [
+          "GET /test/rss-reader.json",
+          "PUT /test/rss-reader.json",
+          "PUT /test/rss-reader.json",
+          "GET /test/rss-reader.json"
+        ],
+        "steps": [
+          "saved-profile",
+          "first-click",
+          "push-resets-confirmation",
+          "reopen-before-reply",
+          "shell-notice-and-settings-reread",
+          "clear-resets-confirmation"
+        ],
+        "notice": "已从 WebDAV 下载并导入配置：导入 6 个订阅，清理 0 个缺失订阅，设置已更新。",
+        "sqliteEntriesPageSize": [
+          50,
+          17
+        ]
+      },
+      "current": {
+        "commit": "b0367b4a19725f17b29621514559787cd6678e6d",
+        "binarySha256": "b54ed11f20e5bdcf83cea60cab243fca431e6e38a6426afebcd7fa409bd23b11",
+        "dav": [
+          "GET /test/rss-reader.json",
+          "PUT /test/rss-reader.json",
+          "PUT /test/rss-reader.json",
+          "GET /test/rss-reader.json"
+        ],
+        "steps": [
+          "saved-profile",
+          "first-click",
+          "push-resets-confirmation",
+          "reopen-before-reply",
+          "shell-notice-and-settings-reread",
+          "clear-resets-confirmation"
+        ],
+        "notice": "已从 WebDAV 下载并导入配置：导入 6 个订阅，清理 0 个缺失订阅，设置已更新。",
+        "sqliteEntriesPageSize": [
+          50,
+          17
+        ]
+      }
+    },
+    "gtkTypingProbe": {
+      "before": {
+        "suite": "webdav_input_probe",
+        "commit": "8df9e66782811740e8a70ffa0095f821ea007418",
+        "binarySha256": "19f9ffc4a5034829523e90a3798fcff6976f4c6757ef5482405edf4a34f1efab",
+        "host": "Linux aarch64 / WebKitGTK",
+        "status": "observed",
+        "cases": [
+          {
+            "delay": null,
+            "elapsed": 0.196,
+            "actual": "hp://.0.:459/tt/",
+            "equal": false
+          },
+          {
+            "delay": 70,
+            "elapsed": 1.104,
+            "actual": "http://127.0.0.1:45169/test/",
+            "equal": true
+          },
+          {
+            "delay": null,
+            "elapsed": 0.191,
+            "actual": "htt/10.0:459/tt/",
+            "equal": false
+          },
+          {
+            "delay": 165,
+            "elapsed": 2.547,
+            "actual": "http://127.0.0.1:45169/test/",
+            "equal": true
+          },
+          {
+            "delay": null,
+            "elapsed": 0.19,
+            "actual": "http/10.:49/t/",
+            "equal": false
+          },
+          {
+            "delay": 70,
+            "elapsed": 1.171,
+            "actual": "http://127.0.0.1:45169/test/",
+            "equal": true
+          },
+          {
+            "delay": 165,
+            "elapsed": 2.612,
+            "actual": "http://127.0.0.1:45169/test/",
+            "equal": true
+          }
+        ],
+        "expected": "http://127.0.0.1:45169/test/"
+      },
+      "current": {
+        "suite": "webdav_input_probe",
+        "commit": "b0367b4a19725f17b29621514559787cd6678e6d",
+        "binarySha256": "5a712c2ca148f4082f0cf5096695f96e540c5db9a32e90140637db7113eb4d35",
+        "host": "Linux aarch64 / WebKitGTK",
+        "status": "observed",
+        "cases": [
+          {
+            "delay": null,
+            "elapsed": 0.227,
+            "actual": "hest/",
+            "equal": false
+          },
+          {
+            "delay": 70,
+            "elapsed": 1.064,
+            "actual": "http://127.0.0.1:45169/test/",
+            "equal": true
+          },
+          {
+            "delay": null,
+            "elapsed": 0.201,
+            "actual": "ht//12.0.1169/t/",
+            "equal": false
+          },
+          {
+            "delay": 165,
+            "elapsed": 2.517,
+            "actual": "http://127.0.0.1:45169/test/",
+            "equal": true
+          },
+          {
+            "delay": null,
+            "elapsed": 0.211,
+            "actual": "htp1270.1:69/t/",
+            "equal": false
+          },
+          {
+            "delay": 70,
+            "elapsed": 1.134,
+            "actual": "http://127.0.0.1:45169/test/",
+            "equal": true
+          },
+          {
+            "delay": 165,
+            "elapsed": 2.548,
+            "actual": "http://127.0.0.1:45169/test/",
+            "equal": true
+          }
+        ],
+        "expected": "http://127.0.0.1:45169/test/"
+      }
+    }
+  },
+  "pages": {
+    "feeds": 2,
+    "articles": 6,
+    "wasmSha256": "cd98cf2d432be7805a77fdcb635668bb67e48611be95b8e475c8ec24c266586a",
+    "indexSha256": "c2f9cd6abeaaef924353a96d1e0fb4ac342b7cd83432a1911d25d84d386415cf",
+    "status": "pass"
+  },
+  "android": {
+    "device": "Pixel 5 AVD, Android 15 (API 35) default arm64-v8a, 1080x2340, 440 dpi, LatinIME, WebView 124.0.6367.219",
+    "package": {
+      "commit": "b0367b4a19725f17b29621514559787cd6678e6d",
+      "release": {
+        "apk": "8eada8f36b187382bc91bd20b369fceeeef27c2b7b03a0f53b66a1e28425cf79",
+        "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+      },
+      "package": "io.github.develata.rssreader.backpolicytest",
+      "abi": "arm64-v8a",
+      "apk": "768ad59b6f3b12b675acdc84e5540213e66921872687dc455745c8303b5686d3",
+      "lock": "b3ce7f1e2fb3cbbeb17444e41d203fce75f7ad419ef9055e9718b09fc3dc2b2b",
+      "libmain": "36fb9ff7e7fa8f649ddc5241df623275ff7c3cedbb6c9a8829281f65d4901477"
+    },
+    "debugPackagingSha256": "5675eb0e56a32b3f25120f09f0ebb957dfa35e2d57c94bcd81151fec6ec91e44",
+    "release": "temporary local signing only",
+    "b07": [
+      "system-picker-cancel-preserves-draft-preview-and-storage",
+      "utf8-bom-crlf-import-previews-exact-text-without-saving",
+      "invalid-utf8-keeps-current-draft-preview-and-storage",
+      "oversize-keeps-current-draft-preview-and-storage",
+      "invalid-css-keeps-current-draft-preview-and-storage",
+      "read-failure-keeps-current-draft-preview-and-storage",
+      "exact-65536-byte-file-is-admitted",
+      "later-edit-rejects-delayed-file-and-feedback",
+      "page-disposal-releases-waiter-and-old-provider-cannot-revive",
+      "explicit-save-persists-only-current-import-and-reopens"
+    ],
+    "b08": {
+      "article": "reader:100",
+      "attempts": 1,
+      "misses": 0,
+      "manualAttempts": 0,
+      "shortTaps": 1,
+      "physicalRootCause": null,
+      "stockCapture": "android/stable/android/reader/acceptance.json",
+      "stockImeLog": "android/emulator3/ime.log",
+      "observed": "The first two sessions ended before the tap. The completed run produced one trusted click on a paragraph followed by one transition to hidden.",
+      "timing": "msSinceEsc is the listener time of down, up, click, hidden relative to Escape. PID-scoped IME logs use another clock. No cross-clock offset or independent overlay history inferred.",
+      "focusOrder": "escape, pointerdown, click, toolbar hidden",
+      "traces": [
+        {
+          "status": "passed",
+          "mode": "matrix",
+          "visit": 1,
+          "pid": 2694,
+          "report": "android/stable/android/reader/acceptance.json",
+          "sha256": "49cac1f7d4c232610b1222645891c5fdd0542037734c6e8e01fb91bb84e86518",
+          "pointCss": [
+            196.55,
+            365.2
+          ],
+          "msSinceEsc": [
+            85.2,
+            93.3,
+            98.0,
+            384.3
+          ],
+          "focus": [
+            "INPUT",
+            "toggle-search",
+            "reader-shortcut-scope",
+            "reader-shortcut-scope"
+          ],
+          "scrollDelta": 0,
+          "scrollAtDown": 1316,
+          "eventTimes": [
+            11216.900000000009,
+            11220.900000000009,
+            11220.900000000009
+          ],
+          "target": "P",
+          "eventDownToClickMs": 4.0,
+          "observedDownToClickMs": 12.8,
+          "transitions": 1,
+          "finalState": "hidden",
+          "animationScale": 0,
+          "searchAtEscapeDownAndClick": [
+            true,
+            false,
+            false
+          ],
+          "selectedAtClick": false,
+          "events": [
+            "start",
+            "escape",
+            "focusout",
+            "focusin",
+            "scroll",
+            "scroll",
+            "pointerdown",
+            "pointerup",
+            "focusout",
+            "focusin",
+            "click",
+            "selectionchange",
+            "data-reader-controls",
+            "end"
+          ]
+        }
+      ]
+    }
+  },
+  "localSha256": {
+    "remote.txt": "5871b6053600eb990ce74f9e70563a9bdb12469b779434c49f49f3b0eb3bf224",
+    "remote-final.txt": "5871b6053600eb990ce74f9e70563a9bdb12469b779434c49f49f3b0eb3bf224",
+    "webdav-web.cjs": "365ae0394a44eee0e7c1e4cb9806c88ce8b51a909798ee6d46f2a3de83fae0c5",
+    "swap.cjs": "b197c66c486e76609d6894d5d067c39e3927f77bc745af0a8f8666c0d09cb0b2",
+    "client/Cargo.toml": "97881dace3e60d9373193d5be2392df009f666d1a032e440a5db86e90fd6cd12",
+    "client/src/main.rs": "3f43cd5c3e73188456d1f2eb181ca34a4dab5178d0732a69bf9b411ec266d317",
+    "client/Cargo.lock": "e3e245c9f5629a53f690f3e5ed8052865644a0cf76c258e0a25bfddc33a6d91f",
+    "client/normal.tree": "e3078d4ade3952be7dad034e67eb58889f87ac8600460210530a60153e57a957",
+    "webdav-gtk.py": "63299f0f188421f59042a43a29529a5c3e1a000f8e5d19dec7ad2d1d8de46186",
+    "webdav-gtk.sh": "7656ab4eae1e92f729332d6a2bfad6a371acd0a39cc13fc4603d7c8df5e07d7b",
+    "paced-gtk.py": "5e73a8f8f19ce8d010e2f4c59dd0d4a9fd314e8108171c8d5d9eaf4eafd84098",
+    "dav_native.py": "41ea457c59077ea569f96e0723a8ee25b18ee9fb635029cc8470aadd376dceba",
+    "dav_macos.py": "324fe8a82a7f5e38fedf7d47dbe6c4b2f2525545ad6dbd9454efb59c02a6ee6e",
+    "mac_live.py": "a97b6c2c55cde3cbc8d1014035686f6697485503112254e8091dcf9c352c176f",
+    "mac_snapshot.py": "9b8584860b5316908f0f839a869f48fe91729396efadf1f56c57c03d8e3142a4",
+    "speed.sh": "ca10e3d46c75f4f1de8d90dfd27ba7a4133f600fe44101cd77f470fdd4fb5b21",
+    "speed.py": "753660e8c161af39c2f095f65113a9eba08d9f0b01e9fea41e5b31df9ca9a228",
+    "probe-binaries": "27c7e24fc34573ad7b5ef2945619300eca4b79e005b08f48031bc59e3d7141f4",
+    "run-android.sh": "e5bba54ceb556f11d9ba92300f0a9c22856dba2e16e9d9db4aab2a9e3ef1aef1",
+    "run-retry.sh": "369d832ca1bd8eaf127a42291b965928a166e6c0442f236f127dc4c6e3e0d615",
+    "run-stable.sh": "f6c66060310d1d2a3395e70a2a5b58d0f721ed87f04c27b78ce665cb8d1e9462",
+    "b08.py": "61ebd27e00364a7ba524c2e16b911afdaf4a46301e408d9ec0ec7a5833a03479",
+    "report-base.py": "f5ea152826dd59d454e8b20823b14a2e6eb298e42f8c522435ca56287a4f754d",
+    "report-webdav.py": "4565fa9b10663480941c3e184de64e8f522a52ebed406ddc8265b92b2f16eb1e",
+    "desktop/linux/acceptance.json": "5afe4f20e7aa9b33e7377541477a21a46999078a9d1012de26530888d3abe809",
+    "mac/macos/acceptance.json": "36c44f2ad94ed7601ac4dee3597be39923496e22d53b95be8b89260b9ac8640f",
+    "webdav-paced/linux/acceptance.json": "bfd5f25c12a3f4db32348d76be769806b19acf2c415718fe81d461e0bc042794",
+    "probe-current/acceptance.json": "b3987a0132d821aec204b386292de6088e1c65a904ba74ce8d9da3dd75c9565a",
+    "probe-before/acceptance.json": "b6295d3c90c52b627c0276aa8e1417bb3f45ca06f3f460ed087d149529e42a7d",
+    "mac-live-current/acceptance.json": "86497172e75c7c4ca791b5d00927fe77e1513c7a117b1c58c71acd9aaaf4d979",
+    "mac-live-before/acceptance.json": "f306d838657ffff2a429709caa77ffb1e7ab784e08bf0bdece0ff323b87baef8",
+    "android/stable/android/files/acceptance.json": "eb71e7bf3a6199d37c4859e260ff4d855cd02de3b3cfb93b6ceac9bb2e1c184e",
+    "android/native/android/reader/acceptance.json": "5e087a104f4469002a6420561cf617fb9075e60f8641689943888ad3058d03ea",
+    "android/retry/android/reader/acceptance.json": "c41e29c5cc4b2c187ccacfa91190c7ae3a960ed2f0364537373b1a02f291ded4",
+    "android/emulator3/ime.log": "40f127f52aa6ca57ed218462bfcc6b90d5713d6d2fc629ce6892c7c361d30461",
+    "ci/adapter.sh": "1dc3e74fdfcfed6c0d232d3e4f7efcab12ee6444aee7c162c1b24d1ba053556f",
+    "ci/android-retry.sh": "365095fd3593626606b5c3d25c002bd5ad0a01f0b7e47680fe7c3ce845679e90",
+    "ci/android-stable.sh": "ec03e1cba05ff6a065bd2926cf98c4b72f8017f3bea832e2d64fe4cb8268e2b3",
+    "ci/android-ui.sh": "2b6543a2ac12f8ca5330b62a396630daf5a0ba18625f337820c884dfc829fe43",
+    "ci/android.sh": "549bccae60a2091c50ab9f8424016bb8dfc0d384afd3901fe38126a5fcf7a85b",
+    "ci/apfs-workspace.sh": "f881ca4539cd9d8f2684ed71c06a26eb0f4a6b8b5c43380152d4392ebed4fb88",
+    "ci/baseline.sh": "e0f5fca967480ae4eb693cc1fe2e8373b88aff0439a05af820f28076f434b503",
+    "ci/client.sh": "e8362b12d0c72c50ddcf2b3cd4c1dbe3c1e3f783bb0d49245ebba69719988c0c",
+    "ci/compare-web.sh": "c4d2408b8a9f12aa7d0cb49e5bd0c08843bf9ca6239f23808258945047896b55",
+    "ci/compare.sh": "97076bccfd1c57722382d3a44dea791a87d88aa8f2c180da76f29d685a44a38b",
+    "ci/endpoint.sh": "213ac9fd41b2c1f476159d065e21ed313dfb64bf06c44f4f607a80afaf95b72b",
+    "ci/gtk-build.sh": "f834e3cb6ae0f6b2cdf85e9c467d4fcb50bfb9ce422efc83d59d30809564eb93",
+    "ci/gtk-compare.sh": "852372e28573c60f83571b8100f85a788e8f8ec5892c8ac32a652b1ebe9f3d64",
+    "ci/gtk-extra.sh": "a85a6fe66109dcfa003cbd60c18e53b3bf727e430b9a1d070c63543cb56c795b",
+    "ci/gtk-paced.sh": "c01c1ff5f95c297d8982a51295e2c241ed2e45e1450ade608b61d4a7c03b0af3",
+    "ci/gtk-prepare.sh": "5a465fe23d475e0b99cf82568ebfdc79a8295420c7750c0c7518bb40650235ef",
+    "ci/gtk-probe-prep.sh": "727e519e67e7cd94070610669767a956538f93cacb3e75819c9271b10f96218a",
+    "ci/gtk-speed.sh": "cd5d71d8a35187f6c674361678524424a1c94520056d8108bf7c8a946b909220",
+    "ci/gtk.sh": "18023c40dfb0cf2447d64797d1d48a75bcd77a4d3fd1eafe58e4b281d2220c2d",
+    "ci/linux.sh": "182e55aef5d64e8964b8043d53b748f72023397c856d03725737019f50516c0c",
+    "ci/mac-extra.sh": "7a1242601c612d5d5861a780da9e65e075a35b0bb855b23ee63f160aa6a51389",
+    "ci/mac-input.sh": "dad6aa90fb58a6e3edc150c010e842b0c4373570d46ac3a5dd47484c46d6cf4a",
+    "ci/mac-live.sh": "17a30a9e80707bc13d33c80458bc2cb12da3612ea4364650cf1b4049ce6637eb",
+    "ci/mac-lock.sh": "f488a68f7333a3b33fd41fd59adf58d9d163ef1dfeb3e27cc14f81184a7f8837",
+    "ci/mac-profile.sh": "34244e10410fdce9e485e5e5a70a5c3635dedb394e8978f22ebddcd5f0ebc3cb",
+    "ci/mac-window.sh": "f43f563d86304ea2778977d8eeb19a06ea948a74343f74f6e7e8fe7a2a51a6c0",
+    "ci/mac.sh": "a69feeed1772de899fcc5682de219442c8ca0ac7a30544bffbb4cac5375e03cd",
+    "ci/pages.sh": "0ff425317ef37293e400c7358dffa29325c5df7471a5a5cbb5a426e1f09cf76a",
+    "ci/presentation-final.sh": "8eebedaf904dbe96194777d6d3499159e59d03c6e57dc62552ab97df27fd1c05",
+    "ci/protection.sh": "44c5301e793ad6f7b3df3ecded80d6fc2d22229a1cd7a401b4682464fe00f0df",
+    "ci/server.sh": "f525926abba00bfd57ef753a308f22d3e72a8d162b148468b243b2bd822a735b",
+    "ci/swap.sh": "902617a467e98937a85ecf0142d5083faf2940a081198859dd0861f660cdf243",
+    "ci/tools-volume.sh": "a1e013409e257c80ed54d0ef16f8a0c71becfd2f75a88b2d0a0241740631b412",
+    "ci/tools.sh": "7584d4276160eb2e1d3f45c66395f07af3ee3446794e1dff09da3a707cff074d",
+    "ci/verify-matrix.sh": "a36fa960efdd5fea48664f0c16c4bed1b4d90314cf3e71f8cf131e37aa924c1b",
+    "ci/wasm-contract.sh": "6bbf1dac7eaeb5696464b71dda718d7877d27f7e05829c0853be237bea0a989b",
+    "ci/wasm.sh": "8170a4ad465e0e40d3eea25ecada44cba4eaa0e8965a60d69d71c85e51519be1",
+    "ci/web-volume.sh": "fcf98c787b37af7c8091445f829c49811a2e51082b51b6f16a61a619298229c9",
+    "ci/web.sh": "d89f7bf75310eddd7664a4f21e28584dd163e535387004297c694cf5ec36b3ff",
+    "ci/workspace-replay.sh": "6da6a53cf6de66b4de10e16738e2a7206ab9a46bd30600ba63be7cb5b0a3e831",
+    "ci/adapter.log": "c7c3f7315dd0c86447199e7a757ea9d99aa69cf5702eb334aea80c4ec82e816c",
+    "ci/android-retry.log": "1c65e1803373503578556cc1c1a433354ff502cf89b7f9443196f3cce0b2b96c",
+    "ci/android-stable.log": "a83bdc6eea1de6b585733d88a3d40cfdea66a4049597c7ef2b671309651aa3e0",
+    "ci/android-ui.log": "1aec8b11c467af94a41941ff88ac91f1f7eea517c9ffa2819392cd9438c01b60",
+    "ci/android.log": "823021fb8040ba1219a5090d39cafd4b903930378a6a8be531d169405b57e833",
+    "ci/apfs-workspace.log": "20da6f7d15238a9b62bf216792af37e44f316f3aa77c023c0b6129834a28e871",
+    "ci/app1.log": "a722719556df289d0ff820638844a269e2f720b912faf69459c25d5c7c512cb3",
+    "ci/app2.log": "e8d28a05282c4b83132444223c06a2ba8c2c42dac68cd47a9ae743c92387203e",
+    "ci/baseline.log": "9f5e84f94bf028c5724cff3e329e7721e2d3fda6e34ac90b731af89c69747903",
+    "ci/client.log": "8654fd2b118a7671029742ac9fea378bcae4082b1a9f0d0ff7a52e398f10218e",
+    "ci/compare.log": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74",
+    "ci/endpoint.log": "800028a5d83b7b58af2258b597beb7628f86123cd992c291c3a43650fe461f01",
+    "ci/gtk-build.log": "9b7314c869af0012bef9665f4db36e121ab3ed642211fe13e6cad31267b17877",
+    "ci/gtk-compare.log": "7361bde5f91afc20add6663adcd5b68787e7d8b52edd712c2aa927e04a87d391",
+    "ci/gtk-extra.log": "376907c963ef01083e3cd0cab95b78f9808d3dd3c63d137c1bddc2e41befa4f3",
+    "ci/gtk-paced.log": "0175daf55c89f1bf686e64b91779c68d8fda4aa37363583c60d82724103324a8",
+    "ci/gtk-prepare.log": "b9f97b7f47d52ab31eb99ecd1e39529f4ea3ce5c96d3654fe15e2e0ea4d62c7b",
+    "ci/gtk-probe-prep.log": "2c9ec664d2c513dd8ee5d73b21b5feffcaa16f467d911f45f102c13463891687",
+    "ci/gtk-speed.log": "16249b8c4c9cd6f1798a4377ae546df21060a2d188a10624da05025c2f79a6a4",
+    "ci/host-clippy.log": "79667154a7f9d03e91887fccf8fafd4ff9db99cc5a1a4de6c5184cf8ee525e38",
+    "ci/linux.log": "0b3094a247471e2e0c656bff7d6b44d7d141d4666302919dddb1de92b3efcb87",
+    "ci/mac-extra.log": "0c9989c23734ceaa1713e2a3ae3e2f322471932d81d305fe7a72d155f98d691b",
+    "ci/mac-input.log": "c8dd0070b4891aec4957b0e68d26a29315d8762cac2a9d1050886d54a4b5a230",
+    "ci/mac-live.log": "75e5f605048351a5f805a410709e8ce425a9d779e4a65f450cf21407fe8792a2",
+    "ci/mac-lock.log": "08e47d51159d481e3af7c095022eeed3462553a4d3b9dac7fe49b7786ee624d1",
+    "ci/mac-profile.log": "d7a4242071fa34f79d5df636306493f5dda2225eb2df7ab63db898ceb47e194c",
+    "ci/mac-window.log": "d9ab910334600bcb5c2b5b343ffcd839c3b533a13a6a8da2a986a21b2c471e03",
+    "ci/mac.log": "5e0c77c57d6160439aa3f5b2e85578546874fcff1311f8d548d1922c1d5ff78a",
+    "ci/pages.log": "0ef4790ac6349d3de9b74d2f58b74c03123dd2cf78f2cf7bc39a891f81533483",
+    "ci/presentation-final.log": "8e0cbb7c969dfcdbd5621c94b2564f10d3942eb3be6dd3135f9d49eb6b7f4903",
+    "ci/protection.log": "32028e7e70677a3bde45527d254e20143fc4c850deb8ab1f920af6cbac8faefc",
+    "ci/rules.log": "67100a808382421e5ba6717ced689a8b1b0c824a82b8fbe605264dc5ce9e787b",
+    "ci/server.log": "8d444be3b46e835897b7b4f87ed6e5fac9a303afc8faac36d0d1101a60aeddec",
+    "ci/share.log": "9b418757602ca9e8ebb26c443488193e9b0a0891c25a8ee3d7b2726738990d9d",
+    "ci/swap.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ci/tools-volume.log": "51b031c72bb534c9cd7982dd56e262044e3c3112f121b2dad680147e65bc8285",
+    "ci/tools.log": "e25aa094a365a8f88d43fa5dd5970fa39d5baeb3a611359fa1ddad2a48fcd92a",
+    "ci/verify-matrix.log": "b73b941b6354e00e0af9ab0e518b33cff6cd183713d8e54886ddbb3a7c533f71",
+    "ci/wasm-contract.log": "7455e7bb819fb7dc26ec982e0490f187df72e229fe7dd1bd2a29e1e17aac13b4",
+    "ci/wasm-pre.log": "5c81bc7163131697f6f3d71504ae9db2e976839b1ae4ee21b2852a910cf1eda3",
+    "ci/wasm.log": "fd674517523e8b4036f1958c0e3aa0d905a09bcde99bd359c52e602aa51fda90",
+    "ci/web-volume.log": "6f3b235fa1d3a88decf18b7312e262cb1939af9215c989319c37c552b7da6701",
+    "ci/web.log": "c0a7db8b174fd5906b52827a50520563750d608ef6e7fbcead3351e41d5ba057",
+    "ci/workspace-replay.log": "00c1226d9645e803f19a185a5474039469ee3161249dfb5218cf5bed269195e9"
+  }
+}
