@@ -6,6 +6,7 @@ mod numeric_input;
 mod request_lifecycle;
 mod save_policy;
 mod theme;
+pub mod webdav;
 
 pub use theme::{ThemeAction, ThemeExport, ThemeImport, ThemeImportTicket, ThemeUpdate};
 
@@ -40,6 +41,7 @@ pub struct SettingsSession {
     numeric_revisions: [u64; 4],
     requests: Requests,
     theme: theme::ThemeDraft,
+    webdav: webdav::WebDav,
 }
 
 impl SettingsSession {
@@ -49,6 +51,7 @@ impl SettingsSession {
         let draft = edits.over(&stored);
         Self {
             theme: theme::ThemeDraft::new(&draft.custom_css),
+            webdav: webdav::WebDav::default(),
             draft,
             stored,
             edits,
