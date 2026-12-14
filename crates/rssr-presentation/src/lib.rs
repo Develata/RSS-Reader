@@ -5,6 +5,7 @@ pub mod article_list;
 pub mod article_writes;
 pub mod browsing_preferences;
 pub mod directory;
+pub mod navigation;
 pub mod pagination;
 pub mod pull_refresh;
 pub mod reader;
