@@ -56,11 +56,7 @@ pub struct RefreshFeedback {
 
 impl RefreshFeedback {
     pub fn capture(revision: u64, message: &str, tone: &str) -> Self {
-        Self {
-            revision,
-            message: message.to_owned(),
-            delay: Duration::from_secs(if matches!(tone, "error" | "unknown") { 6 } else { 3 }),
-        }
+        Self { revision, message: message.to_owned(), delay: crate::shell::feedback_delay(tone) }
     }
 
     pub fn matches(&self, current_revision: u64, current_message: &str) -> bool {
