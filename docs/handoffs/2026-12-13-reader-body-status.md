@@ -17,7 +17,7 @@
 - [第 4 项](../design/native-shared-logic-inventory.md)和[渲染边界](../design/reader-rendering-boundary.md)记录输入、优先级、依赖和宿主职责。
 - [正文选择](../../crates/rssr-presentation/src/reader/body.rs)沿用 `rssr_infra::html` 的识别与清洗。显式 HTML 优先，其次依次尝试像 HTML 的文本与摘要，最后移动原文本或摘要。只在装配加载回执时选择一次。未另建 HTML 处理器。
 - [消息规则](../../crates/rssr-presentation/src/reader.rs)借用当前状态和可选加载错误。加载错误优先，返回文字、语气、播报内容、是否可见和是否显示正文。消息借用现有字符串，宿主继续持有页面状态。
-- [runtime](../../crates/rssr-app/src/ui/runtime/reader.rs) 和 [facade](../../crates/rssr-app/src/pages/reader_page/facade.rs) 接入公开函数。[页面](../../crates/rssr-app/src/pages/reader_page/mod.rs)保留绘制、底栏、焦点和常驻播报区。异步请求、访问身份、回执分派和全局通知仍由宿主管理。未改数据库、HTTP API 或工作流。
+- [runtime](../../crates/rssr-presentation/src/commands/runtime/reader.rs) 和 [facade](../../crates/rssr-app/src/pages/reader_page/facade.rs) 接入公开函数。[页面](../../crates/rssr-app/src/pages/reader_page/mod.rs)保留绘制、底栏、焦点和常驻播报区。异步请求、访问身份、回执分派和全局通知仍由宿主管理。未改数据库、HTTP API 或工作流。
 
 ## 验证与验收
 

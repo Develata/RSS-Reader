@@ -16,7 +16,7 @@
 
 ## 影响范围
 
-- [共享模块](../../crates/rssr-presentation/src/subscriptions/exchange.rs)、[公开接口用例](../../crates/rssr-presentation/tests/subscription_exchange.rs)、[页面 reducer](../../crates/rssr-app/src/pages/feeds_page/reducer.rs)、[会话](../../crates/rssr-app/src/pages/feeds_page/session.rs)、[运行时](../../crates/rssr-app/src/ui/runtime/feeds.rs)及[正式 Web 回归](../../scripts/browser/subscription_exchange.cjs)。
+- [共享模块](../../crates/rssr-presentation/src/subscriptions/exchange.rs)、[公开接口用例](../../crates/rssr-presentation/tests/subscription_exchange.rs)、[页面 reducer](../../crates/rssr-app/src/pages/feeds_page/reducer.rs)、[会话](../../crates/rssr-app/src/pages/feeds_page/session.rs)、[运行时](../../crates/rssr-presentation/src/commands/runtime/feeds.rs)及[正式 Web 回归](../../scripts/browser/subscription_exchange.cjs)。
 - [共享清单](../design/native-shared-logic-inventory.md)、[宿主分工](../design/native-ui-preparation.md)、[命令约定](../design/frontend-command-reference.md)先于代码更新。沿用现有入口、布局和 #85 的导入等待文案。等待中的对应按钮禁用并带有 `aria-busy`。无后端契约、存储、依赖、工作流或发布变更。
 
 ## 关键变更

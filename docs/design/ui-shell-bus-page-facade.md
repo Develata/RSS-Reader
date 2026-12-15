@@ -175,6 +175,19 @@ Entries 的初始化/查询代次、接纳/重查和返回页码顺序由页面�
 - 解析启动失败时先交付错误，再交付 `Destination::Entries`。成功时保留原订阅 ID。Dioxus 的 `AppRoute` 只在应用拿到目的地后生成。列表与阅读页都按文章时刻取得本地偏移。时间换算只影响呈现。
 - 保存设置先返回存储值再返回消息。清除同步端点成功后才用同一后端读回状态，清除失败立即结束。读回失败保留失败信息，不能自动再次清除。配置导入和 OPML 继续使用提交时冻结的操作。
 
+独立 Cargo 工作区用 path 依赖时，完整执行器也会编译原有清洗链路。要复现本仓库的依赖版本，请在调用方根清单中同步[根清单](../../Cargo.toml)的 `[patch.crates-io]`，把 `url` 和 `html5ever` 的路径分别指向本检出的 `vendor/url` 和 `vendor/html5ever`。仅复制锁文件不能继承路径补丁。验收时用 `cargo tree --locked --edges normal` 核对来源。
+
+下面是只解析启动目标的调用。这个命令不显示日期，因此时间函数原样返回输入。展示文章时宿主应按文章时刻换算偏移。
+
+```rust
+use rssr_api::Backend;
+use rssr_presentation::commands::{ShellCommand, UiCommand, UiIntent, execute};
+
+async fn startup(opened: rssr_api::Result<&dyn Backend>) -> Vec<UiIntent> {
+    execute(opened, UiCommand::Shell(ShellCommand::ResolveStartupRoute), |at| at).await
+}
+```
+
 ### `UiIntent`
 
 [结果投影](../../crates/rssr-presentation/src/commands/snapshot.rs)消费回执，把通用状态和显式失败映射到调用页面，只接纳该页专属结果。静默失败仍供全局恢复判断，页面不显示它。远端同步视图、启动同步报告和启动目标由各自接收方处理。宿主先检查整批失败，再按原顺序应用页面投影。是否可以交付给原页面仍由请求代次、访问和存活状态决定。

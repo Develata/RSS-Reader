@@ -84,4 +84,4 @@ H01–H04 共用阅读为收起两栏后顺序找到已读和收藏，听名称�
 
 ## 给下一位 Agent 的备注
 
-下一批按[第 10 项](../design/native-shared-logic-inventory.md)从[导航状态](../../crates/rssr-presentation/src/navigation.rs)、[启动路由](../../crates/rssr-app/src/ui/runtime/shell.rs)与[移动返回](../../crates/rssr-app/src/hooks/use_mobile_back_navigation.rs)追踪。先固定首页刷新与跨订阅返回、搜索首帧恢复和弹层返回优先级，再抽取无路由器依赖的同步规则。保留宿主的历史、路由执行与系统退出能力。
+下一批按[第 10 项](../design/native-shared-logic-inventory.md)从[导航状态](../../crates/rssr-presentation/src/navigation.rs)、[启动路由](../../crates/rssr-presentation/src/commands/runtime/shell.rs)与[移动返回](../../crates/rssr-app/src/hooks/use_mobile_back_navigation.rs)追踪。先固定首页刷新与跨订阅返回、搜索首帧恢复和弹层返回优先级，再抽取无路由器依赖的同步规则。保留宿主的历史、路由执行与系统退出能力。

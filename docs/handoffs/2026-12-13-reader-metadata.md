@@ -19,7 +19,7 @@
 ## 关键变更
 
 - [ReaderMetadata](../../crates/rssr-presentation/src/reader/metadata.rs)提供加载占位和快照呈现。来源由业务层先用订阅 URL 补齐空标题，阅读器只对缺失来源回退。作者仅在全空白或缺失时隐藏。本地时间由宿主格式化。
-- [加载命令](../../crates/rssr-app/src/ui/runtime/reader.rs)先把文章 URL 借给原 HTML 清洗器，再将其移给共享规则。HTTP(S) 原文链接复用已解析的字符串。保持原回执字段，页面将文章信息作为一组保存和重置。
+- [加载命令](../../crates/rssr-presentation/src/commands/runtime/reader.rs)先把文章 URL 借给原 HTML 清洗器，再将其移给共享规则。HTTP(S) 原文链接复用已解析的字符串。保持原回执字段，页面将文章信息作为一组保存和重置。
 - [图片查看状态](../../crates/rssr-presentation/src/reader/image.rs)只接收就绪正文、当前代次和非空白地址。WebView 将代次按文本传输并在[适配器](../../crates/rssr-app/src/pages/reader_page/webview/image_activation.rs)解析为 `u64`。图片实际地址和替代文字由宿主选择。关闭时只消费一次返回操作。
 - 默认特性直接使用 domain 已依赖的 `url`，去除 Cargo 树中重复边标记后，两版普通依赖的包名和版本集合一致，含根包均为 59 个。没有改动锁文件。正文清洗仍需 `reader-html`，详见[渲染边界](../design/reader-rendering-boundary.md)。
 

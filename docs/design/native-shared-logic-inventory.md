@@ -11,7 +11,7 @@
 | `rssr-app` 内已有普通 Rust 模块 | 列表分组和完整目录、阅读状态和快捷键、订阅与设置的状态更新、虚拟窗口、下拉判断、阅读位置恢复等 | 现有独立测试能直接编译生产源文件。Cargo 只为应用声明了可执行目标，关闭默认特性后仍有 Dioxus 和路由依赖。另一个 Cargo 包目前无法把这些界面规则作为库导入。 |
 | 平台与部署代码 | Android 的返回与文件选择，桌面窗口、外链与文件，浏览器认证、焦点、布局、滚动和设备存储 | 继续使用各自的系统接口。基线中没有 Swift 宿主，因此已有测试不能作为 iOS 或 Swift 调用的验收。 |
 
-盘点覆盖七个 crate 的 `src/` 和 Android 应用源码，包含 276 个 Rust、9 个运行时 JavaScript、1 个 Kotlin 文件。核对了六条路由、四个功能工作区和五类命令。逐文件表包含测试模块，文件数衡量扫描覆盖面。构建脚本、主题资产、SQLite 迁移与验收工具分别按其现有契约使用。逐项核对重点为下表中的生产调用路径、对用户可见的分支以及宿主操作。[逐文件归属](../testing/evidence/2026-12-05-native-sharing/source-map.tsv) · [路由](../../crates/rssr-app/src/router.rs) · [命令](../../crates/rssr-app/src/ui/commands/mod.rs) · [实测与复跑方法](../handoffs/2026-12-05-native-sharing-inventory.md)
+盘点覆盖七个 crate 的 `src/` 和 Android 应用源码，包含 276 个 Rust、9 个运行时 JavaScript、1 个 Kotlin 文件。核对了六条路由、四个功能工作区和五类命令。逐文件表包含测试模块，文件数衡量扫描覆盖面。构建脚本、主题资产、SQLite 迁移与验收工具分别按其现有契约使用。逐项核对重点为下表中的生产调用路径、对用户可见的分支以及宿主操作。[逐文件归属](../testing/evidence/2026-12-05-native-sharing/source-map.tsv) · [路由](../../crates/rssr-app/src/router.rs) · [命令](../../crates/rssr-presentation/src/commands/mod.rs) · [实测与复跑方法](../handoffs/2026-12-05-native-sharing-inventory.md)
 
 ## 一项前提与十三项工作
 
@@ -31,13 +31,13 @@
 | 10. 导航、搜索、启动与返回 | [共享导航](../../crates/rssr-presentation/src/navigation.rs)统一六种目的地、启动结果、首页动作、顶栏与搜索词恢复。[返回策略](../../crates/rssr-presentation/src/navigation/back.rs)决定列表浮层优先级、历史与回退、首页退出确认。 | [路由](../../crates/rssr-app/src/router.rs)负责路径映射，[顶栏](../../crates/rssr-app/src/ui/shell.rs)负责设备偏好与焦点适配，[移动宿主](../../crates/rssr-app/src/hooks/use_mobile_back_navigation.rs)执行系统返回、计时与结束任务。 | 全局文章页点首页刷新，单订阅页点首页去全局列表。首次查询就用设备搜索词。返回优先交给页面浮层，只有支持退出确认的宿主在首页处理两次系统返回。 |
 | 11. 全局刷新、重读、通知与恢复 | [共享外壳](../../crates/rssr-presentation/src/shell.rs)决定 200 ms 重读合并、手动刷新准入和结果归属、通知寿命、启动同步、设置读取与错误恢复。 | [宿主](../../crates/rssr-app/src/ui/shell.rs)监听事件、执行命令、计时、发布代次并绘制。[错误适配](../../crates/rssr-app/src/ui/recovery.rs)接收后端分类。[草稿](../../crates/rssr-app/src/ui/drafts.rs)负责标签页存储和中止导航。 | 同一窗口合并一次。立即重读覆盖旧等待，旧超时不清新提示。未知结果不重放写入。保存草稿失败时留在原页。 |
 | 12. 命令执行与页面结果分派 | [共享命令与回执](../../crates/rssr-presentation/src/commands/mod.rs)提供五类命令、带动作的错误和页面意图。 | [执行入口](../../crates/rssr-presentation/src/commands/runtime/mod.rs)接收后端引用或打开失败的原始错误、命令及宿主的时间转换函数。宿主负责[开库](../../crates/rssr-app/src/ui/runtime/backend.rs)、启动目的地到路由的映射、任务归属及发布。 | [命令轨迹](../../crates/rssr-app/src/ui/runtime/characterization.rs)保留结果次序、失败原因及可见文字。启动失败同时返回错误和全部文章目的地。重读不启动任务、不写入。 |
-| 13. 时间、动作标签与结果文案 | 部分日期格式、已读与收藏反馈、远端同步消息已经统一。CLI 与 GUI 还有相同的三个格式函数 | 共用各页实际显示的日期、缺省标签、动作名称、错误和无障碍公告的语义。将 GUI 和 CLI 的单条失败、配置导入摘要、新文章数这三个相同片段放到双方可用的位置。保留各入口的列表上限、换行、输出流和退出状态。失败条目的名称补全也按相同订阅 ID 取名，GUI 与 CLI 需要的条数由各自入口决定。时区适配器提供文章发布时的偏移。[时间显示](../../crates/rssr-app/src/datetime.rs) · [GUI 格式](../../crates/rssr-app/src/ui/runtime/mod.rs) · [CLI 格式](../../crates/rssr-cli/src/main.rs) | 半小时时区、夏令时切换和跨午夜的卡片与目录使用同一个本地日期。所有样本文案逐字相等。CLI 能列全量失败，GUI 的省略条数仍正确。 |
+| 13. 时间、动作标签与结果文案 | 部分日期格式、已读与收藏反馈、远端同步消息已经统一。CLI 与 GUI 还有相同的三个格式函数 | 共用各页实际显示的日期、缺省标签、动作名称、错误和无障碍公告的语义。将 GUI 和 CLI 的单条失败、配置导入摘要、新文章数这三个相同片段放到双方可用的位置。保留各入口的列表上限、换行、输出流和退出状态。失败条目的名称补全也按相同订阅 ID 取名，GUI 与 CLI 需要的条数由各自入口决定。时区适配器提供文章发布时的偏移。[时间显示](../../crates/rssr-app/src/datetime.rs) · [GUI 格式](../../crates/rssr-presentation/src/commands/runtime/mod.rs) · [CLI 格式](../../crates/rssr-cli/src/main.rs) | 半小时时区、夏令时切换和跨午夜的卡片与目录使用同一个本地日期。所有样本文案逐字相等。CLI 能列全量失败，GUI 的省略条数仍正确。 |
 
 文件表中的“壳内规则”表示主要职责已有 Rust 实现，“含待抽规则”表示规则和控件或平台操作在同一文件，“库入口待开放”表示已有宿主能力可供使用同一平台的壳复用。目录查找的三种规则也分别保留，普通卡片按 ID 兜底，目录文章拒绝失配的全局下标，虚拟窗口在指定分支内揭示目标行。
 
 一个功能可以分多次交付。第 3 项的偏好队列服务列表和订阅，第 12 项提供已有后端的调用入口，第 13 项随着各功能迁移各自的呈现规则。它们都不需要一份保存所有页面状态的全局对象。
 
-库边界需要核对实际依赖。只使用目录的原生调用者应能编译并运行，依赖树里没有 Dioxus、WebView 或平台路由。目录、阅读动作和消息规则使用 `rssr-presentation` 默认特性。需要正文选择时显式启用 `reader-html`，复用 `rssr-infra::html`。原生构建启用该特性会一并编译 infra 的 SQLite 和 HTTP 依赖，单独使用目录或消息的构建应保持轻量。刷新失败的名称补全可由现有用例接收调用者需要的条目，CLI 只引入它实际消费的结果格式。页面的选中状态、导航栈和资料库状态仍分别由现有的功能、宿主与仓储持有。[正文选择](../../crates/rssr-presentation/src/reader/body.rs) · [基础设施特性](../../crates/rssr-infra/Cargo.toml)
+库边界需要核对实际依赖。只使用目录的原生调用者应能编译并运行，依赖树里没有 Dioxus、WebView 或平台路由。目录、阅读动作和消息规则使用 `rssr-presentation` 默认特性。只消费命令和页面回执时启用 `command-types`。需要正文选择时启用 `reader-html`，复用 `rssr-infra::html`。执行五类命令用 `commands`，它同时启用前两者。原生构建启用该特性会一并编译 infra 的 SQLite 和 HTTP 依赖，单独使用目录或消息的构建应保持轻量。刷新失败的名称补全可由现有用例接收调用者需要的条目，CLI 只引入它实际消费的结果格式。页面的选中状态、导航栈和资料库状态仍分别由现有的功能、宿主与仓储持有。[正文选择](../../crates/rssr-presentation/src/reader/body.rs) · [基础设施特性](../../crates/rssr-infra/Cargo.toml)
 
 ## 渲染与系统操作的分工
 

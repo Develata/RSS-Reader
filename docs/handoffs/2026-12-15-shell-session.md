@@ -83,4 +83,4 @@ H01–H04 共用阅读为轻点收起两栏，按顺序找到已读与收藏，�
 
 ## 给下一位 Agent 的备注
 
-建议接续[第 12 项](../design/native-shared-logic-inventory.md)。先用[命令轨迹](../../crates/rssr-app/src/ui/runtime/characterization.rs)固定[外壳命令](../../crates/rssr-app/src/ui/runtime/shell.rs)的后端调用顺序、开库失败、启动目标与错误分派。复用已建立的 `Backend` 或打开失败结果，把 [AppRoute 映射](../../crates/rssr-app/src/ui/snapshot.rs)留在宿主。先验证重读零写入，不扩展对外命令契约。
+建议接续[第 12 项](../design/native-shared-logic-inventory.md)。先用[命令轨迹](../../crates/rssr-app/src/ui/runtime/characterization.rs)固定[外壳命令](../../crates/rssr-presentation/src/commands/runtime/shell.rs)的后端调用顺序、开库失败、启动目标与错误分派。复用已建立的 `Backend` 或打开失败结果，把 [AppRoute 映射](../../crates/rssr-app/src/ui/shell.rs)留在宿主。先验证重读零写入，不扩展对外命令契约。
