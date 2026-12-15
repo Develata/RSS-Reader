@@ -1,4 +1,5 @@
 use rssr_domain::EntriesWorkspacePatch;
+use rssr_presentation::article_list::labels;
 use rssr_presentation::{article_list::FilterAction, article_writes::EntryWriteAvailability};
 use std::sync::Arc;
 
@@ -186,13 +187,10 @@ impl EntriesPageFacade {
         self.presenter.truncated
     }
     pub(crate) fn truncated_entries_message(&self) -> String {
-        format!(
-            "只显示最新的 {} 篇文章，请用筛选或搜索缩小范围。",
-            rssr_application::MAX_LISTED_ENTRIES
-        )
+        labels::truncated_message(rssr_application::MAX_LISTED_ENTRIES)
     }
     pub(crate) fn archived_entries_message(&self) -> String {
-        format!("当前已归档 {} 篇文章，可打开“显示已归档文章”查看。", self.archived_entry_count())
+        labels::archived_message(self.archived_entry_count())
     }
 
     pub(crate) fn source_filter_options(&self) -> &[(i64, String, String, u64)] {

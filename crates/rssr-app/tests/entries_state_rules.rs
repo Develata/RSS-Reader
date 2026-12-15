@@ -16,7 +16,6 @@ mod pages {
         pub(crate) mod reducer;
         pub(crate) mod request_lifecycle;
         pub(crate) mod state;
-        pub(crate) mod write_feedback;
         pub(crate) mod write_lifecycle;
     }
 }

@@ -2,6 +2,7 @@ use super::{facade::EntriesPageFacade, intent::EntriesPageIntent, state::EntryGr
 use crate::components::status_banner::StatusBanner;
 use crate::components::{entry_filters::EntryFilters, icon::Icon};
 use dioxus::prelude::*;
+use rssr_presentation::article_list::labels;
 
 pub(super) fn render_entry_controls(
     facade: &EntriesPageFacade,
@@ -18,11 +19,7 @@ pub(super) fn render_entry_controls(
     let time_mode = facade.clone();
     let archive = facade.clone();
     let clear = facade.clone();
-    let count_label = if facade.selected_count() > 0 {
-        format!("已选 {}", facade.selected_count())
-    } else {
-        format!("{} 篇", facade.visible_entries_len())
-    };
+    let count_label = labels::count_label(facade.selected_count(), facade.visible_entries_len());
     rsx! {
         div { class: "entries-toolbar",
             div { class: "entries-toolbar-title",
@@ -83,7 +80,7 @@ pub(super) fn render_entry_pagination_controls(facade: &EntriesPageFacade) -> El
     rsx! {
         nav { "data-layout": "entry-pagination", "aria-label": "文章分页",
             div { class: "sr-only", "data-layout": "entry-pagination-summary",
-                "第 {facade.page_start()}-{facade.page_end()} 篇，共 {facade.visible_entries_len()} 篇"
+                {labels::page_summary(facade.page_start(), facade.page_end(), facade.visible_entries_len())}
             }
             div { "data-layout": "entry-pagination-actions",
                 button {

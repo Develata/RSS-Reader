@@ -17,13 +17,12 @@ pub(crate) mod reducer;
 mod request_lifecycle;
 mod session;
 pub(crate) mod state;
-mod write_feedback;
 #[cfg(test)]
 mod write_lifecycle;
 
 use dioxus::prelude::*;
 use rssr_presentation::{
-    article_list::{EmptyEntriesReason, FilterFeedback, query_title},
+    article_list::{EmptyEntriesReason, FilterFeedback, labels, query_title},
     navigation::back::ListOverlay,
 };
 
@@ -149,7 +148,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                         message: facade.status_message().to_string(),
                         tone: facade.status_tone().to_string(),
                         announce: true,
-                        visually_hidden: facade.entries_loaded() && facade.status_tone() == "info",
+                        visually_hidden: labels::announcement_only(facade.entries_loaded(), facade.status_tone()),
                     }
                     if facade.entries_is_empty() {
                         if facade.entries_loaded() {

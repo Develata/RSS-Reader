@@ -6,6 +6,7 @@ use crate::pages::entries_page::{
     state::EntryGroupingMode,
 };
 use dioxus::prelude::*;
+use rssr_presentation::directory::{branch_toggle_label, compact_count, locate_label};
 
 const VIRTUAL_ARTICLE_THRESHOLD: usize = 80;
 
@@ -156,14 +157,13 @@ fn article_rows(
 
 fn branch_toggle(state: &DirectoryState, anchor: &str, title: &str) -> Element {
     let open = state.is_open(anchor);
-    let verb = if open { "收起" } else { "展开" };
     rsx! {
         button {
             r#type: "button", class: "workspace-icon-button directory-branch-toggle",
             "data-layout": "entry-directory-branch-toggle", "data-directory-anchor": anchor,
             "data-can-toggle": "true", "data-open": boolean(open),
             aria_expanded: boolean(open), aria_controls: "directory-articles-{anchor}",
-            aria_label: "{verb}{title}的文章",
+            aria_label: branch_toggle_label(open, title),
         }
     }
 }
@@ -186,7 +186,7 @@ pub(super) fn DirectoryArticle(
             "data-virtual-prev": window_index.and_then(|index| index.checked_sub(1)),
             "data-virtual-next": window_index.filter(|index| index + 1 < window_count).map(|index| index + 1),
             "data-active": boolean(active), aria_current: if active { "location" } else { "false" },
-            aria_label: "定位文章：{title}", title,
+            aria_label: locate_label(title), title,
             span { "data-slot": "entry-directory-title", "{title}" }
         }
     }
@@ -240,8 +240,4 @@ fn branch_link(state: &DirectoryState, group: &str, branch: &ArticleBranch<'_>) 
             span { "data-slot": "entry-directory-meta", title: branch.subtitle, "{compact_count(branch.subtitle)}" }
         }
     }
-}
-
-fn compact_count(subtitle: &str) -> &str {
-    subtitle.strip_suffix("篇文章").unwrap_or(subtitle).trim()
 }

@@ -43,8 +43,7 @@ pub(super) fn PullRefresh() -> Element {
     };
     rsx! {
         output { "data-slot": "pull-refresh", "data-state": state, role: "status", aria_live: "polite",
-            if phase == Phase::Armed { "松开刷新" }
-            else if phase == Phase::Pulling { "继续下拉刷新" }
+            if let Some(message) = phase.announcement() { "{message}" }
         }
     }
 }

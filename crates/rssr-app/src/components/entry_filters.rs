@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use rssr_domain::{ReadFilter, StarredFilter};
 use std::collections::BTreeSet;
 
-use rssr_presentation::article_list::{Selection, SourceFilterDraft};
+use rssr_presentation::article_list::{Selection, SourceFilterDraft, labels};
 
 #[component]
 pub fn EntryFilters(
@@ -62,6 +62,7 @@ fn SourceChooser(
             draft.write().reconcile(urls);
         }
     });
+    let caption = labels::source_caption(selected_feed_urls.len());
     let selection = draft.read().selection();
     let all_selected = selection == Selection::All;
     let open_urls = all_urls.clone();
@@ -83,10 +84,10 @@ fn SourceChooser(
     );
     rsx! {
         button { id: "source-filter-trigger", r#type: "button", class: "source-filter-trigger", aria_haspopup: "dialog", aria_expanded: open(),
-            aria_label: if selected_feed_urls.is_empty() { "筛选来源：全部来源".to_string() } else { format!("筛选来源：已选 {} 个", selected_feed_urls.len()) },
+            aria_label: labels::source_filter_name(&caption),
             title: "筛选来源", "data-active": !selected_feed_urls.is_empty(), "data-action": "open-source-filter",
             onclick: move |_| { draft.set(SourceFilterDraft::begin(open_urls.clone(), &applied_urls)); open.set(true); },
-            span { if selected_feed_urls.is_empty() { "全部来源" } else { "已选 {selected_feed_urls.len()} 个" } }
+            span { "{caption}" }
             Icon { name: "chevron-down" }
         }
         if open() {
@@ -108,7 +109,7 @@ fn SourceChooser(
                           rsx! { label { key: "{id}", class: "source-choice", "data-layout": "entry-filters-source-chip",
                             input { r#type: "checkbox", checked, aria_label: "{title}", aria_describedby: "source-unread-{id}", "data-field": "entry-source-filter", onchange: move |event| draft.write().set_selected(&url, event.checked()) }
                             span { "{title}" }
-                            small { id: "source-unread-{id}", "data-slot": "entry-filters-source-unread-count", aria_label: "未读 {unread} 篇", "· {unread}" }
+                            small { id: "source-unread-{id}", "data-slot": "entry-filters-source-unread-count", aria_label: labels::unread_description(*unread), "· {unread}" }
                           } }
                         }
                     }

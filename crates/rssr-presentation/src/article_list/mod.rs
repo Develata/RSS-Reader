@@ -2,6 +2,7 @@
 
 mod feedback;
 pub mod groups;
+pub mod labels;
 pub mod projection;
 mod requests;
 mod selection;

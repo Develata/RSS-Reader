@@ -103,6 +103,22 @@ pub enum EntriesPageIntent {
 }
 
 impl EntriesPageIntent {
+    /// State patches do not produce notices. A receipt's existing error class/tone
+    /// survives navigation, including an uncertain outcome which must not be retried.
+    pub fn into_detached_notice(self) -> Option<(String, String)> {
+        if let Some(failure) = self.failure() {
+            return Some((failure.message(), failure.tone().to_owned()));
+        }
+        match self {
+            EntriesPageIntent::SetStatus { message, tone } => Some((message, tone)),
+            EntriesPageIntent::SelectionApplied { action, count, .. } => Some((
+                crate::article_writes::selection_applied_message(action, count),
+                "success".to_owned(),
+            )),
+            _ => None,
+        }
+    }
+
     pub fn changes_read(&self) -> bool {
         matches!(self, Self::PatchEntryFlags { is_read: Some(_), .. })
     }

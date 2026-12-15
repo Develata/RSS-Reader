@@ -48,6 +48,16 @@ pub enum Phase {
     Armed,
 }
 
+impl Phase {
+    pub fn announcement(self) -> Option<&'static str> {
+        match self {
+            Self::Idle => None,
+            Self::Pulling => Some("继续下拉刷新"),
+            Self::Armed => Some("松开刷新"),
+        }
+    }
+}
+
 struct Tracking {
     start: Point,
     last_y: f64,
