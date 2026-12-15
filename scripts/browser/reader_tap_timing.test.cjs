@@ -5,6 +5,49 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright/test');
 const { observeSearchTap } = require('./android_search_tap.cjs');
+const { tapVisible } = require('./reader_controls_scenarios.cjs');
+
+test('Android tap queues release before the start receipt and awaits both receipts', async () => {
+  const point = {x: 196.55, y: 365.2};
+  const paragraph = {evaluate: async () => point};
+  const sent = [];
+  const start = Promise.withResolvers();
+  const end = Promise.withResolvers();
+  const session = {
+    send(method, params) {
+      assert.equal(method, 'Input.dispatchTouchEvent');
+      sent.push(params);
+      return params.type === 'touchStart' ? start.promise : end.promise;
+    },
+  };
+  let finished = false;
+  const trace = {};
+  const tap = tapVisible(null, paragraph, session, trace).then(() => { finished = true; });
+  await new Promise(setImmediate);
+  assert.deepEqual(sent, [
+    {type: 'touchStart', touchPoints: [point]},
+    {type: 'touchEnd', touchPoints: []},
+  ]);
+  end.resolve();
+  await new Promise(setImmediate);
+  assert.equal(finished, false);
+  start.resolve();
+  await tap;
+  const {touchStart, touchEnd} = trace.dispatch;
+  assert.ok(touchStart.sent <= touchEnd.sent && touchEnd.sent <= touchEnd.ack && touchEnd.ack <= touchStart.ack);
+});
+
+test('Android tap reports either protocol failure without retrying', async () => {
+  for (const fail of ['touchStart', 'touchEnd']) {
+    const sent = [];
+    const session = {async send(method, {type}) {
+      sent.push(type);
+      if (type === fail) throw new Error(fail);
+    }};
+    await assert.rejects(tapVisible(null, {evaluate: async () => ({x: 2, y: 3})}, session), {message: fail});
+    assert.deepEqual(sent, ['touchStart', 'touchEnd']);
+  }
+});
 
 test('reader tap after search dismissal', async t => {
   const script = await fs.readFile(path.join(__dirname,
@@ -13,6 +56,8 @@ test('reader tap after search dismissal', async t => {
   t.after(() => browser.close());
 
   for (const [name, elapsed, hidden, interrupt] of [
+    ['early tap after Escape', 30.8, true],
+    ['same target with a delayed release', 461.9, false],
     ['observed in-range click', 219.4, true],
     ['inclusive limit', 450, true],
     ['late click after a quick pointerup', 450.1, false, 'late-click'],

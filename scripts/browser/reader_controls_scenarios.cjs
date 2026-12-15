@@ -29,12 +29,19 @@ async function pointOn(node) {
   });
 }
 
-async function tapVisible(page, node, touchSession) {
+async function tapVisible(page, node, touchSession, trace) {
   const pt = await pointOn(node);
-  if (touchSession) {
-    await touchSession.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [pt]});
-    await touchSession.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
-  } else await page.mouse.click(pt.x, pt.y);
+  if (!touchSession) return page.mouse.click(pt.x, pt.y);
+  const dispatch = {};
+  if (trace) trace.dispatch = dispatch;
+  const send = async (type, touchPoints) => {
+    dispatch[type] = {sent: performance.now()};
+    await touchSession.send('Input.dispatchTouchEvent', {type, touchPoints});
+    dispatch[type].ack = performance.now();
+  };
+  // Queue in order on one CDP session, as Playwright does for a touchscreen tap.
+  // Waiting for touchStart first can turn a slow WebView reply into a long press.
+  await Promise.all([send('touchStart', [pt]), send('touchEnd', [])]);
 }
 
 async function readerControls({page, openReader, ready, entries, check, capture, touch = false, searchTap}) {
@@ -46,7 +53,7 @@ async function readerControls({page, openReader, ready, entries, check, capture,
   const key = () => page.locator('[data-page="reader"]').getAttribute('data-position-key');
   const touchSession = touch ? await page.context().newCDPSession(page) : null;
   const finger = (type, points) => touchSession.send('Input.dispatchTouchEvent', {type, touchPoints: points});
-  const tap = node => tapVisible(page, node, touchSession);
+  const tap = (node, trace) => tapVisible(page, node, touchSession, trace);
   try {
     await check('controls-tap', async () => {
       await expectBars(page, true);
@@ -143,7 +150,7 @@ async function readerControls({page, openReader, ready, entries, check, capture,
       await observeSearchTap(paragraph, searchTap, async () => {
         await closeSearch();
         await center();
-        await tap(paragraph);
+        await tap(paragraph, searchTap);
         await expectBars(page, false);
       });
       assert.ok(searchTap.events, searchTap.captureError);
