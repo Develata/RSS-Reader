@@ -150,7 +150,7 @@ xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/linux
 ## 离线复核与反例
 
 - Windows 返回和阅读套件逐次读取 WebView 的实际宽度，必须覆盖 1280 与 390。文件面板不受这两档宽度约束。Windows 各套件必须使用同一 EXE，Android 隔离包也只允许一个安装包摘要，正式包的摘要须与之不同。报告标注同一源码 SHA 仍须比较二进制摘要。
-- W02 在调试构建上检查 `processes/reader/app.log` 并记录日志摘要。阅读页标记回执若出现 Dioxus `__copy_value_hoisted` 警告，即使界面断言通过也判该项无效。缺少日志同样无法核验。其余页面的日志与 W04 手势断言分开处理。
+- W02 在调试构建上检查 `processes/reader/app.log` 并记录日志摘要。阅读页标记回执若出现 Dioxus `__copy_value_hoisted` 警告，即使界面断言通过也判该项无效。日志缺失、为空或仅有空白均无法核验。其余页面的日志与 W04 手势断言分开处理。
 - [macOS 离线核对](../../scripts/macos_ui_evidence.py)读取本次报告绑定的 AX 文件。P04 将 SQLite 的自定义 CSS 和其余设置分开计算摘要，保留进入前、预览、保存和重进四次读数。用本次源码的预设文件重算预期 CSS。启动失败保留进程退出信息及 `app.log`，未进入的流程记作 `missing`。
 - 先看 `workflows` 中每条流程的判定。单条记录声称通过却缺少对应读数时，该条记作 `invalid`，具体差异在 `sources.<代号>.evidenceErrors`。同一套件内其余可独立核对的操作保留各自结论。整套执行中止、构建身份错误仍按整份报告处理。历史证据使用原提交的判定器。
 - E01 的离页停止轮询另有原生 Rust 对照。用 `cargo test --locked -p rssr-infra --lib http_backend::tests::` 运行，确认日志中实际出现 `a_wait_given_up_between_polls_polls_no_more`。相同的等待在取消后不再发请求，未取消时继续轮询。此项与 E01 的正式浏览器验证分开，不另计一条 UI 流程。

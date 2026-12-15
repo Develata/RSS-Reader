@@ -605,7 +605,7 @@ class WorkflowResultsTests(unittest.TestCase):
         log = self.root / "processes/reader/app.log"
         log.parent.mkdir(parents=True)
         warning = b"WARN dioxus_signals::warnings::__copy_value_hoisted: A Copy Value created in "
-        for raw, expected in [(None, "invalid"),
+        for raw, expected in [(None, "invalid"), (b"", "invalid"), (b" \r\n", "invalid"),
                               (warning + b"rssr_app::pages::reader_page::ReaderPage\r\n", "invalid"),
                               (warning + b"another_page\r\nINFO reader_page\r\n", "passed")]:
             with self.subTest(log=raw):

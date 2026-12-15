@@ -192,6 +192,8 @@ def verify_observation(source, row, data, directory):
         # Both widths share a process. Check the same diagnostic line, not the
         # example source printed underneath or a warning from another page.
         log = (directory.parents[1] / "processes/reader/app.log").read_bytes()
+        if not log.strip():
+            raise ValueError("empty Windows reader process log")
         hoists = sum(b"dioxus_signals::warnings::__copy_value_hoisted" in line and b"reader_page" in line
                      for line in log.splitlines())
         if hoists:
