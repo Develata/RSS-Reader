@@ -4,19 +4,8 @@ use std::sync::Arc;
 pub(crate) use rssr_presentation::reader::ReaderFlag;
 use rssr_presentation::reader::{ReaderLoad, ReaderMetadata, ReaderVisit};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ReaderPageLoadedContent {
-    pub(crate) title: String,
-    pub(crate) body_text: String,
-    pub(crate) body_html: Option<String>,
-    pub(crate) source: String,
-    pub(crate) author: Option<String>,
-    pub(crate) original_url: Option<String>,
-    pub(crate) published_at: String,
-    pub(crate) navigation_state: ReaderNavigation,
-    pub(crate) is_read: bool,
-    pub(crate) is_starred: bool,
-}
+#[cfg(test)]
+pub(crate) use rssr_presentation::commands::ReaderPageLoadedContent;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ReaderPageState {

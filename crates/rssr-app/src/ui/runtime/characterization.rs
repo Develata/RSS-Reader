@@ -21,11 +21,11 @@ use rssr_infra::store::LibraryStore;
 use super::execute_ui_command;
 use crate::bootstrap::AppServices;
 use crate::pages::feeds_page::intent::FeedsPageIntent;
-use crate::ui::commands::{
+use crate::ui::UiIntent;
+use crate::ui::runtime::backend::test_host;
+use crate::ui::{
     EntriesCommand, FeedsCommand, ReaderCommand, SettingsCommand, ShellCommand, UiCommand,
 };
-use crate::ui::runtime::backend::test_host;
-use crate::ui::snapshot::UiIntent;
 
 /// A 1×1 PNG.
 const PIXEL_PNG: &[u8] = &[
@@ -406,6 +406,45 @@ fn library() -> Arc<AppServices> {
     .join()
     .expect("open");
     AppServices::over(store)
+}
+
+// The transcript's later config imports restore the all-entries startup view.
+// Keep a separate library where the last subscription still determines startup.
+#[tokio::test(flavor = "current_thread")]
+async fn a_remembered_subscription_keeps_its_id_through_the_host_route_mapping() {
+    use crate::router::AppRoute;
+    use rssr_presentation::navigation::Destination;
+
+    let server = Server::start();
+    let backend = library().backend();
+    backend.add_subscription(&server.url("/a.xml"), None).await.unwrap();
+    backend.add_subscription(&server.url("/b.xml"), None).await.unwrap();
+    let feed_id = backend
+        .load_feeds_snapshot()
+        .await
+        .unwrap()
+        .feeds
+        .iter()
+        .map(|feed| feed.id)
+        .max()
+        .unwrap();
+    assert!(feed_id > 1);
+    backend.remember_opened_feed(feed_id).await.unwrap();
+    backend
+        .update_settings(SettingsPatch {
+            startup_view: Some(StartupView::LastFeed),
+            ..SettingsPatch::default()
+        })
+        .await
+        .unwrap();
+
+    let _host = test_host::install(backend);
+    let result = execute_ui_command(UiCommand::Shell(ShellCommand::ResolveStartupRoute)).await;
+    let [UiIntent::StartupRouteResolved(destination)] = &result[..] else {
+        panic!("expected only the startup destination")
+    };
+    assert_eq!(*destination, Destination::FeedEntries { feed_id });
+    assert_eq!(AppRoute::from(*destination), AppRoute::FeedEntriesPage { feed_id });
 }
 
 #[tokio::test(flavor = "current_thread")]

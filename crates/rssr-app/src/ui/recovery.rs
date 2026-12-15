@@ -97,8 +97,8 @@ mod wrapper_tests {
     use rssr_api::{BackendError, ErrorCode};
 
     use super::{APP_RECOVERY, AppRecovery, run_ui_command};
-    use crate::ui::commands::{ReaderCommand, ShellCommand, UiCommand};
     use crate::ui::runtime::{backend::test_host, fake_backend::Scripted};
+    use crate::ui::{ReaderCommand, ShellCommand, UiCommand};
 
     fn app() -> Element {
         rsx! {}

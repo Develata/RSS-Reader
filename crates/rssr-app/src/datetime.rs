@@ -3,40 +3,21 @@
 mod date;
 
 pub(crate) use date::format_date;
-use time::{OffsetDateTime, UtcOffset, macros::format_description};
+use rssr_presentation::commands::format_timestamp;
+use time::OffsetDateTime;
 
 pub(crate) fn local_timestamp(value: OffsetDateTime) -> OffsetDateTime {
     crate::bootstrap::local_time::at(value)
 }
 
 pub(crate) fn format_datetime(value: Option<OffsetDateTime>) -> Option<String> {
-    value.and_then(|at| format_full(local_timestamp(at)))
-}
-
-fn format_full(at: OffsetDateTime) -> Option<String> {
-    let date = at.format(format_description!("[year]-[month]-[day] [hour]:[minute]")).ok()?;
-    let offset = at.offset();
-    if offset == UtcOffset::UTC {
-        return Some(format!("{date} UTC"));
-    }
-    let seconds = offset.whole_seconds();
-    let magnitude = seconds.unsigned_abs();
-    let mut suffix = format!(
-        "UTC{}{:02}:{:02}",
-        if seconds < 0 { '-' } else { '+' },
-        magnitude / 3600,
-        magnitude / 60 % 60
-    );
-    if !magnitude.is_multiple_of(60) {
-        suffix.push_str(&format!(":{:02}", magnitude % 60));
-    }
-    Some(format!("{date} {suffix}"))
+    value.and_then(|at| format_timestamp(local_timestamp(at)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use time::format_description::well_known::Rfc3339;
+    use time::{UtcOffset, format_description::well_known::Rfc3339};
 
     #[test]
     fn offsets_cross_days_and_preserve_fractional_hours() {
@@ -49,7 +30,7 @@ mod tests {
         ] {
             let local = instant.to_offset(UtcOffset::from_whole_seconds(seconds).unwrap());
             assert_eq!(format_date(Some(local)).as_deref(), Some(date));
-            assert_eq!(format_full(local).as_deref(), Some(full));
+            assert_eq!(format_timestamp(local).as_deref(), Some(full));
         }
     }
 

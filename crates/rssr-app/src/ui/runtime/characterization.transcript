@@ -1,5 +1,5 @@
 ## startup route, empty
-StartupRouteResolved(StartupRouteSnapshot { route: EntriesPage })
+StartupRouteResolved(Entries)
 ## feeds snapshot, empty
 FeedsPage(SnapshotLoaded(Ok(FeedsPageSnapshot { unread_count: 0, archived_count: 0, feeds: [], feed_count: 0, entry_count: 0, fingerprint: ConfigFingerprint(<1>) })))
 ## add feed a
@@ -141,7 +141,7 @@ SettingsPage(SetStatus { message: "已停用 WebDAV 自动同步，并删除保�
 Failed(UiFailure { action: "上传配置", error: BackendError { code: InvalidInput, message: "还没有保存 WebDAV 自动同步的端点", request_id: None, reason: None } })
 ## await startup sync, none
 ## startup route, last feed
-StartupRouteResolved(StartupRouteSnapshot { route: EntriesPage })
+StartupRouteResolved(Entries)
 ## remove feed 2
 FeedsPage(SetStatus { message: "已删除订阅：Feed B", tone: "info" })
 FeedsPage(BumpReload)

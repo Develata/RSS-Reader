@@ -16,11 +16,11 @@ use crate::pages::feeds_page::{
     intent::FeedsPageIntent, reducer::reduce_feeds_page_intent, state::FeedsPageState,
 };
 use crate::ui::UiIntent;
-use crate::ui::commands::{
+use crate::ui::runtime::backend::test_host;
+use crate::ui::{
     EntriesCommand, FeedsCommand, ReaderCommand, SettingsCommand, ShellCommand, UiCommand,
 };
-use crate::ui::failure::TONE_UNKNOWN;
-use crate::ui::runtime::backend::test_host;
+use rssr_presentation::commands::TONE_UNKNOWN;
 
 /// What each page's read-only refresh issues: the shell's settings, the entries page's
 /// preferences and list, the subscriptions, the settings page's settings, the reader's entry.

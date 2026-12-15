@@ -458,7 +458,7 @@ fn startup_resolution(intents: Vec<UiIntent>) -> (Option<AppRoute>, Option<UiFai
     let (mut route, mut failure) = (None, None);
     for intent in intents {
         match intent {
-            UiIntent::StartupRouteResolved(snapshot) => route = Some(snapshot.route),
+            UiIntent::StartupRouteResolved(destination) => route = Some(destination.into()),
             UiIntent::Failed(failed) => failure = Some(failed),
             _ => {}
         }
@@ -479,7 +479,7 @@ mod tests {
     use crate::ui::runtime::{backend::test_host, fake_backend::Scripted};
 
     use super::ManualRefreshState;
-    use crate::ui::failure::TONE_UNKNOWN;
+    use rssr_presentation::commands::TONE_UNKNOWN;
 
     /// The bodies of the rules whose selector list holds `selector`.
     fn rule_bodies<'a>(stylesheet: &'a str, selector: &'a str) -> impl Iterator<Item = &'a str> {
@@ -887,7 +887,7 @@ mod tests {
     /// (C4b item 2). A plain failure asks for nothing.
     #[tokio::test(flavor = "current_thread")]
     async fn an_unknown_outcome_asks_for_a_reread() {
-        use crate::ui::commands::{SettingsCommand, UiCommand};
+        use crate::ui::{SettingsCommand, UiCommand};
 
         let backend = Scripted::over_new_library();
         let _host = test_host::install(backend.clone());

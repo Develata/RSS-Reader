@@ -3,19 +3,10 @@
 //! the API, application, domain and presentation dependencies.
 #![allow(dead_code)]
 
-#[path = "../src/ui/failure.rs"]
-pub(crate) mod failure;
-mod ui {
-    pub(crate) use crate::failure;
-}
-
-#[path = "../src/pages/settings_page/intent.rs"]
-mod intent;
-
-use intent::SettingsPageIntent;
 use rssr_api::{BackendError, ErrorCode};
 use rssr_application::SettingsPatch;
 use rssr_domain::{DEFAULT_ENTRIES_PAGE_SIZE, ThemeMode, UserSettings};
+use rssr_presentation::commands::{SettingsPageIntent, UiFailure};
 use rssr_presentation::settings::{LoadProjection, NumericField, SaveOutcome, SettingsSession};
 
 fn revisions(session: &SettingsSession) -> [u64; 4] {
@@ -102,7 +93,7 @@ fn failed_save_restores_edits_over_the_current_source_after_releasing_a_held_rea
             form.edit_numeric(NumericField::EntriesPageSize, "90");
             let loaded = UserSettings { refresh_interval_minutes: 60, ..Default::default() };
             assert!(form.finish_load(read, Some(loaded.clone())).is_none());
-            let event = SettingsPageIntent::Failed(failure::UiFailure::new(
+            let event = SettingsPageIntent::Failed(UiFailure::new(
                 "保存设置",
                 BackendError::new(code, "请重新读取确认"),
             ))

@@ -23,5 +23,3 @@ pub(crate) fn use_host_webview_settings() {
     #[cfg(target_os = "linux")]
     native_document::use_direct_wheel_scrolling();
 }
-
-pub(crate) use rssr_application::AddSubscriptionOutcome;

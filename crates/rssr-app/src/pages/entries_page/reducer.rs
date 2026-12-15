@@ -243,7 +243,7 @@ mod tests {
     use rssr_domain::{EntrySummary, ReadFilter, StarredFilter};
 
     use super::super::{
-        intent::EntriesPageIntent,
+        intent::{self, EntriesPageIntent},
         state::{EntriesPageState, EntryGroupingMode},
     };
     use super::reduce_entries_page_intent;
@@ -288,10 +288,7 @@ mod tests {
         assert!(state.selection.ids().is_empty());
         reduce_entries_page_intent(&mut state, EntriesPageIntent::TogglePageSelection);
         assert_eq!(state.selection.ids().iter().copied().collect::<Vec<_>>(), vec![3, 4]);
-        reduce_entries_page_intent(
-            &mut state,
-            EntriesPageIntent::set_read_filter(ReadFilter::UnreadOnly),
-        );
+        reduce_entries_page_intent(&mut state, intent::set_read_filter(ReadFilter::UnreadOnly));
         assert!(state.selection.ids().is_empty());
     }
 
@@ -437,7 +434,7 @@ mod tests {
 
         reduce_entries_page_intent(
             &mut state,
-            EntriesPageIntent::set_starred_filter(rssr_domain::StarredFilter::StarredOnly),
+            intent::set_starred_filter(rssr_domain::StarredFilter::StarredOnly),
         );
 
         assert_eq!(state.current_page, FIRST_PAGE_NUMBER);
@@ -625,10 +622,7 @@ mod tests {
     #[test]
     fn a_reread_keeps_preferences_the_page_has_not_saved() {
         let mut state = loaded_page(ReadFilter::All);
-        reduce_entries_page_intent(
-            &mut state,
-            EntriesPageIntent::set_read_filter(ReadFilter::ReadOnly),
-        );
+        reduce_entries_page_intent(&mut state, intent::set_read_filter(ReadFilter::ReadOnly));
         reread(&mut state, ReadFilter::UnreadOnly, 3);
         assert_eq!(state.browsing.read_filter, ReadFilter::ReadOnly);
         assert_eq!(
@@ -665,10 +659,7 @@ mod tests {
 
         let mut chosen = EntriesPageState::new();
         unavailable(&mut chosen);
-        reduce_entries_page_intent(
-            &mut chosen,
-            EntriesPageIntent::set_read_filter(ReadFilter::ReadOnly),
-        );
+        reduce_entries_page_intent(&mut chosen, intent::set_read_filter(ReadFilter::ReadOnly));
         reread(&mut chosen, ReadFilter::UnreadOnly, 3);
         assert!(chosen.preferences_load.is_loaded(), "ready again (review C4B-B-R2-06)");
         assert_eq!(chosen.browsing.read_filter, ReadFilter::ReadOnly, "the user's filters stay");

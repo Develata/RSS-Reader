@@ -21,10 +21,11 @@ use crate::pages::reader_page::{
     facade::present_status, intent::ReaderPageIntent, reducer::reduce_reader_page_intent,
     state::ReaderPageState,
 };
-use crate::ui::commands::{EntriesCommand, FeedsCommand, ReaderCommand, ShellCommand, UiCommand};
+use crate::ui::UiIntent;
 use crate::ui::recovery::{AppRecovery, required};
 use crate::ui::runtime::backend::test_host;
-use crate::ui::{UiIntent, failure::TONE_UNKNOWN};
+use crate::ui::{EntriesCommand, FeedsCommand, ReaderCommand, ShellCommand, UiCommand};
+use rssr_presentation::commands::TONE_UNKNOWN;
 
 /// One class of failure: the error, the status tone it gets, whether its outcome is unknown, and
 /// what it asks of the whole app.

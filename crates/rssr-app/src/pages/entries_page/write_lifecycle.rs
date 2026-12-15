@@ -2,7 +2,8 @@
 #[cfg(test)]
 mod tests {
     use super::super::{
-        intent::EntriesPageIntent, reducer::reduce_entries_page_intent as reduce,
+        intent::{self, EntriesPageIntent},
+        reducer::reduce_entries_page_intent as reduce,
         state::EntriesPageState,
     };
     use rssr_domain::EntryBatchAction;
@@ -197,7 +198,7 @@ mod tests {
         let mut state = state();
         reduce(&mut state, EntriesPageIntent::ToggleSelected(1));
         let request = start_bulk(&mut state, true);
-        reduce(&mut state, EntriesPageIntent::set_read_filter(ReadFilter::UnreadOnly));
+        reduce(&mut state, intent::set_read_filter(ReadFilter::UnreadOnly));
         reduce(&mut state, EntriesPageIntent::CancelBulk);
         assert!(state.writes.batch_busy());
         let effects = request.complete(

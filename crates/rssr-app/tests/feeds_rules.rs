@@ -1,13 +1,13 @@
 //! Compile the subscription state transitions, task ownership and receipts with the real commands.
 #![allow(dead_code)] // Other commands and host-facing accessors also exist in these modules.
 
-#[path = "../src/ui/commands/mod.rs"]
-mod commands;
 #[path = "../src/ui/failure.rs"]
 pub(crate) mod failure;
 mod ui {
-    pub(crate) use crate::commands::{FeedsCommand, SettingsCommand, ShellCommand, UiCommand};
     pub(crate) use crate::failure;
+    pub(crate) use rssr_presentation::commands::{
+        FeedsCommand, SettingsCommand, ShellCommand, UiCommand,
+    };
 }
 
 #[path = "../src/pages/feeds_page/intent.rs"]
