@@ -5,7 +5,7 @@ pub(crate) use rssr_presentation::directory::{
 use std::collections::BTreeMap;
 use time::OffsetDateTime;
 
-use crate::datetime::format_date;
+use rssr_presentation::datetime::format_date;
 use rssr_presentation::pagination::page_for_index;
 
 /// 分组键：条目在**完整可见列表**中的下标，加上分组真正依赖的那几个字段。
@@ -556,7 +556,10 @@ mod tests {
         assert_eq!(groups[0].dates.len(), 1);
         let date = &groups[0].dates[0];
         assert_eq!(date.title, "2026-04-02");
-        assert_eq!(Some(date.title.clone()), crate::datetime::format_date(entries[0].published_at));
+        assert_eq!(
+            Some(date.title.clone()),
+            rssr_presentation::datetime::format_date(entries[0].published_at)
+        );
         assert_eq!(date.subtitle, "3 篇文章");
         let source = date.sources.iter().find(|source| source.title == "来源 甲").unwrap();
         assert_eq!(source.target_page, 4);

@@ -1,14 +1,12 @@
 //! What the user reads about WebDAV automatic synchronization: the settings page's last result
 //! and the shell's notice after the start (`docs/design/webdav-auto-sync.md`).
 
-use rssr_application::{RemoteSyncOutcome, RemoteSyncReport, RemoteSyncTrigger};
+use super::{DOWNLOAD_CONFIRMATION, Profile, ProfileUpdate};
+use crate::{datetime::format_timestamp, shell::settings_read::StartupSync};
+use rssr_application::{RemoteSyncOutcome, RemoteSyncReport, RemoteSyncTrigger, RemoteSyncView};
+use time::OffsetDateTime;
 
-use rssr_presentation::{
-    settings::webdav::DOWNLOAD_CONFIRMATION, shell::settings_read::StartupSync,
-};
-
-/// What a synchronization did, as one sentence.
-pub(crate) fn outcome_text(outcome: &RemoteSyncOutcome) -> String {
+fn outcome_text(outcome: &RemoteSyncOutcome) -> String {
     match outcome {
         RemoteSyncOutcome::UpToDate => "两边配置一致，无需传输。".to_string(),
         RemoteSyncOutcome::Pushed { exported_feed_count } => {
@@ -35,7 +33,7 @@ pub(crate) fn outcome_text(outcome: &RemoteSyncOutcome) -> String {
 }
 
 /// Whether the user has to act (choose a direction) or should know it failed.
-pub(crate) fn needs_attention(outcome: &RemoteSyncOutcome) -> bool {
+fn needs_attention(outcome: &RemoteSyncOutcome) -> bool {
     matches!(
         outcome,
         RemoteSyncOutcome::NeedsChoice
@@ -63,25 +61,55 @@ fn report_body(report: &RemoteSyncReport) -> String {
 }
 
 /// The settings page's line about the last synchronization.
-pub(crate) fn report_text(report: &RemoteSyncReport) -> String {
-    let at = crate::datetime::format_datetime(Some(report.at)).unwrap_or_default();
+fn report_text(
+    report: &RemoteSyncReport,
+    local_time: impl FnOnce(OffsetDateTime) -> OffsetDateTime,
+) -> String {
+    let at = format_timestamp(local_time(report.at)).unwrap_or_default();
     format!("最近一次（{}，{at}）：{}", trigger_text(report.trigger), report_body(report))
 }
 
 /// Whether the report needs the user: a direction to choose, a failure, or a base not stored.
-pub(crate) fn report_needs_attention(report: &RemoteSyncReport) -> bool {
+fn report_needs_attention(report: &RemoteSyncReport) -> bool {
     report.unrecorded || needs_attention(&report.outcome)
 }
 
-pub(crate) fn startup_plan(report: &RemoteSyncReport) -> StartupSync {
+pub fn startup_plan(report: &RemoteSyncReport) -> StartupSync {
     StartupSync::plan(
         matches!(report.outcome, RemoteSyncOutcome::Pulled { .. }),
         report_needs_attention(report),
     )
 }
 
-pub(crate) fn startup_text(report: &RemoteSyncReport) -> String {
+pub fn startup_text(report: &RemoteSyncReport) -> String {
     format!("WebDAV 自动同步：{}", report_body(report))
+}
+
+/// Present a saved profile without reinterpreting its endpoint or exposing credentials.
+pub fn summary(
+    view: RemoteSyncView,
+    local_time: impl FnOnce(OffsetDateTime) -> OffsetDateTime,
+) -> ProfileUpdate {
+    let profile = if let Some(problem) = view.problem {
+        Profile::Damaged(problem)
+    } else if let Some(saved) = view.profile {
+        let status = match &saved.last_report {
+            Some(report) => report_text(report, local_time),
+            None if saved.has_base => String::new(),
+            None => "尚未同步：请先手动上传或下载一次，之后会自动同步。".to_string(),
+        };
+        Profile::Saved {
+            endpoint: saved.endpoint,
+            remote_path: saved.remote_path,
+            status,
+            attention: saved.last_report.as_ref().is_some_and(report_needs_attention),
+        }
+    } else if view.available {
+        Profile::Unsaved
+    } else {
+        Profile::Unavailable
+    };
+    ProfileUpdate { profile, syncing: view.syncing }
 }
 
 #[cfg(test)]
@@ -130,8 +158,10 @@ mod tests {
 
     #[test]
     fn a_report_names_its_trigger_and_result() {
-        let text = report_text(&report(RemoteSyncOutcome::Failed { message: "离线".into() }));
-        assert!(text.starts_with("最近一次（启动后，"), "{text}");
-        assert!(text.ends_with("同步失败：离线"), "{text}");
+        let text =
+            report_text(&report(RemoteSyncOutcome::Failed { message: "离线".into() }), |at| {
+                at.to_offset(time::UtcOffset::from_hms(-3, -30, 0).unwrap())
+            });
+        assert_eq!(text, "最近一次（启动后，1969-12-31 20:30 UTC-03:30）：同步失败：离线");
     }
 }

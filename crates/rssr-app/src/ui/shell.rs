@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 use dioxus_router::Navigator;
 use rssr_presentation::navigation::{Destination, EntrySearch, NavAction, NavCommand, NavMode};
 
+use rssr_presentation::settings::webdav::report;
 use rssr_presentation::shell::{
     JobNotice, JobNotices, LibraryRereads, ManualRefresh, ManualRefreshState,
     settings_read::{ReadMode, ReadTrigger, SettingsReadLifecycle},
@@ -224,16 +225,13 @@ impl AppShellState {
                 let UiIntent::StartupSyncFinished(report) = intent else {
                     continue;
                 };
-                let plan = crate::ui::remote_sync_text::startup_plan(&report);
+                let plan = report::startup_plan(&report);
                 if plan.reread {
                     // The revision subscriber already owns the settings reread.
                     self.reread_now();
                 }
                 if let Some(tone) = plan.notice_tone {
-                    self.report_job(
-                        crate::ui::remote_sync_text::startup_text(&report),
-                        tone.into(),
-                    );
+                    self.report_job(report::startup_text(&report), tone.into());
                 }
             }
         });

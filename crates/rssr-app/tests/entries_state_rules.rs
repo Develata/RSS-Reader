@@ -1,9 +1,6 @@
 //! Compile the production list state, request lifecycles and grouped projections together.
 #![allow(dead_code)] // Some accessors and intents are only used by the host.
 
-#[path = "../src/datetime/date.rs"]
-mod datetime;
-
 #[path = "../src/ui"]
 mod ui {
     pub(crate) mod failure;

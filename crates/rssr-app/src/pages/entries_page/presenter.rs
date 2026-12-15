@@ -932,7 +932,10 @@ mod tests {
             assert_eq!(day.entry_cards, cards);
             let entry = cards[0].resolve(&state.entries).unwrap();
             assert_eq!(entry.id, id);
-            assert_eq!(crate::datetime::format_date(entry.published_at).as_deref(), Some(date));
+            assert_eq!(
+                rssr_presentation::datetime::format_date(entry.published_at).as_deref(),
+                Some(date)
+            );
         }
 
         state.browsing.grouping_mode = EntryGroupingMode::Source;

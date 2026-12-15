@@ -6,6 +6,7 @@ pub mod article_writes;
 pub mod browsing_preferences;
 #[cfg(feature = "command-types")]
 pub mod commands;
+pub mod datetime;
 pub mod directory;
 pub mod navigation;
 pub mod pagination;

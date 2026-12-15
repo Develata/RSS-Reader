@@ -13,8 +13,9 @@ mod snapshot;
 #[cfg(feature = "commands")]
 mod runtime;
 
+pub use crate::datetime::format_timestamp;
 #[cfg(feature = "commands")]
-pub use runtime::{execute, format_timestamp};
+pub use runtime::execute;
 
 pub use self::{
     entries::{EntriesCommand, EntriesPageIntent},

@@ -1,8 +1,6 @@
 //! Conversion only. The application keeps the endpoint codec and wire types.
 use rssr_application::{RemoteEndpoint, RemoteSyncView, RemoteTarget, SavedRemote};
-use rssr_presentation::settings::webdav::{Input, Profile, ProfileUpdate, Target};
-
-use crate::ui::remote_sync_text::{report_needs_attention, report_text};
+use rssr_presentation::settings::webdav::{Input, ProfileUpdate, Target};
 
 pub(super) fn typed_endpoint(input: &Input) -> Result<RemoteEndpoint, String> {
     let endpoint = rssr_application::endpoint_with_credentials(
@@ -24,26 +22,7 @@ pub(super) fn resolve(target: Target<'_>) -> Result<RemoteTarget, String> {
 }
 
 pub(super) fn summary(view: RemoteSyncView) -> ProfileUpdate {
-    let profile = if let Some(problem) = view.problem {
-        Profile::Damaged(problem)
-    } else if let Some(saved) = view.profile {
-        let status = match &saved.last_report {
-            Some(report) => report_text(report),
-            None if saved.has_base => String::new(),
-            None => "尚未同步：请先手动上传或下载一次，之后会自动同步。".to_string(),
-        };
-        Profile::Saved {
-            endpoint: saved.endpoint,
-            remote_path: saved.remote_path,
-            status,
-            attention: saved.last_report.as_ref().is_some_and(report_needs_attention),
-        }
-    } else if view.available {
-        Profile::Unsaved
-    } else {
-        Profile::Unavailable
-    };
-    ProfileUpdate { profile, syncing: view.syncing }
+    rssr_presentation::settings::webdav::report::summary(view, crate::datetime::local_timestamp)
 }
 
 #[cfg(test)]

@@ -40,7 +40,10 @@ pub(super) async fn execute(
                         snapshot.feed_title,
                         entry.author,
                         entry.url,
-                        entry.published_at.map(local_time).and_then(super::format_timestamp),
+                        entry
+                            .published_at
+                            .map(local_time)
+                            .and_then(crate::datetime::format_timestamp),
                     );
                     let content = ReaderPageLoadedContent {
                         title: metadata.title,

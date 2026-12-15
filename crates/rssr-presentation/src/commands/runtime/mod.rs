@@ -7,7 +7,7 @@ mod shell;
 
 use super::{UiCommand, UiIntent};
 use rssr_api::Backend;
-use time::{OffsetDateTime, UtcOffset, macros::format_description};
+use time::OffsetDateTime;
 
 type Opened<'a> = rssr_api::Result<&'a dyn Backend>;
 type LocalTime = fn(OffsetDateTime) -> OffsetDateTime;
@@ -42,25 +42,4 @@ pub async fn execute(
         UiCommand::Feeds(command) => feeds::execute(backend, command).await,
         UiCommand::Settings(command) => settings::execute(backend, command).await,
     }
-}
-
-/// Display an already localized publication time, including its offset.
-pub fn format_timestamp(at: OffsetDateTime) -> Option<String> {
-    let date = at.format(format_description!("[year]-[month]-[day] [hour]:[minute]")).ok()?;
-    let offset = at.offset();
-    if offset == UtcOffset::UTC {
-        return Some(format!("{date} UTC"));
-    }
-    let seconds = offset.whole_seconds();
-    let magnitude = seconds.unsigned_abs();
-    let mut suffix = format!(
-        "UTC{}{:02}:{:02}",
-        if seconds < 0 { '-' } else { '+' },
-        magnitude / 3600,
-        magnitude / 60 % 60
-    );
-    if !magnitude.is_multiple_of(60) {
-        suffix.push_str(&format!(":{:02}", magnitude % 60));
-    }
-    Some(format!("{date} {suffix}"))
 }

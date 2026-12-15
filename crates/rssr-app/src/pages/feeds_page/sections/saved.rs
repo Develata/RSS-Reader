@@ -6,7 +6,8 @@ use crate::{
 };
 
 use crate::components::icon::Icon;
-use crate::datetime::format_datetime;
+use crate::datetime::local_timestamp;
+use rssr_presentation::datetime::format_timestamp;
 use rssr_presentation::subscriptions::{RefreshState, RefreshSummary};
 
 #[component]
@@ -44,7 +45,7 @@ pub(crate) fn SavedFeedsSection(facade: FeedsPageFacade) -> Element {
 
 fn render_feed_card(feed: &rssr_domain::FeedSummary, facade: FeedsPageFacade) -> Element {
     let feed_id = feed.id;
-    let refresh = RefreshSummary::for_feed(feed, |at| format_datetime(Some(at)));
+    let refresh = RefreshSummary::for_feed(feed, |at| format_timestamp(local_timestamp(at)));
     let refresh_state = match refresh.state {
         RefreshState::Never => "never",
         RefreshState::Attempted => "attempted",

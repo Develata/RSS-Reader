@@ -4,7 +4,8 @@ use dioxus::prelude::*;
 use rssr_domain::EntrySummary;
 use rssr_presentation::article_writes::EntryWriteAvailability;
 
-use crate::{components::icon::Icon, datetime::format_date, router::AppRoute};
+use crate::{components::icon::Icon, router::AppRoute};
+use rssr_presentation::datetime::format_date;
 
 use super::{facade::EntriesPageFacade, groups::EntryCardRef, session::EntriesPageSession};
 

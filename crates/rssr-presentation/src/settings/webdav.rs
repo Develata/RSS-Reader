@@ -4,6 +4,9 @@ use super::{
     Notice, PullOutcome, PullTicket, SettingsSession, UserSettings, request_lifecycle::Identity,
 };
 
+#[cfg(feature = "command-types")]
+pub mod report;
+
 pub const DOWNLOAD_CONFIRMATION: &str =
     "从 WebDAV 下载配置会覆盖当前订阅集合，并清理缺失订阅的本地文章；再次点击才会执行。";
 pub const FOLLOW_INTERVAL: std::time::Duration = std::time::Duration::from_secs(2);
