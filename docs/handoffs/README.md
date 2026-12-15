@@ -10,6 +10,7 @@
 | 内置主题收敛与「外观」 | [默认主题并入 Midnight 深色、Amethyst 补全、三套预设下线](./2026-11-02-two-complete-themes.md) |
 | Linux 滚轮失效与滚动卡顿 | [根元素 overscroll、主题光晕与 WebKitGTK 平滑滚动](./2026-11-02-linux-wheel-scroll-lag.md) |
 | Settings 主题导入与预览宿主入口 | [只读评估：无实际复用阻碍，未改代码](./2026-11-02-settings-theme-host-assessment.md) |
+| 阅读器标记回执与搜索后点按 | [Dioxus 作用域、Android B08 对照与 Windows 复验](./2026-12-16-reader-scope-b08.md) |
 | 原生共享逻辑 13 项复核 | [六端本地自动化 60/60，人工 0/6](./2026-12-16-presentation-matrix-replay.md) · [Windows 原生实测](./2026-12-15-windows-shared-closeout.md) · [逐项实现与分端证据](./2026-12-15-presentation-finish.md) |
 | 共享命令执行与页面结果分派 | [开库错误、启动目的地、只读调用轨迹与跨端对照](./2026-12-15-command-session.md) |
 | 全局刷新、重读、通知与恢复 | [共享规则、启动下载去重与跨端实测](./2026-12-15-shell-session.md) |
@@ -53,7 +54,7 @@
 
 | 日期 | 记录 |
 | --- | --- |
-| 2026-12-16 | [共享逻辑六端证据回收与 Mac 独立重判](./2026-12-16-presentation-matrix-replay.md) |
+| 2026-12-16 | [阅读器作用域和 Android B08](./2026-12-16-reader-scope-b08.md) · [共享逻辑六端证据回收与 Mac 独立重判](./2026-12-16-presentation-matrix-replay.md) |
 | 2026-12-15 | [Windows WebView2 与系统文件面板验收](./2026-12-15-windows-shared-closeout.md) · [第 13 项与全表复核](./2026-12-15-presentation-finish.md) · [共享逻辑第 12 项 · 命令执行与页面结果分派](./2026-12-15-command-session.md) · [共享逻辑第 11 项 · 全局刷新、重读、通知与恢复](./2026-12-15-shell-session.md) · [共享逻辑第 10 项 · 导航、搜索、启动与返回](./2026-12-15-navigation-session.md) |
 | 2026-12-14 | [共享逻辑第 9 项 · WebDAV 设置与同步交互](./2026-12-14-webdav-session.md) · [共享逻辑第 8 项 · 主题预览、预设与文件操作](./2026-12-14-theme-session.md) · [共享逻辑第 7 项 · 设置草稿、保存与 Android 资源重建](./2026-12-14-activity-settings-session.md) · [共享逻辑与 #85 本地整合、订阅冲突及 Android 复验](./2026-12-14-shared-ui85-integration.md) · [共享逻辑第 6 项 · 删除确认、配置导入与 OPML](./2026-12-14-subscription-exchange.md) · [共享逻辑第 6 项 · 订阅发现、编辑与刷新](./2026-12-14-subscription-operations.md) · [共享逻辑第 5 项 · 阅读位置、快捷键与下拉刷新](./2026-12-14-reading-input.md) |
 | 2026-12-13 | [阅读器第 4 项本地验收 · macOS 实窗与正式 Web 双视口](./2026-12-13-reader-native-verification.md) · [正文和状态消息](./2026-12-13-reader-body-status.md) · [阅读动作与访问归属](./2026-12-13-reader-actions.md) · [文章信息、原文与图片查看](./2026-12-13-reader-metadata.md) |

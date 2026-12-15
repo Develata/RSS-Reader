@@ -1,0 +1,1664 @@
+{
+  "date": "2026-12-16",
+  "localOnly": true,
+  "base": "1446f66849ce88e747eefbf531989c004fbd02aa",
+  "source": "fcfe1e1bee9fd80960611458dc79649b40fe92f8",
+  "windows": {
+    "oldSource": "309e3cfc45824f6b386365e31bd8c5bc393ecf67",
+    "oldBinary": "d34436651163c265cf2a053401c8c667d78fe6737dbbbc823c07a905364015e2",
+    "oldReaderLogSha256": "b13e2978693c477f0c66e70687a265ca6d26d195f95e395b0862c1e6a8ea4230",
+    "oldScopeWarnings": 24,
+    "regradedWith": "fcfe1e1bee9fd80960611458dc79649b40fe92f8",
+    "oldRowsUnderNewRules": {
+      "W01": "passed",
+      "W02": "invalid",
+      "W03": "passed",
+      "W04": "passed"
+    },
+    "newWindowsRun": "not run on macOS",
+    "transferZipSha256": "cb35984b0e0f28f3ca8613f9eacfff948a1656e309d9ee86ca100713fede483d",
+    "gitBundleSha256": "1b4560a46685d0bd91a242157d4f625c27a5ca693860d470061e9b09f7015838"
+  },
+  "macOS": [
+    {
+      "source": "309e3cfc45824f6b386365e31bd8c5bc393ecf67",
+      "scopeWarnings": 5,
+      "logSha256": "deee2c72fd455cf37a42dbda511819efd850ddfa98dc23c69c6360138f87f8ee",
+      "resultSha256": "19cd8b4d2196c7ecf327f93f9ac11b34f5c07f90346e73c640a88073332af8df",
+      "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+      "binary": "9b06a553b95ec523a22be2ffc327fd6c6538d015298d043450fb1a962db67d7b",
+      "requests": [
+        {
+          "path": "/old.png",
+          "source": "WebKit",
+          "held": true,
+          "result": "sent"
+        },
+        {
+          "path": "/old.png",
+          "source": "native",
+          "held": true,
+          "result": "sent"
+        }
+      ],
+      "passed": true,
+      "pid": 99246,
+      "window": "w-133817",
+      "initial": "旧版内容",
+      "returned": "重开后的正文",
+      "storedBefore": 0,
+      "shownBefore": 0,
+      "writeLockSeconds": 3.039,
+      "toggles": [
+        {
+          "field": "is_read",
+          "before": 0,
+          "storedAfter": 1,
+          "shownAfter": 1
+        },
+        {
+          "field": "is_starred",
+          "before": 1,
+          "storedAfter": 0,
+          "shownAfter": 0
+        },
+        {
+          "field": "is_read",
+          "before": 1,
+          "storedAfter": 0,
+          "shownAfter": 0
+        },
+        {
+          "field": "is_starred",
+          "before": 0,
+          "storedAfter": 1,
+          "shownAfter": 1
+        }
+      ],
+      "storedAfter": 1,
+      "shownAfter": 1,
+      "contentHash": "fixture-new",
+      "html": "<p>重开后的正文</p>",
+      "readerNotice": false,
+      "shellNotice": "已收藏当前文章。",
+      "dialog": false
+    },
+    {
+      "source": "3a05cb9362460d9221ff1854a27d253659f9b5ea",
+      "scopeWarnings": 0,
+      "logSha256": "c532060c326c09d1ec57184b21f32fb5d43b78f69a57d04c3a1dd17db068852e",
+      "resultSha256": "67d57b601e81424a5b775ab07e13c2a6dd3b3364281bd9ac8592672a5285d39e",
+      "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+      "binary": "4e3711d1f9e7a66e7a7c4a1ee2af2e7f1d8fb24a5c8c852cfe1cbd045857beae",
+      "requests": [
+        {
+          "path": "/old.png",
+          "source": "WebKit",
+          "held": true,
+          "result": "sent"
+        },
+        {
+          "path": "/old.png",
+          "source": "native",
+          "held": true,
+          "result": "sent"
+        }
+      ],
+      "passed": true,
+      "pid": 99554,
+      "window": "w-133827",
+      "initial": "旧版内容",
+      "returned": "重开后的正文",
+      "storedBefore": 0,
+      "shownBefore": 0,
+      "writeLockSeconds": 2.241,
+      "toggles": [
+        {
+          "field": "is_read",
+          "before": 0,
+          "storedAfter": 1,
+          "shownAfter": 1
+        },
+        {
+          "field": "is_starred",
+          "before": 1,
+          "storedAfter": 0,
+          "shownAfter": 0
+        },
+        {
+          "field": "is_read",
+          "before": 1,
+          "storedAfter": 0,
+          "shownAfter": 0
+        },
+        {
+          "field": "is_starred",
+          "before": 0,
+          "storedAfter": 1,
+          "shownAfter": 1
+        }
+      ],
+      "storedAfter": 1,
+      "shownAfter": 1,
+      "contentHash": "fixture-new",
+      "html": "<p>重开后的正文</p>",
+      "readerNotice": false,
+      "shellNotice": "已收藏当前文章。",
+      "dialog": false
+    },
+    {
+      "source": "fcfe1e1bee9fd80960611458dc79649b40fe92f8",
+      "scopeWarnings": 0,
+      "logSha256": "fb6c6230fe0e2af387e6ab4a0884e0e2bc5b6be86f28d6e2270433de83d02515",
+      "resultSha256": "0d1c493bb1208fd0f80dcf5d4289295dcfb76f79953c2efde88987774fa0bd48",
+      "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+      "binary": "4e3711d1f9e7a66e7a7c4a1ee2af2e7f1d8fb24a5c8c852cfe1cbd045857beae",
+      "requests": [
+        {
+          "path": "/old.png",
+          "source": "WebKit",
+          "held": true,
+          "result": "sent"
+        },
+        {
+          "path": "/old.png",
+          "source": "native",
+          "held": true,
+          "result": "sent"
+        }
+      ],
+      "passed": true,
+      "pid": 11901,
+      "window": "w-133906",
+      "initial": "旧版内容",
+      "returned": "重开后的正文",
+      "storedBefore": 0,
+      "shownBefore": 0,
+      "writeLockSeconds": 3.902,
+      "toggles": [
+        {
+          "field": "is_read",
+          "before": 0,
+          "storedAfter": 1,
+          "shownAfter": 1
+        },
+        {
+          "field": "is_starred",
+          "before": 1,
+          "storedAfter": 0,
+          "shownAfter": 0
+        },
+        {
+          "field": "is_read",
+          "before": 1,
+          "storedAfter": 0,
+          "shownAfter": 0
+        },
+        {
+          "field": "is_starred",
+          "before": 0,
+          "storedAfter": 1,
+          "shownAfter": 1
+        }
+      ],
+      "storedAfter": 1,
+      "shownAfter": 1,
+      "contentHash": "fixture-new",
+      "html": "<p>重开后的正文</p>",
+      "readerNotice": false,
+      "shellNotice": "已收藏当前文章。",
+      "dialog": false
+    }
+  ],
+  "web": {
+    "sha256": "d58cbc96ead1e9b17cb0e04d38914b1a86553c65013c8e61180ddcce8e0b68f7",
+    "build": "dev-fcfe1e1bee9f",
+    "chrome": "159.0.8154.59",
+    "checks": [
+      "controls-tap-1280",
+      "controls-scroll-1280",
+      "controls-focus-1280",
+      "controls-content-1280",
+      "navigation-1280",
+      "shortcuts-1280",
+      "writes-1280",
+      "recovery-1280",
+      "controls-tap-390",
+      "controls-scroll-390",
+      "controls-focus-390",
+      "controls-content-390",
+      "navigation-390",
+      "shortcuts-390",
+      "writes-390",
+      "recovery-390"
+    ],
+    "revisit": {
+      "visits": [
+        "1",
+        "2",
+        "3"
+      ],
+      "oldImageOpened": false,
+      "currentImageOpened": true,
+      "shell": "已收藏当前文章。",
+      "reader": "已取消收藏当前文章。",
+      "storedStarred": false
+    },
+    "expectedConsoleErrors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ]
+  },
+  "android": {
+    "device": "Pixel 5 API 35 emulator arm64-v8a",
+    "system": "Android 15 AE3A.240806.019/12368160",
+    "webView": "124.0.6367.219",
+    "viewport": 393,
+    "ime": "com.android.inputmethod.latin/.LatinIME",
+    "trajectory": "reader:100, paragraph 9, j 阅读, Escape, single tap",
+    "unit": "ms, wall times relative to pointerdown callback, not hardware times",
+    "before": {
+      "artifactRoot": "target/reader-diagnostics-20261216",
+      "build": {
+        "commit": "3a05cb9362460d9221ff1854a27d253659f9b5ea",
+        "release": {
+          "apk": "ab85a694dc8594ff0cb97265b799d4758c020675e7686a25e01e01abbb469c6d",
+          "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+        },
+        "package": "io.github.develata.rssreader.backpolicytest",
+        "abi": "arm64-v8a",
+        "apk": "233cdb6d7a9504244d4ca4d8f53f8981cd7f67d4c922c23ee29403ecbf1423e0",
+        "lock": "b3ce7f1e2fb3cbbeb17444e41d203fce75f7ad419ef9055e9718b09fc3dc2b2b",
+        "libmain": "fcdc0e0881d5ec1e50f855dfe2614167afb9cfc19aa88347f110b9f604f08499"
+      },
+      "traces": [
+        {
+          "group": "formal",
+          "visit": 1,
+          "pid": 2331,
+          "trace": "android/formal/android/reader/acceptance.json",
+          "sha256": "f40578756cd28061e63afc6dc0fc5674e3ace08535782d290d27d9f2f4f6e469",
+          "imeSha256": "88b60a46cf7cee91bfa465ab0833a24ed12ffabe90c05ae152dabd9ac163381d",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 12,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -464
+            ],
+            [
+              "onHidden",
+              -126
+            ]
+          ],
+          "escapeToDownMs": 168.1,
+          "downToUpMs": 22.0,
+          "downToClickMs": 22.0,
+          "listenerLagMs": [
+            16.1,
+            14.0,
+            16.6
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 286.0
+        },
+        {
+          "group": "animated",
+          "visit": 1,
+          "pid": 2963,
+          "trace": "android/diagnosis/animated/process-01/visit-01/trace.json",
+          "sha256": "e45cdbde82e6ac23df1bce104dd3e59e8d24232ff07ae4d6c6311f33c55185f9",
+          "imeSha256": "4103e50b7d9e2d2a56ec3f6091573b7fe769cc3bfbd2813ba3495c2ca0b40c19",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -2217
+            ],
+            [
+              "onHidden",
+              -1292
+            ]
+          ],
+          "escapeToDownMs": 1673.4,
+          "downToUpMs": 16.1,
+          "downToClickMs": 16.1,
+          "listenerLagMs": [
+            12.5,
+            19.5,
+            32.1
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 290.5
+        },
+        {
+          "group": "animated",
+          "visit": 2,
+          "pid": 2963,
+          "trace": "android/diagnosis/animated/process-01/visit-02/trace.json",
+          "sha256": "65b99bc41ba36978cf7bcefcb19fa44e0d9361a735e69b4b05754d0cc2990b63",
+          "imeSha256": "4103e50b7d9e2d2a56ec3f6091573b7fe769cc3bfbd2813ba3495c2ca0b40c19",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 12,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -1037
+            ],
+            [
+              "onHidden",
+              -304
+            ]
+          ],
+          "escapeToDownMs": 626.8,
+          "downToUpMs": 104.6,
+          "downToClickMs": 104.6,
+          "listenerLagMs": [
+            51.6,
+            9.3,
+            13.1
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 288.9
+        },
+        {
+          "group": "animated",
+          "visit": 3,
+          "pid": 2963,
+          "trace": "android/diagnosis/animated/process-01/visit-03/trace.json",
+          "sha256": "76e14c82f2f18e19541dec861f6f67aae27250bfbaf954f27c88419c0b18d30a",
+          "imeSha256": "4103e50b7d9e2d2a56ec3f6091573b7fe769cc3bfbd2813ba3495c2ca0b40c19",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 18,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -1120
+            ],
+            [
+              "onHidden",
+              -519
+            ]
+          ],
+          "escapeToDownMs": 837.1,
+          "downToUpMs": 16.3,
+          "downToClickMs": 16.3,
+          "listenerLagMs": [
+            12.5,
+            19.6,
+            24.1
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 297.3
+        },
+        {
+          "group": "control",
+          "visit": 1,
+          "pid": 2360,
+          "trace": "android/diagnosis/control/process-01/visit-01/trace.json",
+          "sha256": "dbe053e15e61cecb0b3e7028b98231706c4060ab0b0a23308771623e72f38c64",
+          "imeSha256": "e2110700674e9243a79b4f50f9c095820d41d7666d9b90bdf68fc5e8dbe79170",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -913
+            ],
+            [
+              "onHidden",
+              -162
+            ]
+          ],
+          "escapeToDownMs": 413.6,
+          "downToUpMs": 112.5,
+          "downToClickMs": 112.5,
+          "listenerLagMs": [
+            51.1,
+            35.6,
+            66.8
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 313.5,
+          "holdMs": 0,
+          "wireSendGapMs": 87.624,
+          "wireStartResponseMs": 86.36,
+          "wireStartReturnedMs": 87.59
+        },
+        {
+          "group": "dismiss",
+          "visit": 1,
+          "pid": 3233,
+          "trace": "android/diagnosis/dismiss/process-01/visit-01/trace.json",
+          "sha256": "be7e6e36421d0e62531093e221602275461a007f29de2e4645afe58b5122e7ed",
+          "imeSha256": "c7b30b1039241de7edb0347f22049d3c3744e903093c821e3282532adb61b32a",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -1585
+            ],
+            [
+              "onHidden",
+              -303
+            ]
+          ],
+          "escapeToDownMs": 449.3,
+          "downToUpMs": 105.8,
+          "downToClickMs": 105.8,
+          "listenerLagMs": [
+            36.7,
+            16.5,
+            22.5
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 291.2
+        },
+        {
+          "group": "dismiss",
+          "visit": 2,
+          "pid": 3233,
+          "trace": "android/diagnosis/dismiss/process-01/visit-02/trace.json",
+          "sha256": "f5248a4d010f671e3834fc979314754cd1743773aacfe028687369066e074513",
+          "imeSha256": "c7b30b1039241de7edb0347f22049d3c3744e903093c821e3282532adb61b32a",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 12,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -709
+            ],
+            [
+              "onHidden",
+              -115
+            ]
+          ],
+          "escapeToDownMs": 259.6,
+          "downToUpMs": 80.7,
+          "downToClickMs": 80.7,
+          "listenerLagMs": [
+            13.2,
+            40.3,
+            76.2
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 315.7
+        },
+        {
+          "group": "dismiss",
+          "visit": 3,
+          "pid": 3233,
+          "trace": "android/diagnosis/dismiss/process-01/visit-03/trace.json",
+          "sha256": "438db3e169cabf6a4bb19c6d8ba75dc4db50d8797f90cd8dc9b5c7311077b70a",
+          "imeSha256": "c7b30b1039241de7edb0347f22049d3c3744e903093c821e3282532adb61b32a",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 18,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -1402
+            ],
+            [
+              "onHidden",
+              -302
+            ]
+          ],
+          "escapeToDownMs": 529.7,
+          "downToUpMs": 15.0,
+          "downToClickMs": 15.0,
+          "listenerLagMs": [
+            10.4,
+            8.6,
+            10.7
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 285.7
+        },
+        {
+          "group": "early1",
+          "visit": 1,
+          "pid": 3850,
+          "trace": "android/diagnosis/early1/process-01/visit-01/trace.json",
+          "sha256": "68785aa18b05c0923290fe9d2aad8e9dc7d0f97a625c4305637eeda471e50875",
+          "imeSha256": "449dbc586783949e570d6eb7afe21c617e056e17a365c55bef06da0bc7f9e1d5",
+          "result": "failed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -2375
+            ],
+            [
+              "onHidden",
+              -241
+            ]
+          ],
+          "escapeToDownMs": 753.7,
+          "downToUpMs": 461.9,
+          "downToClickMs": 461.9,
+          "listenerLagMs": [
+            241.4,
+            199.0,
+            410.8
+          ],
+          "bars": "visible",
+          "rejection": "pointerdown to click outside the 0–450 ms tap interval: 461.900 ms"
+        },
+        {
+          "group": "early2",
+          "visit": 1,
+          "pid": 4103,
+          "trace": "android/diagnosis/early2/process-01/visit-01/trace.json",
+          "sha256": "646900fc5f618659056b90d0eb9532882584298b53aaf9fd39be33fdf0116e78",
+          "imeSha256": "246265e103049ccf080f1435e9002fd3ff754dd18f3cdc84ddff9175b07b7a11",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -1214
+            ],
+            [
+              "onHidden",
+              265
+            ]
+          ],
+          "escapeToDownMs": 78.9,
+          "downToUpMs": 30.8,
+          "downToClickMs": 30.8,
+          "listenerLagMs": [
+            10.8,
+            26.0,
+            30.8
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 318.6
+        },
+        {
+          "group": "early2",
+          "visit": 2,
+          "pid": 4103,
+          "trace": "android/diagnosis/early2/process-01/visit-02/trace.json",
+          "sha256": "c02691ed62cd1ccddb21addc89e97890195fa0ea6f2cced9d1bc6826e5b0b45a",
+          "imeSha256": "246265e103049ccf080f1435e9002fd3ff754dd18f3cdc84ddff9175b07b7a11",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 12,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -377
+            ],
+            [
+              "onHidden",
+              220
+            ]
+          ],
+          "escapeToDownMs": 58.2,
+          "downToUpMs": 13.0,
+          "downToClickMs": 13.0,
+          "listenerLagMs": [
+            10.7,
+            15.2,
+            21.4
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 292.4
+        },
+        {
+          "group": "early3",
+          "visit": 1,
+          "pid": 4357,
+          "trace": "android/diagnosis/early3/process-01/visit-01/trace.json",
+          "sha256": "db70743059eb68c6b65032ae4c427b285e419866c40abb41193d979c2fe3d117",
+          "imeSha256": "f0469662018575af80a2b57d5daf4e3b6b60bb698fda93aab6701586ca2c8c04",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -1116
+            ],
+            [
+              "onHidden",
+              7
+            ]
+          ],
+          "escapeToDownMs": 300.9,
+          "downToUpMs": 204.1,
+          "downToClickMs": 204.1,
+          "listenerLagMs": [
+            190.9,
+            13.7,
+            16.8
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 291.4
+        },
+        {
+          "group": "early3",
+          "visit": 2,
+          "pid": 4357,
+          "trace": "android/diagnosis/early3/process-01/visit-02/trace.json",
+          "sha256": "e1f5d2565d84a1dd4727c2354a046b3aa555e09a2c56d63063b49698f4ad8f7c",
+          "imeSha256": "f0469662018575af80a2b57d5daf4e3b6b60bb698fda93aab6701586ca2c8c04",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 12,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -553
+            ],
+            [
+              "onHidden",
+              183
+            ]
+          ],
+          "escapeToDownMs": 64.8,
+          "downToUpMs": 19.1,
+          "downToClickMs": 19.1,
+          "listenerLagMs": [
+            16.6,
+            1.7,
+            4.0
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 287.2
+        },
+        {
+          "group": "held",
+          "visit": 1,
+          "pid": 2667,
+          "trace": "android/diagnosis/held/process-01/visit-01/trace.json",
+          "sha256": "449f6f24ddc53e1fd2d6ebbec64bfc1fcfbc6852d8ee293c54c6caaa2dac1c2c",
+          "imeSha256": "58559ddf62f6925fa98e80a5e40e96ded5943f6d62d1317db59520d5d8d35c52",
+          "result": "failed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -823
+            ],
+            [
+              "onHidden",
+              -120
+            ]
+          ],
+          "escapeToDownMs": 434.1,
+          "downToUpMs": 566.5,
+          "downToClickMs": 566.5,
+          "listenerLagMs": [
+            14.8,
+            90.3,
+            137.7
+          ],
+          "bars": "visible",
+          "rejection": "pointerdown to click outside the 0–450 ms tap interval: 566.500 ms",
+          "holdMs": 520,
+          "wireSendGapMs": 537.435,
+          "wireStartResponseMs": 17.16,
+          "wireStartReturnedMs": 537.4
+        },
+        {
+          "group": "noanim",
+          "visit": 1,
+          "pid": 2683,
+          "trace": "android/diagnosis/noanim/process-01/visit-01/trace.json",
+          "sha256": "82a845fcc1d037e41c67db345ce2852e2818bffe46bc9e18b162f05a1a7659e8",
+          "imeSha256": "14c4c7cb4aaa4c104e015c73a2a464f3d87151e0c9330efb550bdd91aa2372e0",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -526
+            ],
+            [
+              "onHidden",
+              -70
+            ]
+          ],
+          "escapeToDownMs": 109.2,
+          "downToUpMs": 16.6,
+          "downToClickMs": 16.6,
+          "listenerLagMs": [
+            11.3,
+            3.2,
+            5.5
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 286.2
+        },
+        {
+          "group": "noanim",
+          "visit": 2,
+          "pid": 2683,
+          "trace": "android/diagnosis/noanim/process-01/visit-02/trace.json",
+          "sha256": "bce1c36dbffcd615b334553110f24253513306514e2603d482a921543b0cc3b9",
+          "imeSha256": "14c4c7cb4aaa4c104e015c73a2a464f3d87151e0c9330efb550bdd91aa2372e0",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 12,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -628
+            ],
+            [
+              "onHidden",
+              -107
+            ]
+          ],
+          "escapeToDownMs": 214.8,
+          "downToUpMs": 7.6,
+          "downToClickMs": 7.6,
+          "listenerLagMs": [
+            3.7,
+            6.8,
+            11.7
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 298.5
+        },
+        {
+          "group": "noanim",
+          "visit": 3,
+          "pid": 2683,
+          "trace": "android/diagnosis/noanim/process-01/visit-03/trace.json",
+          "sha256": "88ef9dac9fc134a93748b16b35fca6fa3167c34dbc931165e0da3eeb1de874af",
+          "imeSha256": "14c4c7cb4aaa4c104e015c73a2a464f3d87151e0c9330efb550bdd91aa2372e0",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 18,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -622
+            ],
+            [
+              "onHidden",
+              -129
+            ]
+          ],
+          "escapeToDownMs": 237.1,
+          "downToUpMs": 10.8,
+          "downToClickMs": 10.8,
+          "listenerLagMs": [
+            1.4,
+            10.3,
+            15.9
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 294.8
+        },
+        {
+          "group": "system",
+          "visit": 1,
+          "pid": 3547,
+          "trace": "android/diagnosis/system/process-01/visit-01/trace.json",
+          "sha256": "2b923ac0427b89b6340979137ea12b8984c4d3da524aa533efb863b6846e5769",
+          "imeSha256": "da58c08c5714564d87b89bce8552c1149c1f1357a1d46fa82c5e495c1e5701bd",
+          "result": "passed",
+          "point": [
+            196.73,
+            365.09
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -831
+            ],
+            [
+              "onHidden",
+              -72
+            ]
+          ],
+          "escapeToDownMs": 403.8,
+          "downToUpMs": 0.0,
+          "downToClickMs": 0.0,
+          "listenerLagMs": [
+            3.9,
+            5.0,
+            6.7
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 285.6
+        },
+        {
+          "group": "system",
+          "visit": 2,
+          "pid": 3547,
+          "trace": "android/diagnosis/system/process-01/visit-02/trace.json",
+          "sha256": "6fa8643afdba88406295de5f8aeab727db3509270f2c7be68ea0917415f6cabb",
+          "imeSha256": "da58c08c5714564d87b89bce8552c1149c1f1357a1d46fa82c5e495c1e5701bd",
+          "result": "passed",
+          "point": [
+            196.73,
+            365.09
+          ],
+          "pointer": 12,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -1029
+            ],
+            [
+              "onHidden",
+              -196
+            ]
+          ],
+          "escapeToDownMs": 402.3,
+          "downToUpMs": 0.0,
+          "downToClickMs": 0.0,
+          "listenerLagMs": [
+            82.8,
+            122.9,
+            166.4
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 311.1
+        },
+        {
+          "group": "system",
+          "visit": 3,
+          "pid": 3547,
+          "trace": "android/diagnosis/system/process-01/visit-03/trace.json",
+          "sha256": "3b34eabc29b9c6f88e0485a3dab4c2737532cea9afc14b820165b7ed6a768ecb",
+          "imeSha256": "da58c08c5714564d87b89bce8552c1149c1f1357a1d46fa82c5e495c1e5701bd",
+          "result": "passed",
+          "point": [
+            196.73,
+            365.09
+          ],
+          "pointer": 18,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -1209
+            ],
+            [
+              "onHidden",
+              -288
+            ]
+          ],
+          "escapeToDownMs": 605.2,
+          "downToUpMs": 0.0,
+          "downToClickMs": 0.0,
+          "listenerLagMs": [
+            3.0,
+            5.7,
+            12.7
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 284.5
+        }
+      ],
+      "formalMatrix": {
+        "passed": [
+          "B03",
+          "B08"
+        ],
+        "missing": [
+          "B01",
+          "B02",
+          "B04",
+          "B05",
+          "B06",
+          "B07",
+          "B09",
+          "B10",
+          "B11"
+        ],
+        "sha256": "5808bbdde586e8fb32690b477456e3d6499e7595c73b3ce94a1589d2ad53c2c2"
+      },
+      "logs": {
+        "android/diagnosis/delay.cjs": "842f226eea0b26c23d7e2b1cf9a1e821ec7804124b1609168380ef75aebca883",
+        "android/diagnosis/delay.py": "f9a00bed4cfd6e5e004085a8a5332b19b993a6f20821000480de5cdbc634259f",
+        "android/diagnosis/early.cjs": "8dd6e4a48246f619799d043dc309ed248cadcc9c720a984d5956fcbf28542e26",
+        "android/diagnosis/early.py": "74aa6a2a7019ba0742194dbda2772bf8c4ee48bd25b1fdbb16fe11d2cd5ba145",
+        "android/diagnosis/probe.cjs": "a2d0c8e8a799492cb55711862bb0858fa1b1008d917555d95647598b1f639c81",
+        "android/diagnosis/probe.py": "85aaa0f0effb78b86e81729347386c219bb7f477f3acd1693664467e502b3047",
+        "android-qa.sh": "2e44b4734a5077a32b0f649807a90b2f25437990834ab5b42c9f8bcb53319f25",
+        "avd/attempts": "6cba43c18bd32dbe9e3422d7750dc0f1aeac0e126a7c960e63290b7979937766",
+        "avd/crash.log": "5102dca736d0d6e8887021377b7e7a83aa36f172c39438cc7a5123fc6228c360",
+        "ci/android-pinned.log": "281c5c56d8ca110158c8b741692cc546835b23375bb9aa63ae8d784cea6c2a6b",
+        "ci/avd.log": "4dec721904f48a10746922517ac5fe1b73b2d2a6e6c8cb5b85324b08cbd90b8f"
+      },
+      "totals": {
+        "formal": [
+          1,
+          1
+        ],
+        "animated": [
+          3,
+          3
+        ],
+        "control": [
+          1,
+          1
+        ],
+        "dismiss": [
+          3,
+          3
+        ],
+        "early1": [
+          0,
+          1
+        ],
+        "early2": [
+          2,
+          2
+        ],
+        "early3": [
+          2,
+          2
+        ],
+        "held": [
+          0,
+          1
+        ],
+        "noanim": [
+          3,
+          3
+        ],
+        "system": [
+          3,
+          3
+        ]
+      }
+    },
+    "after": {
+      "artifactRoot": "target/reader-tap-20261216",
+      "build": {
+        "commit": "fcfe1e1bee9fd80960611458dc79649b40fe92f8",
+        "release": {
+          "apk": "b59834fe0ee01fd0ea5cd6108510dcbaeb1226b76dc16109c26cf0b8a92fd5fc",
+          "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+        },
+        "package": "io.github.develata.rssreader.backpolicytest",
+        "abi": "arm64-v8a",
+        "apk": "233cdb6d7a9504244d4ca4d8f53f8981cd7f67d4c922c23ee29403ecbf1423e0",
+        "lock": "b3ce7f1e2fb3cbbeb17444e41d203fce75f7ad419ef9055e9718b09fc3dc2b2b",
+        "libmain": "fcdc0e0881d5ec1e50f855dfe2614167afb9cfc19aa88347f110b9f604f08499"
+      },
+      "traces": [
+        {
+          "group": "formal",
+          "visit": 1,
+          "pid": 2736,
+          "trace": "android/formal/android/reader/acceptance.json",
+          "sha256": "a326a0857255897ad42ac1293b4109597af21e8c6326511d6792abf26bf68f74",
+          "imeSha256": "96b96e292c635dec5747b9373863002b0a6f85cd0f6f6c1c0e6507626d8cc597",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -391
+            ],
+            [
+              "onHidden",
+              -115
+            ]
+          ],
+          "escapeToDownMs": 187.7,
+          "downToUpMs": 0.0,
+          "downToClickMs": 0.0,
+          "listenerLagMs": [
+            3.8,
+            4.1,
+            7.3
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 287.7,
+          "sendGapMs": 0.129,
+          "startReceiptMs": 9.3
+        },
+        {
+          "group": "control",
+          "visit": 1,
+          "pid": 3264,
+          "trace": "android/diagnosis/control/process-01/visit-01/trace.json",
+          "sha256": "dcec9e920a0a148e0288d3439a4daa49938162a885500f71e6e46468b621cdd5",
+          "imeSha256": "742c5055d603b0ee6d074732283f5a5a27d1ac7bdae89584df550a739cc5a660",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -1840
+            ],
+            [
+              "onHidden",
+              -705
+            ]
+          ],
+          "escapeToDownMs": 971.8,
+          "downToUpMs": 0.0,
+          "downToClickMs": 0.0,
+          "listenerLagMs": [
+            245.4,
+            245.7,
+            307.9
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 324.7,
+          "sendGapMs": 0.097,
+          "startReceiptMs": 313.01,
+          "holdMs": 0,
+          "wireSendGapMs": 0.093,
+          "wireStartResponseMs": 311.77,
+          "wireStartReturnedMs": 313.0
+        },
+        {
+          "group": "dismiss",
+          "visit": 1,
+          "pid": 3762,
+          "trace": "android/diagnosis/dismiss/process-01/visit-01/trace.json",
+          "sha256": "0ba2012563460995eb0a6886c72a0720776b82f0e7e865c2562457b55eaf3d88",
+          "imeSha256": "6514f9b6cc27752cec6be9ea8a451cab7c5ceae12306b25a34865aa80c20c555",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -2497
+            ],
+            [
+              "onHidden",
+              -1143
+            ]
+          ],
+          "escapeToDownMs": 656.2,
+          "downToUpMs": 0.0,
+          "downToClickMs": 0.0,
+          "listenerLagMs": [
+            19.8,
+            20.5,
+            23.2
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 290.1,
+          "sendGapMs": 0.083,
+          "startReceiptMs": 25.32
+        },
+        {
+          "group": "early1",
+          "visit": 1,
+          "pid": 4291,
+          "trace": "android/diagnosis/early1/process-01/visit-01/trace.json",
+          "sha256": "94d6263512ab0a9b327e9739f06cbf2fec7f1646addba7a7ccad6e71d33173aa",
+          "imeSha256": "445b34905c6cb62bba13c7b8a31ec5eae7cb7b2849c1d2074637bb0921acd7c4",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -1927
+            ],
+            [
+              "onHidden",
+              -254
+            ]
+          ],
+          "escapeToDownMs": 498.8,
+          "downToUpMs": 0.2,
+          "downToClickMs": 0.2,
+          "listenerLagMs": [
+            171.6,
+            229.1,
+            287.2
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 287.3,
+          "sendGapMs": 0.133,
+          "startReceiptMs": 297.69
+        },
+        {
+          "group": "early1",
+          "visit": 2,
+          "pid": 4291,
+          "trace": "android/diagnosis/early1/process-01/visit-02/trace.json",
+          "sha256": "1deb83d32a06c748b87a2d80c8ddc6321501735113f7ef38a4beb0b354997bf1",
+          "imeSha256": "445b34905c6cb62bba13c7b8a31ec5eae7cb7b2849c1d2074637bb0921acd7c4",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 12,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -1967
+            ],
+            [
+              "onHidden",
+              33
+            ]
+          ],
+          "escapeToDownMs": 250.3,
+          "downToUpMs": 0.1,
+          "downToClickMs": 0.1,
+          "listenerLagMs": [
+            266.9,
+            267.5,
+            317.7
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 384.7,
+          "sendGapMs": 0.151,
+          "startReceiptMs": 407.9
+        },
+        {
+          "group": "early2",
+          "visit": 1,
+          "pid": 4566,
+          "trace": "android/diagnosis/early2/process-01/visit-01/trace.json",
+          "sha256": "531825b2e892bf622413f0fd48cbfc76fa5b13e1f6dfdb9245ce66031ec211a4",
+          "imeSha256": "286d0b0a22555baf4c813a21ee5cead9560f03eda4ab9758a7b42a49416ff971",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -1077
+            ],
+            [
+              "onHidden",
+              -43
+            ]
+          ],
+          "escapeToDownMs": 409.7,
+          "downToUpMs": 0.0,
+          "downToClickMs": 0.0,
+          "listenerLagMs": [
+            41.0,
+            43.9,
+            146.3
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 329.9,
+          "sendGapMs": 0.106,
+          "startReceiptMs": 146.15
+        },
+        {
+          "group": "early2",
+          "visit": 2,
+          "pid": 4566,
+          "trace": "android/diagnosis/early2/process-01/visit-02/trace.json",
+          "sha256": "6254c5769fae46d569c7a40538992994cf1308f8a5d6531c1ff99b7a31244303",
+          "imeSha256": "286d0b0a22555baf4c813a21ee5cead9560f03eda4ab9758a7b42a49416ff971",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 12,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -354
+            ],
+            [
+              "onHidden",
+              159
+            ]
+          ],
+          "escapeToDownMs": 63.4,
+          "downToUpMs": 0.5,
+          "downToClickMs": 0.5,
+          "listenerLagMs": [
+            18.7,
+            19.0,
+            20.4
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 284.1,
+          "sendGapMs": 0.081,
+          "startReceiptMs": 34.28
+        },
+        {
+          "group": "early3",
+          "visit": 1,
+          "pid": 4829,
+          "trace": "android/diagnosis/early3/process-01/visit-01/trace.json",
+          "sha256": "980f89c39aebb26673d1f05e753219bfdd18bd368c3d3b7dba5abe09bc964773",
+          "imeSha256": "3ff17cdcb09fba71b8c687e04cf2766aca0b80ef36860bb5a28ed6bf7c9e23ac",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -745
+            ],
+            [
+              "onHidden",
+              30
+            ]
+          ],
+          "escapeToDownMs": 66.2,
+          "downToUpMs": 146.1,
+          "downToClickMs": 146.1,
+          "listenerLagMs": [
+            147.5,
+            36.0,
+            42.6
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 285.9,
+          "sendGapMs": 0.079,
+          "startReceiptMs": 169.28
+        },
+        {
+          "group": "early3",
+          "visit": 2,
+          "pid": 4829,
+          "trace": "android/diagnosis/early3/process-01/visit-02/trace.json",
+          "sha256": "c15199f1ea79c29dc7e8d8574744ba246b6a6d38f83731b3e0ba60b2bc08d668",
+          "imeSha256": "3ff17cdcb09fba71b8c687e04cf2766aca0b80ef36860bb5a28ed6bf7c9e23ac",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 12,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -379
+            ],
+            [
+              "onHidden",
+              268
+            ]
+          ],
+          "escapeToDownMs": 79.6,
+          "downToUpMs": 0.6,
+          "downToClickMs": 0.6,
+          "listenerLagMs": [
+            13.1,
+            13.1,
+            32.3
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 302.2,
+          "sendGapMs": 0.07,
+          "startReceiptMs": 30.22
+        },
+        {
+          "group": "held",
+          "visit": 1,
+          "pid": 3508,
+          "trace": "android/diagnosis/held/process-01/visit-01/trace.json",
+          "sha256": "ccd057b6bbbf7839abaed2005d0291048661d3cdbbeb052f42972a5306ebe0b5",
+          "imeSha256": "8246dc1e640261ce5765cd2479c503f15a59b181066420504f66ba2f53c0ec31",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -1864
+            ],
+            [
+              "onHidden",
+              -931
+            ]
+          ],
+          "escapeToDownMs": 1315.2,
+          "downToUpMs": 0.0,
+          "downToClickMs": 0.0,
+          "listenerLagMs": [
+            13.7,
+            14.5,
+            24.4
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 291.4,
+          "sendGapMs": 0.085,
+          "startReceiptMs": 546.54,
+          "holdMs": 520,
+          "wireSendGapMs": 0.076,
+          "wireStartResponseMs": 25.67,
+          "wireStartReturnedMs": 546.52
+        },
+        {
+          "group": "held",
+          "visit": 2,
+          "pid": 3508,
+          "trace": "android/diagnosis/held/process-01/visit-02/trace.json",
+          "sha256": "7c8a459e307946cea80bc00ae70db1be91d617ccef33fddff708fbb5cba53255",
+          "imeSha256": "8246dc1e640261ce5765cd2479c503f15a59b181066420504f66ba2f53c0ec31",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 12,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -964
+            ],
+            [
+              "onHidden",
+              -311
+            ]
+          ],
+          "escapeToDownMs": 700.3,
+          "downToUpMs": 0.1,
+          "downToClickMs": 0.1,
+          "listenerLagMs": [
+            13.2,
+            13.6,
+            16.9
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 285.3,
+          "sendGapMs": 0.115,
+          "startReceiptMs": 539.06,
+          "holdMs": 520,
+          "wireSendGapMs": 0.095,
+          "wireStartResponseMs": 17.86,
+          "wireStartReturnedMs": 539.03
+        },
+        {
+          "group": "noanim",
+          "visit": 1,
+          "pid": 3009,
+          "trace": "android/diagnosis/noanim/process-01/visit-01/trace.json",
+          "sha256": "02d09ee2987f8a786a53bc1814cc056ce34729ecb6f72208adb83957d4b13082",
+          "imeSha256": "94e955ff8eb631154258d7593d6de0a24b39fb6e5e0b095da59423fe8da7c452",
+          "result": "passed",
+          "point": [
+            196.55,
+            365.2
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -579
+            ],
+            [
+              "onHidden",
+              -144
+            ]
+          ],
+          "escapeToDownMs": 184.4,
+          "downToUpMs": 0.0,
+          "downToClickMs": 0.0,
+          "listenerLagMs": [
+            19.5,
+            20.8,
+            29.0
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 289.9,
+          "sendGapMs": 0.146,
+          "startReceiptMs": 27.34
+        },
+        {
+          "group": "system",
+          "visit": 1,
+          "pid": 4021,
+          "trace": "android/diagnosis/system/process-01/visit-01/trace.json",
+          "sha256": "4edcbee6f9d1c114d05ba5a63eabd638c4f341955d35ddb7c78e93841d872749",
+          "imeSha256": "a72cfcb6fe61af7c5d06502867a9f89208aeb2ced775892b4363b6463bea255c",
+          "result": "passed",
+          "point": [
+            196.73,
+            365.09
+          ],
+          "pointer": 6,
+          "scroll": 1316,
+          "imeRelativeToDownCallbackMs": [
+            [
+              "onShown",
+              -3647
+            ],
+            [
+              "onHidden",
+              -1028
+            ]
+          ],
+          "escapeToDownMs": 2000.3,
+          "downToUpMs": 0.0,
+          "downToClickMs": 0.0,
+          "listenerLagMs": [
+            12.5,
+            14.5,
+            21.2
+          ],
+          "bars": "hidden",
+          "clickCallbackToHideMs": 296.5
+        }
+      ],
+      "formalMatrix": {
+        "passed": [
+          "B01",
+          "B02",
+          "B03",
+          "B08"
+        ],
+        "missing": [
+          "B04",
+          "B05",
+          "B06",
+          "B07",
+          "B09",
+          "B10",
+          "B11"
+        ],
+        "sha256": "3f2fcc8df675d3ac0aab4b90d18f1b7439c3067aefd3ece79b6c47cef697f1d3"
+      },
+      "logs": {
+        "android/diagnosis/delay.cjs": "842f226eea0b26c23d7e2b1cf9a1e821ec7804124b1609168380ef75aebca883",
+        "android/diagnosis/delay.py": "961f18f1810c589b85c80cefb231371741742c384a7a0310d1d111aca654bde7",
+        "android/diagnosis/early.cjs": "c4e29eb3b2eb9395c133ec27bcc1c2701fdfa505199bb23951fbcf00a9cb1a02",
+        "android/diagnosis/early.py": "5c8a2befd94346fdbd86a93693a58c89d73d0731dbc586c43d873f785ea85950",
+        "android/diagnosis/probe.cjs": "a2d0c8e8a799492cb55711862bb0858fa1b1008d917555d95647598b1f639c81",
+        "android/diagnosis/probe.py": "1466af39dd12baaee3cb9af24d25fbb778e5501dbfc530b9d9f0f3ee91928b6d",
+        "android-qa.sh": "424feb8ff31f86a823dd4e326c2863925a4612f9918776f652b8cfce9de82bb4",
+        "avd/attempts": "df4951e7bbea823b0ab3148e9bed615019acd87f8579d3a66701b3371d426967",
+        "avd/crash.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "ci/android-pinned.log": "a70a317495296ab4159a0f59804794ca1878ecb562f721a453af6f4db128bc57",
+        "ci/avd.log": "39a9b2ccd9ed0186d7ff1d501de3c7b547fb36bc38d6ada32b6d462ede6703d6"
+      },
+      "totals": {
+        "formal": [
+          1,
+          1
+        ],
+        "control": [
+          1,
+          1
+        ],
+        "dismiss": [
+          1,
+          1
+        ],
+        "early1": [
+          2,
+          2
+        ],
+        "early2": [
+          2,
+          2
+        ],
+        "early3": [
+          2,
+          2
+        ],
+        "held": [
+          2,
+          2
+        ],
+        "noanim": [
+          1,
+          1
+        ],
+        "system": [
+          1,
+          1
+        ]
+      }
+    }
+  },
+  "physicalDevices": {
+    "attempts": 0,
+    "reason": "no device"
+  },
+  "manual": {
+    "H01": "not run",
+    "H02": "not run",
+    "H03": "not run",
+    "H04": "not run",
+    "H05": "not run",
+    "H06": "not run"
+  },
+  "checksums": {
+    "ci/app.log": "fedf6b145618ef73acf13835eaf7a262c72e925607c03f85579ab16f35e67480",
+    "ci/clippy.log": "060378a052d73331eb5a2e543ebecf57791582ced22c5a925c99d83db9fc6a82",
+    "ci/host.log": "69c44c02f513810160616cc41a14132a50053bc72b776475dc12a50fad0c1895",
+    "ci/rules.log": "5d2c4688a769e53c3e2157ba9e3c9c69b71f3856fcf19ac0d96c7f70b29baabf",
+    "ci/tap.log": "09cdf847177f75794b2724eb21f71d5c0f25e07a09d0d3b4ce8ce39244bc86c6",
+    "ci/test_ui_feedback_matrix.log": "d3f0dd0dbd72ccb9c1e18b599045d3067da0584cd31ee0f3cf3f789cc4c6ee99",
+    "ci/test_ui_matrix_summary.log": "7137eeba0f1475e79f6dce65a349431fdd4c73ecad493315cc596f599d3a273f",
+    "ci/tools-node.log": "5fd588713a223906e1e9a013d4952919ee788eebee1fd963a285ca8f9f2e046f",
+    "ci/wasm-pinned.log": "44fc3244d8b3f5f0a610f4e6b8dec565f15fbd05c90e39201bcca39bf63d4a99",
+    "ci/windows-old.json": "c587d192fbc70c9bc4c0f8daddaddf2968be0d30957f256ae39b5a1b27e43620",
+    "ci/zip-audit.log": "dfcb2acdb5d9e2ad43a537858ccb07dedba23e9a4272d1d7e6a5e72e953a2e1d",
+    "host/browser_fixture_library": "d50cf3442705d1b07b67c819697c598cfe562e5ec552b5323e32dabf702b6d2a",
+    "host/rssr-app": "4e3711d1f9e7a66e7a7c4a1ee2af2e7f1d8fb24a5c8c852cfe1cbd045857beae",
+    "host/rssr-web": "1c2cef707cc15d48d23ec57e7f3215bdab1ccd9934a309c799b6a5cdad161d30"
+  }
+}
