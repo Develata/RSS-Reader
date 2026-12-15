@@ -8,25 +8,42 @@ async function observeSearchTap(paragraph, result, run) {
     const label = el => el?.dataset?.action || el?.dataset?.layout || el?.tagName;
     const record = (type, event) => {
       const focus = document.activeElement;
-      events.push({
-        type, now: performance.now(), time: event?.timeStamp,
+      const sample = {
+        type, now: performance.now(), wallMs: Date.now(), time: event?.timeStamp,
         target: label(event?.target), paragraph: event?.target instanceof Node && target.contains(event.target),
         trusted: event?.isTrusted, pointer: event?.pointerType, id: event?.pointerId,
+        primary: event?.isPrimary, button: event?.button, composing: event?.isComposing,
         detail: type === 'click' ? event.detail : undefined, x: event?.clientX, y: event?.clientY,
         focus: label(focus), focusVisible: focus?.matches(':focus-visible'),
         search: !!reader.querySelector('[data-layout="app-nav-search"]'),
         selected: !getSelection()?.isCollapsed, scroll: scrollY, offset: visualViewport?.offsetTop,
+        viewportHeight: visualViewport?.height, height: innerHeight,
         ready: reader.dataset.positionReady, article: reader.dataset.positionKey,
         bars: reader.dataset.readerControls,
-      });
+      };
+      // Pointer capture can keep event.target on the paragraph even under an overlay.
+      // Hit-test only the three boundaries, never in the pointermove or scroll loop.
+      if (type === 'pointerdown' || type === 'pointerup' || type === 'click') {
+        const hit = document.elementFromPoint(event.clientX, event.clientY);
+        sample.hit = label(hit);
+        sample.hitParagraph = target.contains(hit);
+        sample.modified = event.ctrlKey || event.altKey || event.metaKey || event.shiftKey;
+      }
+      if (type !== 'scroll' && type !== 'pointermove') {
+        sample.overlays = Array.from(document.querySelectorAll(
+          'dialog[open], [aria-modal="true"], [data-layout="app-nav-search"]'), label);
+      }
+      events.push(sample);
     };
     for (const type of ['focusin', 'focusout', 'selectionchange', 'scroll', 'pointerdown', 'pointermove',
-      'pointerup', 'pointercancel', 'contextmenu', 'click', 'keydown']) {
+      'pointerup', 'pointercancel', 'contextmenu', 'click', 'keydown', 'compositionstart', 'compositionend']) {
       window.addEventListener(type, event => {
         if (type !== 'keydown') record(type, event);
         else if (event.key === 'Escape') record('escape', event);
       }, {capture: true, passive: true, signal: listeners.signal});
     }
+    visualViewport?.addEventListener('resize', () => record('viewport-resize'),
+      {passive: true, signal: listeners.signal});
     const changes = new MutationObserver(records => {
       for (const change of records) record(change.attributeName);
     });

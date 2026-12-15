@@ -526,7 +526,8 @@ class WorkflowResultsTests(unittest.TestCase):
         self.write("ANDROIDREADER", report)
         self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], "invalid")
         base = dict(article="reader:100", ready="true", bars="visible", scroll=1300, search=False)
-        point = dict(base, paragraph=True, pointer="touch", trusted=True, selected=False, id=6, focus="toggle-search")
+        point = dict(base, paragraph=True, pointer="touch", trusted=True, selected=False, id=6, focus="toggle-search",
+                     x=196.55, y=365.2, hitParagraph=True, primary=True, button=0, modified=False)
         events = [dict(base, type="start"), dict(base, type="escape", search=True, focus="INPUT"),
                   dict(point, type="pointerdown", time=47692, now=47958.8), dict(point, type="pointerup", time=48142),
                   dict(point, type="click", time=48142, now=48437.7, focus="reader-shortcut-scope", detail=1),
@@ -534,7 +535,10 @@ class WorkflowResultsTests(unittest.TestCase):
         # 450 ms is eligible even with slower callback delivery. The observed 738.1 ms
         # event gap cannot explain a transition, even if a report claims one.
         for index, change in [(0, {}), (2, {"focus": "INPUT"}), (2, {"paragraph": False}), (3, {"id": 8}),
+                              (2, {"primary": False}), (2, {"modified": True}), (2, {"button": 1}),
+                              (2, {"hitParagraph": False}), (3, {"time": 48143}), (3, {"time": 47691}),
                               (3, {"type": "pointercancel"}), (4, {"trusted": False}), (4, {"detail": 2}),
+                              (4, {"id": 7}), (4, {"x": None}),
                               (4, {"time": 48430.1}), (4, {"time": 48142.1, "now": 48143}),
                               (4, {"time": 47691}), (2, {"time": None}), (4, {"time": True}),
                               (4, {"selected": True}), (5, {"bars": "visible"}), (6, {"scroll": 1302}),
@@ -545,6 +549,20 @@ class WorkflowResultsTests(unittest.TestCase):
                 report["searchTap"] = {"width": 393, "events": trace}
                 self.write("ANDROIDREADER", report)
                 self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], "invalid" if change else "passed")
+
+        for extra, expected in [
+            (dict(point, type="pointermove", y=point["y"] + 8), "passed"),
+            (dict(point, type="pointermove", y=point["y"] + 8.1), "invalid"),
+            (dict(point, type="pointermove", x=float("inf")), "invalid"),
+            (dict(base, type="contextmenu"), "invalid"),
+            (dict(base, type="selectionchange", selected=True), "invalid"),
+        ]:
+            for at in [3, 5]:
+                with self.subTest(interruption=extra, at=at):
+                    report["searchTap"] = {"width": 393, "events": events[:at] + [extra] + events[at:]}
+                    self.write("ANDROIDREADER", report)
+                    status = self.receipt("android")["workflows"]["B08"]["status"]
+                    self.assertEqual(status, "passed" if at == 5 and extra["type"] == "pointermove" else expected)
 
     def test_archived_first_back_requires_new_pixels_and_the_complete_new_message(self):
         prefix = b"\x89PNG\r\n\x1a\n"

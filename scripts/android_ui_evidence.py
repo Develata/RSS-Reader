@@ -98,6 +98,13 @@ def delayed_picker(data):
         raise ValueError("expected a trusted import click followed by DocumentsUI")
 
 
+def touch_point(event):
+    x, y = event["x"], event["y"]
+    if any(type(v) not in (int, float) or not math.isfinite(v) for v in (x, y)):
+        raise ValueError("missing or invalid Android touch coordinates")
+    return x, y
+
+
 def search_tap(data):
     trace = data["searchTap"]
     events = trace["events"]
@@ -117,22 +124,39 @@ def search_tap(data):
     escape, down, up, click = actions[:4]
     if not (escape["search"] and escape["focus"] == "INPUT" and down["focus"] == "toggle-search"):
         raise ValueError("Escape did not restore focus to search before touch")
-    if type(down["id"]) is not int or down["id"] != up["id"] or click["detail"] != 1 or any(
-        e["trusted"] is not True or e["pointer"] != "touch" or e["paragraph"] is not True
+    if down["primary"] is not True or down["button"] != 0 or down["modified"] is not False:
+        raise ValueError("expected an unmodified primary touch")
+    if click["detail"] != 1 or any(
+        type(e["id"]) is not int or e["id"] != down["id"] or e["hitParagraph"] is not True
+        or e["trusted"] is not True or e["pointer"] != "touch" or e["paragraph"] is not True
         or e["search"] is not False or e["selected"] is not False
         for e in (down, up, click)
     ):
         raise ValueError("expected one trusted tap on the intended, unselected paragraph")
+    origin = touch_point(down)
+    touch_point(up)
+    touch_point(click)
     # Match reading_controls.js. Listener delivery (now) can lag the event by
     # hundreds of milliseconds and pointerup is not the end of this check.
-    start, end = down.get("time"), click.get("time")
-    if any(type(t) not in (int, float) or not math.isfinite(t) or t < 0 for t in (start, end)):
+    start, lifted, end = down.get("time"), up.get("time"), click.get("time")
+    if any(type(t) not in (int, float) or not math.isfinite(t) or t < 0 for t in (start, lifted, end)):
         raise ValueError("missing or invalid Android tap event timestamps")
+    if not start <= lifted <= end:
+        raise ValueError("Android tap event timestamps out of order")
     if not 0 <= end - start <= 450:
         raise ValueError(f"pointerdown to click outside the 0–450 ms tap interval: {end - start:.3f} ms")
     if len(actions) != 5 or actions[4]["type"] != "data-reader-controls":
         raise ValueError("expected one toolbar transition after the click")
     change = actions[4]
+    during_touch = True
+    for event in events[events.index(down) + 1:events.index(change)]:
+        if event is click:
+            during_touch = False
+        if event["type"] == "contextmenu" or (event["type"] == "selectionchange" and event["selected"]):
+            raise ValueError("context menu or selection cancelled the tap")
+        if during_touch and event["type"] == "pointermove" and event["id"] == down["id"]:
+            if math.dist(origin, touch_point(event)) > 8:
+                raise ValueError("pointer moved outside the tap radius")
     if any(e["bars"] != "visible" for e in (escape, down, up, click)) or any(
         e["bars"] != "hidden" or e["search"] or abs(e["scroll"] - down["scroll"]) > 1
         for e in (change, events[-1])

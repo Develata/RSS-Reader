@@ -617,6 +617,7 @@ jobs:
           export RSSR_FIXTURE_BIN="$PWD/target/ci-server/examples/browser_fixture_library"
           chmod +x "$RSSR_WEB_BIN" "$RSSR_FIXTURE_BIN"
           bash scripts/run_ui_workflows.sh workspace target/ci-workspace
+          node --test scripts/browser/reader_tap_timing.test.cjs
       - name: Preserve workspace evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -926,6 +927,7 @@ jobs:
             target/ci-native-ui/android/*/*.xml
             target/ci-native-ui/android/release-exit/*.ocr.txt
             target/ci-native-ui/processes/*/app.log
+            target/ci-native-ui/processes/reader/ime.log
             target/ci-native-ui/rssr-emulator.log
           retention-days: 7
 

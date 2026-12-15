@@ -73,6 +73,14 @@ class Emulator:
                 "abi": self.build["abi"],
             }
         finally:
+            if work.name == "reader":
+                # Match B08 wallMs to the app's IME callbacks, including late onHidden.
+                with (work / "ime.log").open("wb") as ime:
+                    subprocess.run(
+                        ["adb", "-s", self.serial, "logcat", "-d", f"--pid={pid}", "-v", "epoch", "-s", "ImeTracker:I"],
+                        stdout=ime,
+                        check=False,
+                    )
             with (work / "app.log").open("wb") as log:
                 subprocess.run(
                     ["adb", "-s", self.serial, "logcat", "-d", f"--pid={pid}", "-t", "1500"],
