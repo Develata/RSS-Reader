@@ -23,7 +23,7 @@ async function main() {
         JSON.parse(db.prepare("SELECT value FROM app_settings WHERE key='user_settings'").get().value);
     const original = stored();
     const css = ':root { --rssr-picker-proof: 17; }';
-    const file = path.join(work, 'RSS Reader sample.css');
+    const file = path.join(work, 'RSS Reader 中文 + (sample).css');
     await fs.writeFile(file, css);
     const report = {
         suite: 'native_files',
@@ -31,6 +31,7 @@ async function main() {
         status: 'failed',
         checks: [],
         dialogs: [],
+        filePath: file,
         pageErrors: [],
     };
     await fs.mkdir(output, { recursive: true });
@@ -64,6 +65,7 @@ async function main() {
         assert.deepEqual(stored(), original);
         report.checks.push({ name: 'cancel-keeps-draft-and-library', pass: true });
         await pick(file);
+        assert.equal(report.dialogs.at(-1).path, file);
         await expect(notice).toContainText('已从文件载入并预览');
         assert.equal(await field.inputValue(), css);
         await expect

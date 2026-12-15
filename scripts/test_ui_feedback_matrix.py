@@ -595,6 +595,31 @@ class WorkflowResultsTests(unittest.TestCase):
                 self.write("WINREADER", {**report, **change})
                 self.assertEqual(self.receipt("windows")["workflows"]["W02"]["status"], expected)
 
+    def test_windows_picker_requires_the_exact_path_read_back_from_its_dialog(self):
+        self.cases = {"W03": self.matrix["W03"]}
+        path = r"C:\test files\RSS Reader 中文 + (sample).css"
+        selection = {"pid": 23, "action": "select", "closed": True, "path": path, "inputLanguage": "0804"}
+        report = {
+            "suite": "native_files", "status": "passed", "viewportWidths": [1280],
+            "identity": {"platform": "windows", "source": self.commit, "artifactSha256": "b" * 64, "pid": 23},
+            "filePath": path,
+            "checks": [{"name": name, "pass": True} for _, name in self.cases["W03"][1]],
+        }
+        for change, expected in [
+            ({}, "passed"), ({"inputLanguage": "0809"}, "passed"),
+            ({"path": path.replace("\\", "、")}, "invalid"), ({"path": path.replace(":", "：")}, "invalid"),
+            ({"path": path + "x"}, "invalid"), ({"path": None}, "invalid"),
+            ({"pid": 24}, "invalid"), ({"closed": False}, "invalid"), ({"inputLanguage": ""}, "invalid"),
+        ]:
+            with self.subTest(change=change):
+                report["dialogs"] = [{"pid": 23, "action": "cancel", "closed": True}, {**selection, **change}]
+                self.write("WINFILES", report)
+                self.assertEqual(self.receipt("windows")["workflows"]["W03"]["status"], expected)
+        report["filePath"] = path.replace("\\", "/")
+        report["dialogs"][1] = {**selection, "path": report["filePath"].replace("/", "、")}
+        self.write("WINFILES", report)
+        self.assertEqual(self.receipt("windows")["workflows"]["W03"]["status"], "invalid")
+
     def test_windows_flag_writes_require_a_reader_log_without_signal_hoists(self):
         self.cases = {k: self.matrix[k] for k in ("W02", "W04")}
         self.write("WINREADER", {

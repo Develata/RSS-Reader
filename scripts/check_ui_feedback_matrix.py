@@ -187,6 +187,20 @@ def check_status(row):
 
 def verify_observation(source, row, data, directory):
     name = row["name"]
+    if source.profile == "windows" and source.suite == "native_files" and name == "select-preview-save-reopen":
+        cancel, select = data["dialogs"]
+        pid = data["identity"]["pid"]
+        if (type(pid) is not int or pid <= 0 or any(
+            dialog["pid"] != pid or dialog["action"] != action or dialog["closed"] is not True
+            for dialog, action in ((cancel, "cancel"), (select, "select"))
+        )):
+            raise ValueError("expected cancellation and selection in the candidate file dialog")
+        # Compare the raw text. Normalizing separators could conceal an input error.
+        if not isinstance(data["filePath"], str) or not data["filePath"] or select["path"] != data["filePath"]:
+            raise ValueError("Windows file name read-back does not match the requested path")
+        if not re.fullmatch(r"[0-9A-F]{4}", select["inputLanguage"]) or select["inputLanguage"] == "0000":
+            raise ValueError("missing keyboard input language for Windows file selection")
+        return {"inputLanguage": select["inputLanguage"]}
     if (source.profile == "windows" and source.suite == "native_reader"
             and name.startswith("reader-shortcuts-flags-and-return-")):
         # Both widths share a process. Check the same diagnostic line, not the
