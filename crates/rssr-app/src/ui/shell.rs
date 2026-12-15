@@ -232,7 +232,7 @@ impl AppShellState {
                     match intent {
                         UiIntent::AutoRefreshStarted => {
                             self.settings_read.write().auto_refresh_started();
-                            self.await_startup_sync(theme);
+                            self.await_startup_sync();
                         }
                         UiIntent::AuthenticatedShellLoaded(snapshot) => {
                             let apply = self
@@ -260,7 +260,7 @@ impl AppShellState {
     /// Waits (once) for the WebDAV synchronization the backend runs after its first periodic
     /// refresh: a download re-reads every page and the settings; it and what needs the user
     /// are shown as a notice (`docs/design/webdav-auto-sync.md`).
-    fn await_startup_sync(mut self, theme: ThemeController) {
+    fn await_startup_sync(mut self) {
         if *self.startup_sync_awaited.peek() {
             return;
         }
@@ -272,8 +272,8 @@ impl AppShellState {
                     continue;
                 };
                 if matches!(report.outcome, rssr_application::RemoteSyncOutcome::Pulled { .. }) {
+                    // The revision subscriber already owns the settings reread.
                     self.reread_now();
-                    self.reread_settings(theme);
                 }
                 if let Some((message, tone)) = crate::ui::remote_sync_text::startup_notice(&report)
                 {
@@ -840,6 +840,61 @@ mod tests {
         dom.in_scope(ScopeId::APP, || assert_eq!(*shell.library_revision.peek(), 1));
         assert_eq!(backend.calls("refresh_all"), 1);
         assert_eq!(backend.calls("load_settings"), 2, "the start and one re-read");
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_startup_download_requests_one_settings_reread_even_if_unrecorded() {
+        use rssr_application::{RemoteSyncOutcome, RemoteSyncReport, RemoteSyncTrigger};
+        let backend = Scripted::over_new_library();
+        backend.report_on_startup(RemoteSyncReport {
+            at: time::OffsetDateTime::UNIX_EPOCH,
+            trigger: RemoteSyncTrigger::Startup,
+            outcome: RemoteSyncOutcome::Pulled { imported_feed_count: 3, removed_feed_count: 0 },
+            unrecorded: true,
+        });
+        let _host = test_host::install(backend.clone());
+        let mut dom = VirtualDom::new(harness);
+        dom.rebuild_in_place();
+        let (shell, _) = contexts(&dom);
+        run_until(&mut dom, "startup notice", || shell.job_notice().is_some()).await;
+        past_the_window(&mut dom, shell).await;
+        dom.in_scope(ScopeId::APP, || {
+            assert_eq!(shell.library_revision(), 1);
+            let notice = shell.job_notice().unwrap();
+            assert_eq!(notice.tone, "error");
+            assert!(notice.message.contains("已下载远端配置"));
+            assert!(notice.message.contains("未能保存"));
+        });
+        assert_eq!(backend.calls("startup_remote_sync"), 1);
+        assert_eq!(backend.calls("load_settings"), 2, "start plus one reread");
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_held_unknown_refresh_is_sent_once_and_covers_queued_reads() {
+        let backend = Scripted::over_new_library();
+        let _host = test_host::install(backend.clone());
+        let mut dom = VirtualDom::new(harness);
+        dom.rebuild_in_place();
+        let (shell, _) = contexts(&dom);
+        settle(&mut dom, shell).await;
+        let hold = backend.hold("refresh_all");
+        backend.fail_once("refresh_all", BackendError::new(ErrorCode::OutcomeUnknown, "结果未知"));
+        dom.in_scope(ScopeId::APP, || {
+            shell.manual_refresh();
+            shell.manual_refresh();
+        });
+        run_until(&mut dom, "held refresh", || hold.waiting() == 1).await;
+        dom.in_scope(ScopeId::APP, || {
+            shell.manual_refresh();
+            shell.request_reread();
+            assert!(shell.is_refreshing());
+        });
+        hold.release();
+        run_until(&mut dom, "unknown", || shell.refresh_state().phase() == "unknown").await;
+        past_the_window(&mut dom, shell).await;
+        assert_eq!(backend.calls("refresh_all"), 1);
+        assert_eq!(backend.calls("load_settings"), 2);
+        dom.in_scope(ScopeId::APP, || assert_eq!(shell.library_revision(), 1));
     }
 
     /// A command whose outcome is unknown may have changed the library: the pages re-read

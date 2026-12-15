@@ -29,6 +29,7 @@ pub(crate) struct Scripted {
     failures: Mutex<HashMap<&'static str, BackendError>>,
     ran: Mutex<Vec<&'static str>>,
     holds: Mutex<HashMap<&'static str, Arc<Hold>>>,
+    startup_report: Mutex<Option<RemoteSyncReport>>,
     /// Failures for the next call only, answered after its hold.
     once: Mutex<HashMap<&'static str, BackendError>>,
 }
@@ -65,8 +66,13 @@ impl Scripted {
             failures: Mutex::default(),
             ran: Mutex::default(),
             holds: Mutex::default(),
+            startup_report: Mutex::default(),
             once: Mutex::default(),
         })
+    }
+
+    pub(crate) fn report_on_startup(&self, report: RemoteSyncReport) {
+        *self.startup_report.lock().unwrap() = Some(report);
     }
 
     /// From now on `operation` waits before it answers, until released.
@@ -207,6 +213,9 @@ impl Backend for Scripted {
 
     async fn startup_remote_sync(&self) -> Result<Option<RemoteSyncReport>> {
         self.enter("startup_remote_sync")?;
+        if let Some(report) = self.startup_report.lock().unwrap().take() {
+            return Ok(Some(report));
+        }
         self.inner.startup_remote_sync().await
     }
 
