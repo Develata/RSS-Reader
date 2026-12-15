@@ -85,4 +85,4 @@ H01–H04 共用阅读为收起两栏后顺序找到已读和收藏，听名称�
 
 ## 给下一位 Agent 的备注
 
-建议接续[第 11 项](../design/native-shared-logic-inventory.md)。先对照[全局壳](../../crates/rssr-app/src/ui/shell.rs)、[手动刷新](../../crates/rssr-app/src/ui/shell_state.rs)与[设置读取](../../crates/rssr-app/src/ui/shell/settings_read_lifecycle.rs)。固定 200 ms 内前台、聚焦、联网事件合并，手动刷新重复提交与完成后立即重读，旧计时器不得清掉新通知。保留宿主的时钟、异步执行和浏览器草稿存储，重读不重放写入。
+建议接续[第 11 项](../design/native-shared-logic-inventory.md)。先对照[全局壳](../../crates/rssr-app/src/ui/shell.rs)、[手动刷新](../../crates/rssr-presentation/src/shell/feedback.rs)与[设置读取](../../crates/rssr-presentation/src/shell/settings_read.rs)。固定 200 ms 内前台、聚焦、联网事件合并，手动刷新重复提交与完成后立即重读，旧计时器不得清掉新通知。保留宿主的时钟、异步执行和浏览器草稿存储，重读不重放写入。

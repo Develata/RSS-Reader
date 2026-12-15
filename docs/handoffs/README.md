@@ -10,6 +10,7 @@
 | 内置主题收敛与「外观」 | [默认主题并入 Midnight 深色、Amethyst 补全、三套预设下线](./2026-11-02-two-complete-themes.md) |
 | Linux 滚轮失效与滚动卡顿 | [根元素 overscroll、主题光晕与 WebKitGTK 平滑滚动](./2026-11-02-linux-wheel-scroll-lag.md) |
 | Settings 主题导入与预览宿主入口 | [只读评估：无实际复用阻碍，未改代码](./2026-11-02-settings-theme-host-assessment.md) |
+| 全局刷新、重读、通知与恢复 | [共享规则、启动下载去重与跨端实测](./2026-12-15-shell-session.md) |
 | 首页、搜索首帧、启动目标与返回 | [共享导航、跨端对照与 Web 历史边界](./2026-12-15-navigation-session.md) |
 | WebDAV 下载确认、档案读写与离页反馈 | [共享会话与跨端验收](./2026-12-14-webdav-session.md) |
 | Settings 规则边界与 PR #60 | [设置会话与 Android 资源变更](./2026-12-14-activity-settings-session.md)、 [复审、Web 补验与主线核验](./2026-10-31-settings-review-merge.md)、[规则独立编译与装配保持](./2026-10-31-settings-rule-boundary.md) |
@@ -50,7 +51,7 @@
 
 | 日期 | 记录 |
 | --- | --- |
-| 2026-12-15 | [共享逻辑第 10 项 · 导航、搜索、启动与返回](./2026-12-15-navigation-session.md) |
+| 2026-12-15 | [共享逻辑第 11 项 · 全局刷新、重读、通知与恢复](./2026-12-15-shell-session.md) · [共享逻辑第 10 项 · 导航、搜索、启动与返回](./2026-12-15-navigation-session.md) |
 | 2026-12-14 | [共享逻辑第 9 项 · WebDAV 设置与同步交互](./2026-12-14-webdav-session.md) · [共享逻辑第 8 项 · 主题预览、预设与文件操作](./2026-12-14-theme-session.md) · [共享逻辑第 7 项 · 设置草稿、保存与 Android 资源重建](./2026-12-14-activity-settings-session.md) · [共享逻辑与 #85 本地整合、订阅冲突及 Android 复验](./2026-12-14-shared-ui85-integration.md) · [共享逻辑第 6 项 · 删除确认、配置导入与 OPML](./2026-12-14-subscription-exchange.md) · [共享逻辑第 6 项 · 订阅发现、编辑与刷新](./2026-12-14-subscription-operations.md) · [共享逻辑第 5 项 · 阅读位置、快捷键与下拉刷新](./2026-12-14-reading-input.md) |
 | 2026-12-13 | [阅读器第 4 项本地验收 · macOS 实窗与正式 Web 双视口](./2026-12-13-reader-native-verification.md) · [正文和状态消息](./2026-12-13-reader-body-status.md) · [阅读动作与访问归属](./2026-12-13-reader-actions.md) · [文章信息、原文与图片查看](./2026-12-13-reader-metadata.md) |
 | 2026-12-06 | [列表往返 PR 合并、共享文章写入与浏览偏好队列、离页回执归属](./2026-12-06-article-write-queues.md) |

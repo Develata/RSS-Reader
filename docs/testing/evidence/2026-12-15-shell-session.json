@@ -1,0 +1,723 @@
+{
+  "date": "2026-12-15",
+  "localOnly": true,
+  "artifactRoot": "target/shell-session-20261215",
+  "inputs": {
+    "base": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+    "pr85": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "upstreamMerge": "7c2dc3498ca41c8043ca9bcf7e69b0529253cd9d",
+    "start": "151ba3e777fa39ba4ca71c8a6a0c847e9ada4304",
+    "previousBuild": "1b4d90d3347c7ff615a0f133788b85f048502b7b",
+    "code": "78e1a80762fb2d01c4b8b84dd2090b11182ec6cf",
+    "grader": "78e1a80762fb2d01c4b8b84dd2090b11182ec6cf",
+    "libVersions": {
+      "rust": "1.100.1",
+      "dx": "0.7.9",
+      "chrome": "159.0.8154.59",
+      "playwright": "1.64.1"
+    },
+    "stages": [
+      "9a3df778ce90a319e60d701b0599e64bf01458e7",
+      "811e8feb5f73e5f0f37798ce51d36869d66ac414",
+      "67147468af9e3c732e17ba7a381d40daaec621d5",
+      "78e1a80762fb2d01c4b8b84dd2090b11182ec6cf"
+    ]
+  },
+  "ci": {
+    "apfs-workspace": {
+      "passed": 1446,
+      "failed": 0,
+      "ignored": 6
+    },
+    "mac": {
+      "passed": 172,
+      "failed": 0,
+      "ignored": 1,
+      "scope": "five rustc boundary groups"
+    },
+    "wasm-contract": {
+      "passed": 116,
+      "failed": 0,
+      "ignored": 0
+    },
+    "linux": {
+      "passed": 1611,
+      "failed": 0,
+      "ignored": 7,
+      "scope": "eight packages plus three boundary invocations covering five groups"
+    },
+    "receipts": [
+      "baseline PASS 12:54:09",
+      "baseline-effects PASS 12:56:08",
+      "shared PASS 12:59:41",
+      "probe FAIL 101 13:00:17",
+      "probe-fixed PASS 13:00:39",
+      "adapter FAIL 101 13:02:55",
+      "adapter-fixed PASS 13:03:21",
+      "server PASS 13:04:26",
+      "mac PASS 13:04:27",
+      "tools PASS 13:04:29",
+      "mac-lock PASS 13:04:32",
+      "wasm PASS 13:04:36",
+      "mac-window FAIL 1 13:04:53",
+      "client PASS 13:05:09",
+      "tools-volume PASS 13:05:51",
+      "wasm-contract PASS 13:06:14",
+      "linux PASS 13:06:16",
+      "android PASS 13:06:28",
+      "apfs-workspace PASS 13:06:36",
+      "pages PASS 13:06:44",
+      "mac-retry PASS 13:06:48",
+      "compare PASS 13:07:14",
+      "gtk-prepare PASS 13:09:03",
+      "mac-shell FAIL 1 13:10:24",
+      "gtk-build PASS 13:10:24",
+      "android-stable FAIL 1 13:10:28",
+      "mac-feed PASS 13:11:46",
+      "gtk-feed PASS 13:12:05",
+      "android-back PASS 13:12:12",
+      "web PASS 13:12:49",
+      "verify-matrix PASS 13:13:05"
+    ],
+    "linuxPackages": [
+      "rssr-domain",
+      "rssr-application",
+      "rssr-presentation",
+      "rssr-api",
+      "rssr-infra",
+      "rssr-cli",
+      "rssr-web",
+      "rssr-app"
+    ],
+    "client": {
+      "result": "passed: coalescing, immediate read, single flight, owned expiry, settings, startup sync, priority, draft",
+      "tree": "252823dce8653dd671b6191627c2dfb2d9e30c5148be62239a2bb6b9e5a1c951"
+    },
+    "focused": {
+      "baseline": {
+        "app": 43,
+        "presentation": 152,
+        "effects": 47
+      },
+      "after": {
+        "app": 36,
+        "presentation": 169,
+        "effects": 47
+      },
+      "newPublicRulesTests": 10,
+      "startupDownloadLoadSettingsCalls": {
+        "old": 3,
+        "fixed": 2,
+        "expected": 2,
+        "includesInitialRead": true,
+        "source": "scripted backend with a startup download that could not be recorded"
+      }
+    },
+    "counting": "Exclude the time-zone subprocess from the two unfiltered Rust totals. Boundary groups and focused runs overlap with the workspace."
+  },
+  "matrix": {
+    "passed": {
+      "web": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "D01",
+        "D02",
+        "D03",
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "X01",
+        "X02",
+        "X03",
+        "E01",
+        "E02",
+        "E03",
+        "X04",
+        "X07",
+        "X05",
+        "X06"
+      ],
+      "pages": [
+        "P01"
+      ],
+      "macos": [
+        "P03",
+        "P04"
+      ],
+      "linux": [
+        "G01",
+        "G02"
+      ],
+      "android": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11"
+      ]
+    },
+    "total": 60,
+    "notRun": {
+      "Windows": [
+        "W01",
+        "W02",
+        "W03",
+        "W04"
+      ],
+      "physicalOrAssistive": [
+        "H03",
+        "H05",
+        "H01",
+        "H06",
+        "H02",
+        "H04"
+      ]
+    },
+    "reports": {
+      "web": {
+        "file": "graded/web.json",
+        "sha256": "f4334ddebaceff0d116c5f7f29684eb90e68c2645009e5bda4c9407a18e93936"
+      },
+      "pages": {
+        "file": "graded/pages.json",
+        "sha256": "09928171d5938f690f2a341f1fd5d2a296d1ac286e96a5516d703fa38ab5059c"
+      },
+      "macos": {
+        "file": "graded/macos.json",
+        "sha256": "798571d5eb353838bf70cf9533003e5429f453540804d0110d1c1b1456fd786e"
+      },
+      "linux": {
+        "file": "graded/linux.json",
+        "sha256": "a31b63ddbffd7ea412a32be5eaf425bad8ae5389e7de38efa2154ab073a878c2"
+      },
+      "android": {
+        "file": "graded/android.json",
+        "sha256": "0c5afce5c5cc320acbc22a7ab62954d95d23d6a8dcb76abc2134b9d960809f2f"
+      }
+    },
+    "sameCandidateReplays": {
+      "macos": "mac-retry/macos",
+      "android/back": "android/replay/android/back"
+    },
+    "noSingleRunClaim": true
+  },
+  "web": {
+    "sha256": {
+      "candidate/public/index.html": "41cd62c80ee497067efb8ee6223c7860f401c178cbb9f9fbf6e1fd2c02f8aeba",
+      "candidate/public/assets/rssr-app-dxh7f9a4679c563eca.js": "b512fed5a9f01a8f99fca4e9cef6fffc18e5786d9bdb4c6b2ec15acda6ef700c",
+      "candidate/public/assets/rssr-app_bg-dxhdabf273eaa472ae.wasm": "5fc5e70291b829d622bd6fe17eb287c7a35aa9c5944cc50dba50ec656f74e1ff",
+      "ci/release/rssr-web": "4ecab30b1b04d1cebec4d5ed7195ddfbe7fdbadcdb644a94cf2fef7afa35c9f3",
+      "ci/release/browser_fixture_library": "804c244adb15412d72c0c4c0405cbca62a4eb87e6cca46c55c786a170b83cbd5"
+    },
+    "default": 419,
+    "amethyst-glass": 198,
+    "theme-matrix": 3,
+    "feed-smoke": 6,
+    "acceptance": {
+      "scenarios": 30,
+      "checks": 142,
+      "long": true,
+      "names": [
+        "proxy-origin-cookie-csrf",
+        "proxy-redirects-api",
+        "unknown-write-then-reread",
+        "malformed-answers",
+        "malformed-poll-backoff",
+        "read-failure",
+        "job-survives-page-switch",
+        "reload-loses-the-job",
+        "job-ends-after-the-page-was-left",
+        "feed-discovery-after-reopening",
+        "page-gone-stops-polling",
+        "reread-triggers",
+        "two-browsers",
+        "retired-density-layout-and-drafts",
+        "settings-preview-explicit-save",
+        "build-mismatch-keeps-edits",
+        "draft-storage-unavailable",
+        "restored-draft-then-sign-in",
+        "stopped-departure-restores-once",
+        "stopped-departure-then-saved",
+        "slow-departure-lands-late",
+        "later-edit-not-kept-stays",
+        "reader-recovers-without-localizing",
+        "reader-malicious-body",
+        "settings-read-fails-at-start",
+        "startup-target-fails",
+        "failures-and-unknowns-visible",
+        "http-backend-only",
+        "no-browser-periodic-refresh",
+        "background-tab-time-limit"
+      ]
+    },
+    "shell": {
+      "matchedPrevious": true,
+      "widths": [
+        {
+          "width": 1536,
+          "live": "status/polite",
+          "focusVisibleOnline": [
+            1,
+            1,
+            1
+          ],
+          "heldRefreshPosts": 1,
+          "success": "新增 1 篇文章。",
+          "finishReads": [
+            1,
+            1,
+            1
+          ],
+          "survivedOldSuccessTimer": true,
+          "unknown": "刷新：与服务器的连接中断，这次操作的结果未知，请刷新查看",
+          "unknownAndBurst": [
+            1,
+            1,
+            1
+          ],
+          "malformedPosts": 2,
+          "survivedOldUnknownTimer": true,
+          "expired": "idle"
+        },
+        {
+          "width": 390,
+          "live": "status/polite",
+          "focusVisibleOnline": [
+            1,
+            1,
+            1
+          ],
+          "heldRefreshPosts": 1,
+          "success": "新增 1 篇文章。",
+          "finishReads": [
+            1,
+            1,
+            1
+          ],
+          "survivedOldSuccessTimer": true,
+          "unknown": "刷新：与服务器的连接中断，这次操作的结果未知，请刷新查看",
+          "unknownAndBurst": [
+            1,
+            1,
+            1
+          ],
+          "malformedPosts": 2,
+          "survivedOldUnknownTimer": true,
+          "expired": "idle"
+        }
+      ],
+      "readOrderInReport": [
+        "settings",
+        "entries/bootstrap",
+        "entries"
+      ],
+      "evidence": "Real server, RSS fixture and writes for successful work. Browser event injection for foreground triggers. Intercepted malformed 202 replies for unknown outcomes."
+    }
+  },
+  "pages": {
+    "feeds": 2,
+    "articles": 6,
+    "build": "61c10674cad148da13d69158ac902788dd96b9dd120aee05b0b30ca1345a13c1"
+  },
+  "native": {
+    "macos": {
+      "previousSha256": "9368f3aa6cd179492a20f4d84acf35a999cbe58f48eb3e0f84b6fcaf49f7fb46",
+      "currentSha256": "0c549382b51d9725269e6d7d3c61117b2bcae68c7a0db60c16b546a3fa70a9ee",
+      "isolatedLibrary": true,
+      "matchedPrevious": {
+        "status": "passed",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "checks": [
+          "start",
+          "held-repeat",
+          "still-busy",
+          "inserted",
+          "retry",
+          "failure",
+          "survives-old-timeout",
+          "expired"
+        ],
+        "calls": [
+          "/reader-demo/1.xml",
+          "/reader-demo/1.xml",
+          "/reader-demo/1.xml"
+        ],
+        "counts": [
+          0,
+          1,
+          1
+        ],
+        "startup304": true
+      },
+      "rssHttp": [
+        "startup 304",
+        "held manual 200",
+        "manual 400"
+      ],
+      "sqliteQuery": "count of entries titled Shell Receipt 873 before refresh, after first success and after failure"
+    },
+    "linux": {
+      "previousSha256": "4bbc234640bb859876d95a0c1f327707d1485e49e0335e85c615c9ebd6d044f5",
+      "currentSha256": "5d2a99a34785a2a8a96496d3848a5834a63f92049d4d5df7a62ac85478d8f81e",
+      "isolatedLibrary": true,
+      "matchedPrevious": {
+        "status": "passed",
+        "host": "Linux aarch64 / WebKitGTK",
+        "checks": [
+          "start",
+          "held-repeat",
+          "still-busy",
+          "inserted",
+          "retry",
+          "failure",
+          "survives-old-timeout",
+          "expired"
+        ],
+        "calls": [
+          "/reader-demo/1.xml",
+          "/reader-demo/1.xml",
+          "/reader-demo/1.xml"
+        ],
+        "counts": [
+          0,
+          1,
+          1
+        ],
+        "startup304": true
+      },
+      "rssHttp": [
+        "startup 304",
+        "held manual 200",
+        "manual 400"
+      ],
+      "sqliteQuery": "count of entries titled Shell Receipt 873 before refresh, after first success and after failure"
+    }
+  },
+  "android": {
+    "device": "Pixel 5 AVD, Android 15 (API 35) default arm64-v8a, 1080x2340, 440 dpi, LatinIME, WebView 124.0.6367.219",
+    "package": {
+      "commit": "78e1a80762fb2d01c4b8b84dd2090b11182ec6cf",
+      "release": {
+        "apk": "10c7df22a6142160860abd41fb6a490e5b7737c42d9b023e9de906f36809bfe9",
+        "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+      },
+      "package": "io.github.develata.rssreader.backpolicytest",
+      "abi": "arm64-v8a",
+      "apk": "6c385ded2a767a5c7282f7ee5ec6b579b4ac76b101e763e7bfee86b46b92a5d0",
+      "lock": "b3ce7f1e2fb3cbbeb17444e41d203fce75f7ad419ef9055e9718b09fc3dc2b2b",
+      "libmain": "c02eae7297b2164d2d193688fb89f7eb66046341d0dcf19de40dad4844cc9f2c"
+    },
+    "debugPackagingSha256": "5fcae874feac623a60d873d232372c5a699b2eee554f3075cf68d2153fca8942",
+    "release": "temporary local signing only",
+    "b07": [
+      "system-picker-cancel-preserves-draft-preview-and-storage",
+      "utf8-bom-crlf-import-previews-exact-text-without-saving",
+      "invalid-utf8-keeps-current-draft-preview-and-storage",
+      "oversize-keeps-current-draft-preview-and-storage",
+      "invalid-css-keeps-current-draft-preview-and-storage",
+      "read-failure-keeps-current-draft-preview-and-storage",
+      "exact-65536-byte-file-is-admitted",
+      "later-edit-rejects-delayed-file-and-feedback",
+      "page-disposal-releases-waiter-and-old-provider-cannot-revive",
+      "explicit-save-persists-only-current-import-and-reopens"
+    ],
+    "b08": {
+      "article": "reader:100",
+      "attempts": 1,
+      "misses": 0,
+      "manualAttempts": 0,
+      "shortTaps": 1,
+      "physicalRootCause": null,
+      "stockCapture": "android/stable/android/reader/acceptance.json",
+      "stockImeLog": "android/emulator3/ime.log",
+      "observed": "The completed run produced one trusted click on a paragraph followed by one transition to hidden.",
+      "timing": "msSinceEsc is the listener time of down, up, click, hidden relative to Escape. PID-scoped IME logs use another clock. No cross-clock offset or independent overlay history inferred.",
+      "focusOrder": "escape, pointerdown, click, toolbar hidden",
+      "traces": [
+        {
+          "status": "passed",
+          "mode": "matrix",
+          "visit": 1,
+          "pid": 2545,
+          "report": "android/stable/android/reader/acceptance.json",
+          "sha256": "f74887311049667128b94d51cb10d9e7ec2aaec6b525c0ccc852d05b974d6257",
+          "pointCss": [
+            196.55,
+            365.2
+          ],
+          "msSinceEsc": [
+            99.9,
+            115.1,
+            116.5,
+            398.7
+          ],
+          "focus": [
+            "INPUT",
+            "toggle-search",
+            "reader-shortcut-scope",
+            "reader-shortcut-scope"
+          ],
+          "scrollDelta": 0,
+          "scrollAtDown": 1316,
+          "eventTimes": [
+            11369.999999999993,
+            11377.200000000004,
+            11377.200000000004
+          ],
+          "target": "P",
+          "eventDownToClickMs": 7.2,
+          "observedDownToClickMs": 16.6,
+          "transitions": 1,
+          "finalState": "hidden",
+          "animationScale": 0,
+          "searchAtEscapeDownAndClick": [
+            true,
+            false,
+            false
+          ],
+          "selectedAtClick": false,
+          "events": [
+            "start",
+            "escape",
+            "focusout",
+            "focusin",
+            "scroll",
+            "scroll",
+            "pointerdown",
+            "pointerup",
+            "focusout",
+            "focusin",
+            "click",
+            "selectionchange",
+            "data-reader-controls",
+            "end"
+          ]
+        }
+      ],
+      "pidScopedImeEvents": {
+        "onShown": 2,
+        "onHidden": 2
+      }
+    },
+    "homeHintLifetimeMs": 5004,
+    "back": [
+      "toolbar-position-and-image-priority-393",
+      "source-directory-and-edit-dismiss-393",
+      "saving-editor-consumes-system-back",
+      "capture-normal",
+      "capture-fail",
+      "capture-hold",
+      "capture-normal",
+      "system-capture-success-failure-timeout-and-merged-input",
+      "route-change-cancels-capture-and-allows-next-return"
+    ],
+    "home": [
+      "home-hint-expires-and-rearms",
+      "home-resume-cancels-exit-and-old-timeout",
+      "home-confirmed-back-removes-activity-and-recents",
+      "launcher-opens-new-task-with-saved-article",
+      "home-two-immediate-system-backs-remove-new-task"
+    ],
+    "keyboard": {
+      "before": true,
+      "typed": "baseline",
+      "after": false,
+      "retained": "baseline",
+      "entries": true,
+      "hints": 0
+    }
+  },
+  "observations": {
+    "previousBuild": "Baseline binaries were re-exercised on this run. No inherited workflow scores.",
+    "startup": "The regression uses the App with a scripted startup report. It previously read settings three times including initial load. The corrected sequence reads twice.",
+    "adapter": "Intermediate App wrapper held a Dioxus read guard while writing and failed two tests. with_peek releases that guard before writing.",
+    "mac": "Initial standard run blocked by screen lock. Both workflows passed after unlock on the same binary.",
+    "nativeFixture": "The first Mac comparison assumed no automatic startup request. Discarded both samples. Both builds and both hosts awaited an automatic 304 and database timestamp change before counting manual work.",
+    "android": "First cold back run timed out before initial list readiness (30 s). Fresh emulator, same APK and driver, only back repeated. Standalone grading reported absent other suites. Full Android grading uses that back report and the initial other five. Original timeout cause unresolved.",
+    "manual": "No manual device or assistive sign-off. Windows and other Android ABIs not covered."
+  },
+  "localSha256": {
+    "android/emulator3/ime.log": "7c04351fcff6258ef272ae2d8d5cfd0efe942fe2a63d01dae6f96d38dfcd661d",
+    "android/emulator4/ime.log": "7762b0eee8da6d42500a6a4e36dc68ce786fa8d62a9e03e19c7f1bfe041b2947",
+    "android/graded/workflow-results.json": "0c5afce5c5cc320acbc22a7ab62954d95d23d6a8dcb76abc2134b9d960809f2f",
+    "android/inputs/build.json": "824f3be693dffe8e3e49390cbf334de9e5b0deb3de58a3b25dea2c20911d97a1",
+    "android/replay/android/back/acceptance.json": "61c7602b75fa28b0eeea4a4fdd04b340ad474ac6b9fda754234fc176fcc07243",
+    "android/stable/android/back/acceptance.json": "f35fbf17fb76fb48dd00d273c9968578deb453c2072abc04dbbca926baefe9d0",
+    "android/stable/android/back/failure.png": "eacd0cdc5ca4aa21ecd52a3648778eecfcf72c0a3e24cae179b6814d9f39bdc3",
+    "android/stable/android/files/acceptance.json": "da6b78b8644bbc97a8c4411c8a91f35d6bd1912dda6a218f390b3bc32f1a5d67",
+    "android/stable/android/home/acceptance.json": "fb0a16acbd314a4f96ade7c8f4427749c790c21e92478216018c7e7423e9df42",
+    "android/stable/android/input/acceptance.json": "311c1fcfc779dde6e58cadf30ee2627546351eb77340447b39532aaf648bdedd",
+    "android/stable/android/reader/acceptance.json": "f74887311049667128b94d51cb10d9e7ec2aaec6b525c0ccc852d05b974d6257",
+    "android/stable/android/release-exit/acceptance.json": "2c38e161631b69fce80b24ebb8bb1197170c223fa3fb010a3cf2cfbece2f3e25",
+    "b08.py": "f4c60c55566b9b145a7d53f844b016133f4f7c87a410fd3ded30f32ef586e21c",
+    "before/1536-success.png": "283b15189c92a5a409906e9c5f96a4a4d42e8276acdcfaa5a594383a106f2dee",
+    "before/1536-unknown.png": "3f85a783b3286fe3c960889e8c9ff627ec2c11fdbfdc91eb965cb61ea81bf902",
+    "before/390-success.png": "e5e96766778b109fb628934d1e5a2a4413c37bbf58367970efb849f52ab68c8e",
+    "before/390-unknown.png": "2822e82cb1b8c6c4cb10d26f9dff861950f1c52c6dcafa0f1619449ca22ad781",
+    "before/results.json": "178b9423f577669b8915b26b2f2fd88361846b765254a88efb2b083c51e5a26b",
+    "candidate-sha": "18d18c47af8187682ba0e30b08fd13fcba9dabbb9b6f259c5df13b45315bc048",
+    "ci/adapter-fixed.log": "accf05cd42da2afcc8f441d097700dc4afeb52b9c933189afc4345db39704a99",
+    "ci/adapter-fixed.sh": "007a4854558c13b0babf63a77cb214b5da4f5e1794b0cc991b0e0bcada2b203c",
+    "ci/adapter.log": "e6f16c816128fd94aef9f39ed6729de80514e7aa9efd15d3097cc8f689df5a73",
+    "ci/adapter.sh": "007a4854558c13b0babf63a77cb214b5da4f5e1794b0cc991b0e0bcada2b203c",
+    "ci/android-back.log": "f1d02a3850426226d9ee61acb6d4e55aa7f493c0b64ab13a64fb61db1c64f241",
+    "ci/android-back.sh": "db4641dd560360080cf1a50290544e43e34908e1d54e935b2ee728ded1030919",
+    "ci/android-stable.log": "6770eea8ca857e35d9d3d8358c79e2514aa6e29cc3da358ec6bb47a7e0bd98a4",
+    "ci/android-stable.sh": "ec03e1cba05ff6a065bd2926cf98c4b72f8017f3bea832e2d64fe4cb8268e2b3",
+    "ci/android.log": "a5c8e8d54d811a0408d33d0e548cc7b86b4fa8144398269c0663f7d2b4958943",
+    "ci/android.sh": "e391d156e672c63397e2447c4d70c91e1ff7093a42aea377ef572293eac2d4b3",
+    "ci/apfs-workspace.log": "ae1c056dd3e68ebf01295b67752f12a5d11c3bb094a28d522ddc26b4b8777dfc",
+    "ci/apfs-workspace.sh": "53aba458c6a7f30109a34125eeec4fee30fd3523451409d0cdf12a2a36020d12",
+    "ci/baseline-effects.log": "a2b628cc9957f83a00c83630da4441d9981d97d70115bff31483f1b570aa9a21",
+    "ci/baseline-effects.sh": "eac07431c7068f74c6032e2554f0d22a0a46ff95ec8c8536aad4ad9269ec8664",
+    "ci/baseline.log": "c690e628a047ebe67d959e2f2d6366948e0be94b656a3fed6560e0a7134ee76a",
+    "ci/baseline.sh": "1c8e27171c29e7e3fe5a5fa6b03426fe9234ac00718aa7403418bb5c92a2791f",
+    "ci/client.log": "71246003a04614b8e26f77e9ef97f8f767333613a325774fdbaf16aa49678ec9",
+    "ci/client.sh": "e8362b12d0c72c50ddcf2b3cd4c1dbe3c1e3f783bb0d49245ebba69719988c0c",
+    "ci/compare.log": "ad793984dafd19d36aa7b1f9fb8459ad020bc68eb8e445362e4854927498d761",
+    "ci/compare.sh": "b8ba508060272dfb5f3c44d085d8975903a7ca943505b25bb8c7358e1ee9dc50",
+    "ci/formal.tree": "175054d87caec4cbe8599aebf739296125204c4ec5f84b7a958e0118cc0ac960",
+    "ci/group-acceptance.log": "1666528d033f7f0da812cb2769f9f15bfe0848625d044a22e39521a20069dc86",
+    "ci/group-amethyst-glass.log": "5a2b09cbcaacb36b91b40f8e151c1ed3519a01da564bf9f5db11cc115bafd42a",
+    "ci/group-default.log": "93f9320e70a1bd1a57fe1fc8b25501bd215fdf07c1287b1f7ddffbd22f5a72fd",
+    "ci/group-feed-smoke.log": "cdabf6aa9f703989fad0532d6d0db27d95e90314874c6594173042e9f0c5177d",
+    "ci/group-theme-matrix.log": "1fb827bbafcc22f0510510e3b88317be76899cd0fcdb86e7c6fdbc1d258a8c67",
+    "ci/gtk-build.log": "e0a256742a37a3b10ba71114160ebb7bc74e4c0ecbef412a93791e1c94ce2447",
+    "ci/gtk-build.sh": "88f13bb3d0ed12aa6dcca9c8bbab5dde240dfb5c11b0f2b372ec454fbc6bf804",
+    "ci/gtk-feed.log": "ba1fd9c308917c3482f4e1a03af4db2f62e571e7c71d36ddbb2c59a899cbd7a8",
+    "ci/gtk-feed.sh": "ed813c44a0ad317ab4f50108f5c2f7f0a119304cba86b621e0f61c1cd61738ab",
+    "ci/gtk-prepare.log": "709a7ad727107e48c8f65e4dd17880fac3624e52c647536b17b0c5716fe212ff",
+    "ci/gtk-prepare.sh": "57c197d543257ac2991732c5722e52b7c2d6dfdcd52ff8a30d20d2ec2f504b89",
+    "ci/gtk.sh": "18023c40dfb0cf2447d64797d1d48a75bcd77a4d3fd1eafe58e4b281d2220c2d",
+    "ci/linux.log": "74458bc7c0d429797710a46a684749027d7e4943977cd5dc9c7a78279c6bf16c",
+    "ci/linux.sh": "62f2e047e389e81a3b0f4d2a0af669c6f4b7e3f66aa7d50cc59ac8a33db36113",
+    "ci/long.sh": "63bd31d3b65457c42788f457c197a517be781849bd407b1db35464acb3a2b1ce",
+    "ci/mac-feed.log": "f25c8f0062c18aef6fece689cee6039ab3c38ffa65fe45d9d83d0f49bb1b84ef",
+    "ci/mac-feed.sh": "2ad89017aec78215acac2a5b292c053fceec8e2a22ecf171d6361d58e4df8d70",
+    "ci/mac-lock.log": "a5686b95482fe5ccb8278040bc089cd77e52106203bd696b740bcb440ff092f2",
+    "ci/mac-lock.sh": "42dd50f73d696a6fa874e16aad7f480b3b11f5729c53d43e0f05691273b3188b",
+    "ci/mac-retry.log": "14a5cda0e9d8ab8b1d8bff1b779a48734ae2b433cad971040196485d16a92d5e",
+    "ci/mac-retry.sh": "4d1eeddd15fbdb810d8b91f87340c87d435c42c1ebbd69acc6102f75d61e54ea",
+    "ci/mac-shell.log": "250ef43a38194e1ed929c8d7363e8aac4abdbb60f45b014fa8ae98f517f3ff20",
+    "ci/mac-shell.sh": "a4a0c212e262ad17bf87a6bb625d290e9064fce551e32fc68b8260b1b8768393",
+    "ci/mac-window.log": "8768ede26ccd6b5f45418f523689f0bdec5387e8f1ecbb1083556ac9e06f8671",
+    "ci/mac-window.sh": "c01dc169fa612476802ab6e1a0f652d17cb667051428c87964b9321a7232d1da",
+    "ci/mac.log": "03980e6d8662c86105ba0849d8637f232eb8bb37c32db37b799a84c935df18bc",
+    "ci/mac.sh": "7445f8c6bee03d55521f9338e8097bc815a296896a320cd619b7e813b951eefc",
+    "ci/pages-check.sh": "b04e792bdb4bf60d4c6c478ae4a8f5d519009c2cfc3f9f4ea92aec9abdfd2fba",
+    "ci/pages.log": "ca974d4b76e8be3a0b2bd0e4870955c2f730c0ffa51a71da846bf70c9cd5e835",
+    "ci/pages.sh": "11df9c5c0e096969bbc3e8ae2d222d1ee224caa21c60fdc4e895091c0eb0edc7",
+    "ci/pages.tree": "ad6b3adc74570b6f6b239b5a74a69ae05f6f595f1c2b6da5a9ee4b34fdb1ac5f",
+    "ci/probe-fixed.log": "c042fb8ef555d6f74cb72af04f2867af0412c92fd0a502de071eedcb53214c44",
+    "ci/probe-fixed.sh": "7bf76e29c36bd6bec2410c19c30bc8e8efedff1d141f085c0fa99cd1f4058a3e",
+    "ci/probe.log": "9a6236eb1bda29fb61a99670a3a83d1f9759de662cd9ef940f0bfc39466c9d0e",
+    "ci/probe.sh": "7bf76e29c36bd6bec2410c19c30bc8e8efedff1d141f085c0fa99cd1f4058a3e",
+    "ci/reader.sh": "1a888e487b54ab34364297311e525e2ea12a9a9199e548e7ac2ee04abdd3e020",
+    "ci/receipts": "3632a94a3dd1049b6c7d1059781605cb1db3ec46f385e838bfb68f54a264d57d",
+    "ci/server.log": "89af8134005ec8ffaa7701bf863e57bf4cd1dd7aefc72d3125acae795e6a3323",
+    "ci/server.sh": "e568b8926e47f0990b7b51537a0e2986837849763bd0529282c7e65b019dd982",
+    "ci/shared.log": "cc4b542348943b89fe8fdec8309ff553d5feaf81dbcbaa948f2e92b05231d2b2",
+    "ci/shared.sh": "f08f3fb71cc52f501cf9b350e7a385b99225a4c4ec27bde3759675e00dcc57b5",
+    "ci/tools-volume.log": "996c11c479186bd2fdc2dd37ed4e5f540fd04dbace8e4863593ab3f658e6b4ac",
+    "ci/tools-volume.sh": "85047f4adefe917bcd20c3a6e22284662cfe490adfab4dabaf17fef94b6cf179",
+    "ci/tools.log": "059f33a0ba0fccf03bfa1628513c125c7876df3d42fba0ba4d84d2c5da8d9b74",
+    "ci/tools.sh": "6a8e2b53d468f44e1b5a3e71382dbb60e2baee60e7db978d17562be8f9650e63",
+    "ci/verify-matrix.log": "b73b941b6354e00e0af9ab0e518b33cff6cd183713d8e54886ddbb3a7c533f71",
+    "ci/verify-matrix.sh": "14c540118b2a31f63b27dc87d9f7514409514557943959cb60b0130e81512ef7",
+    "ci/wasm-contract.log": "8809df3a26963533f1a4a7041bf5b3911531c90dd85e30e0454a89922aa3feb2",
+    "ci/wasm-contract.sh": "b26bb24278065608e15d74efdac4cb5cf7bc4e2dd3b2df36217529bebfc4a15d",
+    "ci/wasm.log": "6335e79989822dcbf04ac449c3144a28de503c4cecb2d945fca0ccf5935fcc5a",
+    "ci/wasm.sh": "82e70f316debaaddb423f29125e6151727ccf13e94a6ff4b61998102fec40764",
+    "ci/web.log": "d348f32446443ae3876bde1ea337ba09ed7ce4c4690b0b98fcc869173ad0238e",
+    "ci/web.sh": "e7707af09bedcb9d15a276e328f6e7038acea1ae5b91fbbcb0402b95e7b4ba71",
+    "ci/workspace-web.log": "a222c866cb6189573abd52f9c33b1afd0060166b5eb31b6dc504c207ca219add",
+    "client/Cargo.lock": "e7ba68d93f698f73cca3aa0a1c2848dd87aca253347847f6af28db0b7f911d64",
+    "client/Cargo.toml": "c4330d050994d66fccfade2df8a138c0b65b30666b2b52ed77029f14284727f0",
+    "client/normal.tree": "252823dce8653dd671b6191627c2dfb2d9e30c5148be62239a2bb6b9e5a1c951",
+    "client/src/main.rs": "a628b4bce84dc5d74350e130614e2afe94c9648b40c4271f507269021875b9c4",
+    "current/1536-success.png": "283b15189c92a5a409906e9c5f96a4a4d42e8276acdcfaa5a594383a106f2dee",
+    "current/1536-unknown.png": "3f85a783b3286fe3c960889e8c9ff627ec2c11fdbfdc91eb965cb61ea81bf902",
+    "current/390-success.png": "e5e96766778b109fb628934d1e5a2a4413c37bbf58367970efb849f52ab68c8e",
+    "current/390-unknown.png": "2822e82cb1b8c6c4cb10d26f9dff861950f1c52c6dcafa0f1619449ca22ad781",
+    "current/results.json": "1709964a4fe4b358df2276642971bd018f64d9196a4ae6d51aedfd4b8b15d238",
+    "desktop/linux/acceptance.json": "ba2cd99fb3cfb2d3c5f7cd64b5b1816569efc2bf950a92255f727c2bd7e15199",
+    "gtk-feed-before/acceptance.json": "060237a8cecefa45bfb6180ef9003ca8ff589cad2d3fa8737d7e5ebf55a2536c",
+    "gtk-feed-before/expired.txt": "534ceb4002a80ad709c4bf91207c362da400ef9c5299f899bab1bc53b555911d",
+    "gtk-feed-before/failure.txt": "d9a87d1f75d0c4999bbfd1b6f74d69ced206cf1cf575fd948eacc4ac26090a8d",
+    "gtk-feed-before/held-repeat.txt": "641a97add32450c8f5bb636930caad833b8fcdd14988b93a5d750de987509789",
+    "gtk-feed-before/inserted.txt": "f863bee13c9e5f99a01a1342ecc664cfb7b3881eefe50963727b0b1952a751d3",
+    "gtk-feed-before/retry.txt": "f863bee13c9e5f99a01a1342ecc664cfb7b3881eefe50963727b0b1952a751d3",
+    "gtk-feed-before/start.txt": "23793e33280377aeae707350d5ff84c953ba9cb3b43518bf4fb7ae7ff5c6a109",
+    "gtk-feed-before/still-busy.txt": "641a97add32450c8f5bb636930caad833b8fcdd14988b93a5d750de987509789",
+    "gtk-feed-before/survives-old-timeout.txt": "d9a87d1f75d0c4999bbfd1b6f74d69ced206cf1cf575fd948eacc4ac26090a8d",
+    "gtk-feed-current/acceptance.json": "1078e2ddea9695faa8d860ae3ca7fc33fced21bea2772261ea8acc9a8493ce08",
+    "gtk-feed-current/expired.txt": "534ceb4002a80ad709c4bf91207c362da400ef9c5299f899bab1bc53b555911d",
+    "gtk-feed-current/failure.txt": "d9a87d1f75d0c4999bbfd1b6f74d69ced206cf1cf575fd948eacc4ac26090a8d",
+    "gtk-feed-current/held-repeat.txt": "641a97add32450c8f5bb636930caad833b8fcdd14988b93a5d750de987509789",
+    "gtk-feed-current/inserted.txt": "f863bee13c9e5f99a01a1342ecc664cfb7b3881eefe50963727b0b1952a751d3",
+    "gtk-feed-current/retry.txt": "f863bee13c9e5f99a01a1342ecc664cfb7b3881eefe50963727b0b1952a751d3",
+    "gtk-feed-current/start.txt": "23793e33280377aeae707350d5ff84c953ba9cb3b43518bf4fb7ae7ff5c6a109",
+    "gtk-feed-current/still-busy.txt": "641a97add32450c8f5bb636930caad833b8fcdd14988b93a5d750de987509789",
+    "gtk-feed-current/survives-old-timeout.txt": "d9a87d1f75d0c4999bbfd1b6f74d69ced206cf1cf575fd948eacc4ac26090a8d",
+    "gtk_shell.py": "c321d9f1a8c2fcaf9425aacedf1552a14c8b68c3d1df00a27be5a2613d5d6e03",
+    "gtk_shell.sh": "1a362282891a2374af56cf2f67ef9aaae01c7e42711d7883d20d29d4a7c0536e",
+    "local_feed.py": "aaaf388eef3fdcd27a33e27a60b17d406fc877fddfa9f0a6a1ae858d653f2249",
+    "local_feed_first.py": "524415de2b3b1c7b42669fb3569bde65ce061b8693f2716d74db864d1432602b",
+    "mac/macos/acceptance.json": "65dbe36ca4777e7d57197259fd02a63e33d3b7a9b8f06da9fb8f5af93450d1ae",
+    "mac-feed-before/acceptance.json": "5071a11c60674019392981d67377b580dc31a6fe955885e59fb11367a85598c6",
+    "mac-feed-current/acceptance.json": "ff89310eea897a245aad63efa16e7c0c097ef089f5d03f904d401c580e625549",
+    "mac-retry/macos/acceptance.json": "6339ae049ccb4b2e1567e2c207fb203b51cf4f7a17923cea30c15f2249e8c42f",
+    "mac-shell-before/acceptance.json": "77bc8151876767bc753954d357823e4585e08ea64266ed463b17f6da3f6e62a5",
+    "mac-shell-current/acceptance.json": "1518f9684421f93344791c836d208f24c9a841e20c5ee6712187c2fa00fa7469",
+    "mac_shell.py": "2b987a7812f4c8ae94059519a54b6300c81582ee575e7aa07109d7af61498450",
+    "matrix/web/acceptance/assertions.json": "68655fb73f341cff8018a7d3a7b4485d41a6fe92974e8d10c8bfbe40587ce8eb",
+    "matrix/web/amethyst-glass/assertions.json": "f99aa2f8aae8524f8a350529e38e291d2822836a2cac2dd9599e1216d2ad5af6",
+    "matrix/web/default/assertions.json": "61dea3df708b6c05a8d9f2c501e7565f0d3072e12e96cc48efd88c5b765c3e6e",
+    "matrix/web/feed-smoke/assertions.json": "8ab14fa05973911471d5c223ffab126b4217482f6dc2c045c0fc8a49cb298f08",
+    "matrix/web/theme-matrix/assertions.json": "c9b59d5564e0028fe66dae1dcb9794d6a7e85af36cfe18cbdf3d6932589e2ee9",
+    "matrix/workflow-results.json": "f4334ddebaceff0d116c5f7f29684eb90e68c2645009e5bda4c9407a18e93936",
+    "matrix/workspace/directory_page_order/acceptance.json": "a4b9479064af93bf50805ba6b9b278feb26ca92547539a3a5ce017f6c23fb87d",
+    "matrix/workspace/directory_window/acceptance.json": "444fd2aaf1cff7d4ddba2ffb40ccccdcd838c6d7f9fb5da97dcfcac0b73baa86",
+    "matrix/workspace/directory_window_boundaries/acceptance.json": "875bdbbb22694c8f3ab66a9fa301e41d6b11e6a7f3a187cd88ef42cb6614e2b0",
+    "matrix/workspace/entries_lifecycle/acceptance.json": "1e31cd5688b0334c5d355c8b2b8e00ba9bc7d4e61f5225d57f8f1c0ea65a90e7",
+    "matrix/workspace/native_preparation/acceptance.json": "777c9de9ce953364788109d72401a24956664ef35dd48cd54fcc25b0645dda94",
+    "matrix/workspace/reader_host/acceptance.json": "b18db026e3d14323d89e38afdf73bfef57026e69f8d572dc5192774494b76c5d",
+    "matrix/workspace/workspace/acceptance.json": "527cb5fc9508d47a9984e06535fa8474ca1f172b0f6edd62bc0d5be9f63e5004",
+    "pages-results/run.fqkk8Y/result.json": "c37ccc64cc756b74e1d4eca00c7f0f3cabe3eecd6c67a550488dd5e2676f4b60",
+    "pr85-files": "efc3cb13e51fe5e3a3738828eb39183325f041a9c30dbb71a651079035e0e38f",
+    "remote-final.txt": "5871b6053600eb990ce74f9e70563a9bdb12469b779434c49f49f3b0eb3bf224",
+    "remote.txt": "5871b6053600eb990ce74f9e70563a9bdb12469b779434c49f49f3b0eb3bf224",
+    "report-base.py": "6c16027e3294efacda2ffed0c4380ee587a251f2473da18ab067ae073ac1b876",
+    "report-shell.py": "78aeab9b183d5eb267a6f86d6af5fe41655137686df555e87ce6375f20d201bf",
+    "run-stable.sh": "c9da06409215b6c31ae2655852a2d6c4350caa2f49a3e17fb2c301ec1fab016f",
+    "shell-web.cjs": "bc2418c1cb51f26751f292378b3ff6486d105c947570c04a7c2ef79002119552"
+  }
+}
