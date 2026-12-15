@@ -1,5 +1,6 @@
 use rssr_domain::FeedSummary;
 use rssr_presentation::subscriptions::exchange::{Confirmation, Format};
+use rssr_presentation::subscriptions::{FeedEditState, RefreshSummary, labels::RowLabels};
 use std::rc::Rc;
 
 use super::{session::FeedsPageSession, state::FeedsPageState};
@@ -18,20 +19,8 @@ impl FeedsPageFacade {
     pub(crate) fn edit_open(&self) -> bool {
         self.snapshot.edit.feed_id().is_some()
     }
-    pub(crate) fn edit_details(&self) -> Option<&rssr_domain::FeedEditDetails> {
-        self.snapshot.edit.details()
-    }
-    pub(crate) fn edit_busy(&self) -> bool {
-        self.snapshot.edit.is_busy()
-    }
-    pub(crate) fn edit_saving(&self) -> bool {
-        self.snapshot.edit.is_saving()
-    }
-    pub(crate) fn can_save_edit(&self) -> bool {
-        self.snapshot.edit.can_save()
-    }
-    pub(crate) fn edit_error(&self) -> Option<&str> {
-        self.snapshot.edit.error()
+    pub(super) fn editor(&self) -> &FeedEditState {
+        &self.snapshot.edit
     }
     pub(crate) fn edit_close(&self) {
         self.session.dispatch_intent(super::intent::FeedsPageIntent::EditClosed);
@@ -115,13 +104,7 @@ impl FeedsPageFacade {
     }
 
     pub(crate) fn config_import_button_label(&self) -> &'static str {
-        if self.is_importing(Format::Config) {
-            "正在导入…"
-        } else if self.is_confirming_config_import() {
-            "确认覆盖导入"
-        } else {
-            "导入配置"
-        }
+        self.snapshot.exchange.config_import_label()
     }
 
     pub(crate) fn config_import_state(&self) -> &'static str {
@@ -146,8 +129,8 @@ impl FeedsPageFacade {
         self.snapshot.exchange.removing().is_some()
     }
 
-    pub(crate) fn empty_feeds_message(&self) -> &'static str {
-        "还没有订阅，先添加一个 feed URL。"
+    pub(super) fn add_label(&self) -> &'static str {
+        self.snapshot.discovery.add_label()
     }
 
     pub(crate) fn feeds_list_state(&self) -> &'static str {
@@ -162,14 +145,8 @@ impl FeedsPageFacade {
         }
     }
 
-    pub(crate) fn remove_feed_button_label(&self, feed_id: i64) -> &'static str {
-        if self.is_removing_feed(feed_id) {
-            "正在删除…"
-        } else if self.is_delete_pending_for(feed_id) {
-            "确认删除"
-        } else {
-            "删除订阅"
-        }
+    pub(super) fn row_labels(&self, feed: &FeedSummary, refresh: &RefreshSummary) -> RowLabels {
+        self.snapshot.exchange.row_labels(feed, refresh)
     }
 
     pub(crate) fn remove_feed_state(&self, feed_id: i64) -> &'static str {

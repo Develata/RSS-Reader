@@ -6,7 +6,7 @@ use crate::ui::{FeedsCommand, ShellCommand, UiCommand};
 use rssr_presentation::subscriptions::{
     AddRequest,
     exchange::{Decision, Format, Submission},
-    row_available,
+    labels, row_available,
 };
 
 pub(crate) fn reduce_feeds_page_intent(
@@ -56,13 +56,13 @@ pub(crate) fn reduce_feeds_page_intent(
             if state.edit.finish_save(feed_id, generation, result.map_err(|error| error.message()))
             {
                 state.reload_tick += 1;
-                state.set_status("来源已更新。", "success");
+                state.set_status(labels::SOURCE_UPDATED, "success");
             }
             Vec::new()
         }
         FeedsPageIntent::FeedCandidates { token, page_url, candidates } => {
             if state.discovery.offer(token, page_url, candidates) {
-                state.show_prompt(FeedPrompt::Discovery, "发现多个订阅，请选择一个地址。");
+                state.show_prompt(FeedPrompt::Discovery, labels::CHOOSE_FEED);
             }
             Vec::new()
         }
@@ -123,20 +123,17 @@ pub(crate) fn reduce_feeds_page_intent(
         }
         FeedsPageIntent::RemoveFeedRequested { feed_id, feed_title } => {
             let decision = state.exchange.remove(feed_id, &feed_title);
-            exchange_decision(state, decision, || format!("再次点击即可删除订阅：{feed_title}"))
+            exchange_decision(state, decision, || labels::removal_prompt(&feed_title))
         }
         FeedsPageIntent::CancelRemoveFeed(feed_id) => {
             if state.exchange.cancel_remove(feed_id) {
-                state.publish_status("已取消删除订阅。", "info");
+                state.publish_status(labels::REMOVE_CANCELLED, "info");
             }
             Vec::new()
         }
         FeedsPageIntent::ImportConfigRequested => {
             let decision = state.exchange.import_config();
-            exchange_decision(state, decision, || {
-                "导入配置会按配置包覆盖当前订阅集合，并清理缺失订阅的本地文章；再次点击才会执行。"
-                    .into()
-            })
+            exchange_decision(state, decision, || labels::CONFIG_PROMPT.into())
         }
         FeedsPageIntent::ExportConfigRequested => {
             let task = state.exchange.export(Format::Config);
@@ -154,7 +151,7 @@ pub(crate) fn reduce_feeds_page_intent(
             match result {
                 Ok(snapshot) => {
                     if state.exchange.show_snapshot(snapshot.fingerprint) {
-                        state.publish_status("订阅或设置已变化，请重新确认。", "info");
+                        state.publish_status(labels::SNAPSHOT_CHANGED, "info");
                     }
                     state.feed_count = snapshot.feed_count;
                     state.entry_count = snapshot.entry_count;
@@ -203,7 +200,7 @@ fn exchange_decision(
 ) -> Vec<UiCommand> {
     match decision {
         Decision::Busy => {}
-        Decision::NeedsSnapshot => state.set_status("订阅列表尚未载入，载入后再导入配置。", "info"),
+        Decision::NeedsSnapshot => state.set_status(labels::NEEDS_SNAPSHOT, "info"),
         Decision::Confirm => state.show_prompt(FeedPrompt::Confirmation, prompt()),
         Decision::Run(task) => return submit(state, Some(task)),
     }
@@ -214,7 +211,7 @@ fn submit(state: &mut FeedsPageState, task: Option<Submission>) -> Vec<UiCommand
     let Some(task) = task else { return Vec::new() };
     state.dismiss_prompt(FeedPrompt::Confirmation);
     if task.ticket().request() == rssr_presentation::subscriptions::Request::ImportConfig {
-        state.set_status("正在导入配置包…", "info");
+        state.set_status(labels::CONFIG_PENDING, "info");
     }
     vec![UiCommand::Feeds(FeedsCommand::Exchange(task))]
 }

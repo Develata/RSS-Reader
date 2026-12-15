@@ -59,7 +59,7 @@ pub(crate) fn FeedComposeSection(facade: FeedsPageFacade) -> Element {
                         r#type: "submit",
                         disabled: facade.is_adding_feed(),
                         "aria-busy": facade.is_adding_feed(),
-                        if facade.is_adding_feed() { "正在添加…" } else { "添加订阅" }
+                        {facade.add_label()}
                     }
                 }
             }

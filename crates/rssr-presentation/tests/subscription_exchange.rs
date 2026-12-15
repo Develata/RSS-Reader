@@ -27,6 +27,8 @@ fn destructive_confirmation_is_exclusive_and_bound_to_the_shown_snapshot() {
     assert_eq!(state.remove(6, "Same"), Decision::Confirm);
     assert_eq!(state.import_config(), Decision::Confirm);
     assert!(!state.cancel_remove(6));
+    assert_eq!(state.config_import_label(), "确认覆盖导入");
+    assert_eq!(state.remove_label(6), "删除订阅");
     let mut settings = Default::default();
     assert!(!state.show_snapshot(ConfigFingerprint::compute(Vec::new(), &settings)));
     assert_eq!(state.confirmation(), Some(Confirmation::ImportConfig));
@@ -34,8 +36,13 @@ fn destructive_confirmation_is_exclusive_and_bound_to_the_shown_snapshot() {
     let updated = ConfigFingerprint::compute(vec![], &settings);
     assert!(state.show_snapshot(updated.clone()));
     assert_eq!(state.confirmation(), None);
+    assert_eq!(state.config_import_label(), "导入配置");
     assert_eq!(state.import_config(), Decision::Confirm);
     let task = submitted(state.import_config());
+    assert_eq!(state.config_import_label(), "正在导入…");
+    assert_eq!(state.import_config(), Decision::Busy);
+    assert!(state.finish(task.ticket(), None));
+    assert_eq!(state.config_import_label(), "导入配置");
     assert_eq!(task.into_work(), Work::ImportConfig { raw: String::new(), expected: updated });
 }
 
@@ -149,4 +156,44 @@ fn each_format_owns_its_text_and_only_config_import_outlives_the_page() {
     let import = submitted(state.import_config()).ticket();
     assert_eq!(import.request(), Request::ImportConfig);
     assert_eq!(import.request().delivery(false, || panic!(), || panic!()), Delivery::Shell);
+}
+
+#[test]
+fn row_names_and_hints_follow_the_confirmed_id_until_the_matching_receipt() {
+    use rssr_presentation::subscriptions::{FeedSummary, RefreshSummary};
+
+    let feed = FeedSummary {
+        id: 5,
+        title: "Same".into(),
+        url: "https://example.test/".into(),
+        entry_count: 3,
+        unread_count: 1,
+        last_success_at: None,
+        last_fetched_at: None,
+        fetch_error: Some("timeout".into()),
+    };
+    let refresh = RefreshSummary::for_feed(&feed, |_| None);
+    let mut state = Exchange::default();
+    assert_eq!(state.remove(6, "Same"), Decision::Confirm);
+    let idle = state.row_labels(&feed, &refresh);
+    assert!(idle.confirmation.is_none());
+    assert_eq!(idle.edit_name, "编辑来源：Same");
+    assert_eq!(idle.refresh_name, "刷新来源：Same");
+    assert_eq!(idle.refresh_title, "刷新来源 · 尚未刷新");
+    assert_eq!(idle.failure.as_deref(), Some("最近失败：timeout"));
+    assert_eq!(idle.counts, "本地文章 3 · 未读 1");
+    assert_eq!(idle.remove_name, "删除订阅：Same");
+    assert_eq!(state.remove(5, "Same"), Decision::Confirm);
+    let row = state.row_labels(&feed, &refresh);
+    assert_eq!(row.remove_name, "确认删除：Same");
+    let warning = row.confirmation.unwrap();
+    assert_eq!(warning.hint, "将删除「Same」及其本地文章。");
+    assert_eq!(warning.cancel_name, "取消删除：Same");
+    let task = submitted(state.remove(5, "Same"));
+    assert_eq!(state.remove(5, "Same"), Decision::Busy);
+    let busy = state.row_labels(&feed, &refresh);
+    assert!(busy.confirmation.is_none());
+    assert_eq!(busy.remove_name, "正在删除…：Same");
+    assert!(state.finish(task.ticket(), None));
+    assert_eq!(state.remove_label(5), "删除订阅");
 }

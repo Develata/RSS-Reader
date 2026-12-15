@@ -13,7 +13,9 @@ const REVIEWS: &str = "https://example.test/reviews";
 fn only_the_matching_discovery_can_offer_choices_and_release_the_form() {
     let mut form = Discovery::default();
     form.change_draft(SITE.into());
+    assert_eq!(form.add_label(), "添加订阅");
     let first = form.begin_add().unwrap();
+    assert_eq!(form.add_label(), "正在添加…");
     assert_eq!(first.raw_url, SITE);
     assert!(first.fallback_site_url.is_none());
     assert!(form.begin_add().is_none());
@@ -29,6 +31,7 @@ fn only_the_matching_discovery_can_offer_choices_and_release_the_form() {
     assert!(!form.offer(first.token, SITE.parse().unwrap(), vec![NEWS]));
     form.finish(first.token, true);
     assert_eq!(form.pending_token(), Some(second.token));
+    assert_eq!(form.add_label(), "正在添加…");
     assert!(form.select(0, |_| panic!("still adding")).is_none());
     form.finish(second.token, false);
     assert!(!form.offer(second.token, SITE.parse().unwrap(), vec![]));
@@ -79,6 +82,8 @@ fn matching_editor_keeps_its_draft_and_accepts_one_success_on_retry() {
             custom_title: None,
         }),
     );
+    assert_eq!(editor.title_placeholder(), "使用来源原名");
+    assert_eq!(editor.original_title_label(), "原始名称：尚未获取");
     editor.change_url("  ".into());
     assert!(!editor.can_save());
     assert!(editor.begin_save().is_none());
@@ -88,7 +93,9 @@ fn matching_editor_keeps_its_draft_and_accepts_one_success_on_retry() {
     assert!(!editor.can_save());
     assert!(!editor.finish_save(7, old, Ok(())));
     assert!(editor.is_saving());
+    assert_eq!(editor.save_label(), "正在保存…");
     assert!(!editor.finish_save(7, first.generation, Err("conflict".into())));
+    assert_eq!(editor.save_label(), "保存");
     let retry = editor.begin_save().unwrap();
     assert_eq!(first.generation, retry.generation);
     assert_eq!(retry.request.url, REVIEWS);

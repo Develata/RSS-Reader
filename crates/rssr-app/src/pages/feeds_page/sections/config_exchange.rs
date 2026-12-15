@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use rssr_presentation::subscriptions::exchange::Format;
+use rssr_presentation::subscriptions::{exchange::Format, labels};
 
 use crate::pages::feeds_page::facade::FeedsPageFacade;
 
@@ -54,7 +54,7 @@ pub(crate) fn ConfigExchangeSection(facade: FeedsPageFacade) -> Element {
                 }
                 if facade.is_confirming_config_import() {
                     p { "data-slot": "confirm-hint",
-                        "导入配置会按配置包覆盖当前订阅集合，并清理缺失订阅的本地文章；再次点击「确认覆盖导入」才会执行。"
+                        {labels::CONFIG_HINT}
                     }
                 }
             }

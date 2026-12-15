@@ -18,7 +18,7 @@ pub fn finish(
                 notice = Some((failure.message(), failure.tone().to_owned()));
             }
             FeedsPageIntent::EditSaved { result: Ok(()), .. } => {
-                notice = Some(("来源已保存。".into(), "info".into()));
+                notice = Some((crate::subscriptions::labels::SOURCE_SAVED.into(), "info".into()));
             }
             FeedsPageIntent::FeedCandidates { .. } => {
                 notice = Some((

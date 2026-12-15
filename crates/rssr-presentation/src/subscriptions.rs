@@ -3,6 +3,7 @@
 mod discovery;
 mod edit;
 pub mod exchange;
+pub mod labels;
 mod refresh;
 
 pub use discovery::{AddRequest, Discovery};
