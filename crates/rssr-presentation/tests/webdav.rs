@@ -232,3 +232,20 @@ fn a_follow_timer_is_unique_and_rechecks_owner_progress_and_writes() {
     let retry = page.follow_profile(timer).unwrap();
     assert!(matches!(page.finish_profile(retry, None), ProfileResult::Applied { follow: None }));
 }
+
+#[test]
+fn profile_description_only_identifies_the_saved_endpoint_or_problem() {
+    assert_eq!(Profile::Unavailable.description(), None);
+    assert_eq!(Profile::Unsaved.description(), None);
+    assert_eq!(
+        Profile::Damaged("损坏".into()).description().as_deref(),
+        Some("保存的自动同步设置无法读取：损坏")
+    );
+    let profile = saved("https://example.test", "private/other.json", false).profile;
+    assert_eq!(
+        profile.description().as_deref(),
+        Some(
+            "已记住 https://example.test。启动后和修改配置后自动同步；两边都改过时不会自动处理，需要手动上传或下载。"
+        )
+    );
+}

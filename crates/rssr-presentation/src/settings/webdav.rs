@@ -80,6 +80,17 @@ pub enum Profile {
 }
 
 impl Profile {
+    /// Only the already displayed endpoint or profile problem belongs in the description.
+    pub fn description(&self) -> Option<String> {
+        match self {
+            Self::Damaged(problem) => Some(format!("保存的自动同步设置无法读取：{problem}")),
+            Self::Saved { endpoint, .. } => Some(format!(
+                "已记住 {endpoint}。启动后和修改配置后自动同步；两边都改过时不会自动处理，需要手动上传或下载。"
+            )),
+            Self::Unavailable | Self::Unsaved => None,
+        }
+    }
+
     fn saved(&self) -> Option<(&str, &str)> {
         match self {
             Self::Saved { endpoint, remote_path, .. } => Some((endpoint, remote_path)),

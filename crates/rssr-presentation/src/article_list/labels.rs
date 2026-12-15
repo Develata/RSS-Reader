@@ -28,7 +28,12 @@ impl CardLabels {
 }
 
 pub fn count_label(selected: usize, visible: usize) -> String {
-    if selected > 0 { format!("已选 {selected}") } else { format!("{visible} 篇") }
+    if selected > 0 { selected_count_label(selected) } else { format!("{visible} 篇") }
+}
+
+/// The open source dialog shows zero explicitly, even when the list shows the page size.
+pub fn selected_count_label(selected: usize) -> String {
+    format!("已选 {selected}")
 }
 
 /// The applied filters and the open dialog's draft have separate counts.

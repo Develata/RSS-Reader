@@ -108,6 +108,8 @@ fn current_card_labels_change_without_rebuilding_the_directory() {
 
 #[test]
 fn feedback_distinguishes_the_current_selection_and_announcement_visibility() {
+    assert_eq!(selected_count_label(0), "已选 0");
+    assert_eq!(selected_count_label(2), "已选 2");
     assert_eq!(count_label(0, 13), "13 篇");
     assert_eq!(count_label(2, 13), "已选 2");
     assert_eq!(source_filter_name(&source_caption(0)), "筛选来源：全部来源");

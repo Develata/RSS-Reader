@@ -55,13 +55,13 @@ fn render_card(facade: &SettingsPageFacade, card: &Card) -> Element {
             div { "data-slot": "settings-card-header",
                 h2 { "data-slot": "card-title", "WebDAV 配置交换" }
             }
-            if let Profile::Damaged(problem) = card.profile() {
+            if let Profile::Damaged(_) = card.profile() {
                 div { "data-layout": "settings-card-section", "data-section": "webdav-auto-sync",
                     div { "data-slot": "settings-card-section-header",
                         h3 { "data-slot": "settings-card-section-title", "自动同步" }
                     }
                     p { "data-slot": "page-intro", "data-state": "invalid", "data-field": "webdav-sync-status",
-                        "保存的自动同步设置无法读取：{problem}"
+                        {card.profile().description()}
                     }
                     div { class: "inline-actions", "data-layout": "settings-card-actions",
                         button {
@@ -73,13 +73,13 @@ fn render_card(facade: &SettingsPageFacade, card: &Card) -> Element {
                         }
                     }
                 }
-            } else if let Profile::Saved {endpoint, status, attention, ..} = card.profile() {
+            } else if let Profile::Saved {status, attention, ..} = card.profile() {
                 div { "data-layout": "settings-card-section", "data-section": "webdav-auto-sync",
                     div { "data-slot": "settings-card-section-header",
                         h3 { "data-slot": "settings-card-section-title", "自动同步" }
                     }
                     p { "data-slot": "page-intro", "data-field": "webdav-saved-endpoint",
-                        "已记住 {endpoint}。启动后和修改配置后自动同步；两边都改过时不会自动处理，需要手动上传或下载。"
+                        {card.profile().description()}
                     }
                     if !status.is_empty() {
                         p {

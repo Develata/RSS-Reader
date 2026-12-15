@@ -70,12 +70,12 @@ fn SourceChooser(
     let apply_urls = all_urls.clone();
     let selected_count = draft.read().selected_count();
     crate::ui::use_reactive_side_effect(
-        (open(), all_selected, selected_count),
-        move |(open, all, count)| {
+        (open(), selection, selected_count),
+        move |(open, selection, _)| {
             if open {
                 // `indeterminate` is a DOM property, not an HTML attribute. Rust
                 // owns the selection; this adapter only projects its mixed state.
-                let mixed = !all && count > 0;
+                let mixed = selection == Selection::Partial;
                 let _ = document::eval(&format!(
                     "const checkbox = document.getElementById('source-filter-all'); if (checkbox) checkbox.indeterminate = {mixed};"
                 ));
@@ -101,7 +101,7 @@ fn SourceChooser(
                     input { id: "source-filter-all", r#type: "checkbox", checked: all_selected,
                         aria_checked: selection.aria_checked(),
                         aria_label: "全部来源", onchange: move |_| draft.write().toggle_all() }
-                    span { "全部来源" } small { "已选 {selected_count}" }
+                    span { "全部来源" } small { {labels::selected_count_label(selected_count)} }
                 }
                 div { class: "source-choices",
                     for (id, title, url, unread) in available_sources.iter().filter(|(_, title, url, _)| draft.read().matches(title, url)) {
