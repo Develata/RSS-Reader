@@ -137,21 +137,29 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 | `rssr-presentation::subscriptions`、`pages/feeds_page/off_page.rs` | 发现和编辑准入、删除与配置确认、交换草稿及提交归属、排序要求、快照代次、刷新摘要与提示期限、离页反馈 | 持有页面和 App 的任务作用域、工作区锁及计时器，应用设置并显示提示。[订阅命令契约](./frontend-command-reference.md#订阅相关) |
 | `rssr-presentation::settings::NumericField` | 数值解析和按字段代次保留提示 | 输入、焦点与输入法。[输入和回填契约](./native-control-adapter-contracts.md#输入和回填) |
 | [`rssr_presentation::navigation`](../../crates/rssr-presentation/src/navigation.rs) | 启动结果、语义目的地、首页与搜索动作、输入替换、返回选择、退出提示和代次 | 设备读写、实际输入与焦点、页面消费返回、路由和历史、计时器、位置采集与任务结束 |
-| `ui/shell/settings_read_lifecycle.rs` | App 设置启动/只读读取、在途请求合并、页面读取归属、旧回执与错误归属 | App 任务作用域、命令执行、ThemeController 存储与响应式状态发布 |
+| [`rssr_presentation::shell::settings_read`](../../crates/rssr-presentation/src/shell/settings_read.rs) | App 设置启动/只读读取、在途请求合并、页面读取归属、旧回执与错误归属 | App 任务作用域、命令执行、ThemeController 存储与响应式状态发布 |
 | `rssr-presentation::settings::SettingsSession` | 逐字段编辑、保存与恢复、读写归属、回填、按钮状态、预设选择和文件回执失效 | 页面 Signal、命令与任务作用域 |
 | [`rssr_presentation::theme`](../../crates/rssr-presentation/src/theme.rs) | 预览归属与外观、历史预设识别、卡片内容、UTF-8 和 BOM 处理 | ThemeController 发布、系统选择器、文件读写和编辑器更新 |
 | `rssr-presentation::article_list::ListRequests`、`pages/entries_page/request_lifecycle.rs` | 初始化/查询的独立代次、偏好就绪准入、旧结果过滤、写入后重查决策、列表到达后的返回页码顺序 | 页面任务作用域、命令执行、位置存储读取、signal 发布与既有查询触发 effect |
 
 这些模块不直接查询数据库或网络。业务动作继续走 facade/session → `UiCommand` → runtime → `Backend` → application；平台 I/O 由 infra 的本地或 HTTP 适配器承担。前端交互状态不下沉到 application/domain，不建立另一份文章数据或第二套业务状态。
 
+## 全局刷新、通知与恢复（2026-12-15）
+
+- 每个应用实例持有一份[重读状态](../../crates/rssr-presentation/src/shell.rs)。页面重新可见、窗口聚焦、恢复联网和结果未知使用同一窗口。第一个请求安排 200 ms 定时器，后续请求不延长窗口。只在当前窗口到期时推进一次资料库代次。作业完成时立即推进，覆盖此前等待。随后新开的窗口不受旧定时器影响。排队本身不触发页面读取。
+- 首页、下拉和订阅页入口共用[手动刷新](../../crates/rssr-presentation/src/shell/feedback.rs)。派发前同步占用，完成前拒绝重复提交。回执取最后一条状态，缺失时沿用原错误。成功、部分失败、错误与未知都要立即重读一次。重读只触发各页原有读取流程，不重发原操作。
+- 手动刷新和跨页作业各有独立反馈。普通提示约 3 秒，错误或结果未知约 6 秒。超时只对原提示生效，即便新提示的正文和语气完全相同。手工关闭作业提示不影响刷新。设置与启动目标错误沿用各自的恢复和关闭条件。
+- [恢复规则](../../crates/rssr-presentation/src/shell/recovery.rs)汇总一批回执，包含页面未展示的错误。登录失效优先于版本重载，后续低优先级错误不降级。已受理作业的结果未知且登录失效时同时请求重读与重登。重登可自动发起，重载须明确点击。保留草稿失败时停留原页，只有用户明确接受丢失才可绕过。离开可能被延迟或中断，宿主继续跟踪后续编辑。跟踪存储失败时中止离开并移除过期草稿。
+- 应用首次收到自动刷新已启动的确认才开始等待启动同步，设置读取失败不撤回确认。下载配置会触发全局重读。需要处理的结果或未能记录的基线显示错误，正常下载显示普通提示，其他成功静默。宿主负责生成原有文案、计时、异步执行、页面存储和导航。
+
 ## App 设置读取生命周期的使用约束（2026-10-30）
 
-- `settings_read_lifecycle.rs` 是 Shell 私有的普通 Rust 模块，只拥有读取状态和错误载荷。设置值及存储 revision 仍归 ThemeController，页面打开事实仍归现有 Shell；不复制设置或页面草稿。
+- 2026-12-15 起，[共享设置读取](../../crates/rssr-presentation/src/shell/settings_read.rs)只拥有读取状态和宿主传入的错误载荷。设置值及存储 revision 仍归 ThemeController，页面打开事实仍归现有 Shell；不复制设置或页面草稿。
 - 后端确认自动刷新已启动后，重试/恢复/重新读取都只读设置；启动未抵达后端时，后续读取仍完成启动。设置读取失败不撤销已经收到的启动确认。
 - 在途请求合并为一次后续读取。Settings 页面打开时自动读取在排队前即被抑制，显式重试与恢复仍可发起；排队请求完成时统一按自动读取处理，如果页面已打开则消费并放弃，关闭页面本身不补发。
 - 成功回执只有在存储 revision 未变时才应用；等值存储也会使旧读取失效。成功读取即使不应用设置，也结束此前的重读错误。失败按**完成时**的存储 revision 归属，之后的存储使该提示失效。
 - 页面应用存储设置后，启动错误立即隐藏；恢复 effect 只订阅 ThemeController 的存储变化，对生命周期使用 `peek`，避免错误/忙碌状态通知触发自我重试。读取任务仍属于 App，200 ms 输入合并计时器、监听与各页面读取策略保持原处。
-- [本批交接](../handoffs/2026-10-30-shell-settings-lifecycle.md)区分普通 Rust、Dioxus 适配、正式 Web、真实 Windows WebView2 与 Android 编译检查；不以旧 Android 返回专项替代本批设备运行。
+- [原实现交接](../handoffs/2026-10-30-shell-settings-lifecycle.md)区分普通 Rust、Dioxus 适配、正式 Web、真实 Windows WebView2 与 Android 编译检查；不以旧 Android 返回专项替代本批设备运行。
 
 ## 导航、搜索与启动（2026-12-15）
 
