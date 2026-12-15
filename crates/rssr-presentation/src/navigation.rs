@@ -88,6 +88,31 @@ impl NavMode {
     }
 }
 
+/// Stable accessible names and the titles that include refresh feedback.
+/// When the home control is hidden, the expand control carries that feedback.
+pub struct NavLabels {
+    pub home: &'static str,
+    pub home_title: String,
+    pub toggle: &'static str,
+    pub toggle_title: String,
+}
+
+impl NavLabels {
+    pub fn new(destination: Destination, mode: NavMode, refresh: &str) -> Self {
+        let home = destination.home_label();
+        let collapsed = mode == NavMode::Collapsed;
+        let toggle = if collapsed { "向右展开导航" } else { "向左收起导航" };
+        let title = |name: &str, include: bool| {
+            if include && !refresh.is_empty() {
+                format!("{name}；{refresh}")
+            } else {
+                name.to_owned()
+            }
+        };
+        Self { home, home_title: title(home, true), toggle, toggle_title: title(toggle, collapsed) }
+    }
+}
+
 /// Restore synchronously before the first list query. The navigation mode is
 /// session-only. An editor replacement must not be triggered by live typing.
 #[derive(Default)]

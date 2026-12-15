@@ -92,6 +92,10 @@ impl Card {
     pub fn input(&self) -> &Input {
         &self.input
     }
+    pub fn password_toggle_label(&self) -> &'static str {
+        if self.password_visible { "隐藏密码" } else { "显示密码" }
+    }
+
     pub fn password_visible(&self) -> bool {
         self.password_visible
     }

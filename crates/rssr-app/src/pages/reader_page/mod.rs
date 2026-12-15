@@ -9,7 +9,7 @@ pub(crate) mod state;
 mod webview;
 
 use dioxus::prelude::*;
-use rssr_presentation::reader::{ImageViewerState, ReaderAction, ReaderTarget};
+use rssr_presentation::reader::{ImageViewerState, ReaderAction, ReaderTarget, ToolbarLabels};
 
 use crate::{
     app::AppNav,
@@ -44,11 +44,8 @@ pub fn ReaderPage(entry_id: i64) -> Element {
     let status = facade.status();
 
     let read_icon = if facade.is_read() { "check" } else { "circle" };
-    let title = if facade.load_state(entry_id) == "error" {
-        "无法打开这篇文章"
-    } else {
-        facade.title()
-    };
+    let title = facade.title(entry_id);
+    let labels = ToolbarLabels::new(facade.is_read(), &snapshot.navigation_state);
     rsx! {
         article {
             class: "reader-page",
@@ -136,7 +133,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                 button {
                     class: "reader-bottom-bar__button",
                     disabled: !facade.has_previous_entry_target(),
-                    title: if facade.has_previous_entry_target() { "上一篇未读文章（K 或 ←）" } else { "此方向没有未读文章" },
+                    title: labels.previous_title,
                     "data-state": "{facade.previous_entry_state()}",
                     "data-nav": "previous-unread-entry",
                     onclick: move |_| {
@@ -153,8 +150,8 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                     disabled: !facade.can_write_flag(entry_id, ReaderFlag::Read),
                     aria_busy: facade.flag_write_pending(ReaderFlag::Read),
                     aria_pressed: facade.is_read(),
-                    aria_label: "已读",
-                    title: if facade.is_read() { "标为未读（M）" } else { "标为已读（M）" },
+                    aria_label: ToolbarLabels::READ_NAME,
+                    title: labels.read_title,
                     "data-state": "{facade.read_state()}",
                     "data-action": "mark-read",
                     onclick: move |_| {
@@ -162,7 +159,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                     },
                     span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", Icon { name: read_icon } }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
-                        if facade.is_read() { "已读" } else { "未读" }
+                        "{labels.read}"
                         span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "（M）" }
                     }
                 }
@@ -178,14 +175,14 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                     },
                     span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", Icon { name: "star", filled: facade.is_starred() } }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
-                        "收藏"
+                        {ToolbarLabels::STAR}
                         span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "（F）" }
                     }
                 }
                 button {
                     class: "reader-bottom-bar__button",
                     disabled: !facade.has_next_entry_target(),
-                    title: if facade.has_next_entry_target() { "下一篇未读文章（J 或 →）" } else { "此方向没有未读文章" },
+                    title: labels.next_title,
                     "data-state": "{facade.next_entry_state()}",
                     "data-nav": "next-unread-entry",
                     onclick: move |_| {

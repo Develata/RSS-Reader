@@ -32,8 +32,8 @@ impl<'a> ReaderPageFacade<'a> {
         self.snapshot.flag_write_pending(flag)
     }
 
-    pub(crate) fn title(&self) -> &str {
-        &self.snapshot.metadata.title
+    pub(crate) fn title(&self, entry_id: i64) -> &str {
+        self.snapshot.load(entry_id).title(&self.snapshot.metadata.title)
     }
 
     pub(crate) fn author(&self) -> Option<&str> {

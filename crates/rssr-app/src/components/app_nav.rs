@@ -7,17 +7,7 @@ use crate::{router::AppRoute, ui::use_app_nav_shell};
 pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
     let shell = use_app_nav_shell();
     let refresh = shell.refresh_state();
-    let home_label = shell.home_label();
-    let home_title = if refresh.label().is_empty() {
-        home_label.to_string()
-    } else {
-        format!("{home_label}；{}", refresh.label())
-    };
-    let toggle_title = match (shell.is_collapsed(), refresh.label()) {
-        (true, "") => "向右展开导航".to_string(),
-        (true, label) => format!("向右展开导航；{label}"),
-        (false, _) => "向左收起导航".to_string(),
-    };
+    let labels = shell.labels(refresh.label());
 
     rsx! {
         nav { "data-layout": "app-nav-shell", "data-state": shell.nav_state(), aria_label: "主导航",
@@ -38,7 +28,7 @@ pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
                 button {
                     class: "icon-link-button", "data-slot": "app-nav-brand",
                     "data-action": "activate-home", "data-refresh-state": refresh.phase(),
-                    r#type: "button", aria_label: home_label, title: home_title,
+                    r#type: "button", aria_label: labels.home, title: labels.home_title,
                     aria_busy: refresh.is_refreshing(),
                     onclick: move |_| shell.activate(NavCommand::Home),
                     span { "data-slot": "app-nav-brand-mark", aria_hidden: "true", "R" }
@@ -96,8 +86,8 @@ pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
                 // While collapsed, the only thing left of the navigation: it shows the refresh's
                 // result as a badge, its title the result's text (review C4B-A-R3-01).
                 "data-refresh-state": refresh.phase(),
-                aria_label: if shell.is_collapsed() { "向右展开导航" } else { "向左收起导航" },
-                title: toggle_title,
+                aria_label: labels.toggle,
+                title: labels.toggle_title,
                 aria_expanded: !shell.is_collapsed(), aria_controls: "app-nav-content",
                 onclick: move |_| shell.toggle_collapsed(),
                 svg { width: "12", height: "20", view_box: "0 0 12 20", fill: "none", stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round", "aria-hidden": "true",

@@ -18,6 +18,10 @@ pub enum RereadPlan {
 }
 
 impl ReaderLoad {
+    pub fn title(self, metadata_title: &str) -> &str {
+        if self == Self::Failed { "无法打开这篇文章" } else { metadata_title }
+    }
+
     /// A different route is pending even when the previous article has an error.
     pub fn for_entry(requested: i64, current: i64, loaded: bool, has_error: bool) -> Self {
         if requested != current {

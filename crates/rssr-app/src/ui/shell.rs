@@ -3,7 +3,9 @@ use std::{cell::Cell, rc::Rc, sync::Arc};
 use dioxus::core::{Runtime, current_scope_id};
 use dioxus::prelude::*;
 use dioxus_router::Navigator;
-use rssr_presentation::navigation::{Destination, EntrySearch, NavAction, NavCommand, NavMode};
+use rssr_presentation::navigation::{
+    Destination, EntrySearch, NavAction, NavCommand, NavLabels, NavMode,
+};
 
 use rssr_presentation::settings::webdav::report;
 use rssr_presentation::shell::{
@@ -342,8 +344,8 @@ impl AppNavShell {
         mode.is_some()
     }
 
-    pub(crate) fn home_label(&self) -> &'static str {
-        self.destination.home_label()
+    pub(crate) fn labels(&self, refresh: &str) -> NavLabels {
+        NavLabels::new(self.destination, *self.shell.nav_mode.read(), refresh)
     }
 
     pub(crate) fn activate(self, command: NavCommand) {

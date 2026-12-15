@@ -39,6 +39,38 @@ impl ReaderAction {
     }
 }
 
+/// Read state changes the visible text but not the toggle's accessible name.
+/// The star label stays constant and the host exposes both pressed states.
+pub struct ToolbarLabels {
+    pub previous_title: &'static str,
+    pub next_title: &'static str,
+    pub read: &'static str,
+    pub read_title: &'static str,
+}
+
+impl ToolbarLabels {
+    pub const READ_NAME: &'static str = "已读";
+    pub const STAR: &'static str = "收藏";
+
+    pub fn new(read: bool, navigation: &EntryNavigation) -> Self {
+        let unavailable = "此方向没有未读文章";
+        Self {
+            previous_title: if ReaderTarget::PreviousUnread.entry_id(navigation).is_some() {
+                "上一篇未读文章（K 或 ←）"
+            } else {
+                unavailable
+            },
+            next_title: if ReaderTarget::NextUnread.entry_id(navigation).is_some() {
+                "下一篇未读文章（J 或 →）"
+            } else {
+                unavailable
+            },
+            read: if read { Self::READ_NAME } else { "未读" },
+            read_title: if read { "标为未读（M）" } else { "标为已读（M）" },
+        }
+    }
+}
+
 /// Logical key names. Hosts can use this same table to filter synchronous events.
 pub const SHORTCUTS: [(&str, ReaderAction); 6] = [
     ("ArrowLeft", ReaderAction::Navigate(ReaderTarget::PreviousUnread)),
