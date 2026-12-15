@@ -3,7 +3,9 @@
 
 use rssr_application::{RemoteSyncOutcome, RemoteSyncReport, RemoteSyncTrigger};
 
-use rssr_presentation::settings::webdav::DOWNLOAD_CONFIRMATION;
+use rssr_presentation::{
+    settings::webdav::DOWNLOAD_CONFIRMATION, shell::settings_read::StartupSync,
+};
 
 /// What a synchronization did, as one sentence.
 pub(crate) fn outcome_text(outcome: &RemoteSyncOutcome) -> String {
@@ -71,17 +73,15 @@ pub(crate) fn report_needs_attention(report: &RemoteSyncReport) -> bool {
     report.unrecorded || needs_attention(&report.outcome)
 }
 
-/// The shell's notice after the synchronization at start: only a download or what needs the
-/// user is worth interrupting for.
-pub(crate) fn startup_notice(report: &RemoteSyncReport) -> Option<(String, &'static str)> {
-    let text = format!("WebDAV 自动同步：{}", report_body(report));
-    if report_needs_attention(report) {
-        Some((text, "error"))
-    } else if matches!(report.outcome, RemoteSyncOutcome::Pulled { .. }) {
-        Some((text, "info"))
-    } else {
-        None
-    }
+pub(crate) fn startup_plan(report: &RemoteSyncReport) -> StartupSync {
+    StartupSync::plan(
+        matches!(report.outcome, RemoteSyncOutcome::Pulled { .. }),
+        report_needs_attention(report),
+    )
+}
+
+pub(crate) fn startup_text(report: &RemoteSyncReport) -> String {
+    format!("WebDAV 自动同步：{}", report_body(report))
 }
 
 #[cfg(test)]
@@ -99,19 +99,19 @@ mod tests {
 
     #[test]
     fn the_start_interrupts_only_for_a_download_or_what_needs_the_user() {
-        assert_eq!(startup_notice(&report(RemoteSyncOutcome::UpToDate)), None);
+        assert_eq!(startup_plan(&report(RemoteSyncOutcome::UpToDate)).notice_tone, None);
         assert_eq!(
-            startup_notice(&report(RemoteSyncOutcome::Pushed { exported_feed_count: 2 })),
+            startup_plan(&report(RemoteSyncOutcome::Pushed { exported_feed_count: 2 })).notice_tone,
             None
         );
         let pulled = RemoteSyncOutcome::Pulled { imported_feed_count: 3, removed_feed_count: 1 };
-        assert_eq!(startup_notice(&report(pulled)).map(|(_, tone)| tone), Some("info"));
+        assert_eq!(startup_plan(&report(pulled)).notice_tone, Some("info"));
         for outcome in [
             RemoteSyncOutcome::NeedsChoice,
             RemoteSyncOutcome::Conflict,
             RemoteSyncOutcome::Failed { message: "无法访问远端".into() },
         ] {
-            assert_eq!(startup_notice(&report(outcome)).map(|(_, tone)| tone), Some("error"));
+            assert_eq!(startup_plan(&report(outcome)).notice_tone, Some("error"));
         }
     }
 
@@ -120,11 +120,12 @@ mod tests {
         let pulled = RemoteSyncOutcome::Pulled { imported_feed_count: 3, removed_feed_count: 0 };
         let mut report = report(pulled);
         report.unrecorded = true;
-        let (text, tone) = startup_notice(&report).expect("worth a notice");
+        let text = startup_text(&report);
+        let tone = startup_plan(&report).notice_tone.expect("worth a notice");
         assert_eq!(tone, "error");
         assert!(text.contains("已下载远端配置") && text.contains("未能保存"), "{text}");
         report.outcome = RemoteSyncOutcome::UpToDate;
-        assert!(startup_notice(&report).is_some(), "even with nothing transferred");
+        assert!(startup_plan(&report).notice_tone.is_some(), "even with nothing transferred");
     }
 
     #[test]

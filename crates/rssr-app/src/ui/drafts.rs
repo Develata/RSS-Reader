@@ -17,6 +17,7 @@
 use std::cell::Cell;
 
 use rssr_application::SettingsPatch;
+use rssr_presentation::shell::recovery::{Departure, DraftChange};
 use serde::{Deserialize, Serialize};
 
 /// The key in `sessionStorage`.
@@ -60,7 +61,7 @@ pub(crate) fn peek() -> Option<SettingsPatch> {
 /// once. Once this page is leaving the stored draft is the page's edits as they follow
 /// ([`follow`]), so it stays: the navigation may still land (review C4B-B-R2-01).
 pub(crate) fn forget() {
-    if !LEAVING.with(Cell::get) {
+    if LEAVING.get() == Departure::Staying {
         platform::remove(KEY);
     }
 }
@@ -68,7 +69,7 @@ pub(crate) fn forget() {
 thread_local! {
     /// This page started to leave (reload, sign-in) with its draft kept. It stays set: a stopped
     /// navigation tells the page nothing (no event, no time limit that proves it).
-    static LEAVING: Cell<bool> = const { Cell::new(false) };
+    static LEAVING: Cell<Departure> = const { Cell::new(Departure::Staying) };
 }
 
 /// The settings page's edits not stored yet changed (`None`: saved, none, or the page closed).
@@ -81,27 +82,29 @@ thread_local! {
 /// cancels this page's requests in flight; they end as a lost answer does, failed or unknown),
 /// the stored draft, now stale, goes, and the caller is told.
 pub(crate) fn follow(draft: Option<&SettingsPatch>) -> Result<(), NotKept> {
-    if !LEAVING.with(Cell::get) {
-        return Ok(());
+    let has_edits = draft.is_some_and(|patch| !patch.is_empty());
+    match LEAVING.get().edited(has_edits) {
+        DraftChange::Ignore => Ok(()),
+        DraftChange::Remove => {
+            platform::remove(KEY);
+            Ok(())
+        }
+        DraftChange::Keep => keep(draft).inspect_err(|_| {
+            platform::stop();
+            LEAVING.set(Departure::Staying);
+            platform::remove(KEY);
+        }),
     }
-    if draft.is_none_or(SettingsPatch::is_empty) {
-        platform::remove(KEY);
-        return Ok(());
-    }
-    keep(draft).inspect_err(|_| {
-        platform::stop();
-        LEAVING.with(|leaving| leaving.set(false));
-        platform::remove(KEY);
-    })
 }
 
 /// Leaves (`leave`: reload, go to the sign-in page) after keeping `draft`; stays, returning false,
 /// when it could not be kept. From then on the stored draft follows the settings page's edits.
 pub(crate) fn leave_keeping(draft: Option<&SettingsPatch>, leave: impl FnOnce()) -> bool {
-    if keep(draft).is_err() {
+    let mut departure = LEAVING.get();
+    if !departure.begin(keep(draft).is_ok()) {
         return false;
     }
-    LEAVING.with(|leaving| leaving.set(true));
+    LEAVING.set(departure);
     leave();
     true
 }
@@ -228,7 +231,7 @@ mod tests {
 
     /// The page that comes after a navigation landed: this tab's storage, a fresh app.
     fn next_document() {
-        LEAVING.with(|leaving| leaving.set(false));
+        LEAVING.set(super::Departure::Staying);
     }
 
     fn stored() -> Option<SettingsPatch> {

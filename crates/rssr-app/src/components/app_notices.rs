@@ -31,7 +31,7 @@ pub fn AppNotices() -> Element {
     });
     let recovery = APP_RECOVERY();
     // Which way out could not keep the settings page's draft: the page stays (C4b item 4).
-    let kept = DRAFT_NOT_KEPT() != recovery || recovery.is_none();
+    let kept = recovery.is_none_or(|active| !active.draft_blocked(DRAFT_NOT_KEPT()));
     let settings_failure = shell.settings_failure(theme);
     let reread_failure = shell.settings_reread_failure(theme);
     let startup_failure = shell.startup_failure();

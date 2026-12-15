@@ -88,7 +88,9 @@ fn failing(operation: &'static str, class: &Class) -> (Arc<Scripted>, impl Drop)
 /// Runs `command`, checks what it asks of the app, and gives its intents.
 async fn run(command: UiCommand, class: &Class) -> Vec<UiIntent> {
     let intents = execute_ui_command(command).await;
-    assert_eq!(required(&intents), class.app, "{}: what the app must do", class.name);
+    let effects = required(&intents);
+    assert_eq!(effects.reread, class.unknown, "{}: read without replay", class.name);
+    assert_eq!(effects.recovery, class.app, "{}: what the app must do", class.name);
     intents
 }
 

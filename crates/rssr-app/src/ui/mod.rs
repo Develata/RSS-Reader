@@ -10,7 +10,6 @@ pub(crate) mod runtime;
 mod shell;
 pub(crate) mod shell_browser;
 mod shell_prefs;
-mod shell_state;
 mod snapshot;
 
 pub(crate) use self::{

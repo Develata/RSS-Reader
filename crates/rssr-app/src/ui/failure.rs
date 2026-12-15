@@ -4,22 +4,7 @@
 
 use rssr_api::{BackendError, ErrorCode};
 
-/// What a failure asks for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Recovery {
-    /// It did not happen: "……失败".
-    Failed,
-    /// It may have happened (`outcome_unknown`): say the outcome is unknown, not that it failed;
-    /// release what is in progress, keep what the user typed, and read again what it may have
-    /// changed (read-only).
-    Unknown,
-    /// The session ended: sign in again. `unknown` when the server had already accepted the
-    /// operation (a job), so its outcome is unknown too.
-    SignIn { unknown: bool },
-    /// The page is of another build than the server: reload it. The write was refused before it
-    /// ran.
-    Reload,
-}
+use rssr_presentation::shell::recovery::Recovery;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct UiFailure {
@@ -54,7 +39,7 @@ impl UiFailure {
 
     /// Whether the outcome is unknown (the operation may have taken effect).
     pub(crate) fn is_unknown(&self) -> bool {
-        matches!(self.recovery(), Recovery::Unknown | Recovery::SignIn { unknown: true })
+        self.recovery().is_unknown()
     }
 
     /// The status line. An unknown outcome is never called a failure; the error's own message

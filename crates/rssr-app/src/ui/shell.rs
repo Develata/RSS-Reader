@@ -5,18 +5,19 @@ use dioxus::prelude::*;
 use dioxus_router::Navigator;
 use rssr_presentation::navigation::{Destination, EntrySearch, NavAction, NavCommand, NavMode};
 
-mod settings_read_lifecycle;
-use settings_read_lifecycle::{ReadMode, ReadTrigger, SettingsReadLifecycle};
+use rssr_presentation::shell::{
+    JobNotice, JobNotices, LibraryRereads, ManualRefresh, ManualRefreshState,
+    settings_read::{ReadMode, ReadTrigger, SettingsReadLifecycle},
+};
 
 use crate::{
     router::AppRoute,
     status::set_status,
     theme::ThemeController,
-    ui::failure::{TONE_UNKNOWN, UiFailure},
+    ui::failure::UiFailure,
     ui::recovery::{APP_RECOVERY, DRAFT_NOT_KEPT},
     ui::shell_browser::{sleep, wait_for_refresh_feedback},
     ui::shell_prefs::{initial_entry_search, remember_entry_search},
-    ui::shell_state::ManualRefreshState,
     ui::{ShellCommand, UiCommand, UiIntent, run_ui_command},
 };
 
@@ -24,19 +25,14 @@ use crate::{
 pub(crate) struct AppShellState {
     entry_search: Signal<EntrySearch>,
     nav_mode: Signal<NavMode>,
-    refresh: Signal<ManualRefreshState>,
-    /// Manual refreshes finished; their feedback is dismissed only while no later one finished.
-    refresh_revision: Signal<u64>,
-    /// Bumped when what the pages show may be stale: each page then re-reads it, read-only
-    /// (C4b item 2). A manual refresh's end bumps it at once; other triggers through
-    /// [`AppShellState::request_reread`].
-    library_revision: Signal<u64>,
+    refresh: Signal<ManualRefresh>,
+    rereads: Signal<LibraryRereads>,
+    /// Observe the actual revision, never changes to pending timers.
+    library_revision: Memo<u64>,
     /// The settings page is open: it re-reads the settings itself, the shell does not.
     settings_page_open: Signal<bool>,
     /// A job's result whose page was left (C4b item 3), until dismissed or it times out.
-    job_notice: Signal<Option<JobNotice>>,
-    /// Bumped by every job notice: a timeout dismisses only its own.
-    job_notice_revision: Signal<u64>,
+    job_notice: Signal<JobNotices>,
     /// The open settings page's edits not stored yet, kept before the page is reloaded or leaves
     /// to sign in (C4b item 4).
     settings_draft: Signal<Option<rssr_application::SettingsPatch>>,
@@ -49,8 +45,6 @@ pub(crate) struct AppShellState {
     /// must migrate the last selected source, including saves from a page just left.
     /// New page reads wait at this boundary before loading their preference baseline.
     workspace_write_order: Signal<Arc<tokio::sync::Mutex<()>>>,
-    /// The shell waits for the synchronization after the start (once per app).
-    startup_sync_awaited: Signal<bool>,
     owner: ScopeId,
 }
 
@@ -75,11 +69,11 @@ impl AppShellState {
     }
 
     pub(crate) fn refresh_state(self) -> ManualRefreshState {
-        self.refresh.read().clone()
+        self.refresh.read().state().clone()
     }
 
     pub(crate) fn is_refreshing(self) -> bool {
-        self.refresh.read().is_refreshing()
+        self.refresh.read().state().is_refreshing()
     }
 
     /// What the pages subscribe to for their read-only refresh (C4b item 2).
@@ -87,48 +81,33 @@ impl AppShellState {
         *self.library_revision.read()
     }
 
-    /// Asks every page to re-read what it shows (read-only). A request waits [`REREAD_WINDOW`]
-    /// and re-reads only if no re-read was issued since it was made: requests arriving together
-    /// (the page becoming visible, the window gaining focus, the network coming back) make one,
-    /// and a re-read issued meanwhile (a manual refresh ended) covers them.
+    /// The shell owns the wait even if the requesting page goes away.
     pub(crate) fn request_reread(mut self) {
-        let requested_at = *self.library_revision.peek();
+        let Some(timer) = self.rereads.write().request() else { return };
         self.spawn_in_shell(async move {
-            sleep(REREAD_WINDOW).await;
-            if *self.library_revision.peek() == requested_at {
-                self.library_revision += 1;
-            }
+            sleep(timer.delay).await;
+            self.rereads.write().elapsed(timer);
         });
     }
 
-    /// Asks every page to re-read at once: a job ended (success or failure may have committed
-    /// part of it, C4b item 3). Requests still waiting are covered by it.
     pub(crate) fn reread_now(mut self) {
-        self.library_revision += 1;
+        self.rereads.write().now();
     }
 
-    /// Shows the result of a job whose page was left, above every page (C4b item 3). It goes like
-    /// the manual refresh's feedback: after 3 s, or 6 s for a failure or an unknown outcome,
-    /// unless dismissed or replaced before.
     pub(crate) fn report_job(mut self, message: String, tone: String) {
-        let lasting = tone == "error" || tone == TONE_UNKNOWN;
-        self.job_notice.set(Some(JobNotice { message, tone }));
-        self.job_notice_revision += 1;
-        let shown = *self.job_notice_revision.peek();
+        let timer = self.job_notice.write().show(message, tone);
         self.spawn_in_shell(async move {
-            sleep(std::time::Duration::from_secs(if lasting { 6 } else { 3 })).await;
-            if *self.job_notice_revision.peek() == shown {
-                self.job_notice.set(None);
-            }
+            sleep(timer.delay).await;
+            self.job_notice.write().elapsed(timer);
         });
     }
 
     pub(crate) fn job_notice(self) -> Option<JobNotice> {
-        self.job_notice.read().clone()
+        self.job_notice.read().current().cloned()
     }
 
     pub(crate) fn dismiss_job_notice(mut self) {
-        self.job_notice.set(None);
+        self.job_notice.write().dismiss();
     }
 
     /// The settings page is open (`true`) or was closed: while it is open it re-reads the
@@ -155,40 +134,17 @@ impl AppShellState {
         self.settings_draft.peek().clone()
     }
 
-    /// All manual refresh triggers use this synchronous gate and the App-owned task.
-    /// Completion invalidates list snapshots only; Reader never subscribes to this revision.
+    /// The task and its feedback survive page changes.
     pub(crate) fn manual_refresh(mut self) {
-        if !self.refresh.write().begin() {
-            return;
-        }
-        Runtime::current().in_scope(self.owner, || {
-            spawn(async move {
-                let intents =
-                    crate::ui::run_ui_command(UiCommand::Shell(ShellCommand::ManualRefresh)).await;
-                let (message, tone) = intents
-                    .into_iter()
-                    .rev()
-                    .find_map(UiIntent::into_status)
-                    .unwrap_or_else(|| ("刷新未返回结果。".to_string(), "error".to_string()));
-                // A failure, or an outcome that may have happened, stays longer.
-                let failed = tone == "error" || tone == TONE_UNKNOWN;
-                self.refresh.set(ManualRefreshState::Finished { message, tone });
-                // Failed batches can still have committed some subscriptions.
-                self.refresh_revision += 1;
-                self.reread_now();
-                let completed_revision = *self.refresh_revision.peek();
-                spawn(async move {
-                    wait_for_refresh_feedback(std::time::Duration::from_secs(if failed {
-                        6
-                    } else {
-                        3
-                    }))
-                    .await;
-                    self.refresh
-                        .write()
-                        .dismiss_if_current(*self.refresh_revision.peek(), completed_revision);
-                });
-            })
+        let Some(ticket) = self.refresh.write().begin() else { return };
+        self.spawn_in_shell(async move {
+            let intents = run_ui_command(UiCommand::Shell(ShellCommand::ManualRefresh)).await;
+            let status = intents.into_iter().rev().find_map(UiIntent::into_status);
+            let timer = self.refresh.write().finish(ticket, status, &mut self.rereads.write());
+            if let Some(timer) = timer {
+                wait_for_refresh_feedback(timer.delay).await;
+                self.refresh.write().elapsed(timer);
+            }
         });
     }
 
@@ -231,8 +187,9 @@ impl AppShellState {
                 for intent in intents {
                     match intent {
                         UiIntent::AutoRefreshStarted => {
-                            self.settings_read.write().auto_refresh_started();
-                            self.await_startup_sync();
+                            if self.settings_read.write().auto_refresh_started() {
+                                self.await_startup_sync();
+                            }
                         }
                         UiIntent::AuthenticatedShellLoaded(snapshot) => {
                             let apply = self
@@ -260,24 +217,23 @@ impl AppShellState {
     /// Waits (once) for the WebDAV synchronization the backend runs after its first periodic
     /// refresh: a download re-reads every page and the settings; it and what needs the user
     /// are shown as a notice (`docs/design/webdav-auto-sync.md`).
-    fn await_startup_sync(mut self) {
-        if *self.startup_sync_awaited.peek() {
-            return;
-        }
-        self.startup_sync_awaited.set(true);
+    fn await_startup_sync(self) {
         self.spawn_in_shell(async move {
             let intents = run_ui_command(UiCommand::Shell(ShellCommand::AwaitStartupSync)).await;
             for intent in intents {
                 let UiIntent::StartupSyncFinished(report) = intent else {
                     continue;
                 };
-                if matches!(report.outcome, rssr_application::RemoteSyncOutcome::Pulled { .. }) {
+                let plan = crate::ui::remote_sync_text::startup_plan(&report);
+                if plan.reread {
                     // The revision subscriber already owns the settings reread.
                     self.reread_now();
                 }
-                if let Some((message, tone)) = crate::ui::remote_sync_text::startup_notice(&report)
-                {
-                    self.report_job(message, tone.to_string());
+                if let Some(tone) = plan.notice_tone {
+                    self.report_job(
+                        crate::ui::remote_sync_text::startup_text(&report),
+                        tone.into(),
+                    );
                 }
             }
         });
@@ -321,28 +277,20 @@ impl AppShellState {
     }
 }
 
-/// A job's result shown above every page (C4b item 3).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct JobNotice {
-    pub(crate) message: String,
-    pub(crate) tone: String,
-}
-
 pub(crate) fn use_app_shell_state() -> AppShellState {
+    let rereads = use_signal(LibraryRereads::default);
     AppShellState {
+        rereads,
+        library_revision: use_memo(move || rereads.read().revision()),
         entry_search: use_signal(initial_entry_search),
         nav_mode: use_signal(NavMode::default),
-        refresh: use_signal(ManualRefreshState::default),
-        refresh_revision: use_signal(|| 0),
-        library_revision: use_signal(|| 0),
+        refresh: use_signal(ManualRefresh::default),
         settings_page_open: use_signal(|| false),
-        job_notice: use_signal(|| None),
-        job_notice_revision: use_signal(|| 0),
+        job_notice: use_signal(JobNotices::default),
         settings_draft: use_signal(|| None),
         settings_read: use_signal(SettingsReadLifecycle::default),
         startup_failure: use_signal(|| None),
         workspace_write_order: use_signal(|| Arc::new(tokio::sync::Mutex::new(()))),
-        startup_sync_awaited: use_signal(|| false),
         owner: current_scope_id(),
     }
 }
@@ -446,9 +394,6 @@ pub(crate) fn use_authenticated_shell_bus(shell: AppShellState, theme: ThemeCont
     });
 }
 
-/// How long the shell gathers re-read requests into one (C4b item 2).
-pub(crate) const REREAD_WINDOW: std::time::Duration = std::time::Duration::from_millis(200);
-
 /// The page re-reads what it shows when it becomes visible again, the window gains focus or the
 /// network comes back (C4b item 2). The page's listeners only name the event; each one is a
 /// request to the shell, inside the App's scope, which gathers them. The listeners go with the App.
@@ -532,6 +477,47 @@ mod tests {
     use super::{AppShellState, use_app_shell_state, use_authenticated_shell_bus};
     use crate::theme::{ThemeController, use_theme_controller};
     use crate::ui::runtime::{backend::test_host, fake_backend::Scripted};
+
+    use super::ManualRefreshState;
+    use crate::ui::failure::TONE_UNKNOWN;
+
+    /// The bodies of the rules whose selector list holds `selector`.
+    fn rule_bodies<'a>(stylesheet: &'a str, selector: &'a str) -> impl Iterator<Item = &'a str> {
+        stylesheet.match_indices(selector).filter_map(move |(at, _)| {
+            let rest = &stylesheet[at..];
+            let open = rest.find('{')?;
+            let close = open + rest[open..].find('}')?;
+            Some(&rest[open + 1..close])
+        })
+    }
+
+    /// Every way a refresh can end has its own badge where the result's text is not shown: on the
+    /// reader's Home button and on the collapsed navigation's toggle. The phases and symbols are
+    /// written out here, not taken from the code under test (reviews C4B-A-R2-01, C4B-A-R3-01,
+    /// C4B-A-R3-02). That the elements carry the phase is the browser acceptance's (C4c).
+    #[test]
+    fn every_finished_refresh_has_its_badge() {
+        let stylesheet = include_str!("../../../../assets/styles/shell.css");
+        let targets = [
+            r#"[data-page="reader"] [data-slot="app-nav-brand"]"#,
+            r#"[data-layout="app-nav-shell"][data-state="collapsed"] [data-slot="app-nav-toggle"]"#,
+        ];
+        let endings =
+            [("info", "finished", "✓"), ("error", "error", "!"), (TONE_UNKNOWN, "unknown", "?")];
+        for (tone, phase, symbol) in endings {
+            let state =
+                ManualRefreshState::Finished { message: "结果".into(), tone: tone.into() };
+            assert_eq!(state.phase(), phase, "{tone}");
+            for target in targets {
+                let selector = format!("{target}[data-refresh-state=\"{phase}\"]::after");
+                let content = format!("content: \"{symbol}\"");
+                assert!(
+                    rule_bodies(stylesheet, &selector).any(|body| body.contains(&content)),
+                    "{selector}: no {content}"
+                );
+            }
+        }
+    }
 
     fn harness() -> Element {
         let theme = use_theme_controller();
@@ -761,7 +747,7 @@ mod tests {
 
     /// Lets the re-read window pass with the app running, then the reads it started end.
     async fn past_the_window(dom: &mut VirtualDom, shell: AppShellState) {
-        let until = tokio::time::Instant::now() + super::REREAD_WINDOW * 2;
+        let until = tokio::time::Instant::now() + rssr_presentation::shell::REREAD_WINDOW * 2;
         while tokio::time::Instant::now() < until {
             let _ = tokio::time::timeout(Duration::from_millis(20), dom.wait_for_work()).await;
             dom.render_immediate_to_vec();
@@ -1035,7 +1021,7 @@ mod tests {
 
     /// Runs the app's tasks for the re-read window without waiting for reads to end.
     async fn past_the_window_while(dom: &mut VirtualDom) {
-        let until = tokio::time::Instant::now() + super::REREAD_WINDOW * 2;
+        let until = tokio::time::Instant::now() + rssr_presentation::shell::REREAD_WINDOW * 2;
         while tokio::time::Instant::now() < until {
             let _ = tokio::time::timeout(Duration::from_millis(20), dom.wait_for_work()).await;
             dom.render_immediate_to_vec();
