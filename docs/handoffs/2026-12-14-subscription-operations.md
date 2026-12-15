@@ -16,7 +16,7 @@
 
 ## 影响范围
 
-- [共享入口](../../crates/rssr-presentation/src/subscriptions.rs)、[公开接口用例](../../crates/rssr-presentation/tests/subscriptions.rs)、[订阅页](../../crates/rssr-app/src/pages/feeds_page/session.rs)、[命令映射](../../crates/rssr-app/src/pages/feeds_page/request_policy.rs)与[订阅独立编译](../../crates/rssr-app/tests/feeds_rules.rs)。适用于正式 Web 和原生宿主。
+- [共享入口](../../crates/rssr-presentation/src/subscriptions.rs)、[公开接口用例](../../crates/rssr-presentation/tests/subscriptions.rs)、[订阅页](../../crates/rssr-app/src/pages/feeds_page/session.rs)、[命令映射](../../crates/rssr-presentation/src/commands/request_policy.rs)与[订阅独立编译](../../crates/rssr-app/tests/feeds_rules.rs)。适用于正式 Web 和原生宿主。
 - [清单第 6 项](../design/native-shared-logic-inventory.md)、[宿主分工](../design/native-ui-preparation.md)、[命令约定](../design/frontend-command-reference.md)与[小视口验收](../../scripts/browser/rssr_small_viewport_assertions.mjs)同步。界面、交互入口、后端契约、依赖、数据库及工作流均未变。
 
 ## 关键变更

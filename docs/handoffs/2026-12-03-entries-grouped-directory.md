@@ -14,7 +14,7 @@
 ## 影响范围与关键变更
 
 - `entries_state_rules` 按生产模块层次直接编译实际列表状态、分组、分页和 presenter。完整目录与当前页取自同一个输入，原有跨页顺序、订阅身份和跳转目标测试也在独立环境中执行。[独立入口](../../crates/rssr-app/tests/entries_state_rules.rs)
-- 日期标签的函数体原样移入 `datetime/date.rs`，原调用路径继续导出它。正文时间、宿主时区换算、入库时间、卡片和目录仍沿用既有实现。[日期格式](../../crates/rssr-app/src/datetime/date.rs) · [设计约定](../design/native-ui-preparation.md#文章列表的勾选筛选与分页)
+- 日期标签的函数体原样移入 `datetime/date.rs`，原调用路径继续导出它。正文时间、宿主时区换算、入库时间、卡片和目录仍沿用既有实现。[日期格式](../../crates/rssr-presentation/src/datetime.rs) · [设计约定](../design/native-ui-preparation.md#文章列表的勾选筛选与分页)
 - 新回归使用 UTC+08:00 下从二月最后一秒到三月第一秒的相邻文章。两篇在 UTC 中属于同一天。用真实卡片引用解析文章，逐页核对日期文本、目录日期和跳转页码，再核对按来源浏览时的月份与页码。[生产投影及回归](../../crates/rssr-app/src/pages/entries_page/presenter.rs)
 
 ## 验证与验收
