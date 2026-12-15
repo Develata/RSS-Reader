@@ -65,7 +65,7 @@ impl UiFailure {
 pub const TONE_UNKNOWN: &str = "unknown";
 
 /// Test only: a plain failure (`internal`) with `message`.
-#[cfg(all(test, feature = "commands"))]
+#[cfg(test)]
 pub(super) fn plain(message: &str) -> UiFailure {
     UiFailure::new("测试", BackendError::new(ErrorCode::Internal, message))
 }

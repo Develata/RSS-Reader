@@ -5,7 +5,9 @@
 mod entries;
 mod failure;
 mod feeds;
+mod off_page;
 mod reader;
+mod request_policy;
 mod settings;
 mod shell;
 mod snapshot;
@@ -21,7 +23,9 @@ pub use self::{
     entries::{EntriesCommand, EntriesPageIntent},
     failure::{TONE_UNKNOWN, UiFailure},
     feeds::{FeedsCommand, FeedsPageIntent, FeedsPageSnapshot},
+    off_page::finish as finish_detached_feed,
     reader::{ReaderCommand, ReaderPageIntent, ReaderPageLoadedContent},
+    request_policy::for_command as feed_request,
     settings::{SettingsCommand, SettingsPageIntent},
     shell::ShellCommand,
     snapshot::{AuthenticatedShellSnapshot, UiIntent},

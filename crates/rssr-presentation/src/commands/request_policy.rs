@@ -1,9 +1,10 @@
 //! Map existing host commands onto the shared subscription request policy.
-use rssr_presentation::subscriptions::Request;
+use crate::subscriptions::Request;
 
-use crate::ui::{FeedsCommand, ShellCommand, UiCommand};
+use crate::commands::{FeedsCommand, ShellCommand, UiCommand};
 
-pub(super) fn for_command(command: &UiCommand, current_generation: u64) -> Request {
+/// Select the lifetime and receipt guard before starting a subscriptions task.
+pub fn for_command(command: &UiCommand, current_generation: u64) -> Request {
     match command {
         UiCommand::Shell(ShellCommand::ManualRefresh) => Request::ManualRefresh,
         UiCommand::Feeds(command) => match command {
@@ -21,7 +22,7 @@ pub(super) fn for_command(command: &UiCommand, current_generation: u64) -> Reque
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::SettingsCommand;
+    use crate::commands::SettingsCommand;
 
     #[test]
     fn subscription_commands_select_their_scope_and_ordering() {
@@ -64,7 +65,7 @@ mod tests {
 
     #[test]
     fn exchanges_follow_their_own_receipt_scope() {
-        use rssr_presentation::subscriptions::exchange::{Decision, Exchange, Format};
+        use crate::subscriptions::exchange::{Decision, Exchange, Format};
         let mut state = Exchange::default();
         state.show_snapshot(rssr_domain::ConfigFingerprint::compute(vec![], &Default::default()));
         assert_eq!(state.import_config(), Decision::Confirm);

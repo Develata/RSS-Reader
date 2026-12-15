@@ -1,10 +1,10 @@
 use rssr_domain::UserSettings;
 
-use super::intent::FeedsPageIntent;
+use super::FeedsPageIntent;
 
 /// Apply settings in receipt order and return the final notice for the app to display.
 /// The page instance that owned the draft and any candidates has already been dropped.
-pub(super) fn finish(
+pub fn finish(
     intents: impl IntoIterator<Item = FeedsPageIntent>,
     mut apply_settings: impl FnMut(UserSettings),
 ) -> Option<(String, String)> {
@@ -35,7 +35,7 @@ pub(super) fn finish(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::failure::{self, UiFailure};
+    use crate::commands::failure::{self, UiFailure};
     use rssr_api::{BackendError, ErrorCode};
     use rssr_domain::ThemeMode;
 

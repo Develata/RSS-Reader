@@ -1,12 +1,10 @@
 use std::future::Future;
 
 use dioxus::prelude::*;
+use rssr_presentation::commands::{feed_request, finish_detached_feed};
 use rssr_presentation::subscriptions::{Delivery, RefreshFeedback, Request};
 
-use super::{
-    intent::FeedsPageIntent, off_page, reducer::reduce_feeds_page_intent, request_policy,
-    state::FeedsPageState,
-};
+use super::{intent::FeedsPageIntent, reducer::reduce_feeds_page_intent, state::FeedsPageState};
 use crate::{
     theme::ThemeController,
     ui::{AppShellState, UiCommand, UiIntent, run_ui_command},
@@ -84,7 +82,7 @@ impl FeedsPageSession {
         }
         let commands = self.state.with_mut(|state| reduce_feeds_page_intent(state, intent));
         for command in commands {
-            let plan = request_policy::for_command(&command, *self.query_generation.peek());
+            let plan = feed_request(&command, *self.query_generation.peek());
             if plan == Request::ManualRefresh {
                 self.shell.manual_refresh();
                 continue;
@@ -134,7 +132,7 @@ impl FeedsPageSession {
                     Delivery::Discard => return,
                     Delivery::Shell => {
                         if let Some((message, tone)) =
-                            off_page::finish(intents, |settings| self.theme.store(settings))
+                            finish_detached_feed(intents, |settings| self.theme.store(settings))
                         {
                             self.shell.report_job(message, tone);
                         }

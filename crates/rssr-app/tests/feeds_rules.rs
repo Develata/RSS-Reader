@@ -5,19 +5,13 @@
 pub(crate) mod failure;
 mod ui {
     pub(crate) use crate::failure;
-    pub(crate) use rssr_presentation::commands::{
-        FeedsCommand, SettingsCommand, ShellCommand, UiCommand,
-    };
+    pub(crate) use rssr_presentation::commands::{FeedsCommand, ShellCommand, UiCommand};
 }
 
 #[path = "../src/pages/feeds_page/intent.rs"]
 mod intent;
-#[path = "../src/pages/feeds_page/off_page.rs"]
-mod off_page;
 #[path = "../src/pages/feeds_page/reducer.rs"]
 mod reducer;
-#[path = "../src/pages/feeds_page/request_policy.rs"]
-mod request_policy;
 #[path = "../src/pages/feeds_page/state.rs"]
 mod state;
 #[path = "../../rssr-presentation/tests/subscription_exchange.rs"]
