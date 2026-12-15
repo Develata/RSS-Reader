@@ -5029,6 +5029,7 @@ dependencies = [
  "rssr-application",
  "rssr-domain",
  "rssr-infra",
+ "rssr-presentation",
  "serde_json",
  "time",
  "tokio",

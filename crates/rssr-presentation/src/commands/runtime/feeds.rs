@@ -1,5 +1,6 @@
 use super::{Opened, call};
 use crate::commands::{FeedsCommand, FeedsPageIntent, FeedsPageSnapshot, UiFailure, UiIntent};
+use crate::results::{config_import_summary, failure_line, new_entries_message};
 use crate::subscriptions::exchange::{Format, Work};
 use rssr_application::{AddSubscriptionOutcome, ConfigImportOutcome, OpmlImportOutcome};
 
@@ -43,13 +44,8 @@ pub(super) async fn execute(backend: Opened<'_>, command: FeedsCommand) -> Vec<U
             match call(backend, |b| b.refresh_feed(feed_id)).await {
                 Ok(outcome) => feeds_intents(vec![FeedsPageIntent::SetStatus {
                     message: outcome.failure.as_ref().map_or_else(
-                        || {
-                            format!(
-                                "{}：{feed_title}",
-                                super::new_entries_message(outcome.inserted_count)
-                            )
-                        },
-                        |failure| format!("刷新订阅失败：{}", super::failure_line(failure)),
+                        || format!("{}：{feed_title}", new_entries_message(outcome.inserted_count)),
+                        |failure| format!("刷新订阅失败：{}", failure_line(failure)),
                     ),
                     tone: if outcome.failure.is_some() {
                         "error".to_string()
@@ -147,7 +143,7 @@ fn import_config_result(result: ConfigImportResult) -> Vec<UiIntent> {
     let mut intents = Vec::new();
     let (message, tone) = match result {
         ConfigImportResult::Imported(outcome) => {
-            let summary = super::config_import_summary(&outcome);
+            let summary = config_import_summary(&outcome);
             // 配置包可以替换外观设置：替换提交的设置随结果返回，交给全局主题立即生效。
             if outcome.settings_updated {
                 intents.push(FeedsPageIntent::SettingsReplaced(outcome.settings));
@@ -196,11 +192,9 @@ fn add_feed_result(token: u64, result: Result<AddSubscriptionOutcome, UiFailure>
         Ok(AddSubscriptionOutcome::SavedAndRefreshed) => {
             (true, "订阅已保存并完成首次刷新。".to_string(), "info")
         }
-        Ok(AddSubscriptionOutcome::SavedRefreshFailed { failure }) => (
-            true,
-            format!("订阅已保存，但首次刷新失败：{}", super::failure_line(&failure)),
-            "error",
-        ),
+        Ok(AddSubscriptionOutcome::SavedRefreshFailed { failure }) => {
+            (true, format!("订阅已保存，但首次刷新失败：{}", failure_line(&failure)), "error")
+        }
     };
     feeds_intents(vec![
         FeedsPageIntent::AddFeedFinished { token, saved },

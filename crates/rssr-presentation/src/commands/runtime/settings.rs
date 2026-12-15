@@ -1,5 +1,6 @@
 use super::{Opened, call};
 use crate::commands::{SettingsCommand, SettingsPageIntent, UiFailure, UiIntent};
+use crate::results::config_import_summary;
 use rssr_application::RemoteConfigPullOutcome;
 pub(super) async fn execute(backend: Opened<'_>, command: SettingsCommand) -> Vec<UiIntent> {
     match command {
@@ -36,7 +37,7 @@ pub(super) async fn execute(backend: Opened<'_>, command: SettingsCommand) -> Ve
             let pulled = call(backend, |b| b.pull_remote_config(&target)).await;
             match pulled {
                 Ok(RemoteConfigPullOutcome { import: Some(import) }) => {
-                    let summary = super::config_import_summary(&import);
+                    let summary = config_import_summary(&import);
                     settings_intents(vec![
                         SettingsPageIntent::SettingsLoaded(import.settings),
                         SettingsPageIntent::SetStatus {

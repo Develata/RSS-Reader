@@ -12,6 +12,8 @@ pub mod pagination;
 pub mod pull_refresh;
 pub mod reader;
 pub mod reading_position;
+#[cfg(feature = "results")]
+pub mod results;
 pub mod settings;
 pub mod shell;
 pub mod subscriptions;

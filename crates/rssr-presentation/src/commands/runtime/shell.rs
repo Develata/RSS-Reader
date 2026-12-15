@@ -1,6 +1,7 @@
 use super::{Opened, call};
 use crate::commands::{AuthenticatedShellSnapshot, ShellCommand, UiFailure, UiIntent};
 use crate::navigation::Destination;
+use crate::results::{failure_lines, new_entries_message};
 use rssr_application::StartupTarget;
 
 pub(super) async fn execute(backend: Opened<'_>, command: ShellCommand) -> Vec<UiIntent> {
@@ -54,13 +55,13 @@ pub(super) async fn execute(backend: Opened<'_>, command: ShellCommand) -> Vec<U
 }
 
 fn refresh_message(outcome: &rssr_application::RefreshAllExecutionOutcome) -> String {
-    let success = super::new_entries_message(outcome.inserted_count);
+    let success = new_entries_message(outcome.inserted_count);
     if outcome.failed_count == 0 {
         return format!("{success}。");
     }
     // The result lists a bounded number of failures; `failed_count` is the full count.
     let unlisted = outcome.failed_count.saturating_sub(outcome.failures.len() as u64);
-    let failure = match super::failure_lines(&outcome.failures) {
+    let failure = match failure_lines(&outcome.failures) {
         Some(lines) if unlisted > 0 => format!("{lines}（另有 {unlisted} 个未列出）"),
         Some(lines) => lines,
         None => format!("{} 个订阅失败（明细过多，未列出）", outcome.failed_count),

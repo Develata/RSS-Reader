@@ -18,6 +18,9 @@ use rssr_infra::{
         local::{self, open_library_in},
     },
 };
+use rssr_presentation::results::{
+    config_import_summary, failure_line, failure_lines, new_entries_message,
+};
 
 #[derive(Parser, Debug)]
 #[command(name = "rssr", version = cli_version(), about = "RSS-Reader command-line interface")]
@@ -489,8 +492,7 @@ impl CliServices {
         println!("合计：{}", new_entries_message(outcome.summary().inserted_count));
         let mut failures = outcome.failure_summaries();
         self.name_failures(&mut failures).await;
-        if !failures.is_empty() {
-            let lines = failures.iter().map(failure_line).collect::<Vec<_>>().join(" | ");
+        if let Some(lines) = failure_lines(&failures) {
             anyhow::bail!("部分订阅刷新失败: {lines}");
         }
         Ok(())
@@ -610,23 +612,6 @@ fn print_feeds(feeds: &[Feed]) {
         let folder = feed.folder.as_deref().unwrap_or("-");
         println!("{}\t{}\t{}\t{}", feed.id, title, folder, feed.url);
     }
-}
-
-/// One failed subscription: its name, or its address when it has none (B2-D7).
-fn failure_line(failure: &RefreshFailureItem) -> String {
-    format!("{}: {}", failure.name.as_deref().unwrap_or(&failure.url), failure.message)
-}
-
-fn config_import_summary(outcome: &ConfigImportOutcome) -> String {
-    let settings = if outcome.settings_updated { "设置已更新" } else { "设置未变化" };
-    format!(
-        "导入 {} 个订阅，清理 {} 个缺失订阅，{settings}",
-        outcome.imported_feed_count, outcome.removed_feed_count
-    )
-}
-
-fn new_entries_message(count: u64) -> String {
-    if count == 0 { "没有新文章".into() } else { format!("新增 {count} 篇文章") }
 }
 
 #[cfg(test)]
