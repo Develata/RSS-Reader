@@ -1,6 +1,8 @@
 //! Query, filter and selection rules for a single visit to the article list.
 
 mod feedback;
+pub mod groups;
+pub mod projection;
 mod requests;
 mod selection;
 mod source_draft;

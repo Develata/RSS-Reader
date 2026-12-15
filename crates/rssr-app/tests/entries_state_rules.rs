@@ -10,7 +10,7 @@ mod ui {
 mod pages {
     pub(crate) mod entries_page {
         pub(crate) mod filter_feedback;
-        pub(crate) mod groups;
+        use rssr_presentation::article_list::groups;
         pub(crate) mod intent;
         pub(crate) mod presenter;
         pub(crate) mod reducer;

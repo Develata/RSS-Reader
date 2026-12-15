@@ -5,17 +5,17 @@ const ESTIMATED_HEIGHT: f64 = 56.0;
 const OVERSCAN: f64 = 240.0;
 
 #[derive(Clone, Debug, PartialEq)]
-pub(super) enum Part {
+pub enum Part {
     Space { start: usize, height: f64 },
     Row(usize),
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(super) struct View {
+pub struct View {
     pub parts: Vec<Part>,
 }
 
-pub(super) struct Window {
+pub struct Window {
     heights: Vec<f64>,
     offsets: Vec<f64>,
     width: f64,

@@ -1,12 +1,13 @@
-pub(crate) use rssr_presentation::directory::{
+//! Time and source trees. Only result groups and stable card anchors are public.
+pub use crate::directory::{
     EntryCardRef, EntryDirectoryDate, EntryDirectoryMonth, EntryDirectorySource,
     EntryDirectorySourceMonth, EntryGroupNavItem,
 };
 use std::collections::BTreeMap;
 use time::OffsetDateTime;
 
-use rssr_presentation::datetime::format_date;
-use rssr_presentation::pagination::page_for_index;
+use crate::datetime::format_date;
+use crate::pagination::page_for_index;
 
 /// 分组键：条目在**完整可见列表**中的下标，加上分组真正依赖的那几个字段。
 ///
@@ -14,14 +15,14 @@ use rssr_presentation::pagination::page_for_index;
 /// 分组树在结构上就无法携带会过期的字段——叶子只保留 [`EntryCardRef`]，卡片渲染时再解析
 /// （见 `EntriesPageFacade::entry_at`）。这是标记切换不必重建分组树的前提。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct EntryGroupKey<'a> {
+pub(super) struct EntryGroupKey<'a> {
     /// 在完整可见列表中的下标。当前页使用相同的绝对下标。
-    pub(crate) index: usize,
-    pub(crate) id: i64,
-    pub(crate) feed_id: i64,
-    pub(crate) feed_title: &'a str,
+    pub(super) index: usize,
+    pub(super) id: i64,
+    pub(super) feed_id: i64,
+    pub(super) feed_title: &'a str,
     /// UI-local timestamp: month, date buckets and cards must use its retained offset.
-    pub(crate) published_at: Option<OffsetDateTime>,
+    pub(super) published_at: Option<OffsetDateTime>,
 }
 
 impl EntryGroupKey<'_> {
@@ -33,55 +34,55 @@ impl EntryGroupKey<'_> {
 type MonthKeyedEntries<'a> = BTreeMap<(i32, u8), Vec<EntryGroupKey<'a>>>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct EntryMonthGroup {
-    pub(crate) anchor_id: String,
-    pub(crate) title: String,
-    pub(crate) subtitle: String,
-    pub(crate) target_page: u32,
-    pub(crate) dates: Vec<EntryDateGroup>,
+pub struct EntryMonthGroup {
+    pub anchor_id: String,
+    pub title: String,
+    pub subtitle: String,
+    pub target_page: u32,
+    pub dates: Vec<EntryDateGroup>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct EntrySourceGroup {
-    pub(crate) anchor_id: String,
-    pub(crate) title: String,
-    pub(crate) subtitle: String,
-    pub(crate) target_page: u32,
-    pub(crate) months: Vec<EntrySourceMonthGroup>,
+pub struct EntrySourceGroup {
+    pub anchor_id: String,
+    pub title: String,
+    pub subtitle: String,
+    pub target_page: u32,
+    pub months: Vec<EntrySourceMonthGroup>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct EntrySourceMonthGroup {
-    pub(crate) anchor_id: String,
-    pub(crate) title: String,
-    pub(crate) subtitle: String,
-    pub(crate) target_page: u32,
+pub struct EntrySourceMonthGroup {
+    pub anchor_id: String,
+    pub title: String,
+    pub subtitle: String,
+    pub target_page: u32,
     /// 指向条目的引用，按完整可见列表中的下标升序。
-    pub(crate) entry_cards: Vec<EntryCardRef>,
+    pub entry_cards: Vec<EntryCardRef>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct EntryDateGroup {
-    pub(crate) anchor_id: String,
-    pub(crate) title: String,
-    pub(crate) subtitle: String,
-    pub(crate) target_page: u32,
+pub struct EntryDateGroup {
+    pub anchor_id: String,
+    pub title: String,
+    pub subtitle: String,
+    pub target_page: u32,
     /// Page-local source segments, in page then source order. A full-scope tree
     /// can contain the same source on several pages; a rendered page cannot.
-    pub(crate) sources: Vec<EntryDateSourceGroup>,
+    pub sources: Vec<EntryDateSourceGroup>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct EntryDateSourceGroup {
-    pub(crate) anchor_id: String,
-    pub(crate) title: String,
-    pub(crate) subtitle: String,
-    pub(crate) target_page: u32,
+pub struct EntryDateSourceGroup {
+    pub anchor_id: String,
+    pub title: String,
+    pub subtitle: String,
+    pub target_page: u32,
     /// 指向条目的引用，按完整可见列表中的下标升序。
-    pub(crate) entry_cards: Vec<EntryCardRef>,
+    pub entry_cards: Vec<EntryCardRef>,
 }
 
-pub(crate) fn group_entries_by_time_tree(
+pub(super) fn group_entries_by_time_tree(
     entries: &[EntryGroupKey<'_>],
     page_size: usize,
 ) -> Vec<EntryMonthGroup> {
@@ -128,7 +129,7 @@ pub(crate) fn group_entries_by_time_tree(
     grouped
 }
 
-pub(crate) fn group_entries_by_source_tree<'a>(
+pub(super) fn group_entries_by_source_tree<'a>(
     entries: &[EntryGroupKey<'a>],
     page_size: usize,
 ) -> Vec<EntrySourceGroup> {
@@ -169,7 +170,7 @@ pub(crate) fn group_entries_by_source_tree<'a>(
 /// 找出当前页首条所在的月 / 日锚点。
 ///
 /// `current_entry_index` 是**完整可见列表**中的下标，与叶子里存的下标同一套。
-pub(crate) fn find_active_time_anchors(
+pub(super) fn find_active_time_anchors(
     groups: &[EntryMonthGroup],
     current_entry_index: Option<usize>,
 ) -> (Option<String>, Option<String>) {
@@ -191,7 +192,7 @@ pub(crate) fn find_active_time_anchors(
 }
 
 /// 找出当前页首条所在的来源 / 月锚点。下标语义同 [`find_active_time_anchors`]。
-pub(crate) fn find_active_source_anchors(
+pub(super) fn find_active_source_anchors(
     groups: &[EntrySourceGroup],
     current_entry_index: Option<usize>,
 ) -> (Option<String>, Option<String>) {
@@ -210,7 +211,7 @@ pub(crate) fn find_active_source_anchors(
     (None, None)
 }
 
-pub(crate) fn build_directory_months(groups: &[EntryMonthGroup]) -> Vec<EntryDirectoryMonth> {
+pub(super) fn build_directory_months(groups: &[EntryMonthGroup]) -> Vec<EntryDirectoryMonth> {
     groups
         .iter()
         .map(|month| EntryDirectoryMonth {
@@ -237,7 +238,7 @@ pub(crate) fn build_directory_months(groups: &[EntryMonthGroup]) -> Vec<EntryDir
         .collect()
 }
 
-pub(crate) fn build_month_nav_items(groups: &[EntryMonthGroup]) -> Vec<EntryGroupNavItem> {
+pub(super) fn build_month_nav_items(groups: &[EntryMonthGroup]) -> Vec<EntryGroupNavItem> {
     groups
         .iter()
         .map(|group| EntryGroupNavItem {
@@ -249,7 +250,7 @@ pub(crate) fn build_month_nav_items(groups: &[EntryMonthGroup]) -> Vec<EntryGrou
         .collect()
 }
 
-pub(crate) fn build_directory_sources(groups: &[EntrySourceGroup]) -> Vec<EntryDirectorySource> {
+pub(super) fn build_directory_sources(groups: &[EntrySourceGroup]) -> Vec<EntryDirectorySource> {
     groups
         .iter()
         .map(|group| EntryDirectorySource {
@@ -272,11 +273,11 @@ pub(crate) fn build_directory_sources(groups: &[EntrySourceGroup]) -> Vec<EntryD
         .collect()
 }
 
-pub(crate) fn entry_anchor_id(id: i64) -> String {
+pub fn entry_anchor_id(id: i64) -> String {
     format!("entry-card-{id}")
 }
 
-pub(crate) fn build_group_nav_items(groups: &[EntrySourceGroup]) -> Vec<EntryGroupNavItem> {
+pub(super) fn build_group_nav_items(groups: &[EntrySourceGroup]) -> Vec<EntryGroupNavItem> {
     groups
         .iter()
         .map(|group| EntryGroupNavItem {
@@ -288,7 +289,7 @@ pub(crate) fn build_group_nav_items(groups: &[EntrySourceGroup]) -> Vec<EntryGro
         .collect()
 }
 
-pub(crate) fn group_anchor_id(title: &str) -> String {
+fn group_anchor_id(title: &str) -> String {
     let slug = title
         .chars()
         .map(|ch| {
@@ -556,10 +557,7 @@ mod tests {
         assert_eq!(groups[0].dates.len(), 1);
         let date = &groups[0].dates[0];
         assert_eq!(date.title, "2026-04-02");
-        assert_eq!(
-            Some(date.title.clone()),
-            rssr_presentation::datetime::format_date(entries[0].published_at)
-        );
+        assert_eq!(Some(date.title.clone()), crate::datetime::format_date(entries[0].published_at));
         assert_eq!(date.subtitle, "3 篇文章");
         let source = date.sources.iter().find(|source| source.title == "来源 甲").unwrap();
         assert_eq!(source.target_page, 4);

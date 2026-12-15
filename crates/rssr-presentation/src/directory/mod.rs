@@ -5,6 +5,7 @@ pub use crate::pagination::page_for_index;
 mod articles;
 mod controller;
 mod navigation;
+pub mod window;
 
 pub use articles::{
     EntryCardRef, EntryDirectoryDate, EntryDirectoryMonth, EntryDirectorySource,

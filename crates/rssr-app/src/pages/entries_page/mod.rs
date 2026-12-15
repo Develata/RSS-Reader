@@ -9,7 +9,7 @@ mod directory;
 mod facade;
 #[cfg(test)]
 mod filter_feedback;
-mod groups;
+use rssr_presentation::article_list::groups;
 pub(crate) mod intent;
 mod presenter;
 mod pull_refresh;
@@ -32,7 +32,7 @@ use self::clock::{current_time_utc, use_sampled_clock};
 use self::controls::{render_entry_controls, render_entry_pagination_controls};
 use self::{
     facade::EntriesPageFacade,
-    presenter::{EntriesDirectoryCache, EntriesPagePresenter, EntriesPresenterInput},
+    presenter::{EntriesDirectoryCache, EntriesPagePresenter},
     session::use_entries_page_session,
 };
 use crate::{
@@ -278,9 +278,8 @@ fn use_entries_page_workspace(
     // （只做 Arc 指针拷贝与少量标量）。关键在于它的值没变时，第二个 memo 不会重算，
     // 于是 `SetStatus`（每次切换已读/收藏都会发一条）、`ToggleSelected` 这类与分组
     // 无关的 intent 不再重建两棵分组树。
-    let presenter_input = use_memo(move || {
-        session.with_state(|state| EntriesPresenterInput::from_state(state, feed_id))
-    });
+    let presenter_input =
+        use_memo(move || session.with_state(|state| presenter::from_state(state, feed_id)));
     let directory_cache = use_hook(|| Rc::new(RefCell::new(EntriesDirectoryCache::default())));
     let presenter = use_memo(move || {
         presenter_input.with(|input| {
