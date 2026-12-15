@@ -14,7 +14,7 @@
 | 单篇与批量写入的准入、完成顺序 | `rssr-presentation::article_writes` | 网络请求、提示文案 |
 | 写入回执的页面与全局归属 | `rssr-presentation::write_receipts` | 页面句柄、全局重读的执行 |
 | 执行单篇已读／收藏与批量已读／归档 | `articles.rs` | 偏好字段拆装、全局通用任务框架 |
-| 文章写入的提示文案与错误类别投影 | `../write_feedback.rs` | Dioxus signal、任务生命周期、Shell 状态 |
+| 文章写入的提示文案与错误类别投影 | `rssr_presentation::commands::EntriesPageIntent` 与 `article_writes` | Dioxus signal、任务生命周期、Shell 状态 |
 | 保持上述行为的延迟／卸载回归 | `tests.rs` | 以新预期替换已有行为契约 |
 
 ## 数据与生命周期

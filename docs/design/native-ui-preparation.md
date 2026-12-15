@@ -54,7 +54,7 @@
 
 状态更新和渲染投影共用列表内的分页计算。空列表的当前页为 1，总页数为 0，显示范围为 0–0。非空列表先约束请求页码，再使用相同的半开区间取卡片和分组键。目录用文章在完整结果中的下标计算目标页。
 
-时间和来源两种分组共用文章在完整结果中的下标与 ID。列表取当前页，目录覆盖全部页；一个分组跨页时，逐页读到的卡片顺序与目录内该分组的顺序一致。来源按订阅 ID 区分，同名仍可分别定位。快照装入时按每篇文章的发布时刻换算本地时间，卡片日期、目录日期和月份都使用这个带偏移量的值。[分组规则](../../crates/rssr-app/src/pages/entries_page/groups.rs) · [列表与目录投影](../../crates/rssr-app/src/pages/entries_page/presenter.rs)
+时间和来源两种分组共用文章在完整结果中的下标与 ID。列表取当前页，目录覆盖全部页；一个分组跨页时，逐页读到的卡片顺序与目录内该分组的顺序一致。来源按订阅 ID 区分，同名仍可分别定位。快照装入时按每篇文章的发布时刻换算本地时间，卡片日期、目录日期和月份都使用这个带偏移量的值。[分组规则](../../crates/rssr-presentation/src/article_list/groups.rs) · [列表与目录投影](../../crates/rssr-presentation/src/article_list/projection.rs) · [页面输入](../../crates/rssr-app/src/pages/entries_page/presenter.rs)
 
 一个文章页面只保留当前分组方式的一份完整目录。共享 Rust 以有序文章的 ID、来源 ID、来源名称、带偏移的发布时间、分组方式和页大小判定复用。整份分组树在生成目录后即可释放。翻页时各页共享目录及其全局文章引用，只对新页的文章分组，并用该页首条文章的全局下标确定初始活动锚点。卡片和目录文章标题仍从最新快照解析。目录控制器独立管理手动展开、跟随和重置，换页仍是新上下文。测量和行为回归见[目录翻页交接](../handoffs/2026-12-05-directory-pagination-timing.md)。
 
@@ -130,11 +130,11 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 | --- | --- | --- |
 | `rssr-presentation::reading_position` | 本次运行的位置保存、访问代次、锚点回退、恢复期限、用户输入取消 | 页面测量、时钟、实际滚动、导航前捕获、生命周期 |
 | `rssr-presentation::pull_refresh` | 触点历史、方向、嵌套消费、阈值、释放和取消 | 监听触摸、测量各层滚动余量、显示阶段和发起刷新 |
-| `components/entry_filters` 的 `SourceFilterDraft` | 来源草稿、搜索、选择、取消、来源集合变化 | 表单、焦点、弹窗、原生半选外观 |
+| `rssr_presentation::article_list::SourceFilterDraft` | 来源草稿、搜索、选择、取消、来源集合变化 | 表单、焦点、弹窗、原生半选外观 |
 | [`rssr-presentation::directory`](../../crates/rssr-presentation/src/directory/controller.rs) | 上下文重置、活动路径、展开集合、跟随/手动、消息校验、回复和导航请求 | presenter 身份、Dioxus signal、事件桥接、渲染确认、滚动执行 |
-| `pages/entries_page/directory/window.rs` | 可变行高缓存、可见范围、占位高度、测量变化时的锚点补偿、未挂载目标与焦点保留 | 当前挂载行与视口测量、同步键盘默认动作、提交确认后的滚动/聚焦 |
+| `rssr_presentation::directory::window` | 可变行高缓存、可见范围、占位高度、测量变化时的锚点补偿、未挂载目标与焦点保留 | 当前挂载行与视口测量、同步键盘默认动作、提交确认后的滚动/聚焦 |
 | [`rssr_presentation::reader`](../../crates/rssr-presentation/src/reader.rs) | 阅读快捷键、导航目标、按钮可用性、文章信息、正文、图片查看、消息、重读计划和访问归属 | 过滤平台输入，执行导航和 session 命令，绘制正文，发送通知 |
-| `rssr-presentation::subscriptions`、`pages/feeds_page/off_page.rs` | 发现和编辑准入、删除与配置确认、交换草稿及提交归属、排序要求、快照代次、刷新摘要与提示期限、离页反馈 | 持有页面和 App 的任务作用域、工作区锁及计时器，应用设置并显示提示。[订阅命令契约](./frontend-command-reference.md#订阅相关) |
+| `rssr-presentation::subscriptions`、`rssr_presentation::commands::finish_detached_feed` | 发现和编辑准入、删除与配置确认、交换草稿及提交归属、排序要求、快照代次、刷新摘要与提示期限、离页反馈 | 持有页面和 App 的任务作用域、工作区锁及计时器，应用设置并显示提示。[订阅命令契约](./frontend-command-reference.md#订阅相关) |
 | `rssr-presentation::settings::NumericField` | 数值解析和按字段代次保留提示 | 输入、焦点与输入法。[输入和回填契约](./native-control-adapter-contracts.md#输入和回填) |
 | [`rssr_presentation::navigation`](../../crates/rssr-presentation/src/navigation.rs) | 启动结果、语义目的地、首页与搜索动作、输入替换、返回选择、退出提示和代次 | 设备读写、实际输入与焦点、页面消费返回、路由和历史、计时器、位置采集与任务结束 |
 | [`rssr_presentation::shell::settings_read`](../../crates/rssr-presentation/src/shell/settings_read.rs) | App 设置启动/只读读取、在途请求合并、页面读取归属、旧回执与错误归属 | App 任务作用域、命令执行、ThemeController 存储与响应式状态发布 |
@@ -143,6 +143,14 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 | `rssr-presentation::article_list::ListRequests`、`pages/entries_page/request_lifecycle.rs` | 初始化/查询的独立代次、偏好就绪准入、旧结果过滤、写入后重查决策、列表到达后的返回页码顺序 | 页面任务作用域、命令执行、位置存储读取、signal 发布与既有查询触发 effect |
 
 这些模块不直接查询数据库或网络。业务动作继续走 facade/session → `UiCommand` → runtime → `Backend` → application；平台 I/O 由 infra 的本地或 HTTP 适配器承担。前端交互状态不下沉到 application/domain，不建立另一份文章数据或第二套业务状态。
+
+## 时间、动作标签与结果文案（2026-12-15）
+
+- [结果文字](../../crates/rssr-presentation/src/results.rs)共用新增篇数、单条及多条失败和配置导入摘要。选用 `results` 只增加已有用例类型。入口保留上下文、列表上限、标点、换行、输出流及退出状态。失败按传入顺序展示，优先名称，缺失时显示地址。
+- [名称补全](../../crates/rssr-application/src/feeds_snapshot_service.rs)接收可变失败切片。空切片不读取，非空批次只读一次，按订阅 ID 匹配。快照读取失败不抹去刷新结果，原生后端保留警告，CLI 保持原错误输出。GUI 先按现有数量界限取明细，补名后仍做大小限制。CLI 传入全量。
+- [日期与时刻](../../crates/rssr-presentation/src/datetime.rs)消费已带本地偏移的时间。列表装入时换算一次。卡片、当页分组与完整目录共用该值。缺少日期时卡片省略日期，分组为“未标注日期”。阅读、订阅、同步报告按各自事件时刻换算。完整时间保留 UTC、负偏移和非整分钟。改变偏移须使目录缓存失效，标题与标记更新只重绘最新卡片。宿主保留可见窗口测量、滚动和焦点。
+- 列表读写动作名称表示下一步操作。阅读器保留稳定的“已读”辅助名称、当前读态文字、收藏按下状态和快捷提示。列表已加载后的普通消息仅播报，首次加载、错误、结果未知及成功提示维持各自的显示规则。来源数量、选择计数、分页范围、下拉阶段、订阅确认与离页通知由对应功能生成。控件结构和实际辅助技术事件仍由宿主负责。
+- 同步结果的上次时间、触发方式、警告、启动重读与提示来自同一份报告。未能记录基线时，已下载配置仍须重读，同时保留警告。页面继续驱动 WebDAV、持有资料库并根据访问身份发布回执。
 
 ## 命令执行与回执（2026-12-15）
 

@@ -1,8 +1,8 @@
 # 原生端可复用的 Rust 逻辑清单
 
-盘点基线为 2026-12-05 的 `main`，提交 `fcbc09d1`。建议先打通一个其他 Rust 程序能够正常依赖的界面规则入口，再把下表 13 项按功能接入。第一个使用者就是现有 Dioxus 应用。这样以后做 Kotlin、Swift 或 Rust 原生界面时，团队只需为同一组行为接新视图。
+盘点基线为 2026-12-05 的 `main`，提交 `fcbc09d1`。范围为一个共享入口与下表 13 项。基线描述保留当时的七个 crate，表中链接随现有实现更新。第一个使用者就是现有 Dioxus 应用。这样以后做 Kotlin、Swift 或 Rust 原生界面时，团队只需为同一组行为接新视图。
 
-## 主线已经提供什么
+## 盘点基线已经提供什么
 
 | 当前入口 | 已有能力 | 新端怎样使用 |
 | --- | --- | --- |
@@ -17,10 +17,10 @@
 
 **共用入口。** 先用目录规则完成一次真实调用。若能将现有包的普通库目标与 GUI 依赖清楚隔开，可复用现有包。目前 GUI 依赖同时出现在通用及目标配置中，建议优先评估一个小型、按功能分模块的界面规则库。由现有应用和一个独立 Rust 调用者通过 Cargo 导入相同的类型和生产函数。起步只公开目录操作所需的输入和结果。数据库、后台运行时、路由对象、信号与控件均有各自现成的归属。是否新增 crate 以这两个调用者的实际依赖树判定。[工作区](../../Cargo.toml) · [应用目标和依赖](../../crates/rssr-app/Cargo.toml) · [现有分层](./ui-shell-bus-page-facade.md)
 
-| 工作项 | 主线已有 | 还要从壳里拿出的决策 | 行为验收示例 |
+| 工作项 | 共享范围 | 共享决策与宿主分工 | 行为验收示例 |
 | --- | --- | --- | --- |
-| 1. 文章目录定位与重置 | 全量目录跨页复用、分组顺序、跟随与手动展开、变高窗口 | 普通行和虚拟行共用目标解析与页码。明确区分卡片查找、目录的严格下标与 ID 校验、分支内按 ID 揭示行。提取“什么变化应重置”和跨页目标是否仍有效。列表布局已提交、目标节点仍在场由适配器在滚动前检查。[目录模型](../../crates/rssr-app/src/pages/entries_page/directory.rs) · [虚拟行](../../crates/rssr-app/src/pages/entries_page/directory/virtual_articles.rs) | 长目录点末篇到正确页。只换订阅摘要或隐藏再打开能保留手动展开。分组、日期偏移、页大小或顺序改变后更新目录。途经第三页再返回，旧请求不能恢复。 |
-| 2. 列表查询、筛选与选择 | 分组、分页、卡片、选择范围、来源草稿、筛选提示与请求代次 | 统一全库和单订阅范围、首次打开与返回的页码、归档分界的采样时机、来源搜索中的批选、全选混合态与清除动作。把卡片标签和动作可用性随结果交给壳。[列表入口](../../crates/rssr-app/src/pages/entries_page/mod.rs) · [列表操作](../../crates/rssr-app/src/pages/entries_page/facade.rs) · [来源草稿](../../crates/rssr-presentation/src/article_list/source_draft.rs) | 同名来源按 ID 区分。清除时清理搜索与对应偏好，跨页选择和受筛选的选择范围与现行一致。重复绘制不会重新生成归档分界。 |
+| 1. 文章目录定位与重置 | 全量目录跨页复用、分组顺序、跟随与手动展开、变高窗口 | 普通行和虚拟行共用目标解析与页码。明确区分卡片查找、目录的严格下标与 ID 校验、分支内按 ID 揭示行。提取“什么变化应重置”和跨页目标是否仍有效。列表布局已提交、目标节点仍在场由适配器在滚动前检查。[目录模型](../../crates/rssr-app/src/pages/entries_page/directory.rs) · [行高与窗口](../../crates/rssr-presentation/src/directory/window.rs) · [虚拟行适配](../../crates/rssr-app/src/pages/entries_page/directory/virtual_articles.rs) | 长目录点末篇到正确页。只换订阅摘要或隐藏再打开能保留手动展开。分组、日期偏移、页大小或顺序改变后更新目录。途经第三页再返回，旧请求不能恢复。 |
+| 2. 列表查询、筛选与选择 | 分组、分页、卡片、选择范围、来源草稿、筛选提示与请求代次 | 统一全库和单订阅范围、首次打开与返回的页码、归档分界的采样时机、来源搜索中的批选、全选混合态与清除动作。把卡片标签和动作可用性随结果交给壳。[列表与目录投影](../../crates/rssr-presentation/src/article_list/projection.rs) · [列表入口](../../crates/rssr-app/src/pages/entries_page/mod.rs) · [列表操作](../../crates/rssr-app/src/pages/entries_page/facade.rs) · [来源草稿](../../crates/rssr-presentation/src/article_list/source_draft.rs) | 同名来源按 ID 区分。清除时清理搜索与对应偏好，跨页选择和受筛选的选择范围与现行一致。重复绘制不会重新生成归档分界。 |
 | 3. 文章写入与浏览偏好队列 | 单篇与批量标记、等待中的字段赋值、偏好回填和离页回执归属已进入共享 Rust。 | 宿主在原页面存活时发布结果，离开后执行全局通知和重读。资料库保留字段事务，宿主保留与订阅改址共用的排序锁。[文章写入](../../crates/rssr-presentation/src/article_writes.rs) · [浏览偏好](../../crates/rssr-presentation/src/browsing_preferences.rs) · [回执归属](../../crates/rssr-presentation/src/write_receipts.rs) | 两页分别保存都生效。翻页时标记原文章保留新页勾选。重新打开同一路由后，旧回执只进入全局。[本批交接](../handoffs/2026-12-06-article-write-queues.md) |
 | 4. 阅读器动作、正文和消息 | 共享库提供文章信息、原文链接、正文与消息、图片查看状态、快捷键映射、同订阅与未读导航、标记写入准入、重读时机和访问归属 | 宿主负责本地时间、外部打开、实际图片源、焦点、导航、首读、重读和资源任务。[阅读会话](../../crates/rssr-app/src/pages/reader_page/session.rs) · [阅读呈现](../../crates/rssr-app/src/pages/reader_page/facade.rs) · [正文契约](./reader-rendering-boundary.md) | 没有下一篇未读时保持该动作的现有行为。退出再开同一篇，旧图片和标记回执不能修改新访问。普通状态仍只向辅助技术播报，错误和未知结果维持原有可见性。 |
 | 5. 阅读位置、快捷键与下拉刷新 | 共享库按访问和页码恢复位置，映射阅读快捷键，并按触点历史、嵌套滚动余量和刷新状态判断是否受理下拉。 | 宿主测量视口和触点、识别输入环境，执行滚动、焦点、导航与刷新任务。[位置控制器](../../crates/rssr-presentation/src/reading_position.rs) · [快捷键](../../crates/rssr-presentation/src/reader/actions.rs) · [下拉手势](../../crates/rssr-presentation/src/pull_refresh.rs) | 锚点消失时将原坐标限制到有效范围，用户主动滚动后停止校正。输入法组合不触发快捷键。嵌套区域可消费移动或刷新中再次下拉时不发起刷新。 |
@@ -31,13 +31,13 @@
 | 10. 导航、搜索、启动与返回 | [共享导航](../../crates/rssr-presentation/src/navigation.rs)统一六种目的地、启动结果、首页动作、顶栏与搜索词恢复。[返回策略](../../crates/rssr-presentation/src/navigation/back.rs)决定列表浮层优先级、历史与回退、首页退出确认。 | [路由](../../crates/rssr-app/src/router.rs)负责路径映射，[顶栏](../../crates/rssr-app/src/ui/shell.rs)负责设备偏好与焦点适配，[移动宿主](../../crates/rssr-app/src/hooks/use_mobile_back_navigation.rs)执行系统返回、计时与结束任务。 | 全局文章页点首页刷新，单订阅页点首页去全局列表。首次查询就用设备搜索词。返回优先交给页面浮层，只有支持退出确认的宿主在首页处理两次系统返回。 |
 | 11. 全局刷新、重读、通知与恢复 | [共享外壳](../../crates/rssr-presentation/src/shell.rs)决定 200 ms 重读合并、手动刷新准入和结果归属、通知寿命、启动同步、设置读取与错误恢复。 | [宿主](../../crates/rssr-app/src/ui/shell.rs)监听事件、执行命令、计时、发布代次并绘制。[错误适配](../../crates/rssr-app/src/ui/recovery.rs)接收后端分类。[草稿](../../crates/rssr-app/src/ui/drafts.rs)负责标签页存储和中止导航。 | 同一窗口合并一次。立即重读覆盖旧等待，旧超时不清新提示。未知结果不重放写入。保存草稿失败时留在原页。 |
 | 12. 命令执行与页面结果分派 | [共享命令与回执](../../crates/rssr-presentation/src/commands/mod.rs)提供五类命令、带动作的错误和页面意图。 | [执行入口](../../crates/rssr-presentation/src/commands/runtime/mod.rs)接收后端引用或打开失败的原始错误、命令及宿主的时间转换函数。宿主负责[开库](../../crates/rssr-app/src/ui/runtime/backend.rs)、启动目的地到路由的映射、任务归属及发布。 | [命令轨迹](../../crates/rssr-app/src/ui/runtime/characterization.rs)保留结果次序、失败原因及可见文字。启动失败同时返回错误和全部文章目的地。重读不启动任务、不写入。 |
-| 13. 时间、动作标签与结果文案 | 部分日期格式、已读与收藏反馈、远端同步消息已经统一。CLI 与 GUI 还有相同的三个格式函数 | 共用各页实际显示的日期、缺省标签、动作名称、错误和无障碍公告的语义。将 GUI 和 CLI 的单条失败、配置导入摘要、新文章数这三个相同片段放到双方可用的位置。保留各入口的列表上限、换行、输出流和退出状态。失败条目的名称补全也按相同订阅 ID 取名，GUI 与 CLI 需要的条数由各自入口决定。时区适配器提供文章发布时的偏移。[时间显示](../../crates/rssr-app/src/datetime.rs) · [GUI 格式](../../crates/rssr-presentation/src/commands/runtime/mod.rs) · [CLI 格式](../../crates/rssr-cli/src/main.rs) | 半小时时区、夏令时切换和跨午夜的卡片与目录使用同一个本地日期。所有样本文案逐字相等。CLI 能列全量失败，GUI 的省略条数仍正确。 |
+| 13. 时间、动作标签与结果文案 | [日期和时间](../../crates/rssr-presentation/src/datetime.rs)、卡片与阅读动作、辅助公告、订阅确认、同步报告、[CLI 与 GUI 共用的结果文字](../../crates/rssr-presentation/src/results.rs) | 宿主按文章时刻提供偏移，绘制、播报、处理输入并决定输出流和退出状态。[订阅快照用例](../../crates/rssr-application/src/feeds_snapshot_service.rs)只给调用方选出的失败按 ID 补名。GUI 保留条数和字节上限，[CLI](../../crates/rssr-cli/src/main.rs)保留全量和换行。 | 半小时时区、夏令时和跨午夜的卡片与目录保持同一天。可见文字和辅助名称逐字对照。相同输入下 CLI 列出全部失败，GUI 的省略条数仍正确。 |
 
 文件表中的“壳内规则”表示主要职责已有 Rust 实现，“含待抽规则”表示规则和控件或平台操作在同一文件，“库入口待开放”表示已有宿主能力可供使用同一平台的壳复用。目录查找的三种规则也分别保留，普通卡片按 ID 兜底，目录文章拒绝失配的全局下标，虚拟窗口在指定分支内揭示目标行。
 
 一个功能可以分多次交付。第 3 项的偏好队列服务列表和订阅，第 12 项提供已有后端的调用入口，第 13 项随着各功能迁移各自的呈现规则。它们都不需要一份保存所有页面状态的全局对象。
 
-库边界需要核对实际依赖。只使用目录的原生调用者应能编译并运行，依赖树里没有 Dioxus、WebView 或平台路由。目录、阅读动作和消息规则使用 `rssr-presentation` 默认特性。只消费命令和页面回执时启用 `command-types`。需要正文选择时启用 `reader-html`，复用 `rssr-infra::html`。执行五类命令用 `commands`，它同时启用前两者。原生构建启用该特性会一并编译 infra 的 SQLite 和 HTTP 依赖，单独使用目录或消息的构建应保持轻量。刷新失败的名称补全可由现有用例接收调用者需要的条目，CLI 只引入它实际消费的结果格式。页面的选中状态、导航栈和资料库状态仍分别由现有的功能、宿主与仓储持有。[正文选择](../../crates/rssr-presentation/src/reader/body.rs) · [基础设施特性](../../crates/rssr-infra/Cargo.toml)
+库边界需要核对实际依赖。只使用目录的原生调用者应能编译并运行，依赖树里没有 Dioxus、WebView 或平台路由。目录、阅读动作和消息规则使用 `rssr-presentation` 默认特性。只取刷新与导入结果文字时启用 `results`，只消费命令和页面回执时启用 `command-types`。需要正文选择时启用 `reader-html`，复用 `rssr-infra::html`。执行五类命令用 `commands`，它同时启用前两者。原生构建启用该特性会一并编译 infra 的 SQLite 和 HTTP 依赖，单独使用目录或消息的构建应保持轻量。CLI 对共享呈现库只启用 `results`，不为格式化引入命令执行器。页面的选中状态、导航栈和资料库状态仍分别由现有的功能、宿主与仓储持有。[正文选择](../../crates/rssr-presentation/src/reader/body.rs) · [基础设施特性](../../crates/rssr-infra/Cargo.toml)
 
 ## 渲染与系统操作的分工
 
