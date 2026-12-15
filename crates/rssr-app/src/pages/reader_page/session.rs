@@ -23,12 +23,11 @@ pub(super) fn dispatch_reader_page_intent(
 pub(crate) struct ReaderPageSession {
     entry_id: i64,
     state: Signal<ReaderPageState>,
-    owner: ScopeId,
 }
 
 impl ReaderPageSession {
     pub(crate) fn new(entry_id: i64, state: Signal<ReaderPageState>) -> Self {
-        Self { entry_id, state, owner: dioxus::core::current_scope_id() }
+        Self { entry_id, state }
     }
 
     #[cfg(test)]
@@ -158,25 +157,29 @@ impl ReaderPageSession {
                 .await
                 .into_iter()
                 .filter_map(UiIntent::into_reader_page_intent);
-            let delivery = scope.flag_write_delivery(self.state.try_peek().ok().as_deref(), flag);
-            match delivery {
-                FlagWriteDelivery::FinishVisit(flag) => {
-                    dioxus::core::Runtime::current().in_scope(self.owner, || {
-                        for intent in intents {
-                            dispatch_reader_page_intent(self.state, intent);
-                        }
-                        dispatch_reader_page_intent(
-                            self.state,
-                            ReaderPageIntent::FlagWriteFinished(flag),
-                        );
-                    });
-                }
-                FlagWriteDelivery::NotifyShellAndReread => {
-                    for (message, tone) in intents.filter_map(ReaderPageIntent::into_shell_notice) {
-                        shell.report_job(message, tone);
+            // Even the liveness check reads a page-owned signal. Scope IDs can be reused;
+            // the original signal and visit generation still decide whether to deliver.
+            let detached =
+                dioxus::core::Runtime::current().in_scope(self.state.origin_scope(), || {
+                    let delivery =
+                        scope.flag_write_delivery(self.state.try_peek().ok().as_deref(), flag);
+                    let FlagWriteDelivery::FinishVisit(flag) = delivery else {
+                        return Some(intents);
+                    };
+                    for intent in intents {
+                        dispatch_reader_page_intent(self.state, intent);
                     }
-                    shell.reread_now();
+                    dispatch_reader_page_intent(
+                        self.state,
+                        ReaderPageIntent::FlagWriteFinished(flag),
+                    );
+                    None
+                });
+            if let Some(intents) = detached {
+                for (message, tone) in intents.filter_map(ReaderPageIntent::into_shell_notice) {
+                    shell.report_job(message, tone);
                 }
+                shell.reread_now();
             }
         });
     }
@@ -239,12 +242,38 @@ mod tests {
         rsx! {}
     }
 
+    // Debug builds report a hoist even when try_peek succeeds and the UI looks correct.
+    #[derive(Clone, Default)]
+    struct Hoists(std::sync::Arc<std::sync::atomic::AtomicUsize>);
+
+    impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for Hoists {
+        fn on_event(
+            &self,
+            event: &tracing::Event<'_>,
+            _: tracing_subscriber::layer::Context<'_, S>,
+        ) {
+            if event.metadata().target() == "dioxus_signals::warnings::__copy_value_hoisted" {
+                self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
+    }
+
     async fn until_write(dom: &mut VirtualDom, mut done: impl FnMut() -> bool) {
+        use tracing_subscriber::layer::SubscriberExt;
+        let hoists = Hoists::default();
+        let _guard =
+            tracing::subscriber::set_default(tracing_subscriber::registry().with(hoists.clone()));
         for _ in 0..150 {
             let _ = tokio::time::timeout(std::time::Duration::from_millis(20), dom.wait_for_work())
                 .await;
             dom.render_immediate_to_vec();
-            if dom.in_scope(ScopeId::APP, &mut done) {
+            assert_eq!(
+                hoists.0.load(std::sync::atomic::Ordering::Relaxed),
+                0,
+                "reader signal escaped its owning scope"
+            );
+            // Test observations must not read the child signal from the app scope either.
+            if done() {
                 return;
             }
         }
@@ -368,6 +397,34 @@ mod tests {
             });
             assert_eq!(backend.calls(operation), 1, "no uncertain write retry");
         }
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_flag_reply_after_unmount_only_notifies_the_shell() {
+        use crate::ui::runtime::{backend::test_host, fake_backend::Scripted};
+        let backend = Scripted::over_new_library();
+        let hold = backend.hold("set_entry_read");
+        backend.fail_once(
+            "set_entry_read",
+            rssr_api::BackendError::new(rssr_api::ErrorCode::Network, "detached mark"),
+        );
+        let _host = test_host::install(backend.clone());
+        let mut dom = VirtualDom::new(write_test_app);
+        dom.rebuild_in_place();
+        let (mut probe, shell) = dom.in_scope(ScopeId::APP, || {
+            (consume_context::<WriteProbe>(), consume_context::<crate::ui::AppShellState>())
+        });
+        let page = probe.session.peek().unwrap();
+        dom.in_scope(probe.scope.peek().unwrap(), || page.toggle(ReaderFlag::Read, true));
+        until_write(&mut dom, || hold.waiting() == 1).await;
+        dom.in_scope(ScopeId::APP, || probe.visible.set(false));
+        dom.render_immediate_to_vec();
+        assert!(page.state.try_peek().is_err());
+        hold.release();
+        until_write(&mut dom, || shell.job_notice().is_some()).await;
+        assert!(shell.job_notice().unwrap().message.contains("detached mark"));
+        assert_eq!(backend.calls("set_entry_read"), 1);
+        assert_eq!(hold.abandoned(), 0);
     }
 
     #[tokio::test(flavor = "current_thread")]
