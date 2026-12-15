@@ -459,8 +459,9 @@ impl CliServices {
             .await
             .context("保存订阅失败")?;
 
-        let first_failure = outcome.first_refresh.and_then(|refresh| refresh.failure_summary());
-        if let Some(failure) = self.named(first_failure.into_iter().collect()).await.pop() {
+        let mut first_failure = outcome.first_refresh.and_then(|refresh| refresh.failure_summary());
+        self.name_failures(first_failure.as_mut_slice()).await;
+        if let Some(failure) = first_failure {
             return Err(anyhow::anyhow!("{}", failure_line(&failure)).context("首次刷新订阅失败"));
         }
 
@@ -486,7 +487,8 @@ impl CliServices {
             }
         }
         println!("合计：{}", new_entries_message(outcome.summary().inserted_count));
-        let failures = self.named(outcome.failure_summaries()).await;
+        let mut failures = outcome.failure_summaries();
+        self.name_failures(&mut failures).await;
         if !failures.is_empty() {
             let lines = failures.iter().map(failure_line).collect::<Vec<_>>().join(" | ");
             anyhow::bail!("部分订阅刷新失败: {lines}");
@@ -494,28 +496,15 @@ impl CliServices {
         Ok(())
     }
 
-    /// The display names of failed subscriptions, read once; without them the address stands in.
-    async fn named(&self, mut failures: Vec<RefreshFailureItem>) -> Vec<RefreshFailureItem> {
-        if failures.is_empty() {
-            return failures;
-        }
-        if let Ok(snapshot) = self.use_cases.feeds_snapshot_service.load_snapshot().await {
-            for failure in &mut failures {
-                failure.name = snapshot
-                    .feeds
-                    .iter()
-                    .find(|feed| feed.id == failure.feed_id)
-                    .map(|feed| feed.title.clone());
-            }
-        }
-        failures
+    /// The command still reports the original failure by address if lookup fails.
+    async fn name_failures(&self, failures: &mut [RefreshFailureItem]) {
+        let _ = self.use_cases.feeds_snapshot_service.name_refresh_failures(failures).await;
     }
 
     async fn refresh_feed(&self, feed_id: i64) -> anyhow::Result<()> {
         let outcome = self.use_cases.refresh_service.refresh_feed(feed_id).await?;
-        if let Some(failure) =
-            self.named(outcome.failure_summary().into_iter().collect()).await.pop()
-        {
+        if let Some(mut failure) = outcome.failure_summary() {
+            self.name_failures(std::slice::from_mut(&mut failure)).await;
             anyhow::bail!("{}", failure_line(&failure));
         }
         println!("订阅 {feed_id}：{}", new_entries_message(outcome.inserted_count()));
