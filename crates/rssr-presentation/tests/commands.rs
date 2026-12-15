@@ -104,3 +104,25 @@ fn shared_status_moves_to_the_calling_page_but_specific_results_stay_local() {
     });
     assert!(local.into_entries_page_intent().is_none());
 }
+
+#[test]
+fn read_fallback_preserves_the_original_error_and_tone() {
+    use rssr_presentation::commands::{ReadFallback, UiFailure};
+
+    let failure = UiFailure::new("读取设置", BackendError::new(ErrorCode::Storage, "不可用"));
+    assert_eq!(
+        failure.message_with_fallback(ReadFallback::PreviousSettings),
+        "读取设置失败：不可用（显示的是之前读到的设置）"
+    );
+    assert_eq!(
+        failure.message_with_fallback(ReadFallback::DefaultAppearance),
+        "读取设置失败：不可用（暂用默认外观）"
+    );
+    assert_eq!(failure.message(), "读取设置失败：不可用");
+    let unknown = UiFailure::new("启动", BackendError::new(ErrorCode::OutcomeUnknown, "中断"));
+    assert_eq!(
+        unknown.message_with_fallback(ReadFallback::AllEntries),
+        "启动：中断（已打开全部文章）"
+    );
+    assert_eq!(unknown.tone(), "unknown");
+}

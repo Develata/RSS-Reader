@@ -25,7 +25,32 @@ pub enum AppRecovery {
     SignIn,
 }
 
+/// Wording for the web host. A blocked draft needs a separate explicit action.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WebRecoveryPrompt {
+    pub message: &'static str,
+    pub action: &'static str,
+    pub draft_blocked: bool,
+}
+
 impl AppRecovery {
+    pub fn web_prompt(self, failed_to_keep: Option<Self>) -> WebRecoveryPrompt {
+        let draft_blocked = self.draft_blocked(failed_to_keep);
+        let (message, action) = match (self, draft_blocked) {
+            (Self::SignIn, false) => ("登录已失效，请重新登录。", "去登录"),
+            (Self::SignIn, true) => (
+                "登录已失效；浏览器暂时无法保留设置草稿，因此没有离开本页。",
+                "仍然去登录（草稿会丢失）",
+            ),
+            (Self::Reload, false) => ("页面版本与服务器不一致，需要重新加载页面。", "重新加载"),
+            (Self::Reload, true) => (
+                "页面版本与服务器不一致；浏览器暂时无法保留设置草稿，因此没有重新加载。",
+                "仍然重新加载（草稿会丢失）",
+            ),
+        };
+        WebRecoveryPrompt { message, action, draft_blocked }
+    }
+
     /// A reload failure does not authorize dropping a draft on a later sign-in.
     pub fn draft_blocked(self, failed_to_keep: Option<Self>) -> bool {
         failed_to_keep == Some(self)

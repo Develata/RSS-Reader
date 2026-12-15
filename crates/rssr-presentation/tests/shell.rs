@@ -180,3 +180,22 @@ fn first_ack_starts_one_sync_wait_and_a_download_with_a_warning_still_rereads() 
         assert_eq!(plan.notice_tone, tone);
     }
 }
+
+#[test]
+fn explicit_draft_loss_belongs_to_the_failed_navigation_only() {
+    use AppRecovery::{Reload, SignIn};
+    for (active, other, keep, discard) in [
+        (SignIn, Reload, "去登录", "仍然去登录（草稿会丢失）"),
+        (Reload, SignIn, "重新加载", "仍然重新加载（草稿会丢失）"),
+    ] {
+        let regular = active.web_prompt(None);
+        assert_eq!(regular, active.web_prompt(Some(other)));
+        assert_eq!(regular.action, keep);
+        assert!(!regular.draft_blocked);
+        assert!(!regular.message.contains("草稿"));
+        let blocked = active.web_prompt(Some(active));
+        assert!(blocked.draft_blocked);
+        assert_eq!(blocked.action, discard);
+        assert!(blocked.message.contains("浏览器暂时无法保留设置草稿"));
+    }
+}

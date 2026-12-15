@@ -21,7 +21,7 @@ pub use runtime::execute;
 
 pub use self::{
     entries::{EntriesCommand, EntriesPageIntent},
-    failure::{TONE_UNKNOWN, UiFailure},
+    failure::{ReadFallback, TONE_UNKNOWN, UiFailure},
     feeds::{FeedsCommand, FeedsPageIntent, FeedsPageSnapshot},
     off_page::finish as finish_detached_feed,
     reader::{ReaderCommand, ReaderPageIntent, ReaderPageLoadedContent},

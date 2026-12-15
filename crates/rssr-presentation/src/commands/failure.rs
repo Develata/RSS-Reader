@@ -13,7 +13,25 @@ pub struct UiFailure {
     pub error: BackendError,
 }
 
+/// The state that remains on screen after a failed read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReadFallback {
+    AllEntries,
+    PreviousSettings,
+    DefaultAppearance,
+}
+
 impl UiFailure {
+    pub fn message_with_fallback(&self, fallback: ReadFallback) -> String {
+        let mut text = self.message();
+        text.push_str(match fallback {
+            ReadFallback::AllEntries => "（已打开全部文章）",
+            ReadFallback::PreviousSettings => "（显示的是之前读到的设置）",
+            ReadFallback::DefaultAppearance => "（暂用默认外观）",
+        });
+        text
+    }
+
     pub fn new(action: &'static str, error: BackendError) -> Self {
         Self { action, error }
     }
