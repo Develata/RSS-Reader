@@ -15,36 +15,12 @@ use crate::pages::entries_page::{
 use crate::pages::feeds_page::{
     intent::FeedsPageIntent, reducer::reduce_feeds_page_intent, state::FeedsPageState,
 };
+use crate::ui::UiIntent;
 use crate::ui::commands::{
     EntriesCommand, FeedsCommand, ReaderCommand, SettingsCommand, ShellCommand, UiCommand,
 };
 use crate::ui::failure::TONE_UNKNOWN;
 use crate::ui::runtime::backend::test_host;
-
-/// Every backend operation that writes, or starts something.
-const WRITES: [&str; 21] = [
-    "update_settings",
-    "apply_entry_batch",
-    "update_subscription",
-    "set_entry_read",
-    "set_entry_starred",
-    "save_entries_workspace_if_changed",
-    "patch_entries_workspace",
-    "remember_opened_feed",
-    "mark_read_if_unchanged",
-    "add_subscription",
-    "remove_feed",
-    "refresh_feed",
-    "refresh_all",
-    "import_config_json",
-    "import_opml",
-    "push_remote_config",
-    "pull_remote_config",
-    "save_remote_sync",
-    "clear_remote_sync",
-    "localize_entry_assets",
-    "ensure_auto_refresh_started",
-];
 
 /// What each page's read-only refresh issues: the shell's settings, the entries page's
 /// preferences and list, the subscriptions, the settings page's settings, the reader's entry.
@@ -68,17 +44,65 @@ async fn a_reread_only_reads() {
     for command in rereads() {
         execute_ui_command(command).await;
     }
-    for read in [
-        "load_settings",
-        "bootstrap_entries",
-        "list_entries",
-        "load_feeds_snapshot",
-        "load_reader_entry",
+    // A positive trace also catches new operations missing from a list of known writes.
+    assert_eq!(
+        backend.operations(),
+        [
+            "load_settings",
+            "bootstrap_entries",
+            "list_entries",
+            "load_feeds_snapshot",
+            "load_settings",
+            "load_remote_sync",
+            "load_reader_entry",
+        ]
+    );
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn only_the_start_that_reaches_the_backend_acknowledges_auto_refresh() {
+    let backend = Scripted::over_new_library();
+    let _host = test_host::install(backend.clone());
+    let error = BackendError::new(ErrorCode::Storage, "读取失败").with_request_id("opening");
+    let start = UiCommand::Shell(ShellCommand::LoadAuthenticatedShell);
+    test_host::fail_open(Some(error.clone()));
+    let failed_open = execute_ui_command(start.clone()).await;
+    test_host::fail_open(None);
+    assert!(matches!(&failed_open[..], [UiIntent::Failed(e)] if e.error == error));
+    assert!(backend.operations().is_empty());
+
+    backend.fail("load_settings", error.clone());
+    let failed_read = execute_ui_command(start).await;
+    assert!(matches!(
+        &failed_read[..], [UiIntent::AutoRefreshStarted, UiIntent::Failed(e)] if e.error == error
+    ));
+    assert_eq!(backend.operations(), ["ensure_auto_refresh_started", "load_settings"]);
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn clearing_sync_reads_back_once_only_after_success_and_never_retries_the_write() {
+    for (failed, expected) in [
+        (Some("clear_remote_sync"), &["clear_remote_sync"][..]),
+        (Some("load_remote_sync"), &["clear_remote_sync", "load_remote_sync"][..]),
+        (None, &["clear_remote_sync", "load_remote_sync"][..]),
     ] {
-        assert!(backend.calls(read) >= 1, "{read} ran");
-    }
-    for write in WRITES {
-        assert_eq!(backend.calls(write), 0, "{write}");
+        let backend = Scripted::over_new_library();
+        let _host = test_host::install(backend.clone());
+        let error = BackendError::new(ErrorCode::Unavailable, "不可用");
+        if let Some(method) = failed {
+            backend.fail(method, error.clone());
+        }
+        let result =
+            execute_ui_command(UiCommand::Settings(SettingsCommand::ClearRemoteSync)).await;
+        assert_eq!(backend.operations(), expected);
+        if failed.is_some() {
+            assert!(matches!(&result[..], [UiIntent::Failed(e)] if e.error == error));
+        } else {
+            assert!(matches!(
+                &result[..],
+                [UiIntent::RemoteSyncLoaded(_), UiIntent::SettingsPage(_)]
+            ));
+        }
     }
 }
 

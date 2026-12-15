@@ -147,6 +147,11 @@ impl Scripted {
         self.failures.lock().unwrap().remove(operation);
     }
 
+    /// Every call in order, including failures and starts without a result.
+    pub(super) fn operations(&self) -> Vec<&'static str> {
+        self.ran.lock().unwrap().clone()
+    }
+
     /// How many times `operation` was called (failing or not).
     pub(crate) fn calls(&self, operation: &str) -> usize {
         self.ran.lock().unwrap().iter().filter(|ran| **ran == operation).count()
