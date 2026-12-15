@@ -144,6 +144,10 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 
 这些模块不直接查询数据库或网络。业务动作继续走 facade/session → `UiCommand` → runtime → `Backend` → application；平台 I/O 由 infra 的本地或 HTTP 适配器承担。前端交互状态不下沉到 application/domain，不建立另一份文章数据或第二套业务状态。
 
+## 命令执行与回执（2026-12-15）
+
+[五类命令和四个页面的意图](../../crates/rssr-presentation/src/commands/mod.rs)由应用和独立 Rust 调用者共用。默认依赖保持轻量。只需要页面类型的规则测试启用 `command-types`，执行全部命令时启用 `commands`。执行入口借用调用者提供的后端，复用正文清洗。宿主提供按时刻换算本地时间的函数，并将共享启动目的地映射成实际路由。错误和回执顺序见[命令与页面分派契约](./ui-shell-bus-page-facade.md#runtime)。
+
 ## 全局刷新、通知与恢复（2026-12-15）
 
 - 每个应用实例持有一份[重读状态](../../crates/rssr-presentation/src/shell.rs)。页面重新可见、窗口聚焦、恢复联网和结果未知使用同一窗口。第一个请求安排 200 ms 定时器，后续请求不延长窗口。只在当前窗口到期时推进一次资料库代次。作业完成时立即推进，覆盖此前等待。随后新开的窗口不受旧定时器影响。排队本身不触发页面读取。

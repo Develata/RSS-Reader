@@ -11,7 +11,7 @@
 | 文章信息 | [`rssr_presentation::reader::ReaderMetadata`](../../crates/rssr-presentation/src/reader/metadata.rs) | 根据加载阶段、阅读快照字段和已格式化的时间确定标题、来源、作者、发布时间与原文地址 | 宿主提供本地时间，绘制标签和链接，执行外部打开 |
 | 消息呈现 | [reader.rs](../../crates/rssr-presentation/src/reader.rs) | `reader_status` 借用当前加载错误和操作状态，选出文字、语气、播报内容、屏幕可见性及正文区域是否保留 | 宿主维护页面状态、通知渠道和实际播报 |
 | HTML 处理 | [infra html/reader.rs](../../crates/rssr-infra/src/html/reader.rs) | 地址与懒加载规范化、清洗、MathML 与解析预算 | 继续复用唯一处理链路；不能因更换控件绕过或复制解析政策 |
-| 命令装配与页面状态 | [runtime/reader.rs](../../crates/rssr-app/src/ui/runtime/reader.rs)、[state.rs](../../crates/rssr-app/src/pages/reader_page/state.rs) | 生成加载回执；正文进入 `Arc<str>`，状态与访问归属沿用现有规则 | runtime/session 仍是当前装配；纯 reducer 与归属规则不另建状态副本 |
+| 命令装配与页面状态 | [共享阅读命令](../../crates/rssr-presentation/src/commands/runtime/reader.rs)、[state.rs](../../crates/rssr-app/src/pages/reader_page/state.rs) | 生成加载回执；正文进入 `Arc<str>`，状态与访问归属沿用现有规则 | 共享层只在首次加载时组装正文，重读仅复核标记与导航。宿主维护访问、归属与页面绘制 |
 | 正文呈现 | [ReaderPage](../../crates/rssr-app/src/pages/reader_page/mod.rs) | HTML 放入 `reader-body-html`，文本放入 `pre`；布局、选区和样式由当前宿主完成 | HTML 插入、排版及主题兼容需要由候选渲染器实际证明 |
 | 图片处理与打开 | [图片本地化](../../crates/rssr-infra/src/local_backend/image_localization.rs)、[图片事件](../../crates/rssr-app/src/pages/reader_page/webview/image_events.js) | 后端按预算缓存；宿主选择实际显示源并发出 `generation/src/alt`，普通规则核对访问身份 | 缓存写入属于后端；图片解码、源选择、激活和焦点属于宿主 |
 | 阅读位置 | [Rust 控制器](../../crates/rssr-presentation/src/reading_position.rs)、[DOM 适配器](../../crates/rssr-app/src/ui/reading_position.js) | 普通事实驱动保存/恢复；宿主生成锚点、测量并执行滚动 | 复用恢复规则；当前 DOM 锚点不是跨渲染器书签 |

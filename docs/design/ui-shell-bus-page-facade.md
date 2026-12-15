@@ -1,6 +1,6 @@
 # UI Shell / Bus / Page Facade 边界
 
-Web 装配与存储边界核对：2026-10-22（v0.2 C4c）。
+Web 装配与存储边界核对于 2026-10-22（v0.2 C4c）。共享命令执行与回执边界更新于 2026-12-15。
 
 ## 目的
 
@@ -76,14 +76,14 @@ Web 装配与存储边界核对：2026-10-22（v0.2 C4c）。
 - shell state
 - shell facade
 - global UI command bus
-- UI intent projection
+- UI intent 的宿主适配
 - bus helper
 
 当前目录：
 
-- [commands/mod.rs](../../crates/rssr-app/src/ui/commands/mod.rs)
+- [共享命令](../../crates/rssr-presentation/src/commands/mod.rs)
 - [runtime/mod.rs](../../crates/rssr-app/src/ui/runtime/mod.rs)
-- [snapshot.rs](../../crates/rssr-app/src/ui/snapshot.rs)
+- [共享结果与投影](../../crates/rssr-presentation/src/commands/snapshot.rs)
 - [helpers.rs](../../crates/rssr-app/src/ui/helpers.rs)
 - [shell.rs](../../crates/rssr-app/src/ui/shell.rs)
 
@@ -158,7 +158,7 @@ Entries 的初始化/查询代次、接纳/重查和返回页码顺序由页面�
 
 当前定义见：
 
-- [commands/mod.rs](../../crates/rssr-app/src/ui/commands/mod.rs)
+- [共享命令](../../crates/rssr-presentation/src/commands/mod.rs)
 
 命令命名应满足：
 
@@ -168,30 +168,18 @@ Entries 的初始化/查询代次、接纳/重查和返回页码顺序由页面�
 
 ### `runtime`
 
-`runtime` 是模块，不存在名为 `UiRuntime` 的结构体。入口 `execute_ui_command` 负责：
+应用通过 [`execute_ui_command`](../../crates/rssr-app/src/ui/runtime/mod.rs) 取一次 `Arc<dyn Backend>` 或开库错误。独立调用者直接把 `rssr_api::Result<&dyn Backend>`、`UiCommand` 和按给定时刻转换本地时间的函数交给 [`rssr_presentation::commands::execute`](../../crates/rssr-presentation/src/commands/runtime/mod.rs)，等待有序的 `Vec<UiIntent>`。后端只在本次调用期间借用。执行器不取全局服务、不管理连接、运行时、页面生存期或重试。平台继续创建进程内或 HTTP 后端，宿主保留异步任务、排序锁、取消和通知。
 
-- 接收 `UiCommand`
-- 经 `runtime/backend.rs` 获取 `Arc<dyn Backend>`，由装配层提供本地或 HTTP 实现
-- 调用 Backend 用例接口（不直接拼装仓储、平台 I/O 或 application 服务）
-- 产出 `Vec<UiIntent>`
-
-当前实现见：
-
-- [runtime/mod.rs](../../crates/rssr-app/src/ui/runtime/mod.rs)
-
-它是“前端行为承接面”，不是页面私有 helper。
+- `command-types` 提供命令、页面意图、错误与结果分派，只依赖现有接口及用例类型。`commands` 在此基础上提供全套执行逻辑，并通过 `reader-html` 复用现有正文清洗。仅使用目录或消息规则时两项均无需启用。
+- 开库错误走原命令的失败投影，保留动作、错误码、原因及请求标识。启动设置读取先启动自动刷新，再读设置。已触达后端的启动确认排在读取结果之前，开库失败没有该确认。只读重读不会启动刷新或发出写入。
+- 解析启动失败时先交付错误，再交付 `Destination::Entries`。成功时保留原订阅 ID。Dioxus 的 `AppRoute` 只在应用拿到目的地后生成。列表与阅读页都按文章时刻取得本地偏移。时间换算只影响呈现。
+- 保存设置先返回存储值再返回消息。清除同步端点成功后才用同一后端读回状态，清除失败立即结束。读回失败保留失败信息，不能自动再次清除。配置导入和 OPML 继续使用提交时冻结的操作。
 
 ### `UiIntent`
 
-`UiIntent` 是 bus 返回给页面层的投影结果。
+[结果投影](../../crates/rssr-presentation/src/commands/snapshot.rs)消费回执，把通用状态和显式失败映射到调用页面，只接纳该页专属结果。静默失败仍供全局恢复判断，页面不显示它。远端同步视图、启动同步报告和启动目标由各自接收方处理。宿主先检查整批失败，再按原顺序应用页面投影。是否可以交付给原页面仍由请求代次、访问和存活状态决定。
 
-它不是业务实体，也不是数据库模型。
-
-它负责：
-
-- 页面状态所需的最小投影
-- 页面 reducer 可消费的结果
-- 启动壳 / 认证壳 / 页面状态切换
+这些是进程内 Rust 类型。命令执行复用现有 `Backend` 和用例，不新增可序列化指令、CLI 子命令、HTTP 路径或公共远程协议。
 
 ---
 
