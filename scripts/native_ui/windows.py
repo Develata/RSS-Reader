@@ -48,6 +48,8 @@ def session(args, work, seed):
     profile = work / "webview"
     env = {
         **os.environ,
+        "RUST_LOG": ((os.environ.get("RUST_LOG") or "info,dioxus_desktop::edits=off")
+                     + ",dioxus_signals::warnings::__copy_value_hoisted=warn"),
         "WEBVIEW2_USER_DATA_FOLDER": str(profile),
         "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": DEBUG_FLAGS,
     }

@@ -577,6 +577,31 @@ class WorkflowResultsTests(unittest.TestCase):
                 self.write("WINREADER", {**report, **change})
                 self.assertEqual(self.receipt("windows")["workflows"]["W02"]["status"], expected)
 
+    def test_windows_flag_writes_require_a_reader_log_without_signal_hoists(self):
+        self.cases = {k: self.matrix[k] for k in ("W02", "W04")}
+        self.write("WINREADER", {
+            "suite": "native_reader", "status": "passed", "viewportWidths": [1280, 390],
+            "identity": {"platform": "windows", "source": self.commit, "artifactSha256": "b" * 64},
+            "checks": [{"name": name, "pass": True} for _, refs in self.cases.values() for _, name in refs],
+        })
+        log = self.root / "processes/reader/app.log"
+        log.parent.mkdir(parents=True)
+        warning = b"WARN dioxus_signals::warnings::__copy_value_hoisted: A Copy Value created in "
+        for raw, expected in [(None, "invalid"),
+                              (warning + b"rssr_app::pages::reader_page::ReaderPage\r\n", "invalid"),
+                              (warning + b"another_page\r\nINFO reader_page\r\n", "passed")]:
+            with self.subTest(log=raw):
+                if raw is not None:
+                    log.write_bytes(raw)
+                receipt = self.receipt("windows")
+                self.assertEqual(receipt["workflows"]["W02"]["status"], expected)
+                self.assertEqual(receipt["workflows"]["W04"]["status"], "passed")
+                if expected == "passed":
+                    obs = receipt["sources"]["WINREADER"]["observations"]
+                    for width in [1280, 390]:
+                        self.assertEqual(obs[f"reader-shortcuts-flags-and-return-{width}"]["logSha256"],
+                                         hashlib.sha256(raw).hexdigest())
+
     def test_named_server_case_requires_actual_successful_checks(self):
         self.cases["A01"] = ("web", [("SERVER", "recovery")])
         for checks in [[], [{"ok": False}]]:
