@@ -57,7 +57,12 @@ pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
                             oninput: move |event| shell.record_entry_search(event.value()),
                             onkeydown: move |event| {
                                 if event.key() == Key::Escape && shell.escape_search(!event.modifiers().is_empty(), event.is_composing()) {
-                                    document::eval("document.querySelector('[data-action=toggle-search]')?.focus()");
+                                    // Android WebView may scroll the article to center the sticky search button.
+                                    document::eval(if shell.is_reader() {
+                                        "document.querySelector('[data-action=toggle-search]')?.focus({preventScroll:true})"
+                                    } else {
+                                        "document.querySelector('[data-action=toggle-search]')?.focus()"
+                                    });
                                 }
                             },
                         }
