@@ -124,6 +124,10 @@ def search_tap(data):
     escape, down, up, click = actions[:4]
     if not (escape["search"] and escape["focus"] == "INPUT" and down["focus"] == "toggle-search"):
         raise ValueError("Escape did not restore focus to search before touch")
+    for event in events[events.index(escape):]:
+        y = event.get("scroll")
+        if type(y) not in (int, float) or not math.isfinite(y) or abs(y - escape["scroll"]) > 1:
+            raise ValueError("search dismissal moved the reading position")
     if down["primary"] is not True or down["button"] != 0 or down["modified"] is not False:
         raise ValueError("expected an unmodified primary touch")
     if click["detail"] != 1 or any(

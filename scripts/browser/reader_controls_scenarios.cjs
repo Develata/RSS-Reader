@@ -147,9 +147,10 @@ async function readerControls({page, openReader, ready, entries, check, capture,
       return {article, query: 'j 阅读'};
     });
     if (touch) await check('controls-search-tap', async () => {
+      // Center before Escape so restoring focus cannot move the text unnoticed.
+      await center();
       await observeSearchTap(paragraph, searchTap, async () => {
         await closeSearch();
-        await center();
         await tap(paragraph, searchTap);
         await expectBars(page, false);
       });

@@ -550,6 +550,14 @@ class WorkflowResultsTests(unittest.TestCase):
                 self.write("ANDROIDREADER", report)
                 self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], "invalid" if change else "passed")
 
+        # Returning focus can scroll the reader even when the test later re-centers it.
+        for offset, expected in [(1, "passed"), (-334.545, "invalid"), (float("nan"), "invalid")]:
+            with self.subTest(search_focus_scroll=offset):
+                focus = dict(base, type="focusin", focus="toggle-search", scroll=base["scroll"] + offset)
+                report["searchTap"] = {"width": 393, "events": events[:2] + [focus] + events[2:]}
+                self.write("ANDROIDREADER", report)
+                self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], expected)
+
         for extra, expected in [
             (dict(point, type="pointermove", y=point["y"] + 8), "passed"),
             (dict(point, type="pointermove", y=point["y"] + 8.1), "invalid"),
