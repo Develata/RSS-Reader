@@ -161,14 +161,27 @@ fn main() {
 
 #[cfg(target_os = "android")]
 fn main() {
+    use dioxus::mobile::tao::event::{Event, WindowEvent};
     use dioxus::mobile::{Config, WindowCloseBehaviour};
     use dioxus::prelude::LaunchBuilder;
 
     init_tracing();
+    let mut activity_destroyed = false;
     let config = Config::new()
         .with_close_behaviour(WindowCloseBehaviour::WindowHides)
         .with_disable_context_menu(false)
-        .with_custom_head(bootstrap::native_document::head());
+        .with_custom_head(bootstrap::native_document::head())
+        .with_custom_event_handler(move |event, _| match event {
+            Event::WindowEvent { event: WindowEvent::Destroyed, .. } => activity_destroyed = true,
+            Event::LoopDestroyed if activity_destroyed => {
+                // Tao 0.34.8 calls std::process::exit after this final event. Bionic's
+                // exit runs global destructors while HWUI workers still use their locks.
+                // Match AndroidRuntime::exit for an app after its last window is gone.
+                // SAFETY: _exit takes only a status. No app cleanup may rely on atexit.
+                unsafe { libc::_exit(0) }
+            }
+            _ => {}
+        });
     LaunchBuilder::new().with_cfg(config).launch(app::App);
 }
 

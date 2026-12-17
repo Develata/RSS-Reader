@@ -44,6 +44,7 @@ webkit2gtk = "=2.0.1"
 [target.'cfg(target_os = "android")'.dependencies]
 dioxus = { workspace = true, features = ["mobile"] }
 jni = "0.21.1"
+libc = "0.2"
 ndk-context = "0.1.1"
 rssr-infra = { path = "../rssr-infra" }
 webbrowser.workspace = true
