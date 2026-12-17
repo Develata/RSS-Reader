@@ -49,7 +49,7 @@ test('Android tap reports either protocol failure without retrying', async () =>
   }
 });
 
-test('reader tap after search dismissal', async t => {
+test('reader tap during and after search dismissal', async t => {
   const script = await fs.readFile(path.join(__dirname,
     '../../crates/rssr-app/src/pages/reader_page/webview/reading_controls.js'), 'utf8');
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN});
@@ -57,6 +57,11 @@ test('reader tap after search dismissal', async t => {
 
   for (const [name, elapsed, hidden, interrupt] of [
     ['early tap after Escape', 30.8, true],
+    ['same-timestamp touch after search is gone', 0, true],
+    ['search is removed after pointerdown but toolbar focus returned earlier', 0, true, 'closing-early'],
+    ['search is removed before pointerup and toolbar focus returns later', 0, false, 'closing-removed'],
+    ['Escape returns toolbar focus between pointerup and click', 0, false, 'closing-up'],
+    ['Escape returns toolbar focus just after click', 0, false, 'closing-click'],
     ['same target with a delayed release', 461.9, false],
     ['observed in-range click', 219.4, true],
     ['inclusive limit', 450, true],
@@ -87,14 +92,18 @@ test('reader tap after search dismissal', async t => {
         document.querySelector('input').focus();
       }, script);
 
+      const closing = interrupt?.startsWith('closing-') ?? false;
       const trace = {};
       const bars = () => page.locator('article').getAttribute('data-reader-controls');
       await observeSearchTap(page.locator('p'), trace, async () => {
-        await page.evaluate(({elapsed, interrupt}) => {
+        await page.evaluate(({elapsed, interrupt, closing}) => {
           document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
-          document.querySelector('input').parentElement.remove();
+          const search = document.querySelector('[data-layout="app-nav-search"]');
           const button = document.querySelector('button');
-          button.focus();
+          // ADB can deliver the body touch before the host has closed the field.
+          // Retain the real event order so a cancelled tap cannot cross a toolbar focus change.
+          if (!closing) search.remove();
+          if (!closing || interrupt === 'closing-early') button.focus();
           const p = document.querySelector('p');
           const box = p.getBoundingClientRect();
           function send(type, delta, dx = 0) {
@@ -106,15 +115,19 @@ test('reader tap after search dismissal', async t => {
             p.dispatchEvent(event);
           }
           send('pointerdown', 0);
+          if (interrupt === 'closing-removed') search.remove();
           if (interrupt === 'edge' || interrupt === 'drag') send('pointermove', 5, interrupt === 'edge' ? 8 : 9);
           if (interrupt === 'menu') send('contextmenu', 10);
           send(interrupt === 'cancel' ? 'pointercancel' : 'pointerup', interrupt === 'late-click' ? 10 : elapsed);
+          if (interrupt === 'closing-up' || interrupt === 'closing-removed') button.focus();
+          if (interrupt === 'closing-early') search.remove();
           p.parentElement.focus();
           send('click', elapsed);
-          if (interrupt === 'focus') button.focus();
+          if (interrupt === 'focus' || interrupt === 'closing-click') button.focus();
+          if (search.isConnected) search.remove();
           if (interrupt === 'selection') getSelection().selectAllChildren(p);
           if (interrupt === 'navigate') document.querySelector('article').dataset.positionKey = 'reader:99';
-        }, {elapsed, interrupt});
+        }, {elapsed, interrupt, closing});
         await page.clock.runFor(279);
         assert.equal(await bars(), 'visible');
         await page.clock.runFor(1);
@@ -125,9 +138,22 @@ test('reader tap after search dismissal', async t => {
       assert.ok(trace.events, trace.captureError);
       const down = trace.events.find(e => e.type === 'pointerdown');
       assert.equal(down.hitParagraph, true);
-      assert.equal(down.focus, 'toggle-search');
+      assert.equal(down.focus, closing && interrupt !== 'closing-early' ? 'INPUT' : 'toggle-search');
       assert.equal(down.trusted, false);
-      assert.deepEqual(down.overlays, []);
+      assert.deepEqual(down.overlays, closing ? ['app-nav-search'] : []);
+      assert.equal(trace.events.at(-1).search, false);
+      if (closing) {
+        const returned = trace.events.findIndex(e => e.type === 'focusin' && e.focus === 'toggle-search');
+        const click = trace.events.findIndex(e => e.type === 'click');
+        const up = trace.events.findIndex(e => e.type === 'pointerup');
+        const press = trace.events.indexOf(down);
+        assert.ok(returned > 0 && press < up && up < click);
+        assert.equal(trace.events[up].search, interrupt !== 'closing-removed');
+        assert.equal(trace.events[click].search, interrupt === 'closing-up' || interrupt === 'closing-click');
+        if (interrupt === 'closing-early') assert.ok(returned < press);
+        else if (interrupt === 'closing-click') assert.ok(returned > click);
+        else assert.ok(up < returned && returned < click);
+      }
       assert.equal(trace.events.filter(e => e.type === 'data-reader-controls').length, Number(hidden));
     });
   }
