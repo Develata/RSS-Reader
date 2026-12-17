@@ -907,6 +907,7 @@ jobs:
           npm install --no-save --ignore-scripts --prefix target/ci-playwright playwright@1.64.1
           export NODE_PATH="$PWD/target/ci-playwright/node_modules"
           chmod +x target/ci-server/examples/browser_fixture_library
+          node --test scripts/browser/android_task_state.test.cjs
           bash scripts/native_ui/run_android_emulator.sh --binary target/android-ui-inputs --fixture-bin target/ci-server/examples/browser_fixture_library --output target/ci-native-ui
       - name: Collect emulator boot log
         if: always()

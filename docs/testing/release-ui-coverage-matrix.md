@@ -188,6 +188,7 @@ macOS 使用 `agent-desktop` 1.4.1。P03 检查弹层消失且目录入口取回
 - Android 自动化轻点在同一个 CDP 会话内依次发送按下和抬起，再等两份回执，避免驱动把等待回执的时间加到按压时长。拖动仍逐步发送。B08 的 `searchTap.dispatch` 另记驱动侧两条指令的发送和回执时间（Node 单调时钟，毫秒）。只在同一时钟内相减，轻点判定仍使用页面事件时间，超时保留原始失败，不补点。
 - B09–B11 的[离线核对](../../scripts/android_ui_evidence.py)逐项读取首页报告中的提示实文与时长、变更前后的收藏、重开后同一文章的收藏，以及两种包的前台、Activity 和最近任务。Release 还保留启动、恢复、重开的三个系统窗口 XML，核对正式包名、首页与旧提示消失。两包各自独立保存首次返回前的任务 ID。B09 另核对两次回前台后任务不变、残留提示为零。B10 核对恢复或确认退出前的任务，B11 要从重开后的新任务发起。首按前后的 PNG、OCR 和三个 XML 都计算摘要，按检查名写入 `observations`。缺失、失败、跳过、证据矛盾按实际依赖归属。共用的任务或整套构建身份有误时，依赖它的各项仍不能通过。缺少新字段的历史构建使用原提交上的判定器复查。
 - B10、B11 在 API 35 分别检查隔离包与不可调试包的退出进程。退出前记下前台任务和应用 PID。任务消失后，在重开或卸载前采集同一包的启动、任务结束、进程死亡事件、对应 PID 的 crash 缓冲与系统 [ApplicationExitInfo](https://developer.android.com/reference/android/app/ApplicationExitInfo)。系统记录须与本次主进程、任务和按键顺序一致，退出原因为 `EXIT_SELF` 且状态为 0。即使退出码为 0，出现 FORTIFY、致命信号、应用崩溃或 ANR 也不通过。其他进程、旧任务和 WebView 子进程的记录不得替代本次证据。B11 两次返回之间不插入查询。这里检查当前宿主已有的退出路径，不要求按 Home 或切换应用时结束进程。
+- 用 `node --test scripts/browser/android_task_state.test.cjs` 复核采集过程。任务先消失时，须等本次 PID 的退出记录，保留由 system_server 报告的崩溃以及应用进程的原生错误。上一次运行或另一包的记录单独排除。受控回放不计入设备验收。
 - B10 隔离包确认退出后，先等系统窗口取得输入焦点，启动器意图只发一次。在 `B10 launcher` 日志和首页报告的 `launcher` 中查看新进程号、查询次数及耗时。只在 `pidof` 返回 1 且标准输出与错误都为空时限时复查，不重发启动。首页就绪后再次核对进程仍存在，独立检查新任务、同一文章和收藏状态。持续无进程或未到达首页均记为 B10 重开失败，未做的 B11 保持缺证。
 - 下载同一次 `ci-native-android` 并解压到 `$RUN`，从该次记录取得完整合并候选 SHA。用相应源码运行 `python3 scripts/check_ui_feedback_matrix.py --profile android --commit "$SHA" --evidence "$RUN" --output "$RUN/recheck.json"`。失败时先查 `sources` 的原因及对应原始报告，保留首次失败和重跑两份记录。
 
