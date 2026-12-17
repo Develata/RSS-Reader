@@ -89,6 +89,7 @@ async function main() {
     report.identity.debuggable = false;
     const before = await launch('release-home');
     report.initialTask = before;
+    report.identity.pid = Number(shell('pidof', '-s', pkg));
     await check('release-first-back-shows-exit-hint', async () => {
       assert.ok(!(await screenshotText('release-before-back')).includes(hint));
       back('4');
@@ -105,16 +106,18 @@ async function main() {
       await expect.poll(() => state().foreground).not.toBe(component);
       report.resumedTask = await launch('release-resume');
       assert.deepEqual(report.resumedTask, before);
+      assert.equal(Number(shell('pidof', '-s', pkg)), report.identity.pid);
       back('4');
       assert.deepEqual(state(), before);
       back('4');
-      return await expectTaskRemoved(shell, pkg);
+      return await expectTaskRemoved(shell, pkg, report.identity.pid);
     });
     await check('release-relaunch-and-immediate-double-back', async () => {
       const fresh = await launch('release-relaunch');
       assert.notEqual(fresh.foregroundTask, before.foregroundTask);
+      report.launcher = {pid: shell('pidof', '-s', pkg)};
       back('4', '4');
-      return {fresh, after: await expectTaskRemoved(shell, pkg)};
+      return {fresh, after: await expectTaskRemoved(shell, pkg, report.launcher.pid)};
     });
     report.status = 'passed';
   } catch (error) {

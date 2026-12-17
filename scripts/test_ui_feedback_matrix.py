@@ -375,31 +375,43 @@ class WorkflowResultsTests(unittest.TestCase):
             return {"foreground": pkg + "/dev.dioxus.main.MainActivity", "foregroundTask": task,
                     "activities": [task], "recents": [task]}
 
-        def exited():
-            return {"foreground": "launcher/.Home", "foregroundTask": 1, "activities": [], "recents": []}
+        def exited(pkg, task, pid):
+            process = {
+                "pid": pid,
+                "events": [
+                    f"am_proc_start: [0,{pid},10168,{pkg},activity,{{{pkg}/dev.dioxus.main.MainActivity}}]",
+                    f"wm_finish_activity: [0,123,{task},{pkg}/dev.dioxus.main.MainActivity,finish-activity]",
+                    f"am_proc_died: [0,{pid},{pkg},905,19]",
+                ],
+                "exitInfo": f"timestamp=2026-12-17 20:49:36.825 pid={pid} realUid=10168 packageUid=10168 "
+                            f"definingUid=10168 user=0\nprocess={pkg} reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=0",
+                "crash": "",
+            }
+            return {"foreground": "launcher/.Home", "foregroundTask": 1, "activities": [], "recents": [],
+                    "processExit": process}
 
         debug = package + ".backpolicytest"
         home = {"suite": "native_home_exit", "status": "passed", "viewportWidths": [393],
-                "identity": {**identity, "package": debug},
+                "identity": {**identity, "package": debug, "pid": 1001}, "launcher": {"pid": "1002"},
                 "hintLifetimeMs": 5000, "hintText": "再按一次返回键退出",
                 "initialTask": active(debug, 10), "rapidStart": active(debug, 11),
                 "resumes": [{"task": active(debug, 10), "hintCount": 0} for _ in range(2)],
-                "confirmedExit": {"before": active(debug, 10), "after": exited()},
+                "confirmedExit": {"before": active(debug, 10), "after": exited(debug, 10, 1001)},
                 "starBeforeExit": {"articleId": "100", "previous": "false", "saved": "true"},
                 "relaunch": {"task": active(debug, 11), "articleId": "100", "saved": "true"},
-                "rapidExit": exited(), "checks": [{"name": name, "pass": True} for name in (
+                "rapidExit": exited(debug, 11, 1002), "checks": [{"name": name, "pass": True} for name in (
                     "home-hint-expires-and-rearms", "home-resume-cancels-exit-and-old-timeout",
                     "home-confirmed-back-removes-activity-and-recents", "launcher-opens-new-task-with-saved-article",
                     "home-two-immediate-system-backs-remove-new-task")]}
         release = {"suite": "android_release_exit", "status": "passed", "identity": {
-            **identity, "artifactSha256": "c" * 64, "package": package, "debuggable": False, "r8MappingSha256": "b" * 64},
-            "initialTask": active(package, 14), "resumedTask": active(package, 14),
+            **identity, "pid": 2001, "artifactSha256": "c" * 64, "package": package, "debuggable": False, "r8MappingSha256": "b" * 64},
+            "launcher": {"pid": "2002"}, "initialTask": active(package, 14), "resumedTask": active(package, 14),
             "checks": [
                 {"name": "release-first-back-shows-exit-hint", "pass": True,
                  "facts": {**active(package, 14), "visibleText": home["hintText"]}},
-                {"name": "release-confirmed-exit-removes-task", "pass": True, "facts": exited()},
+                {"name": "release-confirmed-exit-removes-task", "pass": True, "facts": exited(package, 14, 2001)},
                 {"name": "release-relaunch-and-immediate-double-back", "pass": True,
-                 "facts": {"fresh": active(package, 15), "after": exited()}},
+                 "facts": {"fresh": active(package, 15), "after": exited(package, 15, 2002)}},
             ]}
         directory = (self.root / SOURCES["ANDROIDREL"].path).parent
         directory.mkdir(parents=True, exist_ok=True)
@@ -449,6 +461,46 @@ class WorkflowResultsTests(unittest.TestCase):
                 rows = self.receipt("android")["workflows"]
                 self.assertEqual({k: v["status"] for k, v in rows.items()},
                                  {k: "invalid" if k == key else "passed" for k in self.cases})
+
+    def test_android_exit_process_evidence_is_required_per_task_and_package(self):
+        self.cases = {key: self.matrix[key] for key in ("B09", "B10", "B11")}
+        home, release = self.android_exit_reports()
+        for key, report, state in [
+            ("B10", home, home["confirmedExit"]["after"]),
+            ("B11", home, home["rapidExit"]),
+            ("B10", release, release["checks"][1]["facts"]),
+            ("B11", release, release["checks"][2]["facts"]["after"]),
+        ]:
+            pkg = report["identity"]["package"]
+            record = state["processExit"]
+            events, info = record["events"], record["exitInfo"]
+            # A native crash may be reported by system_server, not by the app PID.
+            crash = f"am_crash: [553,0,{pkg},820559428,Native crash,Segmentation fault,unknown,0,0]"
+            for defect, changes in [
+                ("missing", None),
+                ("wrong PID", {"pid": record["pid"] + 1}),
+                ("wrong task", {"events": [events[0], events[1].replace(",123,", ",123,999"), events[2]]}),
+                ("wrong package", {"exitInfo": info.replace("rssreader", "rssreader.other")}),
+                ("wrong UID", {"exitInfo": info.replace("realUid=10168", "realUid=99001")}),
+                ("wrong order", {"events": events[::-1]}),
+                ("missing death", {"events": events[:-1]}),
+                ("crash event", {"events": [*events[:2], crash, events[2]]}),
+                ("native exit", {"exitInfo": info.replace("1 (EXIT_SELF)", "5 (APP CRASH(NATIVE))")}),
+                ("nonzero", {"exitInfo": info.replace("status=0", "status=11")}),
+                ("FORTIFY", {"crash": "F libc: FORTIFY: pthread_mutex_lock called on a destroyed mutex"}),
+                ("signal", {"crash": "F libc: Fatal signal 11 (SIGSEGV) in tid 20487 (RenderThread)"}),
+            ]:
+                with self.subTest(key=key, package=pkg, defect=defect):
+                    if changes is None:
+                        state.pop("processExit")
+                    else:
+                        state["processExit"] = {**record, **changes}
+                    self.write("ANDROIDHOME", home)
+                    self.write("ANDROIDREL", release)
+                    rows = self.receipt("android")["workflows"]
+                    self.assertEqual({k: v["status"] for k, v in rows.items()},
+                                     {k: "invalid" if k == key else "passed" for k in self.cases})
+            state["processExit"] = record
 
     def test_rapid_exit_needs_both_the_home_session_and_release(self):
         cases = self.matrix

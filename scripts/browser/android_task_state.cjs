@@ -1,6 +1,7 @@
 // Observe Android's live activities and its separate recent-task list for a single package.
 const assert = require('node:assert/strict');
 const {expect} = require('playwright/test');
+const {setTimeout: sleep} = require('node:timers/promises');
 
 function taskState(shell, pkg) {
   const activities = shell('dumpsys', 'activity', 'activities');
@@ -18,7 +19,30 @@ function taskState(shell, pkg) {
   };
 }
 
-async function expectTaskRemoved(shell, pkg) {
+// Task removal can precede a native crash. Capture the system records before
+// relaunch or uninstall, then let the matrix grader check each exit separately.
+async function processExit(shell, pkg, pid) {
+  assert.ok(Number.isSafeInteger(pid) && pid > 0);
+  let exitInfo = '';
+  for (let i = 0; i < 16 && !exitInfo; i++) {
+    await sleep(250);
+    exitInfo = shell('dumpsys', 'activity', 'exit-info', pkg)
+      .split(/ApplicationExitInfo #\d+:|Historical Process Exit for uid=\d+/)
+      .filter(block => block.includes(' pid=' + pid + ' ')).join('\n').trim();
+  }
+  // am_crash can be logged by system_server. Only the native crash buffer
+  // can be filtered by the app PID at the source.
+  const events = shell('logcat', '-b', 'events', '-d', '-v', 'threadtime', '-s',
+    'am_proc_start:I', 'wm_finish_activity:I', 'am_crash:I', 'am_anr:I', 'am_proc_died:I')
+    .split(/\r?\n/).filter(line => line.includes(',' + pkg + ',') || line.includes(',' + pkg + '/'))
+    .map(line => line.replace(/^.*?\b(am_proc_start|wm_finish_activity|am_crash|am_anr|am_proc_died)\s*:/, '$1:'));
+  const start = events.findIndex(line => line.startsWith('am_proc_start: [0,' + pid + ','));
+  const crash = shell('logcat', '-b', 'crash', '-d', '--pid=' + pid, '-v', 'threadtime')
+    .split(/\r?\n/).filter(line => !line.startsWith('--------- beginning of ')).join('\n').trim();
+  return {pid, events: start < 0 ? [] : events.slice(start), exitInfo, crash};
+}
+
+async function expectTaskRemoved(shell, pkg, pid) {
   let observed;
   await expect.poll(() => {
     observed = taskState(shell, pkg);
@@ -27,7 +51,7 @@ async function expectTaskRemoved(shell, pkg) {
     foreground: expect.stringMatching(/.+\/.+/), activities: [], recents: [],
   });
   assert.ok(!observed.foreground.startsWith(pkg + '/'), 'another activity is in the foreground');
-  return observed;
+  return {...observed, processExit: await processExit(shell, pkg, Number(pid))};
 }
 
 module.exports = { taskState, expectTaskRemoved };

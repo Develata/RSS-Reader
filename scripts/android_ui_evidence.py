@@ -176,11 +176,41 @@ def active_task(state, package):
     return task
 
 
-def removed(state, package):
+def removed(state, data, task, *, relaunched=False):
+    package = data["identity"]["package"]
     foreground = state["foreground"]
     if (state["activities"] != [] or state["recents"] != [] or not re.fullmatch(r"[^/]+/.+", foreground)
             or foreground.startswith(package + "/")):
         raise ValueError("reader still in foreground, Activity stack or recent tasks")
+
+    # A WebView child or a previous exit of this package cannot vouch for the main process.
+    record = state["processExit"]
+    pid = record["pid"]
+    expected = data["launcher"]["pid"] if relaunched else data["identity"]["pid"]
+    if (type(pid) is not int or pid <= 0 or str(pid) != str(expected)
+            or (relaunched and str(pid) == str(data["identity"]["pid"]))):
+        raise ValueError("wrong Android process for this exit")
+    pkg = re.escape(package)
+    events = record["events"]
+    if not isinstance(events, list):
+        raise ValueError("missing Android process history")
+    if any(event.startswith(("am_crash:", "am_anr:")) for event in events):
+        raise ValueError(f"Android reported a crash or ANR during exit of PID {pid}")
+    if len(events) != 3:
+        raise ValueError("missing or unexpected Android exit events")
+    start, finish, death = events
+    match = re.fullmatch(rf"am_proc_start: \[0,{pid},(\d+),{pkg},.*\]", start)
+    if (not match or not re.fullmatch(
+            rf"wm_finish_activity: \[0,\d+,{task},{pkg}/dev\.dioxus\.main\.MainActivity,finish-activity\]", finish)
+            or not re.fullmatch(rf"am_proc_died: \[0,{pid},{pkg},.*\]", death)):
+        raise ValueError("Android exit events do not match the process and task")
+    info = record["exitInfo"]
+    if (len(re.findall(r"\bpid=", info)) != 1 or not re.search(rf"\bpid={pid} realUid={match[1]}\b", info)
+            or not re.search(rf"\bprocess={pkg} reason=1 \(EXIT_SELF\).*? status=0\b", info)):
+        raise ValueError(f"missing or abnormal ApplicationExitInfo for PID {pid}")
+    if record["crash"] != "":
+        raise ValueError(f"nonempty Android crash buffer for PID {pid} (including FORTIFY)")
+    return {"pid": pid, "task": task, "exitInfoSha256": sha256(info.encode()).hexdigest()}
 
 
 def home_exit(data, name):
@@ -200,7 +230,7 @@ def home_exit(data, name):
     elif name == "home-confirmed-back-removes-activity-and-recents":
         if active_task(data["confirmedExit"]["before"], package) != original:
             raise ValueError("confirmation started in a different task")
-        removed(data["confirmedExit"]["after"], package)
+        return removed(data["confirmedExit"]["after"], data, original)
     elif name == "launcher-opens-new-task-with-saved-article":
         before, after = data["starBeforeExit"], data["relaunch"]
         if active_task(after["task"], package) == original:
@@ -212,7 +242,7 @@ def home_exit(data, name):
         fresh = active_task(data["rapidStart"], package)
         if fresh == original or fresh != active_task(data["relaunch"]["task"], package):
             raise ValueError("rapid Back did not start in the relaunched task")
-        removed(data["rapidExit"], package)
+        return removed(data["rapidExit"], data, fresh, relaunched=True)
     else:
         raise ValueError("unknown Android home check: " + name)
 
@@ -246,12 +276,13 @@ def release_exit(data, directory, row):
     elif name == "release-confirmed-exit-removes-task":
         if active_task(data["resumedTask"], package) != original:
             raise ValueError("Release confirmation resumed a different task")
-        removed(facts, package)
+        evidence.update(removed(facts, data, original))
         windows = ("release-resume", "release-relaunch")
     elif name == "release-relaunch-and-immediate-double-back":
-        if active_task(facts["fresh"], package) == original:
+        fresh = active_task(facts["fresh"], package)
+        if fresh == original:
             raise ValueError("Release did not relaunch in a new task")
-        removed(facts["after"], package)
+        evidence.update(removed(facts["after"], data, fresh, relaunched=True))
         windows = ("release-relaunch",)
     else:
         raise ValueError("unknown Release check: " + name)
