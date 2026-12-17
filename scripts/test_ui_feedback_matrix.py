@@ -598,7 +598,8 @@ class WorkflowResultsTests(unittest.TestCase):
     def test_windows_picker_requires_the_exact_path_read_back_from_its_dialog(self):
         self.cases = {"W03": self.matrix["W03"]}
         path = r"C:\test files\RSS Reader 中文 + (sample).css"
-        selection = {"pid": 23, "action": "select", "closed": True, "path": path, "inputLanguage": "0804"}
+        selection = {"pid": 23, "action": "select", "closed": True, "path": path, "inputLanguage": "0804",
+                     "fieldClass": "Edit", "controlId": 1148}
         report = {
             "suite": "native_files", "status": "passed", "viewportWidths": [1280],
             "identity": {"platform": "windows", "source": self.commit, "artifactSha256": "b" * 64, "pid": 23},
@@ -607,6 +608,7 @@ class WorkflowResultsTests(unittest.TestCase):
         }
         for change, expected in [
             ({}, "passed"), ({"inputLanguage": "0809"}, "passed"),
+            ({"fieldClass": "ComboBox"}, "invalid"), ({"controlId": 1149}, "invalid"),
             ({"path": path.replace("\\", "、")}, "invalid"), ({"path": path.replace(":", "：")}, "invalid"),
             ({"path": path + "x"}, "invalid"), ({"path": None}, "invalid"),
             ({"pid": 24}, "invalid"), ({"closed": False}, "invalid"), ({"inputLanguage": ""}, "invalid"),

@@ -195,6 +195,8 @@ def verify_observation(source, row, data, directory):
             for dialog, action in ((cancel, "cancel"), (select, "select"))
         )):
             raise ValueError("expected cancellation and selection in the candidate file dialog")
+        if select["fieldClass"] != "Edit" or select["controlId"] != 1148:
+            raise ValueError("expected the native file name edit in the Windows picker")
         # Compare the raw text. Normalizing separators could conceal an input error.
         if not isinstance(data["filePath"], str) or not data["filePath"] or select["path"] != data["filePath"]:
             raise ValueError("Windows file name read-back does not match the requested path")
