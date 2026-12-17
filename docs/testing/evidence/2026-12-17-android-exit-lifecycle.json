@@ -1,0 +1,451 @@
+{
+  "date": "2026-12-17",
+  "branch": "codex/android-exit-lifecycle",
+  "baseline": {
+    "commit": "3cf8c379b9bb0ba1d34de4eda179f1999f668b6a",
+    "release": {
+      "apk": "9524441b8070553c56bab90bb764bee2a673b03af902ee6bdf519d88f91ef65b",
+      "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+    },
+    "package": "io.github.develata.rssreader.backpolicytest",
+    "abi": "arm64-v8a",
+    "apk": "e1860a5d0bfb1c9362c372b4beb88c5999019498fcc2df06b62f1a83386568c0",
+    "lock": "b67cdb5b96525459a0449e6621f8cd061c7c6e61b6a2e5b281fc276f1dc4b2b5",
+    "libmain": "878fd194f52e97b283abe688490836f43e925a94bd805d775bc740468299075d"
+  },
+  "candidate": {
+    "commit": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+    "release": {
+      "apk": "2b095ca0ee4a3c89671802edec82eb225790e32db1be1f509cd988c9e3402252",
+      "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+    },
+    "package": "io.github.develata.rssreader.backpolicytest",
+    "abi": "arm64-v8a",
+    "apk": "2ae8a8f4a1d8d88ab318fc45780b211b7ee488369fd1748a4fd12f83c803bdad",
+    "lock": "b67cdb5b96525459a0449e6621f8cd061c7c6e61b6a2e5b281fc276f1dc4b2b5",
+    "libmain": "d0d92141fed557cfe3775990ec5d61f34d11e3ccedd260cf83958fef9b96904a"
+  },
+  "tree": "d82f2c683a875718a5f18230054f0ca44eb1111f",
+  "matrix": {
+    "passed": 11,
+    "requiredChecks": 34,
+    "workflowResultsSha256": "a6c4117ed3cf7516dba66dcbac16da80b18ad1234000f52b7fe1f5674bf0dc21",
+    "savedArticleId": "100",
+    "savedStar": "true",
+    "hintDurationMs": 5011.3,
+    "processExits": [
+      {
+        "suite": "home",
+        "kind": "confirmed",
+        "pid": 9095,
+        "task": 52,
+        "reason": "EXIT_SELF",
+        "status": 0
+      },
+      {
+        "suite": "home",
+        "kind": "rapid",
+        "pid": 9363,
+        "task": 53,
+        "reason": "EXIT_SELF",
+        "status": 0
+      },
+      {
+        "suite": "release-exit",
+        "kind": "confirmed",
+        "pid": 11635,
+        "task": 56,
+        "reason": "EXIT_SELF",
+        "status": 0
+      },
+      {
+        "suite": "release-exit",
+        "kind": "rapid",
+        "pid": 11909,
+        "task": 57,
+        "reason": "EXIT_SELF",
+        "status": 0
+      }
+    ]
+  },
+  "exitComparison": {
+    "primary": {
+      "gles": "GLES: Google (Google Inc. (Google)), Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0)), OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc))",
+      "old": {
+        "exits": 26,
+        "clean": 1,
+        "withFortify": 25,
+        "nativeCrashes": [
+          {
+            "pid": 7223,
+            "mode": "resume",
+            "task": 44,
+            "fortify": 2,
+            "signal": 1,
+            "exit": "reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=6",
+            "delayMs": 1056,
+            "thread": "hwuiTask0",
+            "result": "native-crash"
+          },
+          {
+            "pid": 8203,
+            "mode": "resume",
+            "task": 49,
+            "fortify": 2,
+            "signal": 1,
+            "exit": "reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=6",
+            "delayMs": 965,
+            "thread": "hwuiTask0",
+            "result": "native-crash",
+            "verdict": "rejected"
+          }
+        ],
+        "modes": {
+          "confirm": 9,
+          "rapid": 8,
+          "resume": 9
+        },
+        "pids": [
+          1972,
+          2134,
+          2261,
+          2417,
+          2554,
+          2685,
+          4627,
+          4781,
+          4916,
+          5045,
+          5197,
+          5331,
+          5460,
+          5821,
+          5993,
+          6155,
+          6359,
+          6527,
+          6689,
+          6892,
+          7061,
+          7223,
+          7443,
+          7841,
+          8027,
+          8203
+        ]
+      },
+      "newExtra": {
+        "exits": 12,
+        "clean": 12,
+        "withFortify": 0,
+        "nativeCrashes": [],
+        "modes": {
+          "resume": 4,
+          "rapid": 4,
+          "confirm": 4
+        },
+        "pids": [
+          12140,
+          12357,
+          12532,
+          12712,
+          12927,
+          13101,
+          13280,
+          13497,
+          13671,
+          13851,
+          14066,
+          14239
+        ]
+      }
+    },
+    "hostGpu": {
+      "gles": "GLES: Google (Apple), Android Emulator OpenGL ES Translator (Apple M6), OpenGL ES 3.0 (4.1 Metal - 91.7)",
+      "old": {
+        "exits": 3,
+        "clean": 0,
+        "withFortify": 3,
+        "nativeCrashes": [],
+        "modes": {
+          "resume": 1,
+          "rapid": 1,
+          "confirm": 1
+        },
+        "pids": [
+          2316,
+          2611,
+          2796
+        ]
+      },
+      "newExtra": {
+        "exits": 9,
+        "clean": 9,
+        "withFortify": 0,
+        "nativeCrashes": [],
+        "modes": {
+          "resume": 3,
+          "rapid": 3,
+          "confirm": 3
+        },
+        "pids": [
+          3039,
+          3252,
+          3428,
+          3608,
+          3820,
+          3993,
+          4173,
+          4386,
+          4561
+        ]
+      }
+    },
+    "excludedOldStarts": [
+      "baseline-2/08-confirm (input before ready, no task removal)",
+      "baseline-ready/11-rapid (no ready tree, no Back)"
+    ],
+    "newCleanIncludingMatrix": 25,
+    "probe": {
+      "native": {
+        "FORTIFY": 3
+      },
+      "detach": {
+        "FORTIFY": 3
+      },
+      "direct": {
+        "clean": 3
+      },
+      "system": {
+        "clean": 3
+      },
+      "return": {
+        "alive": 2
+      }
+    }
+  },
+  "tests": {
+    "app": {
+      "passed": 297,
+      "ignored": 1
+    },
+    "clippyMacApp": "passed",
+    "checkAndroidAppCLI": "passed",
+    "extraClippyAndroidApp": "failed on both candidates: let_unit_value, missing_const_for_thread_local",
+    "matrixUnit": 35,
+    "summaryUnit": 4
+  },
+  "unverified": [
+    "historical RenderThread SIGSEGV equivalence",
+    "physical Android",
+    "other hosts on this candidate",
+    "H01-H06"
+  ],
+  "B08": {
+    "matrix-and-supplements": {
+      "delivered": 55,
+      "qualified": 54,
+      "qualifiedPassed": 54,
+      "qualifiedHidden": 54,
+      "overlap": 1,
+      "overlapHidden": 1,
+      "notHidden": 0,
+      "lateFocus": 0,
+      "maxScroll": 0,
+      "modes": {
+        "matrix": 1,
+        "point": 12,
+        "lateAck": 2,
+        "fast": 8,
+        "adb": 8,
+        "settled": 2,
+        "now": 4,
+        "nowadb": 2,
+        "dismiss": 4,
+        "move2": 2,
+        "move5": 2,
+        "move7": 2,
+        "plus80": 2,
+        "queue": 4
+      }
+    },
+    "device-input": {
+      "delivered": 29,
+      "qualified": 16,
+      "qualifiedPassed": 16,
+      "qualifiedHidden": 16,
+      "overlap": 13,
+      "overlapHidden": 10,
+      "notHidden": 3,
+      "lateFocus": 3,
+      "maxScroll": 0,
+      "modes": {
+        "esc-dismiss": 1,
+        "icon-dismiss": 1,
+        "esc-dismiss-motion": 1,
+        "icon-dismiss-motion": 1,
+        "esc-dismiss-text": 1,
+        "esc": 9,
+        "icon": 2,
+        "esc-motion": 1,
+        "icon-motion": 1,
+        "esc-text": 1,
+        "icon-text": 1,
+        "esc-wait": 4,
+        "icon-wait": 1,
+        "icon-wait-motion": 1,
+        "esc-wait-motion": 1,
+        "icon-wait-text": 1,
+        "esc-wait-text": 1
+      }
+    },
+    "all": {
+      "delivered": 84,
+      "qualified": 70,
+      "qualifiedPassed": 70,
+      "qualifiedHidden": 70,
+      "overlap": 14,
+      "overlapHidden": 11,
+      "notHidden": 3,
+      "lateFocus": 3,
+      "maxScroll": 0,
+      "modes": {
+        "matrix": 1,
+        "point": 12,
+        "lateAck": 2,
+        "fast": 8,
+        "adb": 8,
+        "settled": 2,
+        "now": 4,
+        "nowadb": 2,
+        "dismiss": 4,
+        "move2": 2,
+        "move5": 2,
+        "move7": 2,
+        "plus80": 2,
+        "queue": 4,
+        "esc-dismiss": 1,
+        "icon-dismiss": 1,
+        "esc-dismiss-motion": 1,
+        "icon-dismiss-motion": 1,
+        "esc-dismiss-text": 1,
+        "esc": 9,
+        "icon": 2,
+        "esc-motion": 1,
+        "icon-motion": 1,
+        "esc-text": 1,
+        "icon-text": 1,
+        "esc-wait": 4,
+        "icon-wait": 1,
+        "icon-wait-motion": 1,
+        "esc-wait-motion": 1,
+        "icon-wait-text": 1,
+        "esc-wait-text": 1
+      }
+    },
+    "notHiddenSamples": [
+      {
+        "group": "device-input",
+        "sample": "system/dismissed/keyboard-back/visit-05/trace.json",
+        "sent": true,
+        "mode": "esc-dismiss-text",
+        "pid": 15623,
+        "duringSearch": true,
+        "qualified": false,
+        "passed": false,
+        "hit": [
+          true,
+          true,
+          true
+        ],
+        "lateFocus": true,
+        "hidden": false,
+        "downFocus": "INPUT",
+        "downToClick": 0.0,
+        "clickToChange": null,
+        "escToDown": 14.0,
+        "imeAtClose": false,
+        "scrollDelta": 0,
+        "traceSha256": "a32c834213d9bdea2495c3ca49748ca314c8e76f9d0c25291587666afc812a30",
+        "focusMsFromClickListener": 4.1
+      },
+      {
+        "group": "device-input",
+        "sample": "system/pair/same-visit-sequence/visit-03/trace.json",
+        "sent": true,
+        "mode": "esc",
+        "pid": 21290,
+        "duringSearch": true,
+        "qualified": false,
+        "passed": false,
+        "hit": [
+          true,
+          true,
+          true
+        ],
+        "lateFocus": true,
+        "hidden": false,
+        "downFocus": "INPUT",
+        "downToClick": 0.0,
+        "clickToChange": null,
+        "escToDown": 20.0,
+        "imeAtClose": true,
+        "scrollDelta": 0,
+        "traceSha256": "b800fd05289551a504bd4deb89250fe47cf40e1122f89819d91de0af41454c5f",
+        "removedMsFromDownListener": 252.1,
+        "focusMsFromClickListener": -112.3
+      },
+      {
+        "group": "device-input",
+        "sample": "system/software/shown-ime/visit-02/trace.json",
+        "sent": true,
+        "mode": "esc",
+        "pid": 14579,
+        "duringSearch": true,
+        "qualified": false,
+        "passed": false,
+        "hit": [
+          true,
+          true,
+          true
+        ],
+        "lateFocus": true,
+        "hidden": false,
+        "downFocus": "INPUT",
+        "downToClick": 0.0,
+        "clickToChange": null,
+        "escToDown": 33.0,
+        "imeAtClose": true,
+        "scrollDelta": 0,
+        "traceSha256": "29a0d050b4611e3778b6ebf6194246de179191f590864b6758f2945b6c43bfe8",
+        "focusMsFromClickListener": -9.6
+      }
+    ],
+    "notDelivered": []
+  },
+  "kit": {
+    "name": "RSS-Reader-ce7818ea-Android-exit-B08.zip",
+    "sha256": "f8fd9e13753813f5fe90b4a407fcccbd0ef2bf944cdfed175a7d13ce9909ddd5",
+    "entries": 928,
+    "bytes": 16158892
+  },
+  "listenerTests": {
+    "commit": "f9e0af88bdf125afe0590242975764dba7d89d55",
+    "passed": 21,
+    "added": 5,
+    "controlFailedSubtests": 2,
+    "input": "controlled Chromium events, excluded from Android counts"
+  },
+  "manual": {
+    "passed": 0,
+    "notRun": [
+      "H01",
+      "H02",
+      "H03",
+      "H04",
+      "H05",
+      "H06"
+    ]
+  },
+  "verifiedOn": "2026-12-18"
+}

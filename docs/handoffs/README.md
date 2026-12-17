@@ -10,7 +10,7 @@
 | 内置主题收敛与「外观」 | [默认主题并入 Midnight 深色、Amethyst 补全、三套预设下线](./2026-11-02-two-complete-themes.md) |
 | Linux 滚轮失效与滚动卡顿 | [根元素 overscroll、主题光晕与 WebKitGTK 平滑滚动](./2026-11-02-linux-wheel-scroll-lag.md) |
 | Settings 主题导入与预览宿主入口 | [只读评估：无实际复用阻碍，未改代码](./2026-11-02-settings-theme-host-assessment.md) |
-| 阅读器标记回执与搜索后点按 | [六端 60/60、搜索回焦与 Android 退出异常](./2026-12-17-six-hosts-b08.md) · [Windows 中英文文件选择与阅读器复验](./2026-12-17-windows-file-picker.md) · [Dioxus 作用域与 Android B08 对照](./2026-12-16-reader-scope-b08.md) |
+| 阅读器标记回执与搜索后点按 | [Android 退出崩溃、回归与搜索时序](./2026-12-17-android-exit-lifecycle.md) · [六端 60/60、搜索回焦与 Android 退出异常](./2026-12-17-six-hosts-b08.md) · [Windows 中英文文件选择与阅读器复验](./2026-12-17-windows-file-picker.md) · [Dioxus 作用域与 Android B08 对照](./2026-12-16-reader-scope-b08.md) |
 | 原生共享逻辑 13 项复核 | [六端本地自动化 60/60，人工 0/6](./2026-12-16-presentation-matrix-replay.md) · [Windows 原生实测](./2026-12-15-windows-shared-closeout.md) · [逐项实现与分端证据](./2026-12-15-presentation-finish.md) |
 | 共享命令执行与页面结果分派 | [开库错误、启动目的地、只读调用轨迹与跨端对照](./2026-12-15-command-session.md) |
 | 全局刷新、重读、通知与恢复 | [共享规则、启动下载去重与跨端实测](./2026-12-15-shell-session.md) |
@@ -36,7 +36,7 @@
 | CI 算力与时长 | [纯文档跳过、wasm 契约合并、web-ui 重分配与 apt 缓存](./2026-11-12-ci-cost.md) |
 | 当前阶段、分支与文档收口 | [13 个已合并本地分支清理](./2026-10-31-local-branch-cleanup.md)、[此前分支与工作树清理](./2026-10-30-branch-consolidation.md)、[前一轮文档整合](./2026-10-29-consolidation.md)、[当前待办](../maintenance-backlog.md) |
 | 当前原生控件评估与 PR #47 整合 | [主题选择实际宿主评估](./2026-10-30-native-theme-selector-assessment.md)、[App 设置读取生命周期与 PR #46](./2026-10-30-shell-settings-lifecycle.md) |
-| 原生返回策略 | [Windows / Android 实际宿主验收](./2026-10-30-native-back-validation.md)、[返回导航与退出提示提取](./2026-10-29-native-back-policy.md)、[E 盘接续与背景交接](./2026-10-29-pr40-worktree-handoff.md)、[本批范围评估](./2026-10-29-native-preparation-next-batch.md) |
+| 原生返回策略 | [Android 退出崩溃、回归与搜索时序](./2026-12-17-android-exit-lifecycle.md) · [Windows / Android 实际宿主验收](./2026-10-30-native-back-validation.md)、[返回导航与退出提示提取](./2026-10-29-native-back-policy.md)、[E 盘接续与背景交接](./2026-10-29-pr40-worktree-handoff.md)、[本批范围评估](./2026-10-29-native-preparation-next-batch.md) |
 | PR #40 主线整合 | [main CI 与 Docker 核验](./2026-10-29-pr40-main-ci-docker.md)、[最终审查与合并回执](./2026-10-29-pr40-final-review-merge.md)、[逐字段保存、原生适配与验收](./2026-10-29-pr40-main-integration.md)、[最新主线与原生复验](./2026-10-29-pr40-directory-order-integration.md)、[CI 等待边界](./2026-10-29-pr40-ci-wait-boundaries.md) |
 | 目录滚动突跳与顺序模型 | [分页与分组一致性修正](./2026-10-29-directory-reading-order.md)、[Windows 原生复测](./2026-10-29-directory-native-verification.md) |
 | 主题预览与设计细节 | [共享预览与主题文件验收](./2026-12-14-theme-session.md)、[设计审查改进与验收](./2026-10-29-design-refinements.md)、[原始审查依据](./2026-10-29-design-audit.md) |
@@ -54,7 +54,7 @@
 
 | 日期 | 记录 |
 | --- | --- |
-| 2026-12-17 | [六端 60/60、搜索回焦与 Android 退出异常](./2026-12-17-six-hosts-b08.md) · [Windows 文件名框识别、中英文路径与原生套件复验](./2026-12-17-windows-file-picker.md) |
+| 2026-12-17 | [Android 退出崩溃、回归与搜索时序](./2026-12-17-android-exit-lifecycle.md) · [六端 60/60、搜索回焦与 Android 退出异常](./2026-12-17-six-hosts-b08.md) · [Windows 文件名框识别、中英文路径与原生套件复验](./2026-12-17-windows-file-picker.md) |
 | 2026-12-16 | [Windows 阅读器与文件路径](./2026-12-16-windows-reader-input.md) · [阅读器作用域和 Android B08](./2026-12-16-reader-scope-b08.md) · [共享逻辑六端证据回收与 Mac 独立重判](./2026-12-16-presentation-matrix-replay.md) |
 | 2026-12-15 | [Windows WebView2 与系统文件面板验收](./2026-12-15-windows-shared-closeout.md) · [第 13 项与全表复核](./2026-12-15-presentation-finish.md) · [共享逻辑第 12 项 · 命令执行与页面结果分派](./2026-12-15-command-session.md) · [共享逻辑第 11 项 · 全局刷新、重读、通知与恢复](./2026-12-15-shell-session.md) · [共享逻辑第 10 项 · 导航、搜索、启动与返回](./2026-12-15-navigation-session.md) |
 | 2026-12-14 | [共享逻辑第 9 项 · WebDAV 设置与同步交互](./2026-12-14-webdav-session.md) · [共享逻辑第 8 项 · 主题预览、预设与文件操作](./2026-12-14-theme-session.md) · [共享逻辑第 7 项 · 设置草稿、保存与 Android 资源重建](./2026-12-14-activity-settings-session.md) · [共享逻辑与 #85 本地整合、订阅冲突及 Android 复验](./2026-12-14-shared-ui85-integration.md) · [共享逻辑第 6 项 · 删除确认、配置导入与 OPML](./2026-12-14-subscription-exchange.md) · [共享逻辑第 6 项 · 订阅发现、编辑与刷新](./2026-12-14-subscription-operations.md) · [共享逻辑第 5 项 · 阅读位置、快捷键与下拉刷新](./2026-12-14-reading-input.md) |
