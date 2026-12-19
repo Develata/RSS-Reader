@@ -5,6 +5,7 @@ async function observeSearchTap(paragraph, result, run) {
     const reader = target.closest('[data-page="reader"]');
     const form = reader.querySelector('[data-layout="app-nav-search"]');
     const editor = form?.querySelector('input[type="search"][data-field="entry-search"]');
+    const button = reader.querySelector('[data-action="toggle-search"]');
     const events = [];
     const listeners = new AbortController();
     const label = el => el?.dataset?.action || el?.dataset?.layout || el?.tagName;
@@ -33,6 +34,9 @@ async function observeSearchTap(paragraph, result, run) {
         } else if (['input', 'search', 'change', 'focusout'].includes(type)) {
           sample.queryLength = editor.value.length;
         }
+      }
+      if ((type === 'focusout' && event.target === editor) || (type === 'focusin' && event.target === button)) {
+        sample.expanded = button?.getAttribute('aria-expanded');
       }
       // Pointer capture can keep event.target on the paragraph even under an overlay.
       // Hit-test only the three boundaries, never in the pointermove or scroll loop.

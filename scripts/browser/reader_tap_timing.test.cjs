@@ -148,7 +148,7 @@ test('reader tap during and after search dismissal', async t => {
       const page = await browser.newPage({hasTouch: true, viewport: {width: 392, height: 818}});
       t.after(() => page.close());
       await page.setContent(`<article data-page="reader" data-position-ready="true" data-position-key="reader:100">
-        <nav data-layout="app-nav-shell"><button data-action="toggle-search">Search</button>
+        <nav data-layout="app-nav-shell"><button data-action="toggle-search" aria-expanded="true">Search</button>
           <form data-layout="app-nav-search"><input type="search" data-field="entry-search"></form></nav>
         <section tabindex="-1" data-layout="reader-shortcut-scope"><p>Intended paragraph</p></section>
       </article>`);
@@ -165,7 +165,10 @@ test('reader tap during and after search dismissal', async t => {
         // see removal before the focus event as well as the reverse order.
         for (const focus of [focusFirst, !focusFirst]) {
           if (focus) await page.locator('button').focus();
-          else await page.locator('form').evaluate(el => el.remove());
+          else await page.locator('form').evaluate(el => {
+            document.querySelector('button').setAttribute('aria-expanded', 'false');
+            el.remove();
+          });
         }
         await paragraph.tap();
         await page.waitForSelector('[data-reader-controls="hidden"]');
@@ -175,6 +178,10 @@ test('reader tap during and after search dismissal', async t => {
         (e.type === 'focusin' && e.focus === 'toggle-search') || e.type === 'pointerdown');
       assert.deepEqual(edges.map(e => e.type), focusFirst ? ['focusin', 'search-removed', 'pointerdown']
         : ['search-removed', 'focusin', 'pointerdown']);
+      const focus = edges.find(e => e.type === 'focusin');
+      assert.equal(focus.search, focusFirst);
+      assert.equal(focus.expanded, String(focusFirst));
+      assert.equal(events.find(e => e.type === 'focusout' && e.target === 'INPUT').expanded, focus.expanded);
       assert.equal(edges[2].focus, 'toggle-search');
       assert.ok(!edges[2].search && edges[2].hitParagraph);
       assert.deepEqual(events.filter(e => ['escape', 'input', 'search'].includes(e.type))

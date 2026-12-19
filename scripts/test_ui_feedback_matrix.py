@@ -957,6 +957,27 @@ class AndroidSearchTimingTests(unittest.TestCase):
         self.events[1]["trusted"] = False
         self.assertFalse(self.result()["strictDown"])
 
+    def test_composing_escape_can_clear_the_editor_without_closing_or_sending_a_tap(self):
+        key = self.events[1]
+        key.update(target="INPUT", time=77, queryLength=2, composing=True, modified=False, repeat=False)
+        edited = dict(key, type="input", queryLength=0)
+        events = [*self.events[:2], edited, dict(edited, type="search"), dict(edited, type="end")]
+        timing = search_timing({"width": 392, "events": events}, "app.reader", 4375, self.lines)
+        self.assertTrue(timing["composingAtEscape"])
+        self.assertTrue(timing["searchAtEnd"])
+        self.assertEqual(timing["queryAtEscape"], "unknown")
+        self.assertFalse(timing["strictNonempty"])
+        self.assertFalse(self.result()["strictDown"], "later actions cannot make a composing key eligible")
+
+    def test_focus_can_return_while_search_is_still_expanded(self):
+        self.events[2:4] = [dict(self.events[3], now=96, wallMs=10096, expanded="true", search=True),
+                            self.events[2]]
+        timing = self.result()
+        self.assertEqual(timing["focusToRemovalMs"], 20)
+        self.assertTrue(timing["searchAtFocus"])
+        self.assertEqual(timing["expandedAtFocus"], "true")
+        self.assertTrue(timing["strictDown"])
+
     def test_missing_or_invalid_times_never_default_to_a_window(self):
         for index, key in [(4, "time"), (2, "now"), (5, "wallMs")]:
             with self.subTest(key=key):

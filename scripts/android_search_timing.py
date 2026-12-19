@@ -59,9 +59,20 @@ def search_timing(trace, package, pid, ime_log):
     """Never equate listener order with event time or viewport height with IME status."""
     result = {"tap": "not sent", "strictDown": False, "ime": "unknown",
               "queryAtEscape": "unknown", "strictNonempty": False}
+    events = trace.get("events") or []
+    escapes = [e for e in events if e["type"] == "escape"]
+    key = escapes[0] if len(escapes) == 1 else None
+    search_key = (key is not None and key.get("trusted") is True
+                  and key.get("focus") == "INPUT" and key.get("search") is True)
+    if search_key:
+        result["composingAtEscape"] = key.get("composing")
+        if events[-1]["type"] == "end":
+            result["searchAtEnd"] = events[-1].get("search")
     if trace.get("bodySent") is False:
         return result
-    events = trace["events"]
+    if not events:
+        result["tap"] = "missing events"
+        return result
     try:
         search_tap({"searchTap": trace, "viewportWidths": [trace["width"]]})
         verdict = "PASS"
@@ -78,9 +89,8 @@ def search_timing(trace, package, pid, ime_log):
     result["offsets"] = [e.get("offset") for e in boundaries]
     result["hits"] = [e.get("paragraph") is True and e.get("hitParagraph") is True for e in boundaries]
     result["closedAtDelivery"] = down.get("search") is False and down.get("focus") == "toggle-search"
-    escape = [e for e in before if e["type"] == "escape"]
-    if (len(escape) != 1 or escape[0].get("trusted") is not True or not escape[0]["search"]
-            or escape[0]["focus"] != "INPUT" or trace.get("captureError")):
+    if (not search_key or key not in before or trace.get("captureError")
+            or key.get("composing") or key.get("modified") or key.get("repeat")):
         return result
     # A late or incomplete observer must not turn a delivery snapshot into
     # evidence about the moment the input occurred.
@@ -88,12 +98,14 @@ def search_timing(trace, package, pid, ime_log):
             or not math.isfinite(e["now"]) for e in events)
             or type(down.get("time")) not in (int, float) or not math.isfinite(down["time"])):
         return result
-    result["queryAtEscape"] = query_at_escape(escape[0])
-    before = before[before.index(escape[0]) + 1:]
+    result["queryAtEscape"] = query_at_escape(key)
+    before = before[before.index(key) + 1:]
     removed = [e for e in before if e["type"] == "search-removed" and e["search"] is False]
     focused = [e for e in before if e["type"] == "focusin" and e["focus"] == "toggle-search"]
     pressed = down["time"]
     if len(removed) == 1 and focused:
+        result["searchAtFocus"] = focused[-1].get("search")
+        result["expandedAtFocus"] = focused[-1].get("expanded")
         result["focusToRemovalMs"] = round(removed[0]["now"] - focused[-1]["now"], 3)
         result["removalToDownMs"] = round(pressed - removed[0]["now"], 3)
         result["focusToDownMs"] = round(pressed - focused[-1]["now"], 3)
