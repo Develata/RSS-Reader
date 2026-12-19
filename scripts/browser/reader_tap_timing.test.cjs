@@ -7,9 +7,13 @@ const { chromium } = require('playwright/test');
 const { observeSearchTap } = require('./android_search_tap.cjs');
 const { tapVisible } = require('./reader_controls_scenarios.cjs');
 
+function visiblePoint(layout) {
+  return {evaluate: async () => ({layout, hit: true, viewport: {left: 0, top: 0, width: 393, height: 754, scale: 1}})};
+}
+
 test('Android tap queues release before the start receipt and awaits both receipts', async () => {
   const point = {x: 196.55, y: 365.2};
-  const paragraph = {evaluate: async () => point};
+  const paragraph = visiblePoint(point);
   const sent = [];
   const start = Promise.withResolvers();
   const end = Promise.withResolvers();
@@ -44,7 +48,7 @@ test('Android tap reports either protocol failure without retrying', async () =>
       sent.push(type);
       if (type === fail) throw new Error(fail);
     }};
-    await assert.rejects(tapVisible(null, {evaluate: async () => ({x: 2, y: 3})}, session), {message: fail});
+    await assert.rejects(tapVisible(null, visiblePoint({x: 2, y: 3}), session), {message: fail});
     assert.deepEqual(sent, ['touchStart', 'touchEnd']);
   }
 });
@@ -54,6 +58,63 @@ test('reader tap during and after search dismissal', async t => {
     '../../crates/rssr-app/src/pages/reader_page/webview/reading_controls.js'), 'utf8');
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN});
   t.after(() => browser.close());
+
+  await t.test('Android CDP uses the current visible viewport while hit testing stays in layout coordinates', async t => {
+    const page = await browser.newPage({viewport: {width: 392, height: 818}});
+    t.after(() => page.close());
+    await page.setContent('<p style="position:absolute;margin:0;left:176px;top:530px;width:40px;height:32px">Text</p>');
+    const paragraph = page.locator('p');
+    const sent = [];
+    const session = {async send(method, params) {
+      assert.equal(method, 'Input.dispatchTouchEvent');
+      sent.push(params);
+    }};
+    // The phone reported a 520px viewport with a 298.18px top inset before IME dismissal.
+    // Keep the actual DOM hit test and control only the viewport geometry in this test.
+    const viewport = (offsetLeft, offsetTop, width, height) => page.evaluate(bounds => {
+      Object.defineProperty(window, 'visualViewport', {configurable: true, value: bounds});
+    }, {offsetLeft, offsetTop, width, height, scale: 1});
+    const trace = {};
+    await viewport(4, 298.1875, 388, 520);
+    await tapVisible(page, paragraph, session, trace);
+    assert.deepEqual(sent[0].touchPoints, [{x: 192, y: 247.8125}]);
+    assert.deepEqual(trace.aim.layout, {x: 196, y: 546});
+    assert.deepEqual(trace.aim.cdp, sent[0].touchPoints[0]);
+    assert.equal(trace.aim.viewport.height, 520);
+    const mouse = [];
+    await tapVisible({mouse: {click: (...args) => mouse.push(args)}}, paragraph, null);
+    assert.deepEqual(mouse, [[196, 546]]);
+    await viewport(0, 0, 392, 818);
+    await tapVisible(page, paragraph, session);
+    assert.deepEqual(sent[2].touchPoints, [{x: 196, y: 546}]);
+    for (const bounds of [[0, 547, 392, 200], [0, 0, 392, 546], [197, 0, 195, 818], [0, 0, 196, 818]]) {
+      await viewport(...bounds);
+      const rejected = {};
+      await assert.rejects(tapVisible(page, paragraph, session, rejected), /outside the visual viewport/);
+      assert.deepEqual(rejected.aim.layout, {x: 196, y: 546});
+    }
+    await viewport(0, 298.1875, 392, 520);
+    await page.locator('body').evaluate(el => el.insertAdjacentHTML('beforeend',
+      '<div style="position:fixed;inset:525px 0 245px"></div>'));
+    await assert.rejects(tapVisible(page, paragraph, session), /covered/);
+    assert.equal(sent.length, 4, 'never retry, clamp or tap through an overlay');
+  });
+
+  await t.test('Escape keyup without keydown is visible but never proves search dismissal', async t => {
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    await page.setContent(`<article data-page="reader"><div data-layout="app-nav-search"><input></div><p>Text</p></article>`);
+    await page.locator('input').focus();
+    const trace = {};
+    await observeSearchTap(page.locator('p'), trace, () => page.evaluate(() => {
+      for (const key of ['a', 'Escape']) {
+        document.activeElement.dispatchEvent(new KeyboardEvent('keyup', {key, bubbles: true}));
+      }
+    }));
+    assert.deepEqual(trace.events.map(e => e.type), ['start', 'escape-up', 'end']);
+    assert.ok(trace.events.every(e => e.search && e.focus === 'INPUT'));
+    assert.ok(!('key' in trace.events[1]));
+  });
 
   for (const [name, elapsed, hidden, interrupt] of [
     ['early tap after Escape', 30.8, true],

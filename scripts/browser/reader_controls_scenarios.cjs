@@ -20,17 +20,31 @@ async function expectBars(page, shown) {
   }
 }
 
-async function pointOn(node) {
-  return node.evaluate(el => {
+async function pointOn(node, touch = false, trace) {
+  // Sample once. IME animation can change the viewport between two CDP calls.
+  const {layout, viewport, hit} = await node.evaluate((el, touch) => {
     const b = el.getBoundingClientRect();
     const x = b.left + b.width / 2, y = b.top + b.height / 2;
-    if (!el.contains(document.elementFromPoint(x, y))) throw Error('reading target is covered');
-    return {x, y};
-  });
+    const v = touch && window.visualViewport;
+    return {
+      layout: {x, y}, hit: el.contains(document.elementFromPoint(x, y)),
+      viewport: v && {left: v.offsetLeft, top: v.offsetTop, width: v.width, height: v.height, scale: v.scale},
+    };
+  }, touch);
+  if (!hit) throw Error('reading target is covered');
+  if (!touch) return layout;
+  // DOM hit tests use layout CSS pixels. Android CDP touch starts at the
+  // visual viewport's origin. Never shift the target to fit or retry a tap.
+  const cdp = {x: layout.x - viewport.left, y: layout.y - viewport.top};
+  if (trace) trace.aim = {layout, viewport, cdp};
+  if (!(cdp.x >= 0 && cdp.x < viewport.width && cdp.y >= 0 && cdp.y < viewport.height)) {
+    throw Error('reading target is outside the visual viewport');
+  }
+  return cdp;
 }
 
 async function tapVisible(page, node, touchSession, trace) {
-  const pt = await pointOn(node);
+  const pt = await pointOn(node, !!touchSession, trace);
   if (!touchSession) return page.mouse.click(pt.x, pt.y);
   const dispatch = {};
   if (trace) trace.dispatch = dispatch;
@@ -75,7 +89,7 @@ async function readerControls({page, openReader, ready, entries, check, capture,
       return {input: touch ? 'touch' : 'mouse', before, hidden, y};
     });
     await check('controls-scroll', async () => {
-      const pt = await pointOn(paragraph);
+      const pt = await pointOn(paragraph, touch);
       const start = await page.evaluate(() => scrollY);
       if (touch) {
         await finger('touchStart', [pt]);

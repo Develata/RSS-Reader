@@ -607,6 +607,21 @@ class WorkflowResultsTests(unittest.TestCase):
                 self.write("ANDROIDREADER", report)
                 self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], "invalid" if change else "passed")
 
+        # The physical WebView sometimes delivered only Escape keyup while closing the IME.
+        # In a different trace the viewport moved after pointerup, so click hit another paragraph.
+        keyup = dict(events[1], type="escape-up")
+        resize = dict(base, type="viewport-resize", offset=0, viewportHeight=818)
+        for keydown, same_paragraph, expected in [(True, True, "passed"), (False, True, "invalid"),
+                                                  (True, False, "invalid")]:
+            with self.subTest(escape_keydown=keydown, click_on_original=same_paragraph):
+                trace = [events[0], *([events[1]] if keydown else []), keyup,
+                         *[dict(e, offset=298.18, viewportHeight=520) for e in events[2:4]], resize,
+                         dict(events[4], offset=0, viewportHeight=818, paragraph=same_paragraph,
+                              hitParagraph=same_paragraph), *events[5:]]
+                report["searchTap"] = {"width": 393, "events": trace}
+                self.write("ANDROIDREADER", report)
+                self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], expected)
+
         # A later hidden state cannot rescue an obstructed touch or a tap cancelled by toolbar focus.
         for index in (2, 3, 4):
             for overlays in (None, ["app-nav-search"], ["DIALOG"]):

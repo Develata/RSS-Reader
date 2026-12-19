@@ -16,8 +16,8 @@ async function observeSearchTap(paragraph, result, run) {
         detail: type === 'click' ? event.detail : undefined, x: event?.clientX, y: event?.clientY,
         focus: label(focus), focusVisible: focus?.matches(':focus-visible'),
         search: !!reader.querySelector('[data-layout="app-nav-search"]'),
-        selected: !getSelection()?.isCollapsed, scroll: scrollY, offset: visualViewport?.offsetTop,
-        viewportHeight: visualViewport?.height, height: innerHeight,
+        selected: !getSelection()?.isCollapsed, scroll: scrollY, offset: visualViewport?.offsetTop, offsetLeft: visualViewport?.offsetLeft,
+        viewportHeight: visualViewport?.height, viewportWidth: visualViewport?.width, height: innerHeight,
         ready: reader.dataset.positionReady, article: reader.dataset.positionKey,
         bars: reader.dataset.readerControls,
       };
@@ -36,13 +36,15 @@ async function observeSearchTap(paragraph, result, run) {
       events.push(sample);
     };
     for (const type of ['focusin', 'focusout', 'selectionchange', 'scroll', 'pointerdown', 'pointermove',
-      'pointerup', 'pointercancel', 'contextmenu', 'click', 'keydown', 'compositionstart', 'compositionend']) {
+      'pointerup', 'pointercancel', 'contextmenu', 'click', 'keydown', 'keyup', 'compositionstart', 'compositionend']) {
       window.addEventListener(type, event => {
-        if (type !== 'keydown') record(type, event);
-        else if (event.key === 'Escape') record('escape', event);
+        if (type !== 'keydown' && type !== 'keyup') record(type, event);
+        else if (event.key === 'Escape') record(type === 'keydown' ? 'escape' : 'escape-up', event);
       }, {capture: true, passive: true, signal: listeners.signal});
     }
     visualViewport?.addEventListener('resize', () => record('viewport-resize'),
+      {passive: true, signal: listeners.signal});
+    visualViewport?.addEventListener('scroll', () => record('viewport-scroll'),
       {passive: true, signal: listeners.signal});
     const changes = new MutationObserver(records => {
       for (const change of records) record(change.attributeName);
