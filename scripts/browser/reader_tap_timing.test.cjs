@@ -116,6 +116,65 @@ test('reader tap during and after search dismissal', async t => {
     assert.ok(!('key' in trace.events[1]));
   });
 
+  await t.test('IME recovery after release can change the click target without changing scroll', async t => {
+    for (const recoverBeforeClick of [false, true]) {
+      const page = await browser.newPage({viewport: {width: 392, height: 818}});
+      t.after(() => page.close());
+      await page.clock.install({time: new Date('2026-01-01T00:00:00Z')});
+      await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+      // Replay the two phone sequences with a fixed visual point. Hit-test
+      // the DOM for every event instead of forcing click onto the first node.
+      await page.setContent(`<article data-page="reader" data-position-ready="true" data-position-key="reader:100">
+        <nav data-layout="app-nav-shell"><button data-action="toggle-search">Search</button>
+          <div data-layout="app-nav-search"><input></div></nav>
+        <section tabindex="-1" data-layout="reader-shortcut-scope">
+          <p style="position:absolute;margin:0;top:220px;width:350px;height:56px">Earlier paragraph</p>
+          <p style="position:absolute;margin:0;top:518px;width:350px;height:56px">Intended paragraph</p>
+        </section></article>`);
+      await page.evaluate(source => {
+        const viewport = Object.assign(new EventTarget(), {offsetTop: 298, offsetLeft: 0, width: 392, height: 520});
+        Object.defineProperty(window, 'visualViewport', {value: viewport, configurable: true});
+        const AsyncFunction = (async () => {}).constructor;
+        new AsyncFunction('dioxus', source)({recv: () => new Promise(() => {})});
+        document.querySelector('input').focus();
+      }, script);
+      const trace = {};
+      await observeSearchTap(page.locator('p').last(), trace, async () => {
+        await page.evaluate(() => {
+          document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+          document.querySelector('[data-layout="app-nav-search"]').remove();
+          document.querySelector('button').focus();
+        });
+        await page.evaluate(early => {
+          const send = type => {
+            const y = 248 + visualViewport.offsetTop;
+            document.elementFromPoint(196, y).dispatchEvent(new PointerEvent(type, {
+              bubbles: true, pointerType: 'touch', pointerId: 6, isPrimary: true,
+              clientX: 196, clientY: y, detail: type === 'click' ? 1 : 0,
+            }));
+          };
+          const recover = () => {
+            Object.assign(visualViewport, {offsetTop: 0, height: 818});
+            visualViewport.dispatchEvent(new Event('resize'));
+          };
+          send('pointerdown');
+          send('pointerup');
+          document.querySelector('section').focus({preventScroll: true});
+          if (early) recover();
+          send('click');
+          if (!early) recover();
+        }, recoverBeforeClick);
+        await page.clock.runFor(600);
+      });
+      const points = trace.events.filter(e => ['pointerdown', 'pointerup', 'click'].includes(e.type));
+      assert.deepEqual(points.map(e => e.offset), [298, 298, recoverBeforeClick ? 0 : 298]);
+      assert.deepEqual(points.map(e => e.hitParagraph && e.paragraph), [true, true, !recoverBeforeClick]);
+      assert.equal(points[0].focus, 'toggle-search');
+      assert.ok(points.every(e => !e.trusted && !e.search && e.scroll === 0));
+      assert.equal(trace.events.at(-1).bars, 'hidden');
+    }
+  });
+
   for (const [name, elapsed, hidden, interrupt] of [
     ['early tap after Escape', 30.8, true],
     ['same-timestamp touch after search is gone', 0, true],

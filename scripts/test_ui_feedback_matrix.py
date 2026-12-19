@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from android_ui_evidence import release_hint_evidence
+from android_search_timing import search_timing
 from macos_ui_evidence import PRESET, settings_digests
 from check_ui_feedback_matrix import SOURCES, expand, grade, load_matrix, run
 
@@ -829,6 +830,101 @@ class WorkflowResultsTests(unittest.TestCase):
         self.assertIn("action/open-directory", entries)
         with self.assertRaises(ValueError):
             list(expand("LIST {any}"))
+
+
+class AndroidSearchTimingTests(unittest.TestCase):
+    def setUp(self):
+        self.lines = ["10.124 4375 4375 I ImeTracker: app.reader:a916b9a7: onRequestHide",
+                      "10.633 4375 4375 I ImeTracker: app.reader:a916b9a7: onHidden"]
+        base = dict(article="reader:100", ready="true", bars="visible", scroll=1135, search=False,
+                    focus="toggle-search", offset=298.18, viewportHeight=520, height=818)
+        point = dict(paragraph=True, pointer="touch", trusted=True, selected=False, id=6,
+                     x=196, y=546, hitParagraph=True, primary=True, button=0, modified=False, overlays=[])
+
+        def event(kind, now, **fields):
+            return dict(base, **fields, type=kind, now=now, wallMs=10000 + now)
+
+        self.events = [
+            event("start", 60, search=True, focus="INPUT"),
+            event("escape", 78, search=True, focus="INPUT", trusted=True),
+            event("search-removed", 116), event("focusin", 123),
+            event("pointerdown", 152, time=137.2, **point), event("pointerup", 154, time=137.5, **point),
+            event("click", 156, time=137.5, detail=1, focus="reader-shortcut-scope", **point),
+            event("data-reader-controls", 450, bars="hidden"), event("end", 570, bars="hidden"),
+        ]
+
+    def result(self, lines=None):
+        return search_timing({"width": 392, "events": self.events}, "app.reader", 4375,
+                             self.lines if lines is None else lines)
+
+    def test_offset_at_down_and_system_hide_are_independent(self):
+        timing = self.result()
+        self.assertEqual((timing["strictDown"], timing["tap"], timing["deliveryLagMs"]), (True, "PASS", 14.8))
+        self.assertEqual((timing["requestToDeliveryMs"], timing["deliveryToHiddenMs"]), (28, 481))
+        self.events[4].update(offset=0, viewportHeight=818)
+        self.assertEqual(self.result()["ime"], "hiding")
+        self.assertFalse(self.result()["strictDown"])
+        self.events[4].update(viewportHeight=520)
+        self.assertTrue(self.result()["strictDown"])
+
+    def test_changed_paragraph_rejects_the_tap_even_when_down_qualified_and_bars_hid(self):
+        self.events[6].update(offset=0, viewportHeight=818, y=248, paragraph=False, hitParagraph=False)
+        timing = self.result()
+        self.assertTrue(timing["strictDown"])
+        self.assertEqual(timing["hits"], [True, True, False])
+        self.assertIn("intended", timing["tap"])
+
+    def test_delivery_after_removal_is_not_proof_of_an_input_after_removal(self):
+        self.events[2:4] = self.events[3:1:-1]
+        self.events[3].update(now=145, wallMs=10145)
+        timing = self.result()
+        self.assertEqual(timing["tap"], "PASS")
+        self.assertTrue(timing["closedAtDelivery"])
+        self.assertFalse(timing["strictDown"])
+        self.assertEqual(timing["removalToDownMs"], -7.8)
+
+    def test_missing_conflicting_or_other_process_tracker_cannot_prove_the_window(self):
+        start, end = self.lines
+        for lines in [[], [start], [start, end.replace("4375", "4376")],
+                      [start, end.replace("app.reader", "app.reader.other")],
+                      [start, end.replace("a916b9a7", "cc")], [start, end, end],
+                      [start, end.replace("onHidden", "onCancelled"), end],
+                      [start, start.replace("a916b9a7", "cc"), end],
+                      [start.replace("10.124", "10.140"), end],
+                      [start, end.replace("10.633", "10.152")]]:
+            with self.subTest(lines=lines):
+                self.assertEqual(self.result(lines)["ime"], "unknown")
+                self.assertFalse(self.result(lines)["strictDown"])
+        self.assertEqual(self.result([start, end.replace("10.633", "10.130")])["ime"], "hidden")
+        self.events[-1]["wallMs"] += 1000
+        self.assertEqual(self.result()["ime"], "unknown")
+
+    def test_untrusted_escape_cannot_certify_the_dismissal(self):
+        self.events[1]["trusted"] = False
+        self.assertFalse(self.result()["strictDown"])
+
+    def test_missing_or_invalid_times_never_default_to_a_window(self):
+        for index, key in [(4, "time"), (2, "now"), (5, "wallMs")]:
+            with self.subTest(key=key):
+                value = self.events[index].pop(key)
+                self.assertFalse(self.result()["strictDown"])
+                self.events[index][key] = value
+        self.events[4]["time"] = 155
+        self.assertFalse(self.result()["strictDown"])
+
+    def test_animation_state_request_is_not_the_original_hide_request(self):
+        start, end = self.lines
+        callback = start.replace("a916b9a7", "23").replace("10.124", "10.129")
+        callback += " at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_ON_ANIMATION_STATE_CHANGED fromUser false"
+        timing = self.result([start, callback, end.replace("10.633", "10.130")])
+        self.assertEqual(timing["ime"], "hidden")
+        self.assertFalse(timing["strictDown"])
+        self.assertEqual(self.result([callback, end.replace("a916b9a7", "23")])["ime"], "unknown")
+
+    def test_unsent_gesture_is_only_a_setup_observation(self):
+        result = search_timing({"bodySent": False}, "app.reader", 4375, [])
+        self.assertEqual(result["tap"], "not sent")
+        self.assertFalse(result["strictDown"])
 
 
 if __name__ == "__main__":
