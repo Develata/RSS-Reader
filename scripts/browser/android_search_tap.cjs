@@ -48,10 +48,20 @@ async function observeSearchTap(paragraph, result, run) {
       for (const change of records) record(change.attributeName);
     });
     changes.observe(reader, {attributeFilter: ['data-reader-controls', 'data-position-key', 'data-position-ready']});
+    // Observe only the search form's siblings. This is callback time, not the
+    // removal time. The synchronous snapshots above decide each touch boundary.
+    const nav = reader.querySelector('[data-layout="app-nav-search"]')?.parentElement;
+    const dismissal = new MutationObserver(() => {
+      if (reader.querySelector('[data-layout="app-nav-search"]')) return;
+      dismissal.disconnect();
+      record('search-removed');
+    });
+    if (nav) dismissal.observe(nav, {childList: true});
     record('start');
     return () => {
       listeners.abort();
       changes.disconnect();
+      dismissal.disconnect();
       record('end');
       return events;
     };

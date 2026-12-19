@@ -62,6 +62,7 @@ test('reader tap during and after search dismissal', async t => {
     ['search is removed before pointerup and toolbar focus returns later', 0, false, 'closing-removed'],
     ['Escape returns toolbar focus between pointerup and click', 0, false, 'closing-up'],
     ['Escape returns toolbar focus just after click', 0, false, 'closing-click'],
+    ['touching the icon without a click leaves the search open during the paragraph tap', 0, false, 'icon-no-click'],
     ['same target with a delayed release', 461.9, false],
     ['observed in-range click', 219.4, true],
     ['inclusive limit', 450, true],
@@ -97,13 +98,23 @@ test('reader tap during and after search dismissal', async t => {
       const bars = () => page.locator('article').getAttribute('data-reader-controls');
       await observeSearchTap(page.locator('p'), trace, async () => {
         await page.evaluate(({elapsed, interrupt, closing}) => {
-          document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
           const search = document.querySelector('[data-layout="app-nav-search"]');
           const button = document.querySelector('button');
           // ADB can deliver the body touch before the host has closed the field.
           // Retain the real event order so a cancelled tap cannot cross a toolbar focus change.
-          if (!closing) search.remove();
-          if (!closing || interrupt === 'closing-early') button.focus();
+          const icon = interrupt === 'icon-no-click';
+          if (icon) {
+            // Paired WebView touches can produce down/up on the icon but only a paragraph click.
+            const b = button.getBoundingClientRect();
+            for (const type of ['pointerdown', 'pointerup']) {
+              button.dispatchEvent(new PointerEvent(type, {bubbles: true, pointerType: 'touch', pointerId: 5,
+                isPrimary: true, clientX: b.x + 2, clientY: b.y + 2}));
+            }
+          } else {
+            document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+            if (!closing) search.remove();
+            if (!closing || interrupt === 'closing-early') button.focus();
+          }
           const p = document.querySelector('p');
           const box = p.getBoundingClientRect();
           function send(type, delta, dx = 0) {
@@ -124,7 +135,7 @@ test('reader tap during and after search dismissal', async t => {
           p.parentElement.focus();
           send('click', elapsed);
           if (interrupt === 'focus' || interrupt === 'closing-click') button.focus();
-          if (search.isConnected) search.remove();
+          if (!icon && search.isConnected) search.remove();
           if (interrupt === 'selection') getSelection().selectAllChildren(p);
           if (interrupt === 'navigate') document.querySelector('article').dataset.positionKey = 'reader:99';
         }, {elapsed, interrupt, closing});
@@ -136,12 +147,24 @@ test('reader tap during and after search dismissal', async t => {
         assert.equal(await bars(), hidden ? 'hidden' : 'visible');
       });
       assert.ok(trace.events, trace.captureError);
-      const down = trace.events.find(e => e.type === 'pointerdown');
+      const icon = interrupt === 'icon-no-click';
+      if (icon) {
+        const input = trace.events.filter(e => ['pointerdown', 'pointerup', 'click', 'escape'].includes(e.type));
+        assert.deepEqual(input.map(e => [e.type, e.id, e.paragraph]), [
+          ['pointerdown', 5, false], ['pointerup', 5, false], ['pointerdown', 6, true],
+          ['pointerup', 6, true], ['click', 6, true],
+        ]);
+        assert.ok(trace.events.every(e => e.search));
+      }
+      const down = trace.events.find(e => e.type === 'pointerdown' && e.paragraph);
       assert.equal(down.hitParagraph, true);
-      assert.equal(down.focus, closing && interrupt !== 'closing-early' ? 'INPUT' : 'toggle-search');
+      assert.equal(down.focus, icon || (closing && interrupt !== 'closing-early') ? 'INPUT' : 'toggle-search');
       assert.equal(down.trusted, false);
-      assert.deepEqual(down.overlays, closing ? ['app-nav-search'] : []);
-      assert.equal(trace.events.at(-1).search, false);
+      assert.deepEqual(down.overlays, icon || closing ? ['app-nav-search'] : []);
+      assert.equal(trace.events.at(-1).search, icon);
+      const removals = trace.events.filter(e => e.type === 'search-removed');
+      assert.equal(removals.length, icon ? 0 : 1);
+      if (!icon) assert.equal(removals[0].search, false);
       if (closing) {
         const returned = trace.events.findIndex(e => e.type === 'focusin' && e.focus === 'toggle-search');
         const click = trace.events.findIndex(e => e.type === 'click');
