@@ -1,18 +1,18 @@
 """Counterexamples to a green UI workflow result. No browser or network is required."""
-from contextlib import redirect_stdout
-from copy import deepcopy
 import hashlib
 import io
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from copy import deepcopy
+from pathlib import Path
 from unittest.mock import patch
 
-from android_ui_evidence import release_hint_evidence
 from android_search_timing import search_timing
-from macos_ui_evidence import PRESET, settings_digests
+from android_ui_evidence import release_hint_evidence
 from check_ui_feedback_matrix import SOURCES, expand, grade, load_matrix, run
+from macos_ui_evidence import PRESET, settings_digests
 
 
 class WorkflowResultsTests(unittest.TestCase):
@@ -50,7 +50,7 @@ class WorkflowResultsTests(unittest.TestCase):
             for alias, name in required:
                 records.setdefault(SOURCES[alias].path, {})[name] = ["passed"]
 
-            def parsed(_root, source, _commit, _entries):
+            def parsed(_root, source, _commit, _entries, records=records):
                 return {"status": "passed"}, records[source.path]
 
             with patch("check_ui_feedback_matrix.read_source", parsed):
@@ -612,7 +612,7 @@ class WorkflowResultsTests(unittest.TestCase):
                   "checks": [{"name": name.replace("@width", "393"), "pass": True} for _, name in cases["B08"][1]]}
         self.write("ANDROIDREADER", report)
         self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], "invalid")
-        base = dict(article="reader:100", ready="true", bars="visible", scroll=1300, search=False)
+        base = {"article": "reader:100", "ready": "true", "bars": "visible", "scroll": 1300, "search": False}
         point = dict(base, paragraph=True, pointer="touch", trusted=True, selected=False, id=6, focus="toggle-search",
                      x=196.55, y=365.2, hitParagraph=True, primary=True, button=0, modified=False, overlays=[])
         events = [dict(base, type="start"), dict(base, type="escape", search=True, focus="INPUT"),
@@ -836,10 +836,11 @@ class AndroidSearchTimingTests(unittest.TestCase):
     def setUp(self):
         self.lines = ["10.124 4375 4375 I ImeTracker: app.reader:a916b9a7: onRequestHide",
                       "10.633 4375 4375 I ImeTracker: app.reader:a916b9a7: onHidden"]
-        base = dict(article="reader:100", ready="true", bars="visible", scroll=1135, search=False,
-                    focus="toggle-search", offset=298.18, viewportHeight=520, height=818)
-        point = dict(paragraph=True, pointer="touch", trusted=True, selected=False, id=6,
-                     x=196, y=546, hitParagraph=True, primary=True, button=0, modified=False, overlays=[])
+        base = {"article": "reader:100", "ready": "true", "bars": "visible", "scroll": 1135, "search": False,
+                "focus": "toggle-search", "offset": 298.18, "viewportHeight": 520, "height": 818}
+        point = {"paragraph": True, "pointer": "touch", "trusted": True, "selected": False, "id": 6,
+                 "x": 196, "y": 546, "hitParagraph": True, "primary": True, "button": 0, "modified": False,
+                 "overlays": []}
 
         def event(kind, now, **fields):
             return dict(base, **fields, type=kind, now=now, wallMs=10000 + now)
@@ -856,6 +857,43 @@ class AndroidSearchTimingTests(unittest.TestCase):
     def result(self, lines=None):
         return search_timing({"width": 392, "events": self.events}, "app.reader", 4375,
                              self.lines if lines is None else lines)
+
+    def test_nonempty_is_measured_at_keydown_even_if_search_clears_before_blur(self):
+        self.events[1].update(target="INPUT", time=77, queryLength=2, composing=False, modified=False, repeat=False)
+        self.events[2:2] = [dict(self.events[1], type=kind, queryLength=0, time=t, now=t, wallMs=10000 + t)
+                            for kind, t in [("input", 82), ("search", 89), ("change", 100)]]
+        result = self.result()
+        self.assertEqual(result["queryAtEscape"], "nonempty")
+        self.assertEqual(result["focusToRemovalMs"], -7)
+        self.assertTrue(result["strictNonempty"])
+        self.events[5:7] = [dict(self.events[6], now=102, wallMs=10102), self.events[5]]
+        self.assertEqual(self.result()["focusToRemovalMs"], 14)
+        self.assertTrue(self.result()["strictNonempty"])
+        self.events[5].update(now=90, wallMs=10090)
+        self.assertFalse(self.result()["strictNonempty"], "out-of-order callbacks")
+
+    def test_nonempty_requires_one_direct_unmodified_search_key_and_a_complete_tap(self):
+        key = self.events[1]
+        self.assertEqual(self.result()["queryAtEscape"], "unknown")
+        key.update(target="INPUT", time=77, queryLength=2, composing=False, modified=False, repeat=False)
+        for field, invalid in [("target", "BUTTON"), ("modified", True), ("repeat", True),
+                               ("composing", True), ("trusted", False), ("queryLength", False),
+                               ("queryLength", -1), ("queryLength", 0.5), ("time", 79), ("time", None)]:
+            with self.subTest(field=field, invalid=invalid):
+                original, key[field] = key[field], invalid
+                self.assertFalse(self.result()["strictNonempty"])
+                key[field] = original
+        key["queryLength"] = 0
+        self.assertEqual(self.result()["queryAtEscape"], "empty")
+        self.assertFalse(self.result()["strictNonempty"])
+        key["queryLength"] = 2
+        self.events[6].update(hitParagraph=False)
+        self.assertTrue(self.result()["strictDown"])
+        self.assertFalse(self.result()["strictNonempty"])
+        self.events[6].update(hitParagraph=True)
+        self.events[4].update(offset=0, viewportHeight=818)
+        self.assertFalse(self.result()["strictNonempty"])
+        self.assertFalse(self.result([])["strictNonempty"])
 
     def test_offset_at_down_and_system_hide_are_independent(self):
         timing = self.result()
@@ -925,6 +963,8 @@ class AndroidSearchTimingTests(unittest.TestCase):
         result = search_timing({"bodySent": False}, "app.reader", 4375, [])
         self.assertEqual(result["tap"], "not sent")
         self.assertFalse(result["strictDown"])
+        trace = {"bodySent": False, "width": 392, "events": self.events}
+        self.assertFalse(search_timing(trace, "app.reader", 4375, self.lines)["strictDown"])
 
 
 if __name__ == "__main__":

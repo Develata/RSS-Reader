@@ -3,6 +3,8 @@
 async function observeSearchTap(paragraph, result, run) {
   const observer = await paragraph.evaluateHandle(target => {
     const reader = target.closest('[data-page="reader"]');
+    const form = reader.querySelector('[data-layout="app-nav-search"]');
+    const editor = form?.querySelector('input[type="search"][data-field="entry-search"]');
     const events = [];
     const listeners = new AbortController();
     const label = el => el?.dataset?.action || el?.dataset?.layout || el?.tagName;
@@ -21,6 +23,17 @@ async function observeSearchTap(paragraph, result, run) {
         ready: reader.dataset.positionReady, article: reader.dataset.positionKey,
         bars: reader.dataset.readerControls,
       };
+      // Chromium may clear a search field after keydown. Keep the original
+      // editor's length at each boundary, never the value or InputEvent.data.
+      if (editor && event?.target === editor && editor.isConnected) {
+        if (type === 'escape' && focus === editor) {
+          sample.queryLength = editor.value.length;
+          sample.modified = event.ctrlKey || event.altKey || event.metaKey || event.shiftKey;
+          sample.repeat = event.repeat;
+        } else if (['input', 'search', 'change', 'focusout'].includes(type)) {
+          sample.queryLength = editor.value.length;
+        }
+      }
       // Pointer capture can keep event.target on the paragraph even under an overlay.
       // Hit-test only the three boundaries, never in the pointermove or scroll loop.
       if (type === 'pointerdown' || type === 'pointerup' || type === 'click') {
@@ -42,6 +55,10 @@ async function observeSearchTap(paragraph, result, run) {
         else if (event.key === 'Escape') record(type === 'keydown' ? 'escape' : 'escape-up', event);
       }, {capture: true, passive: true, signal: listeners.signal});
     }
+    for (const type of ['input', 'search', 'change']) {
+      editor?.addEventListener(type, event => record(type, event),
+        {capture: true, passive: true, signal: listeners.signal});
+    }
     visualViewport?.addEventListener('resize', () => record('viewport-resize'),
       {passive: true, signal: listeners.signal});
     visualViewport?.addEventListener('scroll', () => record('viewport-scroll'),
@@ -52,7 +69,7 @@ async function observeSearchTap(paragraph, result, run) {
     changes.observe(reader, {attributeFilter: ['data-reader-controls', 'data-position-key', 'data-position-ready']});
     // Observe only the search form's siblings. This is callback time, not the
     // removal time. The synchronous snapshots above decide each touch boundary.
-    const nav = reader.querySelector('[data-layout="app-nav-search"]')?.parentElement;
+    const nav = form?.parentElement;
     const dismissal = new MutationObserver(() => {
       if (reader.querySelector('[data-layout="app-nav-search"]')) return;
       dismissal.disconnect();

@@ -116,6 +116,73 @@ test('reader tap during and after search dismissal', async t => {
     assert.ok(!('key' in trace.events[1]));
   });
 
+  await t.test('only the original search field supplies lengths, before native Escape clearing', async t => {
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    await page.setContent('<article data-page="reader"><form data-layout="app-nav-search">' +
+      '<input type="search" data-field="entry-search"></form><p>Text</p><input type="password"></article>');
+    const editor = page.locator('input[type=search]');
+    for (const text of ['阅读', 'ab', '']) {
+      await editor.fill(text);
+      const trace = {};
+      await observeSearchTap(page.locator('p'), trace, async () => {
+        await page.keyboard.press('Escape');
+        await page.locator('input[type=password]').fill('private-fixture');
+        await page.keyboard.press('Escape');
+      });
+      const keys = trace.events.filter(e => e.type === 'escape');
+      assert.equal(keys.length, 2);
+      assert.equal(keys[0].queryLength, text.length);
+      assert.ok(keys[0].trusted && !keys[0].modified && !keys[0].repeat && !keys[0].composing);
+      assert.equal(keys[1].queryLength, undefined);
+      const edits = trace.events.filter(e => ['input', 'search'].includes(e.type));
+      assert.deepEqual(edits.map(e => [e.type, e.queryLength, e.trusted]),
+        text ? [['input', 0, true], ['search', 0, true]] : []);
+      assert.ok(trace.events.every(e => !('value' in e || 'data' in e || 'key' in e)));
+      assert.doesNotMatch(JSON.stringify(trace), /阅读|private-fixture/);
+    }
+  });
+
+  await t.test('a nonempty Escape can clear before either ordering of removal and focus', async t => {
+    for (const focusFirst of [false, true]) {
+      const page = await browser.newPage({hasTouch: true, viewport: {width: 392, height: 818}});
+      t.after(() => page.close());
+      await page.setContent(`<article data-page="reader" data-position-ready="true" data-position-key="reader:100">
+        <nav data-layout="app-nav-shell"><button data-action="toggle-search">Search</button>
+          <form data-layout="app-nav-search"><input type="search" data-field="entry-search"></form></nav>
+        <section tabindex="-1" data-layout="reader-shortcut-scope"><p>Intended paragraph</p></section>
+      </article>`);
+      await page.evaluate(source => {
+        const AsyncFunction = (async () => {}).constructor;
+        new AsyncFunction('dioxus', source)({recv: () => new Promise(() => {})});
+      }, script);
+      await page.locator('input').fill('阅读');
+      const trace = {};
+      const paragraph = page.locator('p');
+      await observeSearchTap(paragraph, trace, async () => {
+        await page.keyboard.press('Escape');
+        // Model the two host callbacks independently so the observer can
+        // see removal before the focus event as well as the reverse order.
+        for (const focus of [focusFirst, !focusFirst]) {
+          if (focus) await page.locator('button').focus();
+          else await page.locator('form').evaluate(el => el.remove());
+        }
+        await paragraph.tap();
+        await page.waitForSelector('[data-reader-controls="hidden"]');
+      });
+      const events = trace.events;
+      const edges = events.filter(e => e.type === 'search-removed' ||
+        (e.type === 'focusin' && e.focus === 'toggle-search') || e.type === 'pointerdown');
+      assert.deepEqual(edges.map(e => e.type), focusFirst ? ['focusin', 'search-removed', 'pointerdown']
+        : ['search-removed', 'focusin', 'pointerdown']);
+      assert.equal(edges[2].focus, 'toggle-search');
+      assert.ok(!edges[2].search && edges[2].hitParagraph);
+      assert.deepEqual(events.filter(e => ['escape', 'input', 'search'].includes(e.type))
+        .map(e => [e.type, e.queryLength]), [['escape', 2], ['input', 0], ['search', 0]]);
+      assert.deepEqual(events.filter(e => e.type === 'data-reader-controls').map(e => e.bars), ['hidden']);
+    }
+  });
+
   await t.test('IME recovery after release can change the click target without changing scroll', async t => {
     for (const recoverBeforeClick of [false, true]) {
       const page = await browser.newPage({viewport: {width: 392, height: 818}});

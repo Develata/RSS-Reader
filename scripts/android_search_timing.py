@@ -43,17 +43,31 @@ def hide_interval(lines, package, pid, start, down):
     return times
 
 
+def query_at_escape(event):
+    """Only the focused editor samples its length, before the browser's default action."""
+    length = event.get("queryLength")
+    time = event.get("time")
+    if (event.get("target") != "INPUT" or event.get("composing") is not False
+            or event.get("modified") is not False or event.get("repeat") is not False
+            or type(length) is not int or length < 0 or type(time) not in (float, int)
+            or not 0 <= time <= event["now"]):
+        return "unknown"
+    return "nonempty" if length else "empty"
+
+
 def search_timing(trace, package, pid, ime_log):
     """Never equate listener order with event time or viewport height with IME status."""
-    if trace.get("bodySent") is False and not trace.get("events"):
-        return {"tap": "not sent", "strictDown": False, "ime": "unknown"}
+    result = {"tap": "not sent", "strictDown": False, "ime": "unknown",
+              "queryAtEscape": "unknown", "strictNonempty": False}
+    if trace.get("bodySent") is False:
+        return result
     events = trace["events"]
     try:
         search_tap({"searchTap": trace, "viewportWidths": [trace["width"]]})
         verdict = "PASS"
     except ValueError as error:
         verdict = str(error)
-    result = {"tap": verdict, "strictDown": False, "ime": "unknown"}
+    result["tap"] = verdict
     presses = [i for i, e in enumerate(events) if e["type"] == "pointerdown"]
     if len(presses) != 1:
         return result
@@ -74,11 +88,13 @@ def search_timing(trace, package, pid, ime_log):
             or not math.isfinite(e["now"]) for e in events)
             or type(down.get("time")) not in (int, float) or not math.isfinite(down["time"])):
         return result
+    result["queryAtEscape"] = query_at_escape(escape[0])
     before = before[before.index(escape[0]) + 1:]
     removed = [e for e in before if e["type"] == "search-removed" and e["search"] is False]
     focused = [e for e in before if e["type"] == "focusin" and e["focus"] == "toggle-search"]
     pressed = down["time"]
     if len(removed) == 1 and focused:
+        result["focusToRemovalMs"] = round(removed[0]["now"] - focused[-1]["now"], 3)
         result["removalToDownMs"] = round(pressed - removed[0]["now"], 3)
         result["focusToDownMs"] = round(pressed - focused[-1]["now"], 3)
     # The visual viewport can recover before the system's onHidden.
@@ -115,6 +131,9 @@ def search_timing(trace, package, pid, ime_log):
         and down["trusted"] is True and down["pointer"] == "touch" and down["primary"] is True
         and down["button"] == 0 and down.get("overlays") == [] and down.get("modified") is False
         and down["selected"] is False and down["ready"] == "true" and down["article"] == events[0]["article"]
+    )
+    result["strictNonempty"] = (
+        result["strictDown"] and result["queryAtEscape"] == "nonempty" and verdict == "PASS"
     )
     return result
 
