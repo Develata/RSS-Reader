@@ -5,7 +5,7 @@ const {createHash} = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {expect} = require('playwright/test');
-const {readAndroidTree} = require('./android_accessibility_tree.cjs');
+const {launchHome} = require('./android_release_home.cjs');
 const {taskState, expectTaskRemoved} = require('./android_task_state.cjs');
 
 async function main() {
@@ -28,42 +28,22 @@ async function main() {
   const report = {suite: 'android_release_exit', status: 'failed', checks: [], identity: {
     platform: 'android', package: pkg, source: build.commit, artifactSha256: digest, r8MappingSha256: build.release.mapping,
   }};
-  let sequence = 0;
-  const tree = async label => {
-    const remote = '/data/local/tmp/rssr-release-' + process.pid + '-' + ++sequence + '.xml';
-    const xml = readAndroidTree(adb, remote);
-    await fs.writeFile(path.join(output, label + '.xml'), xml);
-    return xml;
-  };
-  const waitForText = async (label, text, timeout) => {
-    // New windows can temporarily expose an empty hierarchy or only the WebView root.
-    // Resample the accessibility tree, keeping each system key a single user action.
-    await expect(async () => {
-      const xml = await tree(label);
-      assert.ok(xml.includes('text="' + text + '"') || xml.includes('content-desc="' + text + '"'),
-        'visible Android accessibility node: ' + text);
-    }).toPass({timeout, intervals: [200, 400]});
-  };
+  report.launches = {};
+  const screen = () => execFileSync('adb', ['-s', serial, 'exec-out', 'screencap', '-p'],
+    {maxBuffer: 16 * 1024 * 1024, timeout: 10000});
+  const launch = label => launchHome({
+    adb, pkg, label, record: report.launches[label] = {}, screen,
+    write: (file, bytes) => fs.writeFile(path.join(output, file), bytes),
+  });
   const hint = '再按一次返回键退出';
   const screenshotText = async label => {
-    const png = execFileSync('adb', ['-s', serial, 'exec-out', 'screencap', '-p'], {maxBuffer: 16 * 1024 * 1024});
+    const png = screen();
     const text = execFileSync('tesseract', ['stdin', 'stdout', '-l', 'chi_sim', '--psm', '11'], {
       input: png, encoding: 'utf8', timeout: 15000, stdio: ['pipe', 'pipe', 'pipe'],
     });
     await fs.writeFile(path.join(output, label + '.png'), png);
     await fs.writeFile(path.join(output, label + '.ocr.txt'), text);
     return text.split(/\r?\n/).map(line => line.replace(/\s+/gu, ''));
-  };
-  const launch = async label => {
-    shell('am', 'start', '-W', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER', '-n', component);
-    await expect.poll(() => shell('dumpsys', 'window').split('\n')
-      .some(line => line.includes('mCurrentFocus=Window') && line.includes(component))).toBe(true);
-    await waitForText(label, '文章', 45000);
-    const observed = state();
-    assert.equal(observed.foreground, component);
-    assert.deepEqual(observed.activities, [observed.foregroundTask]);
-    assert.deepEqual(observed.recents, [observed.foregroundTask]);
-    return observed;
   };
   const back = (...keys) => {
     assert.equal(state().foreground, component);
@@ -89,7 +69,7 @@ async function main() {
     report.identity.debuggable = false;
     const before = await launch('release-home');
     report.initialTask = before;
-    report.identity.pid = Number(shell('pidof', '-s', pkg));
+    report.identity.pid = Number(report.launches['release-home'].launch.pid);
     await check('release-first-back-shows-exit-hint', async () => {
       assert.ok(!(await screenshotText('release-before-back')).includes(hint));
       back('4');
@@ -115,7 +95,7 @@ async function main() {
     await check('release-relaunch-and-immediate-double-back', async () => {
       const fresh = await launch('release-relaunch');
       assert.notEqual(fresh.foregroundTask, before.foregroundTask);
-      report.launcher = {pid: shell('pidof', '-s', pkg)};
+      report.launcher = report.launches['release-relaunch'].launch;
       back('4', '4');
       return {fresh, after: await expectTaskRemoved(shell, pkg, report.launcher.pid)};
     });

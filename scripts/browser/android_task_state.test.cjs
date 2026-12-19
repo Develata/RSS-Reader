@@ -2,6 +2,7 @@
 // The Python matrix tests separately check the verdict for each captured exit.
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const {launchHome} = require('./android_release_home.cjs');
 const {expectTaskRemoved} = require('./android_task_state.cjs');
 
 const pkg = 'io.github.develata.rssreader';
@@ -60,4 +61,103 @@ test('old and unrelated crashes do not attach to a clean exit', async () => {
   assert.deepEqual(await collect([], clean, ''), {
     pid, events: [start, finish, death], exitInfo: clean, crash: '',
   });
+});
+
+const component = pkg + '/dev.dioxus.main.MainActivity';
+const root = '<node package="' + pkg + '" class="android.webkit.WebView" />';
+const title = '<node package="' + pkg + '" content-desc="文章" />';
+const oldHint = '<node package="' + pkg + '" text="再按一次返回键退出" />';
+const foreign = '<node package="other" text="文章" />';
+
+function startup(trees, options = {}) {
+  const calls = [], files = {}, record = {};
+  let reads = 0;
+  const adb = (target, cmd, ...args) => {
+    calls.push([target, cmd, ...args].join(' '));
+    if (cmd === 'am') return 'Status: ok\nLaunchState: COLD';
+    if (cmd === 'pidof') return String(reads && options.replace ? 5000 : pid);
+    if (cmd === 'dumpsys') {
+      if (args[0] === 'window') return 'mCurrentFocus=Window{ab u0 ' + (reads && options.lost ? 'other/.Home' : component) + '}';
+      if (args[1] === 'activities') return 'ACTIVITY MANAGER ACTIVITIES\ntopResumedActivity=ActivityRecord{abc u0 '
+        + component + ' t12}\n* Hist #0: ActivityRecord{abc u0 ' + component + ' t12}';
+      if (args[1] === 'recents') return 'ACTIVITY MANAGER RECENT TASKS\n* Recent #0: Task{a #12 A=10148:' + pkg + '}';
+      if (args[1] === 'exit-info') return 'ApplicationExitInfo #0:\n  ' + previousExit;
+    }
+    if (cmd === 'ps') return '1234 com.android.webview:sandboxed_process0\n533 unrelated';
+    if (cmd === 'logcat') {
+      assert.ok(args.includes('--pid=' + pid));
+      return args.includes('crash') ? fatal : 'Loading com.android.webview';
+    }
+    if (cmd === 'uiautomator' && trees[reads] === null) {
+      reads++;
+      return 'ERROR: null root node returned by UiTestAutomationBridge.\r\n';
+    }
+    if (cmd === 'uiautomator' || cmd === 'rm') return '';
+    if (cmd === 'cat') {
+      const xml = trees[reads++];
+      if (xml instanceof Error) throw xml;
+      assert.notEqual(xml, undefined, 'unexpected extra read');
+      return '<hierarchy>' + xml + '</hierarchy>';
+    }
+    assert.fail('unexpected command ' + calls.at(-1));
+  };
+  const run = () => launchHome({adb, pkg, label: 'test', record, intervalMs: 0, timeoutMs: options.timeoutMs ?? 1000,
+    write: (file, bytes) => { files[file] = bytes; },
+    screen: () => { if (options.screenError) throw Error('frame unavailable'); return 'png'; }});
+  return {run, calls, files, record};
+}
+
+test('one launch waits through a WebView shell, foreign text and a stale hint without sending Back', async () => {
+  const {run, calls, files, record} = startup([root, '', foreign, title + oldHint, title]);
+  assert.equal((await run()).foregroundTask, 12);
+  assert.equal(record.launch.pid, String(pid));
+  assert.deepEqual(record.samples.map(s => [s.nodes, s.webview, s.home, s.hint]), [
+    [1, true, false, false], [0, false, false, false], [0, false, false, false], [2, false, true, true], [1, false, true, false],
+  ]);
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+  assert.equal(new Set(calls.filter(x => x.startsWith('exec-out cat'))).size, 5);
+  assert.equal(files['test-first.xml'], '<hierarchy>' + root + '</hierarchy>');
+  assert.equal(files['test.xml'], '<hierarchy>' + title + '</hierarchy>');
+  assert.ok(!record.failure);
+});
+
+test('unready first launch preserves the screen, task and original PID logs before teardown', async () => {
+  const {run, files, record} = startup([root + foreign], {timeoutMs: 0});
+  await assert.rejects(run(), /home not ready/);
+  assert.equal(record.samples.length, 1);
+  assert.equal(record.failure.task.foregroundTask, 12);
+  assert.equal(record.failure.crash, fatal);
+  assert.equal(record.failure.exitInfo, '');
+  assert.match(record.failure.main, /webview/);
+  assert.deepEqual(record.failure.processes, ['1234 com.android.webview:sandboxed_process0']);
+  assert.equal(files['test-failure.png'], 'png');
+});
+
+test('replacement or loss of focus after the dump cannot certify the first launch or capture another screen', async () => {
+  for (const options of [{replace: true}, {lost: true}]) {
+    const {run, files, record} = startup([title], options);
+    await assert.rejects(run(), /PID changed|lost focus/);
+    assert.equal(record.failure.crash, fatal);
+    assert.ok(!files['test-failure.png']);
+  }
+});
+
+test('failed diagnostics cannot hide a transport error or cause a second launch', async () => {
+  const error = Error('offline');
+  const {run, calls, record} = startup([error], {screenError: true});
+  await assert.rejects(run(), e => e === error);
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+  assert.match(record.failure.errors.screen, /frame unavailable/);
+  assert.equal(record.failure.crash, fatal);
+});
+
+test('a missing Android root is recorded without reading a stale file or resending the intent', async () => {
+  const {run, calls, record} = startup([null, root, title]);
+  await run();
+  assert.equal(record.samples[0].unavailable, 'null-root');
+  assert.equal(record.samples[1].home, false);
+  assert.equal(record.samples[2].home, true);
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+  assert.equal(calls.filter(x => x.startsWith('exec-out cat')).length, 2);
+  assert.equal(calls.filter(x => x.startsWith('shell rm')).length, 3);
 });

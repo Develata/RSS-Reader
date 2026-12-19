@@ -19,6 +19,12 @@ function taskState(shell, pkg) {
   };
 }
 
+function exitInfoForPid(shell, pkg, pid) {
+  return shell('dumpsys', 'activity', 'exit-info', pkg)
+    .split(/ApplicationExitInfo #\d+:|Historical Process Exit for uid=\d+/)
+    .filter(block => block.includes(' pid=' + pid + ' ')).join('\n').trim();
+}
+
 // Task removal can precede a native crash. Capture the system records before
 // relaunch or uninstall, then let the matrix grader check each exit separately.
 async function processExit(shell, pkg, pid) {
@@ -26,9 +32,7 @@ async function processExit(shell, pkg, pid) {
   let exitInfo = '';
   for (let i = 0; i < 16 && !exitInfo; i++) {
     await sleep(250);
-    exitInfo = shell('dumpsys', 'activity', 'exit-info', pkg)
-      .split(/ApplicationExitInfo #\d+:|Historical Process Exit for uid=\d+/)
-      .filter(block => block.includes(' pid=' + pid + ' ')).join('\n').trim();
+    exitInfo = exitInfoForPid(shell, pkg, pid);
   }
   // am_crash can be logged by system_server. Only the native crash buffer
   // can be filtered by the app PID at the source.
@@ -54,4 +58,4 @@ async function expectTaskRemoved(shell, pkg, pid) {
   return {...observed, processExit: await processExit(shell, pkg, Number(pid))};
 }
 
-module.exports = { taskState, expectTaskRemoved };
+module.exports = { taskState, expectTaskRemoved, exitInfoForPid };

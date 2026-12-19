@@ -488,7 +488,11 @@ class WorkflowResultsTests(unittest.TestCase):
                 ("native exit", {"exitInfo": info.replace("1 (EXIT_SELF)", "5 (APP CRASH(NATIVE))")}),
                 ("nonzero", {"exitInfo": info.replace("status=0", "status=11")}),
                 ("FORTIFY", {"crash": "F libc: FORTIFY: pthread_mutex_lock called on a destroyed mutex"}),
-                ("signal", {"crash": "F libc: Fatal signal 11 (SIGSEGV) in tid 20487 (RenderThread)"}),
+                # Both observed faults must override a superficially clean system exit independently.
+                ("HWUI without FORTIFY", {"crash": "F libc: Fatal signal 11 (SIGSEGV), fault addr 0x40 "
+                                                   "in tid 20227 (RenderThread)"}),
+                ("WebView after FORTIFY", {"crash": "F libc: FORTIFY: pthread_mutex_lock called on a destroyed mutex\n"
+                                                   "F libc: Fatal signal 11 (SIGSEGV), fault addr 0x0 in tid 3204 (Thread-6)"}),
             ]:
                 with self.subTest(key=key, package=pkg, defect=defect):
                     if changes is None:
