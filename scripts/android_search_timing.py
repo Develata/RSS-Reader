@@ -55,10 +55,27 @@ def query_at_escape(event):
     return "nonempty" if length else "empty"
 
 
+def focus_first(before, pressed):
+    """Bound one continuous focus return by the observed removal and native press time."""
+    focus = [i for i, e in enumerate(before) if e["type"] == "focusin"]
+    removal = [i for i, e in enumerate(before) if e["type"] == "search-removed"]
+    if len(focus) != 1 or len(removal) != 1:
+        return False
+    start, end = focus[0], removal[0]
+    button = before[start]
+    if not (button.get("trusted") is True and button.get("target") == "toggle-search"
+            and button.get("expanded") == "true" and button.get("search") is True
+            and button.get("overlays") == ["app-nav-search"]
+            and button["now"] < before[end]["now"] < pressed):
+        return False
+    return (all(e.get("focus") == "toggle-search" and e["type"] != "focusout" for e in before[start:])
+            and all(e.get("search") is False and e.get("overlays") == [] for e in before[end:]))
+
+
 def search_timing(trace, package, pid, ime_log):
     """Never equate listener order with event time or viewport height with IME status."""
     result = {"tap": "not sent", "strictDown": False, "ime": "unknown",
-              "queryAtEscape": "unknown", "strictNonempty": False}
+              "queryAtEscape": "unknown", "strictNonempty": False, "focusFirstTap": False}
     events = trace.get("events") or []
     escapes = [e for e in events if e["type"] == "escape"]
     key = escapes[0] if len(escapes) == 1 else None
@@ -123,6 +140,10 @@ def search_timing(trace, package, pid, ime_log):
         return result
     delivered = down["wallMs"]
     result["deliveryLagMs"] = round(lag, 3)
+    # The order and the hit remain observable even if ImeTracker is missing.
+    result["focusFirstTap"] = (
+        verdict == "PASS" and result["queryAtEscape"] == "nonempty" and focus_first(before, pressed)
+    )
     interval = hide_interval(ime_log, package, pid, events[0]["wallMs"], delivered)
     if not interval:
         return result

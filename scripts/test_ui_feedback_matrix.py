@@ -874,6 +874,48 @@ class AndroidSearchTimingTests(unittest.TestCase):
         return search_timing({"width": 392, "events": self.events}, "app.reader", 4375,
                              self.lines if lines is None else lines)
 
+    def focus_first(self):
+        self.events[1].update(target="INPUT", time=77, queryLength=2, composing=False, modified=False, repeat=False)
+        focus, removed = self.events[2:4]
+        focus.update(type="focusin", target="toggle-search", trusted=True, search=True, expanded="true",
+                     overlays=["app-nav-search"])
+        removed.update(type="search-removed", overlays=[])
+
+    def test_focus_first_hit_and_contracted_ime_are_independent(self):
+        self.focus_first()
+        self.assertTrue(self.result()["focusFirstTap"])
+        self.assertTrue(self.result()["strictNonempty"])
+        # F2: the viewport recovered before pointerdown, onHidden came later.
+        for e in self.events[4:]:
+            e.update(offset=0, viewportHeight=818)
+        result = self.result()
+        self.assertEqual((result["focusFirstTap"], result["strictNonempty"], result["ime"]),
+                         (True, False, "hiding"))
+        self.assertTrue(self.result([])["focusFirstTap"])
+        # F8: a hit at down and up cannot vouch for the subsequent click.
+        self.events[6].update(paragraph=False, hitParagraph=False, y=248)
+        self.assertFalse(self.result()["focusFirstTap"])
+
+    def test_focus_first_requires_one_continuous_return_before_the_input_timestamp(self):
+        self.focus_first()
+        for index, change in [
+            (1, {"queryLength": 0}), (2, {"trusted": False}), (2, {"target": "INPUT"}),
+            (2, {"expanded": "false"}), (2, {"search": False}), (2, {"overlays": []}),
+            (3, {"focus": "BODY"}), (3, {"overlays": ["settings"]}),
+            (3, {"now": 116, "wallMs": 10116}), (4, {"time": 123}), (4, {"time": 122}),
+            (4, {"wallMs": 10400}), (5, {"hitParagraph": False}), (7, {"bars": "visible"}),
+        ]:
+            with self.subTest(change=change):
+                original = self.events[index]
+                self.events[index] = dict(original, **change)
+                self.assertFalse(self.result()["focusFirstTap"])
+                self.events[index] = original
+        for kind in ("focusout", "focusin", "search-removed", "viewport-resize"):
+            with self.subTest(kind=kind):
+                self.events.insert(4, dict(self.events[3], type=kind, search=kind == "viewport-resize"))
+                self.assertFalse(self.result()["focusFirstTap"])
+                del self.events[4]
+
     def test_nonempty_is_measured_at_keydown_even_if_search_clears_before_blur(self):
         self.events[1].update(target="INPUT", time=77, queryLength=2, composing=False, modified=False, repeat=False)
         self.events[2:2] = [dict(self.events[1], type=kind, queryLength=0, time=t, now=t, wallMs=10000 + t)
@@ -881,6 +923,7 @@ class AndroidSearchTimingTests(unittest.TestCase):
         result = self.result()
         self.assertEqual(result["queryAtEscape"], "nonempty")
         self.assertEqual(result["focusToRemovalMs"], -7)
+        self.assertFalse(result["focusFirstTap"])
         self.assertTrue(result["strictNonempty"])
         self.events[5:7] = [dict(self.events[6], now=102, wallMs=10102), self.events[5]]
         self.assertEqual(self.result()["focusToRemovalMs"], 14)
