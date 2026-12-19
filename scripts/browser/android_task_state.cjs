@@ -25,15 +25,7 @@ function exitInfoForPid(shell, pkg, pid) {
     .filter(block => block.includes(' pid=' + pid + ' ')).join('\n').trim();
 }
 
-// Task removal can precede a native crash. Capture the system records before
-// relaunch or uninstall, then let the matrix grader check each exit separately.
-async function processExit(shell, pkg, pid) {
-  assert.ok(Number.isSafeInteger(pid) && pid > 0);
-  let exitInfo = '';
-  for (let i = 0; i < 16 && !exitInfo; i++) {
-    await sleep(250);
-    exitInfo = exitInfoForPid(shell, pkg, pid);
-  }
+function processEvents(shell, pkg, pid) {
   // am_crash can be logged by system_server. Only the native crash buffer
   // can be filtered by the app PID at the source.
   const events = shell('logcat', '-b', 'events', '-d', '-v', 'threadtime', '-s',
@@ -41,21 +33,47 @@ async function processExit(shell, pkg, pid) {
     .split(/\r?\n/).filter(line => line.includes(',' + pkg + ',') || line.includes(',' + pkg + '/'))
     .map(line => line.replace(/^.*?\b(am_proc_start|wm_finish_activity|am_crash|am_anr|am_proc_died)\s*:/, '$1:'));
   const start = events.findIndex(line => line.startsWith('am_proc_start: [0,' + pid + ','));
-  const crash = shell('logcat', '-b', 'crash', '-d', '--pid=' + pid, '-v', 'threadtime')
-    .split(/\r?\n/).filter(line => !line.startsWith('--------- beginning of ')).join('\n').trim();
-  return {pid, events: start < 0 ? [] : events.slice(start), exitInfo, crash};
+  return start < 0 ? [] : events.slice(start);
 }
 
-async function expectTaskRemoved(shell, pkg, pid) {
+function crashLog(shell, pid) {
+  return shell('logcat', '-b', 'crash', '-d', '--pid=' + pid, '-v', 'threadtime')
+    .split(/\r?\n/).filter(line => !line.startsWith('--------- beginning of ')).join('\n').trim();
+}
+
+async function expectTaskRemoved(shell, pkg, rawPid, {report, timeoutMs = 8000} = {}) {
+  const pid = Number(rawPid);
+  assert.ok(Number.isSafeInteger(pid) && pid > 0);
   let observed;
-  await expect.poll(() => {
-    observed = taskState(shell, pkg);
-    return observed;
-  }, {timeout: 8000, message: 'old Activity and recent-task entry must both disappear'}).toMatchObject({
-    foreground: expect.stringMatching(/.+\/.+/), activities: [], recents: [],
-  });
-  assert.ok(!observed.foreground.startsWith(pkg + '/'), 'another activity is in the foreground');
-  return {...observed, processExit: await processExit(shell, pkg, Number(pid))};
+  try {
+    await expect.poll(() => {
+      observed = taskState(shell, pkg);
+      return observed;
+    }, {timeout: timeoutMs, message: 'old Activity and recent-task entry must both disappear'}).toMatchObject({
+      foreground: expect.stringMatching(/.+\/.+/), activities: [], recents: [],
+    });
+    assert.ok(!observed.foreground.startsWith(pkg + '/'), 'another activity is in the foreground');
+    // Removal can precede native shutdown. Wait for this PID before reading both logs.
+    let exitInfo = '';
+    for (let i = 0; i < 16 && !exitInfo; i++) {
+      await sleep(250);
+      exitInfo = exitInfoForPid(shell, pkg, pid);
+    }
+    return {...observed, processExit: {pid, exitInfo, events: processEvents(shell, pkg, pid), crash: crashLog(shell, pid)}};
+  } catch (error) {
+    // Never let a missing system record prevent collecting a native crash before uninstall.
+    if (report) {
+      const failure = report.exitFailure = {...observed, processExit: {pid}, errors: {}};
+      const keep = (name, read) => {
+        try { failure.processExit[name] = read(); }
+        catch (cause) { failure.errors[name] = String(cause); }
+      };
+      keep('crash', () => crashLog(shell, pid));
+      keep('events', () => processEvents(shell, pkg, pid));
+      keep('exitInfo', () => exitInfoForPid(shell, pkg, pid));
+    }
+    throw error;
+  }
 }
 
 module.exports = { taskState, expectTaskRemoved, exitInfoForPid };

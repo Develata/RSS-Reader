@@ -415,8 +415,15 @@ class WorkflowResultsTests(unittest.TestCase):
             ]}
         directory = (self.root / SOURCES["ANDROIDREL"].path).parent
         directory.mkdir(parents=True, exist_ok=True)
+        release["launches"] = {}
         for label in ("release-home", "release-resume", "release-relaunch"):
-            (directory / (label + ".xml")).write_text(f'<hierarchy><node package="{package}" text="文章"/></hierarchy>')
+            pid = "2002" if label == "release-relaunch" else "2001"
+            release["launches"][label] = {
+                "launch": {"pid": pid},
+                "samples": [{"nodes": 1, "home": True, "hint": False, "elapsedMs": 30}],
+            }
+            (directory / (label + ".xml")).write_text(
+                f'<hierarchy><node package="{package}" text="文章" bounds="[2,8][32,28]"/></hierarchy>')
         for label, text in [("release-before-back", "文章"), ("release-first-back", home["hintText"])]:
             (directory / (label + ".png")).write_bytes(b"\x89PNG\r\n\x1a\n" + label.encode())
             (directory / (label + ".ocr.txt")).write_text(text)
@@ -566,10 +573,33 @@ class WorkflowResultsTests(unittest.TestCase):
         original = tree.read_text()
         self.assertEqual(self.receipt("android")["workflows"]["B10"]["status"], "passed")
         for xml in ["<", original.replace("文章", "设置"), original.replace("rssreader", "other"),
+                    original.replace("[32,28]", "[32,8]"), original.replace("[32,28]", "[2,28]"),
                     original.replace('text="文章"', 'text="文章" content-desc="再按一次返回键退出"')]:
             with self.subTest(xml=xml):
                 tree.write_text(xml)
                 self.assertEqual(self.receipt("android")["workflows"]["B10"]["status"], "invalid")
+
+    def test_android_ready_tree_cannot_override_a_failed_or_foreign_launch(self):
+        self.cases = {key: self.matrix[key] for key in ("B09", "B10", "B11")}
+        for label, affected in [("release-home", {"B09"}), ("release-resume", {"B10"}),
+                                ("release-relaunch", {"B10", "B11"})]:
+            for field, mutate in [
+                ("wrong pid", lambda r: r["launch"].update(pid="7999")),
+                ("failed", lambda r: r.update(failure={})),
+                ("no samples", lambda r: r.update(samples=[])),
+                ("shell only", lambda r: r["samples"][-1].update(home=False)),
+                ("tree mismatch", lambda r: r["samples"][-1].update(nodes=4)),
+                ("stale hint", lambda r: r["samples"][-1].update(hint=True)),
+                ("no tree", lambda r: r["samples"][-1].update(unavailable="null-root")),
+                ("time reversed", lambda r: r["samples"].insert(0, {"home": False, "elapsedMs": 40})),
+            ]:
+                with self.subTest(label=label, change=field):
+                    home, release = self.android_exit_reports()
+                    mutate(release["launches"][label])
+                    self.write("ANDROIDHOME", home)
+                    self.write("ANDROIDREL", release)
+                    rows = self.receipt("android")["workflows"]
+                    self.assertEqual({key for key, row in rows.items() if row["status"] == "invalid"}, affected)
 
     def test_search_tap_needs_focus_trusted_touch_and_one_in_place_transition(self):
         cases = self.matrix

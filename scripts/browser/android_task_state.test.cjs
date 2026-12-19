@@ -65,19 +65,20 @@ test('old and unrelated crashes do not attach to a clean exit', async () => {
 
 const component = pkg + '/dev.dioxus.main.MainActivity';
 const root = '<node package="' + pkg + '" class="android.webkit.WebView" />';
-const title = '<node package="' + pkg + '" content-desc="文章" />';
+const title = '<node package="' + pkg + '" content-desc="文章" bounds="[178,378][310,474]" />';
 const oldHint = '<node package="' + pkg + '" text="再按一次返回键退出" />';
 const foreign = '<node package="other" text="文章" />';
 
 function startup(trees, options = {}) {
   const calls = [], files = {}, record = {};
-  let reads = 0;
+  let reads = 0, screens = 0;
   const adb = (target, cmd, ...args) => {
     calls.push([target, cmd, ...args].join(' '));
     if (cmd === 'am') return 'Status: ok\nLaunchState: COLD';
     if (cmd === 'pidof') return String(reads && options.replace ? 5000 : pid);
     if (cmd === 'dumpsys') {
-      if (args[0] === 'window') return 'mCurrentFocus=Window{ab u0 ' + (reads && options.lost ? 'other/.Home' : component) + '}';
+      if (args[0] === 'window') return 'mCurrentFocus=Window{ab u0 ' +
+        ((reads && options.lost) || (screens && options.lostDuringScreen) ? 'other/.Home' : component) + '}';
       if (args[1] === 'activities') return 'ACTIVITY MANAGER ACTIVITIES\ntopResumedActivity=ActivityRecord{abc u0 '
         + component + ' t12}\n* Hist #0: ActivityRecord{abc u0 ' + component + ' t12}';
       if (args[1] === 'recents') return 'ACTIVITY MANAGER RECENT TASKS\n* Recent #0: Task{a #12 A=10148:' + pkg + '}';
@@ -103,7 +104,7 @@ function startup(trees, options = {}) {
   };
   const run = () => launchHome({adb, pkg, label: 'test', record, intervalMs: 0, timeoutMs: options.timeoutMs ?? 1000,
     write: (file, bytes) => { files[file] = bytes; },
-    screen: () => { if (options.screenError) throw Error('frame unavailable'); return 'png'; }});
+    screen: () => { screens++; if (options.screenError) throw Error('frame unavailable'); return 'png'; }});
   return {run, calls, files, record};
 }
 
@@ -160,4 +161,51 @@ test('a missing Android root is recorded without reading a stale file or resendi
   assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
   assert.equal(calls.filter(x => x.startsWith('exec-out cat')).length, 2);
   assert.equal(calls.filter(x => x.startsWith('shell rm')).length, 3);
+});
+
+test('a collapsed main or title is not a ready home, even if a later frame is painted', async () => {
+  const main = '<node package="' + pkg + '" resource-id="main" bounds="[22,158][1061,158]" />';
+  const flat = title.replace('[310,474]', '[310,378]');
+  const {run, calls, files, record} = startup([root + main, flat, title]);
+  await run();
+  assert.deepEqual(record.samples.map(s => s.home), [false, false, true]);
+  assert.equal(record.samples[0].mainBounds, '[22,158][1061,158]');
+  assert.equal(files['test-first.png'], 'png');
+  assert.equal(record.firstFrame.file, 'test-first.png');
+  assert.ok(record.firstFrame.elapsedMs >= record.samples[0].elapsedMs);
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+});
+
+test('a missing first frame cannot cause a relaunch or save another foreground window', async () => {
+  const cold = startup([root, title], {screenError: true});
+  await cold.run();
+  assert.match(cold.record.firstFrame.error, /frame unavailable/);
+  assert.ok(!cold.files['test-first.png']);
+  const lost = startup([root, title], {lostDuringScreen: true});
+  await assert.rejects(lost.run, /lost focus/);
+  assert.ok(!Object.keys(lost.files).some(file => file.endsWith('.png')));
+  assert.equal(lost.calls.filter(x => x.startsWith('shell am start')).length, 1);
+  const ready = startup([title]);
+  await ready.run();
+  assert.equal(ready.record.firstFrame, undefined);
+});
+
+test('a stranded task still preserves both native crash signatures and the task failure', async () => {
+  for (const thread of ['Thread-6', 'RenderThread']) {
+    const report = {};
+    const shell = (...args) => {
+      if (args[1] === 'activity' && args[2] === 'activities') return 'ACTIVITY MANAGER ACTIVITIES\n' +
+        'topResumedActivity=ActivityRecord{ab u0 ' + component + ' t12}';
+      if (args[1] === 'activity' && args[2] === 'recents') return 'ACTIVITY MANAGER RECENT TASKS';
+      if (args.includes('exit-info')) return 'ApplicationExitInfo #0: ' + clean;
+      if (args.includes('events')) return [start, finish, crash].join('\n');
+      assert.ok(args.includes('--pid=' + pid));
+      return fatal.replace('Thread-6', thread);
+    };
+    await assert.rejects(expectTaskRemoved(shell, pkg, pid, {report, timeoutMs: 10}), /reader|activity/i);
+    assert.equal(report.exitFailure.foreground, component);
+    assert.equal(report.exitFailure.processExit.pid, pid);
+    assert.ok(report.exitFailure.processExit.crash.endsWith('(' + thread + ')'));
+    assert.deepEqual(report.exitFailure.processExit.events, [start, finish, crash]);
+  }
 });

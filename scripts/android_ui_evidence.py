@@ -267,6 +267,47 @@ def release_hint_evidence(directory):
     return digests
 
 
+def release_home_tree(data, directory, label):
+    # Only the final sample is eligible. An old, valid XML file cannot vouch
+    # for a failed launch, a replacement process or an empty WebView shell.
+    visit = data["launches"][label]
+    pid = data["launcher" if label == "release-relaunch" else "identity"]["pid"]
+    if "failure" in visit or visit["launch"]["pid"] != str(pid):
+        raise ValueError("failed or mismatched Android launch: " + label)
+    samples = visit["samples"]
+    if not isinstance(samples, list) or not samples:
+        raise ValueError("missing Android launch samples: " + label)
+    elapsed = 0
+    for sample in samples:
+        if type(sample["elapsedMs"]) is not int or sample["elapsedMs"] < elapsed:
+            raise ValueError("out-of-order Android launch samples: " + label)
+        elapsed = sample["elapsedMs"]
+    last = samples[-1]
+    if last["home"] is not True or last["hint"] is not False or "unavailable" in last:
+        raise ValueError("Android launch did not reach a ready home: " + label)
+    xml = (directory / (label + ".xml")).read_bytes()
+    try:
+        root = ElementTree.fromstring(xml)
+    except ElementTree.ParseError as error:
+        raise ValueError("invalid Android window tree: " + label) from error
+    nodes = [n for n in root.iter("node") if n.get("package") == data["identity"]["package"]]
+    if type(last["nodes"]) is not int or last["nodes"] != len(nodes):
+        raise ValueError("home tree and final sample disagree: " + label)
+    ready = False
+    for node in nodes:
+        labels = (node.get("text"), node.get("content-desc"))
+        if HINT in labels:
+            raise ValueError("stale Android exit hint: " + label)
+        if "文章" in labels:
+            match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+            if match:
+                left, top, right, bottom = map(int, match.groups())
+                ready |= left < right and top < bottom
+    if not ready:
+        raise ValueError("missing Android home title with nonempty bounds: " + label)
+    return sha256(xml).hexdigest()
+
+
 def release_exit(data, directory, row):
     package = data["identity"]["package"]
     original = active_task(data["initialTask"], package)
@@ -290,17 +331,5 @@ def release_exit(data, directory, row):
         windows = ("release-relaunch",)
     else:
         raise ValueError("unknown Release check: " + name)
-    trees = {}
-    for label in windows:
-        xml = (directory / (label + ".xml")).read_bytes()
-        try:
-            root = ElementTree.fromstring(xml)
-        except ElementTree.ParseError as error:
-            raise ValueError("invalid Android window tree: " + label) from error
-        labels = {node.get(key) for node in root.iter("node") if node.get("package") == package
-                  for key in ("text", "content-desc")}
-        if "文章" not in labels or HINT in labels:
-            raise ValueError("expected reader home without a stale hint: " + label)
-        trees[label] = sha256(xml).hexdigest()
-    evidence["homeTrees"] = trees
+    evidence["homeTrees"] = {label: release_home_tree(data, directory, label) for label in windows}
     return evidence

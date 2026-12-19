@@ -9,10 +9,17 @@ const {taskState, exitInfoForPid} = require('./android_task_state.cjs');
 function homeSample(xml, pkg) {
   if (xml === null) return {unavailable: 'null-root', home: false};
   const nodes = (xml.match(/<node\b[^>]*>/g) ?? []).filter(node => node.includes(' package="' + pkg + '"'));
-  const has = text => nodes.some(node => node.includes(' text="' + text + '"') || node.includes(' content-desc="' + text + '"'));
+  const label = (node, text) => node.includes(' text="' + text + '"') || node.includes(' content-desc="' + text + '"');
+  const main = nodes.find(node => node.includes(' resource-id="main"'));
+  const mainBounds = main?.match(/ bounds="([^"]+)"/)?.[1];
+  const home = nodes.some(node => {
+    if (!label(node, '文章')) return false;
+    const bounds = / bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node);
+    return bounds && Number(bounds[1]) < Number(bounds[3]) && Number(bounds[2]) < Number(bounds[4]);
+  });
   return {
     nodes: nodes.length, webview: nodes.some(node => node.includes(' class="android.webkit.WebView"')),
-    home: has('文章'), hint: has('再按一次返回键退出'),
+    mainBounds, home, hint: nodes.some(node => label(node, '再按一次返回键退出')),
   };
 }
 
@@ -26,6 +33,13 @@ async function launchHome({adb, pkg, label, record, write, screen, timeoutMs = 4
     assert.ok(focused(), 'reader lost focus during launch');
   };
   const start = performance.now();
+  const capture = async file => {
+    owner();
+    const png = screen();
+    owner();
+    await write(file, png);
+    return file;
+  };
   record.samples = [];
   try {
     record.launch = await launchReader(adb, pkg);
@@ -52,6 +66,14 @@ async function launchHome({adb, pkg, label, record, write, screen, timeoutMs = 4
         assert.deepEqual(task.recents, [task.foregroundTask]);
         return task;
       }
+      // A first empty tree may recover. Keep one separate frame, without
+      // treating the later screenshot as proof of what the XML contained.
+      if (!index && performance.now() < deadline) {
+        try { record.firstFrame = {file: await capture(label + '-first.png')}; }
+        catch (error) { record.firstFrame = {error: String(error)}; }
+        record.firstFrame.elapsedMs = Math.round(performance.now() - start);
+        owner();
+      }
       const remaining = deadline - performance.now();
       if (remaining <= 0) break;
       await sleep(Math.min(intervalMs, remaining));
@@ -66,14 +88,7 @@ async function launchHome({adb, pkg, label, record, write, screen, timeoutMs = 4
     };
     const pid = record.launch?.pid;
     if (pid) {
-      await keep('screen', async () => {
-        owner();
-        const png = screen();
-        owner();
-        const file = label + '-failure.png';
-        await write(file, png);
-        return file;
-      });
+      await keep('screen', () => capture(label + '-failure.png'));
       for (const buffer of ['crash', 'main']) {
         await keep(buffer, () => shell('logcat', '-b', buffer, '-d', '--pid=' + pid, '-v', 'threadtime'));
       }
