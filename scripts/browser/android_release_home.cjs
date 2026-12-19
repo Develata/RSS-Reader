@@ -4,7 +4,7 @@ const {setTimeout: sleep} = require('node:timers/promises');
 const {expect} = require('playwright/test');
 const {readAndroidTree} = require('./android_accessibility_tree.cjs');
 const {launchReader} = require('./android_launcher.cjs');
-const {taskState, exitInfoForPid} = require('./android_task_state.cjs');
+const {taskState, exitInfoForPid, captureFault} = require('./android_task_state.cjs');
 
 function homeSample(xml, pkg) {
   if (xml === null) return {unavailable: 'null-root', home: false};
@@ -12,14 +12,18 @@ function homeSample(xml, pkg) {
   const label = (node, text) => node.includes(' text="' + text + '"') || node.includes(' content-desc="' + text + '"');
   const main = nodes.find(node => node.includes(' resource-id="main"'));
   const mainBounds = main?.match(/ bounds="([^"]+)"/)?.[1];
-  const home = nodes.some(node => {
-    if (!label(node, '文章')) return false;
-    const bounds = / bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node);
+  const visible = value => {
+    const bounds = /^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$/.exec(value);
     return bounds && Number(bounds[1]) < Number(bounds[3]) && Number(bounds[2]) < Number(bounds[4]);
+  };
+  const collapsed = mainBounds !== undefined && !visible(mainBounds);
+  const home = !collapsed && nodes.some(node => {
+    if (!label(node, '文章')) return false;
+    return visible(node.match(/ bounds="([^"]+)"/)?.[1]);
   });
   return {
     nodes: nodes.length, webview: nodes.some(node => node.includes(' class="android.webkit.WebView"')),
-    mainBounds, home, hint: nodes.some(node => label(node, '再按一次返回键退出')),
+    mainBounds, collapsed, home, hint: nodes.some(node => label(node, '再按一次返回键退出')),
   };
 }
 
@@ -68,10 +72,18 @@ async function launchHome({adb, pkg, label, record, write, screen, timeoutMs = 4
       }
       // A first empty tree may recover. Keep one separate frame, without
       // treating the later screenshot as proof of what the XML contained.
-      if (!index && performance.now() < deadline) {
-        try { record.firstFrame = {file: await capture(label + '-first.png')}; }
-        catch (error) { record.firstFrame = {error: String(error)}; }
-        record.firstFrame.elapsedMs = Math.round(performance.now() - start);
+      // A two-node shell can be followed by a zero-height main for the
+      // rest of the launch. Keep the first such sample even if it recovers.
+      if ((!index || (sample.collapsed && !record.collapsedFrame)) && performance.now() < deadline) {
+        const name = label + (index ? '-collapsed' : '-first');
+        const frame = {sample: index};
+        if (!index) record.firstFrame = frame;
+        if (sample.collapsed) record.collapsedFrame = frame;
+        try {
+          if (index) await write(name + '.xml', xml);
+          frame.file = await capture(name + '.png');
+        } catch (error) { frame.error = String(error); }
+        frame.elapsedMs = Math.round(performance.now() - start);
         owner();
       }
       const remaining = deadline - performance.now();
@@ -93,6 +105,7 @@ async function launchHome({adb, pkg, label, record, write, screen, timeoutMs = 4
         await keep(buffer, () => shell('logcat', '-b', buffer, '-d', '--pid=' + pid, '-v', 'threadtime'));
       }
       await keep('exitInfo', () => exitInfoForPid(shell, pkg, pid));
+      captureFault(shell, pkg, pid, failure);
     }
     await keep('task', () => taskState(shell, pkg));
     await keep('processes', () => shell('ps', '-A', '-o', 'PID,NAME').split(/\r?\n/)

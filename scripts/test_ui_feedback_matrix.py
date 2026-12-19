@@ -496,6 +496,8 @@ class WorkflowResultsTests(unittest.TestCase):
                 ("native exit", {"exitInfo": info.replace("1 (EXIT_SELF)", "5 (APP CRASH(NATIVE))")}),
                 ("nonzero", {"exitInfo": info.replace("status=0", "status=11")}),
                 ("FORTIFY", {"crash": "F libc: FORTIFY: pthread_mutex_lock called on a destroyed mutex"}),
+                ("fault stack with missing signal log", {"nativeFault": {"thread": "RenderThread"}}),
+                ("failed stack capture with missing signal log", {"nativeFaultError": "native stack unavailable"}),
                 # Both observed faults must override a superficially clean system exit independently.
                 ("HWUI without FORTIFY", {"crash": "F libc: Fatal signal 11 (SIGSEGV), fault addr 0x40 "
                                                    "in tid 20227 (RenderThread)"}),
@@ -590,6 +592,7 @@ class WorkflowResultsTests(unittest.TestCase):
                 ("no samples", lambda r: r.update(samples=[])),
                 ("shell only", lambda r: r["samples"][-1].update(home=False)),
                 ("tree mismatch", lambda r: r["samples"][-1].update(nodes=4)),
+                ("collapsed main", lambda r: r["samples"][-1].update(mainBounds="[22,158][1061,158]")),
                 ("stale hint", lambda r: r["samples"][-1].update(hint=True)),
                 ("no tree", lambda r: r["samples"][-1].update(unavailable="null-root")),
                 ("time reversed", lambda r: r["samples"].insert(0, {"home": False, "elapsedMs": 40})),
@@ -601,6 +604,19 @@ class WorkflowResultsTests(unittest.TestCase):
                     self.write("ANDROIDREL", release)
                     rows = self.receipt("android")["workflows"]
                     self.assertEqual({key for key, row in rows.items() if row["status"] == "invalid"}, affected)
+
+    def test_release_title_cannot_outvote_a_collapsed_main_in_both_sources(self):
+        self.cases = {"B09": self.matrix["B09"]}
+        for bounds, expected in [("[22,158][1061,158]", "invalid"), ("[22,158][1061,1200]", "passed")]:
+            with self.subTest(bounds=bounds):
+                home, release = self.android_exit_reports()
+                launch = release["launches"]["release-home"]
+                launch["samples"][0].update(mainBounds=bounds, nodes=2)
+                self.write("ANDROIDHOME", home)
+                xml = self.write("ANDROIDREL", release).parent / "release-home.xml"
+                main = f'<node package="{release["identity"]["package"]}" resource-id="main" bounds="{bounds}"/>'
+                xml.write_text(xml.read_text().replace("</hierarchy>", main + "</hierarchy>"))
+                self.assertEqual(self.receipt("android")["workflows"]["B09"]["status"], expected)
 
     def test_search_tap_needs_focus_trusted_touch_and_one_in_place_transition(self):
         cases = self.matrix

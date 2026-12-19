@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {launchHome} = require('./android_release_home.cjs');
-const {expectTaskRemoved} = require('./android_task_state.cjs');
+const {expectTaskRemoved, captureFault} = require('./android_task_state.cjs');
 
 const pkg = 'io.github.develata.rssreader';
 const pid = 3187;
@@ -16,7 +16,7 @@ const previousExit = `timestamp=2026-12-18 00:58:59.811 pid=2968 realUid=10148\n
 
 const clean = `timestamp=2026-12-18 00:59:11.954 pid=${pid} realUid=10148\n  process=${pkg} reason=1 (EXIT_SELF) status=0`;
 
-async function collect(events, info, native) {
+async function collect(events, info, native, debuggerd) {
   let samples = 0;
   const shell = (...args) => {
     if (args[0] === 'dumpsys') {
@@ -35,6 +35,11 @@ async function collect(events, info, native) {
       assert.ok(!args.some(arg => arg.startsWith('--pid')));
       return [crash, start, finish, crash.replace(pkg, pkg + '.other'), ...events, death]
         .map(line => '12-18 00:59:11.954   553  3412 I ' + line).join('\r\n');
+    }
+    if (args.includes('DEBUG:F')) {
+      assert.ok(args.includes('crash') && !args.includes('--pid=' + pid));
+      if (debuggerd instanceof Error) throw debuggerd;
+      return debuggerd;
     }
     assert.ok(args.includes('crash') && args.includes('--pid=' + pid));
     return '--------- beginning of crash\r\n' + native;
@@ -61,6 +66,41 @@ test('old and unrelated crashes do not attach to a clean exit', async () => {
   assert.deepEqual(await collect([], clean, ''), {
     pid, events: [start, finish, death], exitInfo: clean, crash: '',
   });
+});
+
+test('the reporter PID differs from the faulting app for both native exit signatures', async () => {
+  for (const [thread, addr, frame] of [
+    ['RenderThread', '40', '/system/lib64/libhwui.so (android::uirenderer::WebViewFunctorManager::destroyFunctor(int)+76)'],
+    ['Thread-6', '0', '/product/app/webview/webview.apk!libwebviewchromium.so (offset 0xd18000)'],
+  ]) {
+    const signal = fatal.replace(' in tid', ', code 1 (SEGV_MAPERR), fault addr 0x' + addr + ' in tid')
+      .replace('Thread-6', thread) + ', pid 3187 (elata.rssreader)';
+    const log = '12-18 00:59:11.949  3407  3407 F DEBUG   : ';
+    const head = log + 'pid: 3187, tid: 3204, name: ' + thread + '  >>> ' + pkg + ' <<<';
+    const error = log + 'signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x' + addr.padStart(16, '0');
+    const top = log + '      #00 pc 00000000004e57f8  ' + frame;
+    const dump = [head, error, top].join('\n');
+    const run = lines => {
+      const record = {crash: signal};
+      captureFault(() => lines, pkg, pid, record);
+      return record.nativeFault;
+    };
+    const result = await collect([crash], clean, signal,
+      [dump, signal, head, error, top.replaceAll('3407', '3550').replace(frame, 'foreign'), top].join('\r\n'));
+    assert.equal(result.nativeFault.tid, 3204);
+    assert.equal(result.nativeFault.thread, thread);
+    assert.equal(result.nativeFault.frame, '#00 pc 00000000004e57f8  ' + frame);
+    assert.equal(result.crash, signal);
+    for (const other of [dump.replace('tid: 3204', 'tid: 3205'), dump.replace(pkg, pkg + '.other'),
+      dump.replace('pid: 3187', 'pid: 3188'), dump.replace(error, error + '1'),
+      dump.replace(error, ''), dump.replace(top, head.replace(pkg, 'other') + '\n' + top)]) {
+      assert.equal(run(signal + '\n' + other), undefined);
+    }
+    assert.equal(run(dump + '\n' + signal), undefined);
+    const missing = await collect([crash], clean, signal, Error('log unavailable'));
+    assert.equal(missing.crash, signal);
+    assert.match(missing.nativeFaultError, /unavailable/);
+  }
 });
 
 const component = pkg + '/dev.dioxus.main.MainActivity';
@@ -188,6 +228,20 @@ test('a missing first frame cannot cause a relaunch or save another foreground w
   const ready = startup([title]);
   await ready.run();
   assert.equal(ready.record.firstFrame, undefined);
+});
+
+test('a later collapsed main keeps its own tree and frame before recovery', async () => {
+  const main = '<node package="' + pkg + '" resource-id="main" bounds="[22,158][1061,158]" />';
+  const {run, files, record, calls} = startup([root, root + main, root + main + title, title]);
+  await run();
+  assert.equal(files['test-first.xml'], '<hierarchy>' + root + '</hierarchy>');
+  assert.equal(files['test-collapsed.xml'], '<hierarchy>' + root + main + '</hierarchy>');
+  assert.equal(files['test.xml'], '<hierarchy>' + title + '</hierarchy>');
+  assert.equal(record.collapsedFrame.sample, 1);
+  assert.equal(record.collapsedFrame.file, 'test-collapsed.png');
+  assert.equal(files[record.collapsedFrame.file], 'png');
+  assert.equal(record.samples.length, 4);
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
 });
 
 test('a stranded task still preserves both native crash signatures and the task failure', async () => {

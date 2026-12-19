@@ -1,9 +1,8 @@
 """Cross-check successful Android assertions against their recorded inputs and outcomes."""
-from hashlib import sha256
 import math
 import re
+from hashlib import sha256
 from xml.etree import ElementTree
-
 
 HINT = "再按一次返回键退出"
 
@@ -162,9 +161,9 @@ def search_tap(data):
             during_touch = False
         if event["type"] == "contextmenu" or (event["type"] == "selectionchange" and event["selected"]):
             raise ValueError("context menu or selection cancelled the tap")
-        if during_touch and event["type"] == "pointermove" and event["id"] == down["id"]:
-            if math.dist(origin, touch_point(event)) > 8:
-                raise ValueError("pointer moved outside the tap radius")
+        if (during_touch and event["type"] == "pointermove" and event["id"] == down["id"]
+                and math.dist(origin, touch_point(event)) > 8):
+            raise ValueError("pointer moved outside the tap radius")
     if any(e["bars"] != "visible" for e in (escape, down, up, click)) or any(
         e["bars"] != "hidden" or e["search"] or abs(e["scroll"] - down["scroll"]) > 1
         for e in (change, events[-1])
@@ -196,7 +195,7 @@ def removed(state, data, task, *, relaunched=False):
         raise ValueError("wrong Android process for this exit")
     pkg = re.escape(package)
     events = record["events"]
-    if not isinstance(events, list):
+    if not isinstance(events, list) or not events:
         raise ValueError("missing Android process history")
     if any(event.startswith(("am_crash:", "am_anr:")) for event in events):
         raise ValueError(f"Android reported a crash or ANR during exit of PID {pid}")
@@ -212,8 +211,8 @@ def removed(state, data, task, *, relaunched=False):
     if (len(re.findall(r"\bpid=", info)) != 1 or not re.search(rf"\bpid={pid} realUid={match[1]}\b", info)
             or not re.search(rf"\bprocess={pkg} reason=1 \(EXIT_SELF\).*? status=0\b", info)):
         raise ValueError(f"missing or abnormal ApplicationExitInfo for PID {pid}")
-    if record["crash"] != "":
-        raise ValueError(f"nonempty Android crash buffer for PID {pid} (including FORTIFY)")
+    if record["crash"] != "" or "nativeFault" in record or "nativeFaultError" in record:
+        raise ValueError(f"Android crash evidence for PID {pid} (including FORTIFY)")
     return {"pid": pid, "task": task, "exitInfoSha256": sha256(info.encode()).hexdigest()}
 
 
@@ -293,16 +292,25 @@ def release_home_tree(data, directory, label):
     nodes = [n for n in root.iter("node") if n.get("package") == data["identity"]["package"]]
     if type(last["nodes"]) is not int or last["nodes"] != len(nodes):
         raise ValueError("home tree and final sample disagree: " + label)
+
+    def visible(bounds):
+        match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+        if not match:
+            return False
+        left, top, right, bottom = map(int, match.groups())
+        return left < right and top < bottom
+
+    main = next((n.get("bounds") for n in nodes if n.get("resource-id") == "main"), None)
+    if (main != last.get("mainBounds") or last.get("collapsed")
+            or (main is not None and not visible(main))):
+        raise ValueError("collapsed or inconsistent Android main area: " + label)
     ready = False
     for node in nodes:
         labels = (node.get("text"), node.get("content-desc"))
         if HINT in labels:
             raise ValueError("stale Android exit hint: " + label)
         if "文章" in labels:
-            match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
-            if match:
-                left, top, right, bottom = map(int, match.groups())
-                ready |= left < right and top < bottom
+            ready |= visible(node.get("bounds", ""))
     if not ready:
         raise ValueError("missing Android home title with nonempty bounds: " + label)
     return sha256(xml).hexdigest()

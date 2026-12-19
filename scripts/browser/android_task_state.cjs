@@ -41,6 +41,53 @@ function crashLog(shell, pid) {
     .split(/\r?\n/).filter(line => !line.startsWith('--------- beginning of ')).join('\n').trim();
 }
 
+// debuggerd writes the stack under its own PID. Start at the exact application
+// fatal line (including timestamp), then follow only that crash's reporter.
+function nativeFault(shell, pkg, pid, crash) {
+  const fatal = crash?.split(/\r?\n/).find(line => line.includes('Fatal signal 11 (SIGSEGV)'));
+  const signal = fatal?.match(/fault addr (0x[\da-f]+) in tid (\d+) \(([^)]+)\), pid (\d+) /i);
+  if (!signal || signal[4] !== String(pid)) return;
+  const [, address, tid, thread] = signal;
+  const lines = shell('logcat', '-b', 'crash', '-d', '-v', 'threadtime', '-s', 'libc:F', 'DEBUG:F')
+    .split(/\r?\n/);
+  const start = lines.indexOf(fatal);
+  if (start < 0) return;
+  let reporter, matchedSignal = false;
+  for (const line of lines.slice(start + 1)) {
+    const entry = line.match(/^\S+\s+\S+\s+(\d+)\s+(\d+)\s+F DEBUG\s*:\s*(.*)$/);
+    if (!entry) continue;
+    const writer = entry[1] + '/' + entry[2], message = entry[3];
+    if (!reporter) {
+      const header = message.match(/^pid: (\d+), tid: (\d+), name: (.+?)\s+>>> (.+) <<</);
+      if (header && header[1] === String(pid) && header[2] === tid && header[3] === thread && header[4] === pkg) {
+        reporter = writer;
+      }
+      continue;
+    }
+    if (writer !== reporter) continue;
+    if (/^(?:pid:|\*\*\*)/.test(message)) return;
+    if (message.startsWith('signal ')) {
+      const fault = message.match(/^signal 11 \(SIGSEGV\).*fault addr (0x[\da-f]+)\b/i);
+      if (!fault || BigInt(fault[1]) !== BigInt(address)) return;
+      matchedSignal = true;
+    }
+    if (/^#00 pc /.test(message)) {
+      if (matchedSignal) return {tid: Number(tid), thread, address, frame: message};
+      return;
+    }
+  }
+}
+
+function captureFault(shell, pkg, pid, record) {
+  try {
+    const fault = nativeFault(shell, pkg, pid, record.crash);
+    if (fault) record.nativeFault = fault;
+  } catch {
+    // Never include unfiltered logcat output from an exception.
+    record.nativeFaultError = 'native stack unavailable';
+  }
+}
+
 async function expectTaskRemoved(shell, pkg, rawPid, {report, timeoutMs = 8000} = {}) {
   const pid = Number(rawPid);
   assert.ok(Number.isSafeInteger(pid) && pid > 0);
@@ -59,7 +106,9 @@ async function expectTaskRemoved(shell, pkg, rawPid, {report, timeoutMs = 8000} 
       await sleep(250);
       exitInfo = exitInfoForPid(shell, pkg, pid);
     }
-    return {...observed, processExit: {pid, exitInfo, events: processEvents(shell, pkg, pid), crash: crashLog(shell, pid)}};
+    const processExit = {pid, exitInfo, events: processEvents(shell, pkg, pid), crash: crashLog(shell, pid)};
+    captureFault(shell, pkg, pid, processExit);
+    return {...observed, processExit};
   } catch (error) {
     // Never let a missing system record prevent collecting a native crash before uninstall.
     if (report) {
@@ -71,9 +120,10 @@ async function expectTaskRemoved(shell, pkg, rawPid, {report, timeoutMs = 8000} 
       keep('crash', () => crashLog(shell, pid));
       keep('events', () => processEvents(shell, pkg, pid));
       keep('exitInfo', () => exitInfoForPid(shell, pkg, pid));
+      captureFault(shell, pkg, pid, failure.processExit);
     }
     throw error;
   }
 }
 
-module.exports = { taskState, expectTaskRemoved, exitInfoForPid };
+module.exports = { taskState, expectTaskRemoved, exitInfoForPid, captureFault };
