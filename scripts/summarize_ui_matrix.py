@@ -1,13 +1,13 @@
 """Replay each host's archived evidence and reconcile it with its original workflow table."""
 import argparse
-from collections import Counter
-from hashlib import sha256
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
+from collections import Counter
+from hashlib import sha256
+from pathlib import Path
 
 from check_ui_feedback_matrix import ROOT, grade, load_matrix
 
@@ -29,7 +29,7 @@ def replay(cases, entries, commit, host, directory, run_id):
         actual = grade(cases, entries, host, directory, commit)
         sources, recorded = receipt["sources"], receipt["workflows"]
         if not isinstance(sources, dict) or not isinstance(recorded, dict):
-            raise ValueError("malformed receipt")
+            raise TypeError("malformed receipt")
         if set(sources) - set(actual["sources"]) or set(recorded) != set(cases):
             raise ValueError("unexpected sources or workflow inventory")
         changed = sorted(key for key, data in actual["sources"].items() if sources.get(key) != data)
@@ -45,6 +45,12 @@ def replay(cases, entries, commit, host, directory, run_id):
                 metadata.setdefault("differences", {})[key] = sorted(set(mismatch)) or ["workflow"]
                 row = {**row, "status": "invalid", "replayedStatus": row["status"]}
             rows[key] = row
+        if host == "android" and rows.get("B09", {}).get("status") == "passed":
+            # Use only the reconciled observation. Never promote an old or mismatched transcript.
+            observations = actual["sources"].get("ANDROIDREL", {}).get("observations", {})
+            hint = observations.get("release-first-back-shows-exit-hint", {})
+            if "firstInstall" in hint:
+                metadata["firstInstallScreen"] = hint["firstInstall"]["screen"]
     except (OSError, ValueError, TypeError, AttributeError, KeyError) as error:
         metadata["error"] = str(error)
         status = "missing" if isinstance(error, FileNotFoundError) else "invalid"
@@ -97,6 +103,14 @@ def main():
         print(f"| {host} | {data['counts'].get('passed', 0)} | {'、'.join(issues) or '—'} |")
         if "error" in data:
             print(host, data["error"], file=sys.stderr)
+    if "B09" in report["workflows"]:
+        screen = report["hosts"]["android"].get("firstInstallScreen")
+        description = {
+            "empty-library": "识别到单个标题和空库提示",
+            "repeated-title": "标题重复，需排查重影",
+            "unconfirmed": "未确认标题和空库提示",
+        }.get(screen, "缺少可复核的全新安装记录")
+        print(f"\nAndroid 首次返回前的首页 OCR 显示「{description}」（单列）。")
     if report["external"]:
         print("\n独立工作流另验 " + "、".join(report["external"]))
     print("\n实机单列 " + "、".join(report["manual"]))

@@ -13,6 +13,7 @@ from android_search_timing import search_timing
 from android_ui_evidence import release_hint_evidence
 from check_ui_feedback_matrix import SOURCES, expand, grade, load_matrix, run
 from macos_ui_evidence import PRESET, settings_digests
+from summarize_ui_matrix import replay
 
 
 class WorkflowResultsTests(unittest.TestCase):
@@ -455,6 +456,16 @@ class WorkflowResultsTests(unittest.TestCase):
             self.assertEqual(graded["workflows"]["B09"]["status"], "passed")
             observations = graded["sources"]["ANDROIDREL"]["observations"]
             self.assertEqual(observations["release-first-back-shows-exit-hint"]["firstInstall"]["screen"], result)
+            (self.root / "workflow-results.json").write_text(json.dumps(graded))
+            meta, rows = replay(self.cases, set(), self.commit, "android", self.root, None)
+            self.assertEqual(meta["firstInstallScreen"], result)
+            self.assertEqual(meta["counts"], {"passed": 1})
+            self.assertEqual(rows, graded["workflows"])
+        # A valid-looking replacement transcript must not supply a fresh screen observation.
+        transcript.write_text("文章 0 篇\n" + empty)
+        meta, rows = replay(self.cases, set(), self.commit, "android", self.root, None)
+        self.assertEqual(rows["B09"]["status"], "invalid")
+        self.assertNotIn("firstInstallScreen", meta)
         missing = deepcopy(release)
         frame = missing["launches"]["release-home"]["earlyFrame"]
         del frame["file"]
