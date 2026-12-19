@@ -579,7 +579,7 @@ class WorkflowResultsTests(unittest.TestCase):
         self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], "invalid")
         base = dict(article="reader:100", ready="true", bars="visible", scroll=1300, search=False)
         point = dict(base, paragraph=True, pointer="touch", trusted=True, selected=False, id=6, focus="toggle-search",
-                     x=196.55, y=365.2, hitParagraph=True, primary=True, button=0, modified=False)
+                     x=196.55, y=365.2, hitParagraph=True, primary=True, button=0, modified=False, overlays=[])
         events = [dict(base, type="start"), dict(base, type="escape", search=True, focus="INPUT"),
                   dict(point, type="pointerdown", time=47692, now=47958.8), dict(point, type="pointerup", time=48142),
                   dict(point, type="click", time=48142, now=48437.7, focus="reader-shortcut-scope", detail=1),
@@ -588,6 +588,7 @@ class WorkflowResultsTests(unittest.TestCase):
         # event gap cannot explain a transition, even if a report claims one.
         for index, change in [(0, {}), (2, {"focus": "INPUT"}), (2, {"paragraph": False}), (3, {"id": 8}),
                               (2, {"primary": False}), (2, {"modified": True}), (2, {"button": 1}),
+                              (3, {"modified": True}), (4, {"modified": True}),
                               (2, {"hitParagraph": False}), (3, {"time": 48143}), (3, {"time": 47691}),
                               (3, {"type": "pointercancel"}), (4, {"trusted": False}), (4, {"detail": 2}),
                               (4, {"id": 7}), (4, {"x": None}),
@@ -601,6 +602,26 @@ class WorkflowResultsTests(unittest.TestCase):
                 report["searchTap"] = {"width": 393, "events": trace}
                 self.write("ANDROIDREADER", report)
                 self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], "invalid" if change else "passed")
+
+        # A later hidden state cannot rescue an obstructed touch or a tap cancelled by toolbar focus.
+        for index in (2, 3, 4):
+            for overlays in (None, ["app-nav-search"], ["DIALOG"]):
+                with self.subTest(boundary=index, overlays=overlays):
+                    trace = events.copy()
+                    trace[index] = {**trace[index], "overlays": overlays}
+                    if overlays is None:
+                        del trace[index]["overlays"]
+                    report["searchTap"] = {"width": 393, "events": trace}
+                    self.write("ANDROIDREADER", report)
+                    self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], "invalid")
+        for at, focus, expected in [(2, "toggle-search", "passed"), (3, "toggle-search", "invalid"),
+                                    (4, "toggle-search", "invalid"), (5, "toggle-search", "invalid"),
+                                    (4, "reader-shortcut-scope", "passed")]:
+            with self.subTest(focus_at=at, focus=focus):
+                event = dict(base, type="focusin", focus=focus)
+                report["searchTap"] = {"width": 393, "events": events[:at] + [event] + events[at:]}
+                self.write("ANDROIDREADER", report)
+                self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], expected)
 
         # Returning focus can scroll the reader even when the test later re-centers it.
         for offset, expected in [(1, "passed"), (-334.545, "invalid"), (float("nan"), "invalid")]:

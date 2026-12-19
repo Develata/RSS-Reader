@@ -128,8 +128,10 @@ def search_tap(data):
         y = event.get("scroll")
         if type(y) not in (int, float) or not math.isfinite(y) or abs(y - escape["scroll"]) > 1:
             raise ValueError("search dismissal moved the reading position")
-    if down["primary"] is not True or down["button"] != 0 or down["modified"] is not False:
-        raise ValueError("expected an unmodified primary touch")
+    if down["primary"] is not True or down["button"] != 0:
+        raise ValueError("expected a primary touch")
+    if any(e.get("overlays") != [] or e.get("modified") is not False for e in (down, up, click)):
+        raise ValueError("expected unobstructed, unmodified Android touch boundaries")
     if click["detail"] != 1 or any(
         type(e["id"]) is not int or e["id"] != down["id"] or e["hitParagraph"] is not True
         or e["trusted"] is not True or e["pointer"] != "touch" or e["paragraph"] is not True
@@ -154,6 +156,8 @@ def search_tap(data):
     change = actions[4]
     during_touch = True
     for event in events[events.index(down) + 1:events.index(change)]:
+        if event["type"] == "focusin" and event.get("focus") == "toggle-search":
+            raise ValueError("search button regained focus during tap or pending toolbar change")
         if event is click:
             during_touch = False
         if event["type"] == "contextmenu" or (event["type"] == "selectionchange" and event["selected"]):
