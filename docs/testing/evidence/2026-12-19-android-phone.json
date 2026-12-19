@@ -1,0 +1,357 @@
+{
+  "date": "2026-12-19",
+  "candidate": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+  "tree": "d82f2c683a875718a5f18230054f0ca44eb1111f",
+  "regressionCommits": [
+    "3241c48ae854226a20c4531a176ad7a083dbe97e"
+  ],
+  "testedModules": {
+    "reader_controls_scenarios.cjs": "defe8868d0d376262e4445bf2ebc2d293f4379165e988aec521786b63944c537",
+    "android_search_tap.cjs": "c4510907cbe7daf2fbdc2ae3c432f3a4cc61fde6d1e39cccaa85f74c22f9951e"
+  },
+  "remoteAtCheck": {
+    "number": 85,
+    "state": "open",
+    "merged": false,
+    "draft": true,
+    "base_sha": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+    "head": "codex/ui-experience-acceptance",
+    "head_sha": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "merge_commit_sha": "7c2dc3498ca41c8043ca9bcf7e69b0529253cd9d"
+  },
+  "archive": {
+    "name": "RSS-Reader-ce7818ea-android-phone-20261219.zip",
+    "bytes": 1262800,
+    "sha256": "f3456e5059ee3117760728c1525aaf7c557cca415c999bf36fae3844123377f1",
+    "files": 77,
+    "checksums": 76,
+    "verdictSha256": "6849cb9348c4b85157e810837158c52791ce8b34706430d8f5fe60bf0a0668c2",
+    "replay": "byte-identical"
+  },
+  "physical": {
+    "host": "Windows",
+    "model": "Xiaomi 2201123C",
+    "android": 15,
+    "api": 35,
+    "webView": "157.0.8103.50",
+    "packages": {
+      "commit": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+      "libmain": "d0d92141fed557cfe3775990ec5d61f34d11e3ccedd260cf83958fef9b96904a",
+      "abi": "arm64-v8a",
+      "packages": {
+        "release": {
+          "id": "io.github.develata.rssreader.fieldce78r8",
+          "label": "RSSR Exit 78",
+          "sha256": "56f7f4b7b6cf3d69359f97a669a7b8ff6144dd0e629fc03aa03d800058df5008",
+          "assets": 2,
+          "debuggable": false
+        },
+        "debug": {
+          "id": "io.github.develata.rssreader.fieldce78",
+          "label": "RSSR Test 78",
+          "sha256": "411b8455654ccce0dfb9fa8a2b5faee4d659c675c73071baf8e169ea9799083f",
+          "assets": 0,
+          "debuggable": true
+        }
+      },
+      "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+    },
+    "return": {
+      "file": "rssr-ce7818ea-phys-v2.tar.gz",
+      "bytes": 29908,
+      "sha256": "ba8660b8b7a17351f2d4a543bb596c17ead317d42b2baef4942b7f77aaf79da8",
+      "selectedTexts": 48,
+      "windowsArchives": [
+        {
+          "name": "rssr-ce7818ea-physical-exit-01.zip",
+          "sha256": "879cb930f2e8577d61ab783bae1f957d5f15a53a427a9a573dbb299d750c872d"
+        },
+        {
+          "name": "rssr-ce7818ea-physical-b08-01.zip",
+          "sha256": "6ba8626b671fa6f05526e7e20230fafafb2ef38e0f56b99fbb6b820b6505e581"
+        },
+        {
+          "name": "rssr-ce7818ea-b08-diagnosis-01.zip",
+          "sha256": "33bb0893df6658aa584d4f95476b8f931f09aa7cf1bc3eb5a81d84e7c8d1b608"
+        }
+      ],
+      "windowsOnly": {
+        "xml": 14,
+        "hintScreenshots": 2,
+        "ocr": "再按一次返回键退出"
+      }
+    },
+    "startup": {
+      "cold": 6,
+      "packageNodesBySample": [
+        2,
+        33
+      ],
+      "hotSamePidAndTask": 2,
+      "hotNodesFirstSample": 33,
+      "readyTimeIncludesHierarchyDump": true,
+      "persistentUnready": 0
+    },
+    "exit": {
+      "passed": 6,
+      "tested": 6,
+      "allExitSelfStatusZero": true,
+      "observedNativeCrashes": 0,
+      "anr": 0,
+      "fullB09ToB11": false,
+      "receiptsSha256": "390b50efb2440ad71804e80c6d29b10e5d00c8683eeca3a7e3629be037754872",
+      "trials": [
+        {
+          "mode": "resume",
+          "pid": 20011,
+          "task": 6997,
+          "exitInfoSha256": "f5d24ee67ec8559a38b748362516d23e1fbbbca9e9232cba5406224592ef4647",
+          "readyMs": 7119,
+          "resumedMs": 4088
+        },
+        {
+          "mode": "rapid",
+          "pid": 14220,
+          "task": 6998,
+          "exitInfoSha256": "9798b9e00c9408f1226f44b00b7e2f1f6150a43c598e1dec514ff2c27fc93382",
+          "readyMs": 11703,
+          "resumedMs": null
+        },
+        {
+          "mode": "confirm",
+          "pid": 16905,
+          "task": 6999,
+          "exitInfoSha256": "976f325dc5f39768a033f4a70923c96f5acd8ae0b36949eb68b3bd76fd182983",
+          "readyMs": 6726,
+          "resumedMs": null
+        },
+        {
+          "mode": "resume",
+          "pid": 2263,
+          "task": 7000,
+          "exitInfoSha256": "c27b4fad069b2dce0ae8ac5779fc7a0b6aaec78fbe98f2178884b6399f5b765e",
+          "readyMs": 7023,
+          "resumedMs": 3320
+        },
+        {
+          "mode": "rapid",
+          "pid": 3455,
+          "task": 7001,
+          "exitInfoSha256": "3c817cd5df16d0d7284e960d29d5e2753284ac80f3db2f3612bea4c5d402c305",
+          "readyMs": 6869,
+          "resumedMs": null
+        },
+        {
+          "mode": "confirm",
+          "pid": 3952,
+          "task": 7002,
+          "exitInfoSha256": "74a086b5e47781d02e0e4a3f069ff3bb95459a7713ee8e1036a9eb9b209ef138",
+          "readyMs": 6821,
+          "resumedMs": null
+        }
+      ]
+    },
+    "seed": {
+      "firstAttempt": "truncated before launch at first 0x1a",
+      "expectedBytes": 1273856,
+      "actualBytes": 8137,
+      "secondAttempt": "base64 and verified before launch",
+      "sha256": "7023a141722ecf295a31f17edf31ec0a036afe18f39b437623310df44f482f32"
+    },
+    "reader": {
+      "article": "reader:100",
+      "paragraphIndexZeroBased": 8,
+      "original": {
+        "sha256": "3348b8d13e6bf3a0f06fd392252a2fbb4f0af1c407409c69b4686c0450343f34",
+        "pid": 4375,
+        "passed": 5,
+        "width": 392,
+        "escapeToDownMs": 94.0,
+        "downToClickMs": 0.0,
+        "scrollDelta": 0.0,
+        "initialOffset": 298.18182373046875,
+        "downOffset": 0,
+        "aim": null,
+        "escapeKeys": [
+          "escape"
+        ]
+      },
+      "updated": {
+        "sha256": "59f2182597afff7bce7c5074a58bc7390fe247be679eae58d24de15cc2eb9d57",
+        "pid": 4375,
+        "passed": 5,
+        "width": 392,
+        "escapeToDownMs": 732.0,
+        "downToClickMs": 0.3,
+        "scrollDelta": 0.0,
+        "initialOffset": 298.18182373046875,
+        "downOffset": 0,
+        "aim": {
+          "layout": {
+            "x": 196.3636417388916,
+            "y": 546.0852355957031
+          },
+          "viewport": {
+            "left": 0,
+            "top": 0,
+            "width": 392.7272644042969,
+            "height": 818.1818237304688,
+            "scale": 1
+          },
+          "cdp": {
+            "x": 196.3636417388916,
+            "y": 546.0852355957031
+          }
+        },
+        "escapeKeys": [
+          "escape",
+          "escape-up"
+        ]
+      },
+      "diagnosticTraces": {
+        "count": 16,
+        "withPointer": 12,
+        "categories": {
+          "accepted": 8,
+          "missed-html": 2,
+          "no-observed-keydown": 1,
+          "keyup-only": 2,
+          "prehide-key-only": 1,
+          "search-still-open": 1,
+          "click-changed-paragraph": 1
+        },
+        "evidenceByCategory": {
+          "accepted": [
+            "touch-cdp-01/trace-01.json",
+            "b08-probe-01/trace-04.json",
+            "b08-v2-01/trace-02.json",
+            "b08-v2-01/trace-03.json",
+            "b08-v2-01/trace-04.json",
+            "b08-v2-02/trace-01.json",
+            "b08-v2-02/trace-02.json",
+            "b08-v2-02/trace-03.json"
+          ],
+          "missed-html": [
+            "touch-cdp-01/trace-02.json",
+            "b08-probe-01/trace-03.json"
+          ],
+          "no-observed-keydown": [
+            "touch-system-01/trace-01.json"
+          ],
+          "keyup-only": [
+            "b08-probe-01/trace-01.json",
+            "b08-v2-01/trace-01.json"
+          ],
+          "prehide-key-only": [
+            "b08-probe-01/trace-02.json"
+          ],
+          "search-still-open": [
+            "b08-probe-01/trace-05.json"
+          ],
+          "click-changed-paragraph": [
+            "b08-offset-01/trace-01.json"
+          ]
+        },
+        "fieldDriverAcceptedSubset": {
+          "systemAfterImeDismissed": 1,
+          "cdpSettled": 1,
+          "cdpImmediateWithOffsetZeroAtDown": 4
+        }
+      },
+      "separateOpenSearchControl": {
+        "sha256": "61925da9a4c081d9349eb37e65d319947a16f3b29ff049761c14bcebb4eb366b",
+        "pid": 4375,
+        "aim": {
+          "layout": {
+            "x": 196.3636417388916,
+            "y": 546.0852355957031
+          },
+          "viewport": {
+            "left": 0,
+            "top": 298.18182373046875,
+            "width": 392.7272644042969,
+            "height": 520,
+            "scale": 1
+          },
+          "cdp": {
+            "x": 196.3636417388916,
+            "y": 247.90341186523438
+          }
+        },
+        "downY": 546.0852661132812,
+        "clickY": 546,
+        "scrollDelta": 0.0,
+        "searchOpen": true,
+        "bars": "visible",
+        "b08Rejected": "expected Escape, one complete touch and one click"
+      },
+      "observedValidTapWithoutHide": 0,
+      "postDismissalDuringNonzeroOffsetVerified": false,
+      "searchInputTotals": {
+        "withPointerDown": 15,
+        "keyOnly": 4,
+        "eligibleSearchTaps": 10,
+        "eligibleTapsHidingBothBars": 10
+      }
+    }
+  },
+  "newLocalChecks": {
+    "node": "22.24.0",
+    "playwright": "1.64.1",
+    "browser": "Chrome 159.0.8154.110",
+    "nodeTests": {
+      "baselineReader": 22,
+      "newFailuresBeforeChange": 2,
+      "readerAfter": 24,
+      "totalIncludingAndroidTaskAndLauncher": 35
+    },
+    "pythonTests": {
+      "matrix": 35,
+      "summary": 4,
+      "workflowDefinitions": 66,
+      "literalEntries": 74
+    },
+    "web": {
+      "passed": 16,
+      "widths": [
+        1280,
+        390
+      ],
+      "reportSha256": "cbde389a3dfc5d8d603dc0592d5cda34808ac2d532d3224f2617a52fc2c37ea3"
+    },
+    "emulator": {
+      "passed": 9,
+      "b08": "passed",
+      "api": 35,
+      "webView": "133.0.6943.137",
+      "widths": [
+        393
+      ],
+      "apkSha256": "2ae8a8f4a1d8d88ab318fc45780b211b7ee488369fd1748a4fd12f83c803bdad",
+      "reportSha256": "e8ef38638770763a7b7bf71a2dfd99b556a48acf81a2287ef6dd2130ced7e486"
+    }
+  },
+  "historicalReplay": {
+    "commit": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+    "passed": 60,
+    "hosts": {
+      "web": 40,
+      "pages": 1,
+      "macos": 2,
+      "linux": 2,
+      "android": 11,
+      "windows": 4
+    },
+    "sameBytes": true,
+    "proofSha256": "137720e5b94783abe874251e696b080733a4d23d0c057bb32b3e5869e5318467",
+    "newSixHostRun": false
+  },
+  "manual": {
+    "H01": "not run",
+    "H02": "not run",
+    "H03": "not run",
+    "H04": "not run",
+    "H05": "not run",
+    "H06": "not run"
+  }
+}
