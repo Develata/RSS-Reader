@@ -1,0 +1,554 @@
+{
+  "date": "2026-12-19",
+  "candidate": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+  "tree": "d82f2c683a875718a5f18230054f0ca44eb1111f",
+  "base": "ce0c7e02b32566fcf4c98832b321b45e43ab5a3a",
+  "regressionCommits": [
+    "d6a460c3dc45f51a6412140b72e341058b281911",
+    "af16131ebc3362470b8557de70b421850e36a0eb",
+    "6b872e036bc0ee4a6508b63076fc3ab331ac1371"
+  ],
+  "archive": {
+    "name": "RSS-Reader-ce7818ea-android-ime-window-20261219.zip",
+    "bytes": 3540130,
+    "sha256": "3962a5686cd37bd1d32cadfe5093c99b47c74637d75d55a3f11e51295a847952",
+    "files": 91,
+    "checksums": 90,
+    "verdictSha256": "4fb5af00664089c0c1b9af657bf5e06f854099c80d50b9628a033fe018ad7640",
+    "replay": "byte-identical"
+  },
+  "phone": {
+    "model": "Xiaomi 2201123C",
+    "android": 15,
+    "api": 35,
+    "webView": "157.0.8103.50",
+    "build": {
+      "commit": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+      "libmain": "d0d92141fed557cfe3775990ec5d61f34d11e3ccedd260cf83958fef9b96904a",
+      "abi": "arm64-v8a",
+      "packages": {
+        "release": {
+          "id": "io.github.develata.rssreader.fieldce78r8",
+          "label": "RSSR Exit 78",
+          "sha256": "56f7f4b7b6cf3d69359f97a669a7b8ff6144dd0e629fc03aa03d800058df5008",
+          "assets": 2,
+          "debuggable": false
+        },
+        "debug": {
+          "id": "io.github.develata.rssreader.fieldce78",
+          "label": "RSSR Test 78",
+          "sha256": "411b8455654ccce0dfb9fa8a2b5faee4d659c675c73071baf8e169ea9799083f",
+          "assets": 0,
+          "debuggable": true
+        }
+      },
+      "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+    },
+    "transfers": [
+      {
+        "file": "rssr-timing.tar.gz",
+        "entries": 22,
+        "bytes": 22450,
+        "sha256": "a47bf447cf03b460b05e4972ce3d6712fad99b44e76e9b4ecda5eed2838066b7"
+      },
+      {
+        "file": "rssr-strict.tar.gz",
+        "entries": 10,
+        "bytes": 14111,
+        "sha256": "3e052baa2d88c579b5cc166b503fe3ad1ffe213c52224ef2b4e9e21cdb777125"
+      }
+    ],
+    "windowsOnly": {
+      "png": 8,
+      "xml": 7
+    },
+    "article": "reader:100",
+    "paragraphIndexZeroBased": 8,
+    "readerPid": 4375,
+    "widthCssPx": 392,
+    "method": "CDP touch in native WebView",
+    "timing": {
+      "attempts": 14,
+      "sent": 13,
+      "qualifiedDown": 3,
+      "qualifiedDownAndCompleteTap": 2,
+      "allCompleteTaps": 5,
+      "validTapsWithoutHide": 0,
+      "strictNonemptyQueryCompleteTaps": 0,
+      "groups": {
+        "strictDown": [
+          9,
+          10,
+          13
+        ],
+        "strictComplete": [
+          9,
+          13
+        ],
+        "allComplete": [
+          2,
+          8,
+          9,
+          13,
+          14
+        ],
+        "missAtDown": [
+          1,
+          3,
+          4,
+          5,
+          11,
+          12
+        ],
+        "missAtClick": [
+          7,
+          10
+        ],
+        "notSent": [
+          6
+        ]
+      },
+      "trials": [
+        {
+          "trial": 1,
+          "mode": "esc-fast-text",
+          "strictDown": false,
+          "ime": "hiding",
+          "focusToRemovalMs": 36.1,
+          "removalToDownMs": 8.5,
+          "focusToDownMs": 44.6,
+          "lagMs": 13.8,
+          "aimOffset": 298.182,
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "downToClickMs": 10.9,
+          "scrollDelta": 0,
+          "bars": "hidden",
+          "tapAccepted": false
+        },
+        {
+          "trial": 2,
+          "mode": "esc-settled-text",
+          "strictDown": false,
+          "ime": "hiding",
+          "focusToRemovalMs": 38.1,
+          "removalToDownMs": 23.2,
+          "focusToDownMs": 61.3,
+          "lagMs": 15.0,
+          "aimOffset": 0,
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "downToClickMs": 1.0,
+          "scrollDelta": 0,
+          "bars": "hidden",
+          "tapAccepted": true
+        },
+        {
+          "trial": 3,
+          "mode": "esc-fast-text",
+          "strictDown": false,
+          "ime": "hiding",
+          "focusToRemovalMs": 37.9,
+          "removalToDownMs": 4.9,
+          "focusToDownMs": 42.8,
+          "lagMs": 13.3,
+          "aimOffset": 298.182,
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "downToClickMs": 0.0,
+          "scrollDelta": 0,
+          "bars": "hidden",
+          "tapAccepted": false
+        },
+        {
+          "trial": 4,
+          "mode": "esc-fast-empty",
+          "strictDown": false,
+          "ime": "hiding",
+          "focusToRemovalMs": 39.1,
+          "removalToDownMs": 6.4,
+          "focusToDownMs": 45.5,
+          "lagMs": 13.6,
+          "aimOffset": 298.182,
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "downToClickMs": 1.3,
+          "scrollDelta": 0,
+          "bars": "hidden",
+          "tapAccepted": false
+        },
+        {
+          "trial": 5,
+          "mode": "esc-fast-empty",
+          "strictDown": false,
+          "ime": "hiding",
+          "focusToRemovalMs": -7.4,
+          "removalToDownMs": 25.3,
+          "focusToDownMs": 17.9,
+          "lagMs": 15.7,
+          "aimOffset": 298.182,
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "downToClickMs": 0.1,
+          "scrollDelta": 0,
+          "bars": "hidden",
+          "tapAccepted": false
+        },
+        {
+          "trial": 6,
+          "mode": "icon-fast-text",
+          "tap": "not sent",
+          "reason": "icon outside visual viewport or covered"
+        },
+        {
+          "trial": 7,
+          "mode": "esc-focus-text",
+          "strictDown": false,
+          "ime": "hiding",
+          "focusToRemovalMs": 31.8,
+          "removalToDownMs": -22.3,
+          "focusToDownMs": 9.5,
+          "lagMs": 32.5,
+          "aimOffset": 298.182,
+          "offsets": [
+            298.182,
+            298.182,
+            0
+          ],
+          "hits": [
+            true,
+            true,
+            false
+          ],
+          "downToClickMs": 0.2,
+          "scrollDelta": 0,
+          "bars": "hidden",
+          "tapAccepted": false
+        },
+        {
+          "trial": 8,
+          "mode": "esc-focus-text",
+          "strictDown": false,
+          "ime": "hiding",
+          "focusToRemovalMs": 31.8,
+          "removalToDownMs": -21.0,
+          "focusToDownMs": 10.8,
+          "lagMs": 31.1,
+          "aimOffset": 298.182,
+          "offsets": [
+            298.182,
+            298.182,
+            298.182
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "downToClickMs": 0.1,
+          "scrollDelta": 0,
+          "bars": "hidden",
+          "tapAccepted": true
+        },
+        {
+          "trial": 9,
+          "mode": "esc-focus-empty",
+          "strictDown": true,
+          "ime": "hiding",
+          "focusToRemovalMs": -6.7,
+          "removalToDownMs": 20.8,
+          "focusToDownMs": 14.1,
+          "lagMs": 14.8,
+          "aimOffset": 298.182,
+          "offsets": [
+            298.182,
+            298.182,
+            298.182
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "downToClickMs": 0.1,
+          "scrollDelta": 0,
+          "bars": "hidden",
+          "tapAccepted": true
+        },
+        {
+          "trial": 10,
+          "mode": "esc-focus-empty",
+          "strictDown": true,
+          "ime": "hiding",
+          "focusToRemovalMs": -6.0,
+          "removalToDownMs": 19.4,
+          "focusToDownMs": 13.4,
+          "lagMs": 17.8,
+          "aimOffset": 298.182,
+          "offsets": [
+            298.182,
+            298.182,
+            0
+          ],
+          "hits": [
+            true,
+            true,
+            false
+          ],
+          "downToClickMs": 3.8,
+          "scrollDelta": 0,
+          "bars": "hidden",
+          "tapAccepted": false
+        },
+        {
+          "trial": 11,
+          "mode": "esc-fast-text",
+          "strictDown": false,
+          "ime": "hiding",
+          "focusToRemovalMs": 54.2,
+          "removalToDownMs": 5.4,
+          "focusToDownMs": 59.6,
+          "lagMs": 7.8,
+          "aimOffset": 298.182,
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "downToClickMs": 3.4,
+          "scrollDelta": 0,
+          "bars": "hidden",
+          "tapAccepted": false
+        },
+        {
+          "trial": 12,
+          "mode": "esc-fast-text",
+          "strictDown": false,
+          "ime": "hiding",
+          "focusToRemovalMs": 45.9,
+          "removalToDownMs": 6.5,
+          "focusToDownMs": 52.4,
+          "lagMs": 16.9,
+          "aimOffset": 298.182,
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "downToClickMs": 1.2,
+          "scrollDelta": 0,
+          "bars": "hidden",
+          "tapAccepted": false
+        },
+        {
+          "trial": 13,
+          "mode": "esc-fast-empty",
+          "strictDown": true,
+          "ime": "hiding",
+          "focusToRemovalMs": -5.8,
+          "removalToDownMs": 17.5,
+          "focusToDownMs": 11.7,
+          "lagMs": 19.1,
+          "aimOffset": 298.182,
+          "offsets": [
+            298.182,
+            298.182,
+            298.182
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "downToClickMs": 3.6,
+          "scrollDelta": 0,
+          "bars": "hidden",
+          "tapAccepted": true
+        },
+        {
+          "trial": 14,
+          "mode": "esc-settled-text",
+          "strictDown": false,
+          "ime": "hidden",
+          "focusToRemovalMs": 52.3,
+          "removalToDownMs": 1737.2,
+          "focusToDownMs": 1789.5,
+          "lagMs": 18.8,
+          "aimOffset": 0,
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "downToClickMs": 0.3,
+          "scrollDelta": 0,
+          "bars": "hidden",
+          "tapAccepted": true
+        }
+      ]
+    },
+    "exits": [
+      {
+        "mode": "resume",
+        "pid": 5516,
+        "task": 7005,
+        "exitInfoSha256": "6a67e4f7af0881ed2738cce12ee388b21fdb291bcfb5b273e237c25aeb269f7f",
+        "firstReadMs": 8989,
+        "followingFrameMs": 10988,
+        "readyMs": 14342,
+        "hotReadyMs": 3870,
+        "exit": "EXIT_SELF",
+        "status": 0,
+        "lateConfirmed": true
+      },
+      {
+        "mode": "rapid",
+        "pid": 6045,
+        "task": 7006,
+        "exitInfoSha256": "296384d1b01f53811e8de3b2de400b96eb5d132086373f130d248f311a682591",
+        "firstReadMs": 3994,
+        "followingFrameMs": 5935,
+        "readyMs": 9424,
+        "hotReadyMs": null,
+        "exit": "EXIT_SELF",
+        "status": 0,
+        "lateConfirmed": true
+      },
+      {
+        "mode": "confirm",
+        "pid": 11865,
+        "task": 7007,
+        "exitInfoSha256": "2e81a488854130b7737a9e3887b21ace12141134026a44995acfe1518ba94701",
+        "firstReadMs": 3677,
+        "followingFrameMs": 5757,
+        "readyMs": 9100,
+        "hotReadyMs": null,
+        "exit": "EXIT_SELF",
+        "status": 0,
+        "lateConfirmed": true
+      }
+    ],
+    "fullReleaseMatrix": false
+  },
+  "emulator": {
+    "api": 35,
+    "webView": "133.0.6943.137",
+    "suites": {
+      "reader": {
+        "apk": "2ae8a8f4a1d8d88ab318fc45780b211b7ee488369fd1748a4fd12f83c803bdad",
+        "receipt": "528a328a5662c7ca9e8e885dafb05d3c6a8d708a870d756afee0c292c2f219ea",
+        "checks": 9,
+        "pid": 3042,
+        "reopenedPid": null
+      },
+      "home": {
+        "apk": "2ae8a8f4a1d8d88ab318fc45780b211b7ee488369fd1748a4fd12f83c803bdad",
+        "receipt": "0904e9c2b527eb884b4ba822dac54ee27d53d3e291437fc68da9f858d5f4eb6d",
+        "checks": 5,
+        "pid": 2517,
+        "reopenedPid": "2782"
+      },
+      "release-exit": {
+        "apk": "2b095ca0ee4a3c89671802edec82eb225790e32db1be1f509cd988c9e3402252",
+        "receipt": "066f6bad6ef84a40fac08588353dc1db166878c52f080bb5c7ba2491a72e7faa",
+        "checks": 3,
+        "pid": 1851,
+        "reopenedPid": "2210"
+      }
+    },
+    "workflows": {
+      "B08": 5,
+      "B09": 3,
+      "B10": 3,
+      "B11": 2
+    },
+    "gradeSha256": "ee29d355a9971b5802a5bba77e565221c002f9e0e3d440771783071cdc7aec06",
+    "firstFrameAndPreBackSha256": "3f41628719795887579b230b4d1f3b7c6ac1bcd910e2292f164cfa63c974a544",
+    "lateCrashLines": 0
+  },
+  "tests": {
+    "node": "22.24.0",
+    "playwright": "1.64.1",
+    "tools": 20,
+    "androidAndTiming": 39,
+    "pythonMatrix": 44,
+    "pythonSummary": 4,
+    "workflowDefinitions": 66,
+    "literalEntries": 74
+  },
+  "history": {
+    "oldCode": "3cf8c379b9bb0ba1d34de4eda179f1999f668b6a",
+    "sigsegvPids": [
+      20213,
+      3187
+    ],
+    "candidateNotReadyPid": 12805,
+    "exitsSha256": "34083c2f19af693bc81fecd69134b98cd9027af0ae78f54dbfef47005352803f",
+    "trialsSha256": "bcc595c8016ad348ce3b697db97abed5111813c54c52e2ec478e4e2c43230c3b",
+    "sameBytes": true
+  },
+  "newSixHostRun": false,
+  "manual": {
+    "H01": "not run",
+    "H02": "not run",
+    "H03": "not run",
+    "H04": "not run",
+    "H05": "not run",
+    "H06": "not run"
+  }
+}
