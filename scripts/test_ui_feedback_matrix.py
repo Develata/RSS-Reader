@@ -430,6 +430,47 @@ class WorkflowResultsTests(unittest.TestCase):
             (directory / (label + ".ocr.txt")).write_text(text)
         return home, release
 
+    def test_fresh_install_binds_the_first_frame_and_empty_state_to_one_cold_launch(self):
+        self.cases = {"B09": self.matrix["B09"]}
+        home, release = self.android_exit_reports()
+        self.write("ANDROIDHOME", home)
+        release["install"] = {"user": 0, "previous": [], "before": {"stopped": True, "notLaunched": True},
+                              "after": {"stopped": False, "notLaunched": False}}
+        visit = release["launches"]["release-home"]
+        visit["launch"]["launchState"] = "COLD"
+        visit["earlyFrame"] = {"file": "release-home-early.png", "beginMs": 5, "elapsedMs": 10}
+        visit["samples"][0].update(nodes=2, beginMs=11)
+        directory = self.write("ANDROIDREL", release).parent
+        (directory / "release-home-early.png").write_bytes(b"\x89PNG\r\n\x1a\nearly")
+        xml = directory / "release-home.xml"
+        empty = "还没有订阅，前往订阅页添加订阅并刷新。"
+        node = f'<node package="{release["identity"]["package"]}" text="{empty}" bounds="[2,29][32,48]"/>'
+        valid = xml.read_text().replace("</hierarchy>", node + "</hierarchy>")
+        xml.write_text(valid)
+        transcript = directory / "release-before-back.ocr.txt"
+        for text, result in [("文章 0 篇\n" + empty, "empty-library"), ("文章vs\n文章os", "repeated-title"),
+                             ("文章", "unconfirmed")]:
+            transcript.write_text(text)
+            graded = self.receipt("android")
+            self.assertEqual(graded["workflows"]["B09"]["status"], "passed")
+            observations = graded["sources"]["ANDROIDREL"]["observations"]
+            self.assertEqual(observations["release-first-back-shows-exit-hint"]["firstInstall"]["screen"], result)
+        for mutation in [lambda r: r["install"].update(previous=["retained"]),
+                         lambda r: r["install"]["before"].update(notLaunched=False),
+                         lambda r: r["install"]["after"].update(stopped=True),
+                         lambda r: r["install"].update(user=10),
+                         lambda r: r["launches"]["release-home"]["launch"].update(launchState="HOT"),
+                         lambda r: r["launches"]["release-home"]["earlyFrame"].update(elapsedMs=12),
+                         lambda r: r["launches"]["release-home"]["samples"][0].update(beginMs=32)]:
+            invalid = deepcopy(release)
+            mutation(invalid)
+            self.write("ANDROIDREL", invalid)
+            self.assertEqual(self.receipt("android")["workflows"]["B09"]["status"], "invalid")
+        self.write("ANDROIDREL", release)
+        for broken in [valid.replace(empty, "正在准备你的阅读入口…"), valid.replace("32,48", "32,29")]:
+            xml.write_text(broken)
+            self.assertEqual(self.receipt("android")["workflows"]["B09"]["status"], "invalid")
+
     def test_android_exit_missing_failed_and_skipped_checks_stay_local(self):
         self.cases = {key: self.matrix[key] for key in ("B09", "B10", "B11")}
         for key, (_, refs) in self.cases.items():

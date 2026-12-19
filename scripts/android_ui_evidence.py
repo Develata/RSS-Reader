@@ -5,6 +5,7 @@ from hashlib import sha256
 from xml.etree import ElementTree
 
 HINT = "再按一次返回键退出"
+EMPTY_LIBRARY = "还没有订阅，前往订阅页添加订阅并刷新。"
 
 
 def keyboard(data, _directory):
@@ -266,6 +267,44 @@ def release_hint_evidence(directory):
     return digests
 
 
+def fresh_home_evidence(data, directory):
+    """Keep the pre-Back screen observation separate from the exit prompt check."""
+    visit = data["launches"]["release-home"]
+    install = data["install"]
+    if (type(install["user"]) is not int or install["user"] != 0 or install["previous"] != []
+            or visit["launch"]["launchState"] != "COLD" or any(
+                install[phase][field] is not expected
+                for phase, expected in (("before", True), ("after", False))
+                for field in ("stopped", "notLaunched"))):
+        raise ValueError("unverified first launch after clean installation")
+    frame = visit["earlyFrame"]
+    end = 0
+    for item in [frame, *visit["samples"]]:
+        begin, finish = item["beginMs"], item["elapsedMs"]
+        if type(begin) is not int or type(finish) is not int or not end <= begin <= finish:
+            raise ValueError("overlapping Android screen and tree captures")
+        end = finish
+    early = None
+    if "error" not in frame:
+        if frame["file"] != "release-home-early.png":
+            raise ValueError("wrong Android pre-tree frame")
+        png = (directory / frame["file"]).read_bytes()
+        if not png.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise ValueError("invalid Android pre-tree frame")
+        early = sha256(png).hexdigest()
+    # A single heading in the tree can coexist with duplicated pixels in
+    # screencap. Preserve repeated OCR lines, including identical ones.
+    text = (directory / "release-before-back.ocr.txt").read_text(encoding="utf-8")
+    lines = ["".join(line.split()) for line in text.splitlines()]
+    titles = sum("文章" in line and "篇文章" not in line for line in lines)
+    screen = "unconfirmed"
+    if titles > 1:
+        screen = "repeated-title"
+    elif titles == 1 and EMPTY_LIBRARY in "".join(lines):
+        screen = "empty-library"
+    return {"earlySha256": early, "screen": screen}
+
+
 def release_home_tree(data, directory, label):
     # Only the final sample is eligible. An old, valid XML file cannot vouch
     # for a failed launch, a replacement process or an empty WebView shell.
@@ -304,13 +343,19 @@ def release_home_tree(data, directory, label):
     if (main != last.get("mainBounds") or last.get("collapsed")
             or (main is not None and not visible(main))):
         raise ValueError("collapsed or inconsistent Android main area: " + label)
-    ready = False
+    ready = empty = preparing = False
     for node in nodes:
         labels = (node.get("text"), node.get("content-desc"))
         if HINT in labels:
             raise ValueError("stale Android exit hint: " + label)
         if "文章" in labels:
             ready |= visible(node.get("bounds", ""))
+        if EMPTY_LIBRARY in labels:
+            empty |= visible(node.get("bounds", ""))
+        if "正在准备你的阅读入口…" in labels:
+            preparing |= visible(node.get("bounds", ""))
+    if label == "release-home" and "install" in data and (not empty or preparing):
+        raise ValueError("empty library not ready after installation")
     if not ready:
         raise ValueError("missing Android home title with nonempty bounds: " + label)
     return sha256(xml).hexdigest()
@@ -325,6 +370,8 @@ def release_exit(data, directory, row):
         if active_task(facts, package) != original or facts["visibleText"] != HINT:
             raise ValueError("wrong Release first Back task or text")
         evidence["hintEvidence"] = release_hint_evidence(directory)
+        if "install" in data or "earlyFrame" in data["launches"]["release-home"]:
+            evidence["firstInstall"] = fresh_home_evidence(data, directory)
         windows = ("release-home",)
     elif name == "release-confirmed-exit-removes-task":
         if active_task(data["resumedTask"], package) != original:
