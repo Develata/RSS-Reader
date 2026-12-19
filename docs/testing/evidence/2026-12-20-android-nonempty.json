@@ -1,0 +1,1153 @@
+{
+  "date": "2026-12-20",
+  "captured": "2026-12-19 +08:00",
+  "candidate": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+  "tree": "d82f2c683a875718a5f18230054f0ca44eb1111f",
+  "base": "2dbbabd85dfe230231f62e456296c8a1a4cf50e8",
+  "regressionCommits": [
+    "5c823320f90e5349aa814c7a00a451b84aa3a3e6",
+    "d1b95ce7357cfe9ea8fb8db2036f46f4d71eb04d",
+    "baca19bc2f3c0900d049d623b76da173da4e0b0e",
+    "058a28eb2a85b26dddd8788303d56f3e2ab072bc",
+    "eae4a6a5537dad96d945c8e711011871e71ee8a7"
+  ],
+  "archive": {
+    "name": "RSS-Reader-ce7818ea-android-nonempty-20261220.zip",
+    "bytes": 8179312,
+    "sha256": "9a2950536f461bf3607efeada3a4a22c4184fca2554c1daa1380d3c764c26f9a",
+    "files": 178,
+    "checksums": 177,
+    "verdictSha256": "3d3d95353eb14f289bb05cb32ddd26fda50522b8de0b6d32fd8d1631aa32a43c",
+    "replay": "byte-identical"
+  },
+  "windowsTransfers": [
+    {
+      "name": "rssr-nonempty.tar.gz",
+      "sha256": "6603ab0c34fb6968f86fc775328d1116f21b94cf1bb3b3a2d7bb1a444a8251b0",
+      "entries": 18,
+      "bytes": 23055
+    },
+    {
+      "name": "rssr-reopen.tar.gz",
+      "sha256": "34674fdb2452dab8c3aa3737425449009ebdfb77c7159fe583a6ad2a2afbabd1",
+      "entries": 10,
+      "bytes": 17163
+    },
+    {
+      "name": "rssr-early.tar.gz",
+      "sha256": "7c1f8a92113efe6ed89a790bce9c6cad54a52afa6967b6533e2ba326c529f228",
+      "entries": 10,
+      "bytes": 11761
+    },
+    {
+      "name": "rssr-direct.tar.gz",
+      "sha256": "6a3bdebb47cdc04addb955be120ffc047bd2b0424ef9d64905074d5d07f7cb34",
+      "entries": 10,
+      "bytes": 18524
+    }
+  ],
+  "phone": {
+    "model": "Xiaomi 2201123C",
+    "android": 15,
+    "api": 35,
+    "webview": "157.0.8103.50",
+    "build": {
+      "commit": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+      "libmain": "d0d92141fed557cfe3775990ec5d61f34d11e3ccedd260cf83958fef9b96904a",
+      "abi": "arm64-v8a",
+      "packages": {
+        "release": {
+          "id": "io.github.develata.rssreader.fieldce78r8",
+          "label": "RSSR Exit 78",
+          "sha256": "56f7f4b7b6cf3d69359f97a669a7b8ff6144dd0e629fc03aa03d800058df5008",
+          "assets": 2,
+          "debuggable": false
+        },
+        "debug": {
+          "id": "io.github.develata.rssreader.fieldce78",
+          "label": "RSSR Test 78",
+          "sha256": "411b8455654ccce0dfb9fa8a2b5faee4d659c675c73071baf8e169ea9799083f",
+          "assets": 0,
+          "debuggable": true
+        }
+      },
+      "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+    },
+    "observerSha256": {
+      "15-23, R1-R4": "c4510907cbe7daf2fbdc2ae3c432f3a4cc61fde6d1e39cccaa85f74c22f9951e",
+      "D1-D3": "200596ccc9ad191ddc5f58b62df22e59fa110e63e93523d58c5506f7664f7ace"
+    },
+    "reader": {
+      "article": "reader:100",
+      "paragraph": 9,
+      "width": 392,
+      "pid": 4375,
+      "prepared": 16,
+      "touches": 15,
+      "immediate": 14,
+      "settled": 1,
+      "hiddenOnce": 15,
+      "validSameParagraph": 4,
+      "validTapWithoutHide": 0,
+      "nonemptyWindow": "15 and 16 match an independent listener at the same trusted Escape timestamp. Only D1 directly records modifiers, repeat and length in the maintained observer on a strict hit.",
+      "groups": {
+        "strictComplete": [
+          "15",
+          "16",
+          "D1"
+        ],
+        "direct": [
+          "D1"
+        ],
+        "settled": [
+          "23"
+        ],
+        "missAtDown": [
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "D2",
+          "D3"
+        ],
+        "notSent": [
+          "17"
+        ],
+        "firstFocus": [
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "R1",
+          "R4",
+          "D2",
+          "D3"
+        ],
+        "firstRemoval": [
+          "15",
+          "16",
+          "23",
+          "R2",
+          "R3",
+          "D1"
+        ],
+        "reopened": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "D1",
+          "D2",
+          "D3"
+        ]
+      },
+      "trials": [
+        {
+          "case": "15",
+          "pid": 4375,
+          "mode": "zh",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "single plain CDP command, flags not sampled",
+          "events": [
+            "input",
+            "search",
+            "change"
+          ],
+          "expandedAtBlur": "false",
+          "expandedAtFocus": "false",
+          "focusToRemovalMs": -3.9,
+          "removalToDownMs": 14.9,
+          "focusToDownMs": 11.0,
+          "eventDurationMs": 2.4,
+          "deliveryLagMs": 16.8,
+          "requestToDeliveryMs": 29,
+          "deliveryToHiddenMs": 495,
+          "ime": "hiding",
+          "offsets": [
+            298.18,
+            298.18,
+            298.18
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "scrollDelta": 0,
+          "tap": "PASS",
+          "strictComplete": true,
+          "strictFromSingleObserver": false,
+          "file": "received/field/a/trial-15.json",
+          "sha256": "eb568391346e1192dbdb767376864aa126c1d9183cdc6e6ca71ec97112b4a14b",
+          "fixtureGroup": "han"
+        },
+        {
+          "case": "16",
+          "pid": 4375,
+          "mode": "latin",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "single plain CDP command, flags not sampled",
+          "events": [
+            "input",
+            "search",
+            "change"
+          ],
+          "expandedAtBlur": "false",
+          "expandedAtFocus": "false",
+          "focusToRemovalMs": -3.2,
+          "removalToDownMs": 10.9,
+          "focusToDownMs": 7.7,
+          "eventDurationMs": 1.1,
+          "deliveryLagMs": 16.6,
+          "requestToDeliveryMs": 23,
+          "deliveryToHiddenMs": 474,
+          "ime": "hiding",
+          "offsets": [
+            298.18,
+            298.18,
+            298.18
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "scrollDelta": 0,
+          "tap": "PASS",
+          "strictComplete": true,
+          "strictFromSingleObserver": false,
+          "file": "received/field/a/trial-16.json",
+          "sha256": "fe71bb75ca68fd9ce23dabaad9664f89d751c018471b7f5f92221c1f3bbbb2ab",
+          "fixtureGroup": "latin"
+        },
+        {
+          "case": "17",
+          "tap": "not sent",
+          "reason": "no entry cards with previous Latin filter",
+          "file": "received/field/a/trial-17.json",
+          "sha256": "c590f325a5103f3466217f9c18aa7e2f97123308725201f6d7f36848bf638d07"
+        },
+        {
+          "case": "18",
+          "pid": 4375,
+          "mode": "primed-zh",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "single plain CDP command, flags not sampled",
+          "events": [
+            "input",
+            "search"
+          ],
+          "expandedAtBlur": "true",
+          "expandedAtFocus": "true",
+          "focusToRemovalMs": 47.5,
+          "removalToDownMs": 8.2,
+          "focusToDownMs": 55.7,
+          "eventDurationMs": 1.8,
+          "deliveryLagMs": 17.0,
+          "requestToDeliveryMs": 70,
+          "deliveryToHiddenMs": 450,
+          "ime": "hiding",
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "scrollDelta": 0,
+          "tap": "expected one trusted tap on the intended, unselected paragraph",
+          "strictComplete": false,
+          "strictFromSingleObserver": false,
+          "file": "received/field/b/trial-18.json",
+          "sha256": "7a9595c8dae34acb83bc4f3cb73b46a469bb5f435e39a270cec27cf6b81f6012",
+          "fixtureGroup": "han"
+        },
+        {
+          "case": "19",
+          "pid": 4375,
+          "mode": "zh",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "single plain CDP command, flags not sampled",
+          "events": [
+            "input",
+            "search"
+          ],
+          "expandedAtBlur": "true",
+          "expandedAtFocus": "true",
+          "focusToRemovalMs": 42.2,
+          "removalToDownMs": 4.9,
+          "focusToDownMs": 47.1,
+          "eventDurationMs": 0.9,
+          "deliveryLagMs": 10.2,
+          "requestToDeliveryMs": 52,
+          "deliveryToHiddenMs": 460,
+          "ime": "hiding",
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "scrollDelta": 0,
+          "tap": "expected one trusted tap on the intended, unselected paragraph",
+          "strictComplete": false,
+          "strictFromSingleObserver": false,
+          "file": "received/field/b/trial-19.json",
+          "sha256": "ae97612d22fdff8b886186bbe1d636cc72854965dbabdba88b66d7bab625615c",
+          "fixtureGroup": "han"
+        },
+        {
+          "case": "20",
+          "pid": 4375,
+          "mode": "primed-zh",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "single plain CDP command, flags not sampled",
+          "events": [
+            "input",
+            "search"
+          ],
+          "expandedAtBlur": "true",
+          "expandedAtFocus": "true",
+          "focusToRemovalMs": 43.3,
+          "removalToDownMs": 4.4,
+          "focusToDownMs": 47.7,
+          "eventDurationMs": 0.9,
+          "deliveryLagMs": 7.7,
+          "requestToDeliveryMs": 50,
+          "deliveryToHiddenMs": 445,
+          "ime": "hiding",
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "scrollDelta": 0,
+          "tap": "expected one trusted tap on the intended, unselected paragraph",
+          "strictComplete": false,
+          "strictFromSingleObserver": false,
+          "file": "received/field/b/trial-20.json",
+          "sha256": "7bd017ffb230249b83e073b8c0ca31a7d77312cf3d68c02afc1fce5791813cb0",
+          "fixtureGroup": "han"
+        },
+        {
+          "case": "21",
+          "pid": 4375,
+          "mode": "latin",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "single plain CDP command, flags not sampled",
+          "events": [
+            "input",
+            "search"
+          ],
+          "expandedAtBlur": "true",
+          "expandedAtFocus": "true",
+          "focusToRemovalMs": 30.8,
+          "removalToDownMs": 10.6,
+          "focusToDownMs": 41.4,
+          "eventDurationMs": 2.1,
+          "deliveryLagMs": 12.9,
+          "requestToDeliveryMs": 44,
+          "deliveryToHiddenMs": 479,
+          "ime": "hiding",
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "scrollDelta": 0,
+          "tap": "expected one trusted tap on the intended, unselected paragraph",
+          "strictComplete": false,
+          "strictFromSingleObserver": false,
+          "file": "received/field/b/trial-21.json",
+          "sha256": "110037cec6374242cd06fc18a088012990d60907acf3d3f183df3856fd89b40d",
+          "fixtureGroup": "latin"
+        },
+        {
+          "case": "22",
+          "pid": 4375,
+          "mode": "zh",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "single plain CDP command, flags not sampled",
+          "events": [
+            "input",
+            "search"
+          ],
+          "expandedAtBlur": "true",
+          "expandedAtFocus": "true",
+          "focusToRemovalMs": 32.4,
+          "removalToDownMs": 10.0,
+          "focusToDownMs": 42.4,
+          "eventDurationMs": 0.2,
+          "deliveryLagMs": 16.5,
+          "requestToDeliveryMs": 53,
+          "deliveryToHiddenMs": 462,
+          "ime": "hiding",
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "scrollDelta": 0,
+          "tap": "expected one trusted tap on the intended, unselected paragraph",
+          "strictComplete": false,
+          "strictFromSingleObserver": false,
+          "file": "received/field/b/trial-22.json",
+          "sha256": "79778ab27c9ee1f5c5a8e215d0a9cd173e4179a2e18c29169ca351423d458281",
+          "fixtureGroup": "han"
+        },
+        {
+          "case": "23",
+          "pid": 4375,
+          "mode": "settled-zh",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "single plain CDP command, flags not sampled",
+          "events": [
+            "input",
+            "search"
+          ],
+          "expandedAtBlur": "false",
+          "expandedAtFocus": "false",
+          "focusToRemovalMs": -3.6,
+          "removalToDownMs": 1851.2,
+          "focusToDownMs": 1847.6,
+          "eventDurationMs": 0.2,
+          "deliveryLagMs": 8.0,
+          "requestToDeliveryMs": 1856,
+          "deliveryToHiddenMs": -1335,
+          "ime": "hidden",
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "scrollDelta": 0,
+          "tap": "PASS",
+          "strictComplete": false,
+          "strictFromSingleObserver": false,
+          "file": "received/field/b/trial-23.json",
+          "sha256": "11c05d52a327cf197b73a1e4e30faa2e4d35286985f683b29970bdbb091a065f",
+          "fixtureGroup": "han"
+        },
+        {
+          "case": "R1",
+          "pid": 4375,
+          "mode": "edit",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "direct",
+          "events": [
+            "input",
+            "search"
+          ],
+          "expandedAtBlur": "true",
+          "expandedAtFocus": "true",
+          "focusToRemovalMs": 60.7,
+          "removalToDownMs": 6.2,
+          "focusToDownMs": 66.9,
+          "eventDurationMs": 0.6,
+          "deliveryLagMs": 9.4,
+          "requestToDeliveryMs": 71,
+          "deliveryToHiddenMs": 449,
+          "ime": "hiding",
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "scrollDelta": 0,
+          "tap": "expected one trusted tap on the intended, unselected paragraph",
+          "strictComplete": false,
+          "strictFromSingleObserver": false,
+          "initialLength": 0,
+          "edits": 1,
+          "reopenedMatch": true,
+          "file": "received/reopen/reader/trial-1.json",
+          "sha256": "ea1a9d153d58beeaffcd883e0ff14bfbdde4637a732b2479cfbfd8c5f993f443",
+          "fixtureGroup": "han"
+        },
+        {
+          "case": "R2",
+          "pid": 4375,
+          "mode": "unchanged",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "direct",
+          "events": [
+            "input",
+            "search",
+            "change"
+          ],
+          "expandedAtBlur": "false",
+          "expandedAtFocus": "false",
+          "focusToRemovalMs": -2.9,
+          "removalToDownMs": 16.0,
+          "focusToDownMs": 13.1,
+          "eventDurationMs": 5.5,
+          "deliveryLagMs": 17.7,
+          "requestToDeliveryMs": 30,
+          "deliveryToHiddenMs": 459,
+          "ime": "hiding",
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "scrollDelta": 0,
+          "tap": "expected one trusted tap on the intended, unselected paragraph",
+          "strictComplete": false,
+          "strictFromSingleObserver": false,
+          "initialLength": 2,
+          "edits": 0,
+          "reopenedMatch": true,
+          "file": "received/reopen/reader/trial-2.json",
+          "sha256": "c5b7a809bc76beb6ae828a7d9f82a9bec68ec50cd7290ba324d3f256343cf2fa",
+          "fixtureGroup": "han"
+        },
+        {
+          "case": "R3",
+          "pid": 4375,
+          "mode": "edit",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "direct",
+          "events": [
+            "input",
+            "search"
+          ],
+          "expandedAtBlur": "false",
+          "expandedAtFocus": "false",
+          "focusToRemovalMs": -3.4,
+          "removalToDownMs": 11.1,
+          "focusToDownMs": 7.7,
+          "eventDurationMs": 0.4,
+          "deliveryLagMs": 20.1,
+          "requestToDeliveryMs": 29,
+          "deliveryToHiddenMs": 461,
+          "ime": "hiding",
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "scrollDelta": 0,
+          "tap": "expected one trusted tap on the intended, unselected paragraph",
+          "strictComplete": false,
+          "strictFromSingleObserver": false,
+          "initialLength": 0,
+          "edits": 1,
+          "reopenedMatch": true,
+          "file": "received/reopen/reader/trial-3.json",
+          "sha256": "2e45385d317f20bd4b227a794cd55d7ffab202174cbf955f3bf4ed9593a4aefc",
+          "fixtureGroup": "han"
+        },
+        {
+          "case": "R4",
+          "pid": 4375,
+          "mode": "unchanged",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "direct",
+          "events": [
+            "input",
+            "search",
+            "change"
+          ],
+          "expandedAtBlur": "true",
+          "expandedAtFocus": "true",
+          "focusToRemovalMs": 31.7,
+          "removalToDownMs": 12.9,
+          "focusToDownMs": 44.6,
+          "eventDurationMs": 1.2,
+          "deliveryLagMs": 12.5,
+          "requestToDeliveryMs": 54,
+          "deliveryToHiddenMs": 462,
+          "ime": "hiding",
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "scrollDelta": 0,
+          "tap": "expected one trusted tap on the intended, unselected paragraph",
+          "strictComplete": false,
+          "strictFromSingleObserver": false,
+          "initialLength": 2,
+          "edits": 0,
+          "reopenedMatch": true,
+          "file": "received/reopen/reader/trial-4.json",
+          "sha256": "4b2888f665d3f796490887cdbbf577b85680cc1c7ae1659e841358c6659413bb",
+          "fixtureGroup": "han"
+        },
+        {
+          "case": "D1",
+          "pid": 4375,
+          "mode": "edit",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "direct",
+          "events": [
+            "input",
+            "search"
+          ],
+          "expandedAtBlur": "false",
+          "expandedAtFocus": "false",
+          "focusToRemovalMs": -3.7,
+          "removalToDownMs": 12.5,
+          "focusToDownMs": 8.8,
+          "eventDurationMs": 0.0,
+          "deliveryLagMs": 6.8,
+          "requestToDeliveryMs": 16,
+          "deliveryToHiddenMs": 504,
+          "ime": "hiding",
+          "offsets": [
+            298.18,
+            298.18,
+            298.18
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "scrollDelta": 0,
+          "tap": "PASS",
+          "strictComplete": true,
+          "strictFromSingleObserver": true,
+          "initialLength": 0,
+          "edits": 1,
+          "reopenedMatch": true,
+          "file": "received/direct/reader/trial-D1.json",
+          "sha256": "6715a0c8530f88a9244b24e60e55ef1bd27bdce21ae3f30614b1a2395cac839b",
+          "fixtureGroup": "han"
+        },
+        {
+          "case": "D2",
+          "pid": 4375,
+          "mode": "unchanged",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "direct",
+          "events": [
+            "input",
+            "search",
+            "change"
+          ],
+          "expandedAtBlur": "true",
+          "expandedAtFocus": "true",
+          "focusToRemovalMs": 26.7,
+          "removalToDownMs": 9.2,
+          "focusToDownMs": 35.9,
+          "eventDurationMs": 1.1,
+          "deliveryLagMs": 12.8,
+          "requestToDeliveryMs": 45,
+          "deliveryToHiddenMs": 474,
+          "ime": "hiding",
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "scrollDelta": 0,
+          "tap": "expected one trusted tap on the intended, unselected paragraph",
+          "strictComplete": false,
+          "strictFromSingleObserver": false,
+          "initialLength": 2,
+          "edits": 0,
+          "reopenedMatch": true,
+          "file": "received/direct/reader/trial-D2.json",
+          "sha256": "dfa1df85700804fa808e2df41435ed6090a279bc06fb1a01917902598bb26f9a",
+          "fixtureGroup": "han"
+        },
+        {
+          "case": "D3",
+          "pid": 4375,
+          "mode": "edit",
+          "lengthAtEscape": 2,
+          "matched": true,
+          "keyFlags": "direct",
+          "events": [
+            "input",
+            "search"
+          ],
+          "expandedAtBlur": "true",
+          "expandedAtFocus": "true",
+          "focusToRemovalMs": 32.2,
+          "removalToDownMs": 12.2,
+          "focusToDownMs": 44.4,
+          "eventDurationMs": 2.3,
+          "deliveryLagMs": 7.1,
+          "requestToDeliveryMs": 48,
+          "deliveryToHiddenMs": 472,
+          "ime": "hiding",
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            false,
+            false,
+            false
+          ],
+          "scrollDelta": 0,
+          "tap": "expected one trusted tap on the intended, unselected paragraph",
+          "strictComplete": false,
+          "strictFromSingleObserver": false,
+          "initialLength": 0,
+          "edits": 1,
+          "reopenedMatch": true,
+          "file": "received/direct/reader/trial-D3.json",
+          "sha256": "1766eccbe4e125eb08c11409ae0be5314a1eba74bd1cd84363e46585ed462301",
+          "fixtureGroup": "latin"
+        }
+      ]
+    },
+    "exitProof": "Existing install. Windows retained app crops and trees. Mac checked text, hashes, guards and process records.",
+    "exits": [
+      {
+        "mode": "rapid",
+        "pid": 26149,
+        "task": 7008,
+        "visits": [
+          {
+            "first": "frame",
+            "firstFrameMs": [
+              872,
+              1203
+            ],
+            "firstXmlMs": [
+              1864,
+              9664
+            ],
+            "nodes": [
+              2,
+              33
+            ],
+            "readyXmlEndMs": 14110,
+            "keys": [
+              [
+                "4",
+                "4"
+              ]
+            ]
+          }
+        ],
+        "lateGapMs": 3015,
+        "exit": "EXIT_SELF",
+        "status": 0,
+        "firstFrameEqualsReady": true,
+        "file": "received/early/exits/trial-1/row.json",
+        "sha256": "3524e8dcac40165735424e6ab8adbd91e6edebf48073813368ac8458c4b5a873"
+      },
+      {
+        "mode": "confirm",
+        "pid": 27250,
+        "task": 7009,
+        "visits": [
+          {
+            "first": "xml",
+            "firstFrameMs": [
+              4846,
+              5230
+            ],
+            "firstXmlMs": [
+              860,
+              4332
+            ],
+            "nodes": [
+              2,
+              33
+            ],
+            "readyXmlEndMs": 8878,
+            "keys": [
+              [
+                "4"
+              ],
+              [
+                "4"
+              ]
+            ]
+          }
+        ],
+        "lateGapMs": 3048,
+        "exit": "EXIT_SELF",
+        "status": 0,
+        "firstFrameEqualsReady": true,
+        "file": "received/early/exits/trial-2/row.json",
+        "sha256": "b6236db2ee9238f7f4623107e20e0139481d566a89b6e361c5b6251ec6c30ab1"
+      },
+      {
+        "mode": "resume",
+        "pid": 27756,
+        "task": 7010,
+        "visits": [
+          {
+            "first": "frame",
+            "firstFrameMs": [
+              814,
+              1140
+            ],
+            "firstXmlMs": [
+              1800,
+              3403
+            ],
+            "nodes": [
+              2,
+              33
+            ],
+            "readyXmlEndMs": 8136,
+            "keys": [
+              [
+                "4"
+              ],
+              [
+                "3"
+              ]
+            ]
+          },
+          {
+            "first": "xml",
+            "firstFrameMs": [
+              3468,
+              3868
+            ],
+            "firstXmlMs": [
+              574,
+              3002
+            ],
+            "nodes": [
+              33
+            ],
+            "readyXmlEndMs": 3002,
+            "keys": [
+              [
+                "4"
+              ],
+              [
+                "4"
+              ]
+            ]
+          }
+        ],
+        "lateGapMs": 2967,
+        "exit": "EXIT_SELF",
+        "status": 0,
+        "firstFrameEqualsReady": false,
+        "file": "received/early/exits/trial-3/row.json",
+        "sha256": "d0f5dd43310cbad16526d372032be2afa9f4f6a47360370aeb46dfbc8d567fd4"
+      }
+    ]
+  },
+  "web": {
+    "version": "159.0.8154.110",
+    "build": "dev-ce7818ea0c34",
+    "reader": 6,
+    "fixture": 15,
+    "hostChecks": 16
+  },
+  "emulator": {
+    "webview": "133.0.6943.137",
+    "api": 35,
+    "sharedHome": [
+      2774,
+      3037
+    ],
+    "releasePids": [
+      2137,
+      2473,
+      3284,
+      3620
+    ],
+    "checks": [
+      {
+        "workflows": {
+          "B08": 5,
+          "B09": 3,
+          "B10": 3,
+          "B11": 2
+        },
+        "readerTiming": {
+          "tap": "PASS",
+          "strictDown": false,
+          "ime": "hidden",
+          "queryAtEscape": "empty",
+          "strictNonempty": false,
+          "composingAtEscape": false,
+          "searchAtEnd": false,
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "closedAtDelivery": true,
+          "searchAtFocus": true,
+          "expandedAtFocus": null,
+          "focusToRemovalMs": 9.5,
+          "removalToDownMs": 42.1,
+          "focusToDownMs": 51.6,
+          "contracted": false,
+          "deliveryLagMs": 10.9,
+          "requestToDeliveryMs": 61,
+          "deliveryToHiddenMs": -35
+        },
+        "coldXmlToFrameMs": {
+          "2137": 185,
+          "2473": 184
+        }
+      },
+      {
+        "workflows": {
+          "B08": 5,
+          "B09": 3,
+          "B10": 3,
+          "B11": 2
+        },
+        "readerTiming": {
+          "tap": "PASS",
+          "strictDown": false,
+          "ime": "hidden",
+          "queryAtEscape": "empty",
+          "strictNonempty": false,
+          "composingAtEscape": false,
+          "searchAtEnd": false,
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "closedAtDelivery": true,
+          "searchAtFocus": true,
+          "expandedAtFocus": "true",
+          "focusToRemovalMs": 28.4,
+          "removalToDownMs": 49.2,
+          "focusToDownMs": 77.6,
+          "contracted": false,
+          "deliveryLagMs": 15.1,
+          "requestToDeliveryMs": 92,
+          "deliveryToHiddenMs": -71
+        },
+        "coldXmlToFrameMs": {
+          "3284": 170,
+          "3620": 189
+        }
+      }
+    ],
+    "diagnostics": [
+      [
+        {
+          "id": 1,
+          "query": "nonempty",
+          "composing": false,
+          "tap": "PASS",
+          "focusToRemovalMs": 112.0,
+          "reopened": {
+            "len": 2,
+            "match": true
+          }
+        },
+        {
+          "id": 2,
+          "query": "nonempty",
+          "composing": false,
+          "tap": "PASS",
+          "focusToRemovalMs": 10.5,
+          "reopened": {
+            "len": 2,
+            "match": true
+          }
+        },
+        {
+          "id": 3,
+          "query": "unknown",
+          "composing": true,
+          "tap": "expected Escape, one complete touch and one click",
+          "focusToRemovalMs": null,
+          "reopened": null
+        }
+      ],
+      [
+        {
+          "id": 1,
+          "query": "nonempty",
+          "composing": false,
+          "tap": "PASS",
+          "focusToRemovalMs": 62.1,
+          "reopened": {
+            "len": 2,
+            "match": true
+          }
+        },
+        {
+          "id": 2,
+          "query": "nonempty",
+          "composing": false,
+          "tap": "PASS",
+          "focusToRemovalMs": 37.5,
+          "reopened": {
+            "len": 2,
+            "match": true
+          }
+        },
+        {
+          "id": 3,
+          "query": "empty",
+          "composing": false,
+          "tap": "PASS",
+          "focusToRemovalMs": 13.8,
+          "reopened": {
+            "len": 0,
+            "match": true
+          }
+        },
+        {
+          "id": 4,
+          "query": "empty",
+          "composing": false,
+          "tap": "PASS",
+          "focusToRemovalMs": 53.1,
+          "reopened": {
+            "len": 0,
+            "match": true
+          }
+        },
+        {
+          "id": 5,
+          "query": "nonempty",
+          "composing": false,
+          "tap": "PASS",
+          "focusToRemovalMs": 62.7,
+          "reopened": {
+            "len": 2,
+            "match": true
+          }
+        },
+        {
+          "id": 6,
+          "query": "nonempty",
+          "composing": false,
+          "tap": "PASS",
+          "focusToRemovalMs": 48.2,
+          "reopened": {
+            "len": 2,
+            "match": true
+          }
+        }
+      ]
+    ],
+    "source": "Same home receipt graded twice. Probe stopped on a composing Escape without a touch. Diagnostics outside the matrix."
+  },
+  "historyOnly": {
+    "crashes": [
+      {
+        "pid": 20213,
+        "fortify": 0,
+        "tid": 20227,
+        "thread": "RenderThread",
+        "address": "0x40",
+        "frame": "#00 pc 00000000004e57f8  /system/lib64/libhwui.so (android::uirenderer::WebViewFunctorManager::destroyFunctor(int)+76) (BuildId: ef1b07470a106b29f768d74baf71122d)"
+      },
+      {
+        "pid": 3187,
+        "fortify": 2,
+        "tid": 3204,
+        "thread": "Thread-6",
+        "address": "0x0",
+        "frame": "#00 pc 0000000004e9b5ac  /product/app/webview/webview.apk!libwebviewchromium.so (offset 0xd18000) (BuildId: ded47e362d7d55aec5351e475b8df0a6ef4b81a0)"
+      }
+    ],
+    "unreadyPid": 12805,
+    "zeroHeightTrees": 8,
+    "exitReplaySha256": "34083c2f19af693bc81fecd69134b98cd9027af0ae78f54dbfef47005352803f",
+    "trialReplaySha256": "bcc595c8016ad348ce3b697db97abed5111813c54c52e2ec478e4e2c43230c3b"
+  },
+  "tests": {
+    "node22": 43,
+    "node24Workflow": 20,
+    "node24TapTask": 40,
+    "pythonMatrix": 49,
+    "pythonSummary": 4
+  },
+  "pending": [
+    "fresh installation on physical Android",
+    "valid original-paragraph B08 tap without hide",
+    "common cause or elimination of both SIGSEGV signatures",
+    "sustained zero-height main with synchronous frame",
+    "H01-H06"
+  ]
+}
