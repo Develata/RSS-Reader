@@ -449,12 +449,19 @@ class WorkflowResultsTests(unittest.TestCase):
         xml.write_text(valid)
         transcript = directory / "release-before-back.ocr.txt"
         for text, result in [("文章 0 篇\n" + empty, "empty-library"), ("文章vs\n文章os", "repeated-title"),
-                             ("文章", "unconfirmed")]:
+                             ("文章局\n文章局", "repeated-title"), ("文章", "unconfirmed")]:
             transcript.write_text(text)
             graded = self.receipt("android")
             self.assertEqual(graded["workflows"]["B09"]["status"], "passed")
             observations = graded["sources"]["ANDROIDREL"]["observations"]
             self.assertEqual(observations["release-first-back-shows-exit-hint"]["firstInstall"]["screen"], result)
+        missing = deepcopy(release)
+        frame = missing["launches"]["release-home"]["earlyFrame"]
+        del frame["file"]
+        frame["error"] = "capture failed"
+        self.write("ANDROIDREL", missing)
+        evidence = self.receipt("android")["sources"]["ANDROIDREL"]["observations"]
+        self.assertIsNone(evidence["release-first-back-shows-exit-hint"]["firstInstall"]["earlySha256"])
         for mutation in [lambda r: r["install"].update(previous=["retained"]),
                          lambda r: r["install"]["before"].update(notLaunched=False),
                          lambda r: r["install"]["after"].update(stopped=True),

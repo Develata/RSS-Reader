@@ -195,6 +195,7 @@ test('reader tap during and after search dismissal', async t => {
       ['after-click', [298, 298, 298], [true, true, true]],
       ['before-click', [298, 298, 0], [true, true, false]], // F8
       ['before-down', [0, 0, 0], [false, false, false]], // F1
+      ['late-resize', [0, 0, 0], [false, false, false]], // F5
       ['before-aim', [0, 0, 0], [true, true, true]], // F2
     ]) {
       const page = await browser.newPage({viewport: {width: 392, height: 818}});
@@ -225,9 +226,11 @@ test('reader tap during and after search dismissal', async t => {
           document.querySelector('[data-layout="app-nav-search"]').remove();
         });
         await page.evaluate(phase => {
+          const notify = () => visualViewport.dispatchEvent(new Event('resize'));
+          const delayed = phase === 'late-resize' || phase === 'before-click';
           const recover = () => {
             Object.assign(visualViewport, {offsetTop: 0, height: 818});
-            visualViewport.dispatchEvent(new Event('resize'));
+            if (!delayed) notify();
           };
           if (phase === 'before-aim') recover();
           const point = 546 - visualViewport.offsetTop;
@@ -238,12 +241,13 @@ test('reader tap during and after search dismissal', async t => {
               clientX: 196, clientY: y, detail: type === 'click' ? 1 : 0,
             }));
           };
-          if (phase === 'before-down') recover();
+          if (phase === 'before-down' || phase === 'late-resize') recover();
           send('pointerdown');
           send('pointerup');
           document.querySelector('section').focus({preventScroll: true});
           if (phase === 'before-click') recover();
           send('click');
+          if (delayed) notify();
           if (phase === 'after-click') recover();
         }, recovery);
         await page.clock.runFor(600);
@@ -251,6 +255,9 @@ test('reader tap during and after search dismissal', async t => {
       const points = trace.events.filter(e => ['pointerdown', 'pointerup', 'click'].includes(e.type));
       assert.deepEqual(points.map(e => e.offset), offsets, recovery);
       assert.deepEqual(points.map(e => e.hitParagraph && e.paragraph), hits, recovery);
+      const resized = trace.events.findIndex(e => e.type === 'viewport-resize');
+      assert.ok(resized >= 0);
+      assert.equal(resized > trace.events.indexOf(points[2]), ['after-click', 'late-resize', 'before-click'].includes(recovery));
       assert.deepEqual(trace.events.filter(e => e.type === 'data-reader-controls').map(e => e.bars), ['hidden']);
       assert.equal(points[0].focus, 'toggle-search');
       assert.ok(points.every(e => !e.trusted && !e.search && e.scroll === 0));
