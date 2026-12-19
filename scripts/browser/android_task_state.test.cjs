@@ -2,7 +2,7 @@
 // The Python matrix tests separately check the verdict for each captured exit.
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {launchHome} = require('./android_release_home.cjs');
+const {launchHome, emptyInstall, packageFlags} = require('./android_release_home.cjs');
 const {expectTaskRemoved, captureFault} = require('./android_task_state.cjs');
 
 const pkg = 'io.github.develata.rssreader';
@@ -106,8 +106,38 @@ test('the reporter PID differs from the faulting app for both native exit signat
 const component = pkg + '/dev.dioxus.main.MainActivity';
 const root = '<node package="' + pkg + '" class="android.webkit.WebView" />';
 const title = '<node package="' + pkg + '" content-desc="文章" bounds="[178,378][310,474]" />';
+const empty = '<node package="' + pkg + '" text="还没有订阅，前往订阅页添加订阅并刷新。" bounds="[46,787][1034,925]" />';
 const oldHint = '<node package="' + pkg + '" text="再按一次返回键退出" />';
 const foreign = '<node package="other" text="文章" />';
+
+test('fresh install checks retained packages and the exact user before touching the emulator', () => {
+  const lookup = (user, list) => (...args) => {
+    if (args.join(' ') === 'am get-current-user') return user;
+    assert.deepEqual(args, ['pm', 'list', 'packages', '-u', pkg]);
+    return list;
+  };
+  const debug = 'package:' + pkg + '.backpolicytest';
+  assert.deepEqual(emptyInstall(lookup('0', debug), pkg), {user: 0, previous: []});
+  assert.throws(() => emptyInstall(lookup('0', debug + '\r\npackage:' + pkg), pkg), /retained/);
+  assert.throws(() => emptyInstall(lookup('10', ''), pkg), /user/);
+  assert.throws(() => emptyInstall(lookup('0', 'Error: service unavailable'), pkg), /package list/);
+});
+
+test('fresh launch flags belong to one installed owner and must change on first launch', () => {
+  const owner = '    User 0: ceDataInode=413 installed=true hidden=false stopped=true notLaunched=true';
+  const other = owner.replace('User 0:', 'User 10:');
+  const running = owner.replace('stopped=true notLaunched=true', 'stopped=false notLaunched=false');
+  const read = data => packageFlags((...args) => {
+    assert.deepEqual(args, ['dumpsys', 'package', pkg]);
+    return data;
+  }, pkg);
+  assert.deepEqual(read(other + '\n' + owner), {stopped: true, notLaunched: true});
+  assert.deepEqual(read(running + '\n' + other), {stopped: false, notLaunched: false});
+  for (const data of [other, owner + '\n' + running, owner.replace('installed=true', 'installed=false'),
+    owner.replace('notLaunched=true', ''), owner.replace('stopped=true', 'stopped=unknown')]) {
+    assert.throws(() => read(data));
+  }
+});
 
 function startup(trees, options = {}) {
   const calls = [], files = {}, record = {};
@@ -143,10 +173,48 @@ function startup(trees, options = {}) {
     assert.fail('unexpected command ' + calls.at(-1));
   };
   const run = () => launchHome({adb, pkg, label: 'test', record, intervalMs: 0, timeoutMs: options.timeoutMs ?? 1000,
+    freshInstall: options.early,
     write: (file, bytes) => { files[file] = bytes; },
-    screen: () => { screens++; if (options.screenError) throw Error('frame unavailable'); return 'png'; }});
+    screen: () => { screens++; calls.push('screen'); if (options.screenError) throw Error('frame unavailable'); return 'png'; }});
   return {run, calls, files, record};
 }
+
+test('pre-tree frame and first unready XML are distinct observations of one cold start', async () => {
+  const {run, calls, files, record} = startup([root, title + empty], {early: true});
+  await run();
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+  assert.ok(calls.indexOf('screen') < calls.findIndex(x => x.startsWith('shell uiautomator')));
+  assert.equal(files['test-early.png'], 'png');
+  assert.equal(record.earlyFrame.file, 'test-early.png');
+  assert.equal(record.firstFrame.file, 'test-first.png');
+  let end = 0;
+  for (const sample of [record.earlyFrame, ...record.samples]) {
+    assert.ok(sample.beginMs >= end && sample.elapsedMs >= sample.beginMs);
+    end = sample.elapsedMs;
+  }
+});
+
+test('failed early capture keeps the same launch, lost foreground saves no image', async () => {
+  const missing = startup([title + empty], {early: true, screenError: true});
+  await missing.run();
+  assert.match(missing.record.earlyFrame.error, /frame unavailable/);
+  assert.equal(missing.calls.filter(x => x.startsWith('shell am start')).length, 1);
+  const lost = startup([title], {early: true, lostDuringScreen: true});
+  await assert.rejects(lost.run, /lost focus/);
+  assert.deepEqual(lost.files, {});
+  assert.equal(lost.record.samples.length, 0);
+});
+
+test('a fresh library can already have a title while still preparing the reading view', async () => {
+  const loading = '<node package="' + pkg + '" text="正在准备你的阅读入口…" bounds="[46,787][1034,925]" />';
+  const {run, calls, record} = startup([
+    title + loading, title + empty.replace(pkg, 'other'), title + empty.replace('925', '787'),
+    title + empty + loading, root.replace('/>', '>' + root + title + empty + '</node>'),
+  ], {early: true});
+  await run();
+  assert.deepEqual(record.samples.map(s => s.home), [false, false, false, false, true]);
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+});
 
 test('one launch waits through a WebView shell, foreign text and a stale hint without sending Back', async () => {
   const {run, calls, files, record} = startup([root, '', foreign, title + oldHint, title]);

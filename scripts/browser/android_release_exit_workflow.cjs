@@ -5,7 +5,7 @@ const {createHash} = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {expect} = require('playwright/test');
-const {launchHome} = require('./android_release_home.cjs');
+const {launchHome, emptyInstall, packageFlags} = require('./android_release_home.cjs');
 const {taskState, expectTaskRemoved} = require('./android_task_state.cjs');
 
 async function main() {
@@ -23,9 +23,9 @@ async function main() {
   assert.equal(digest, build.release.apk);
   assert.match(build.release.mapping, /^[a-f0-9]{64}$/);
   assert.equal(shell('getprop', 'ro.kernel.qemu'), '1');
-  assert.ok(!shell('pm', 'list', 'packages', pkg).split('\n').includes('package:' + pkg), 'install only on a fresh emulator');
+  const install = emptyInstall(shell, pkg);
   await fs.mkdir(output, {recursive: true});
-  const report = {suite: 'android_release_exit', status: 'failed', checks: [], identity: {
+  const report = {suite: 'android_release_exit', status: 'failed', checks: [], install, identity: {
     platform: 'android', package: pkg, source: build.commit, artifactSha256: digest, r8MappingSha256: build.release.mapping,
   }};
   report.launches = {};
@@ -33,6 +33,7 @@ async function main() {
     {maxBuffer: 16 * 1024 * 1024, timeout: 10000});
   const launch = label => launchHome({
     adb, pkg, label, record: report.launches[label] = {}, screen,
+    freshInstall: label === 'release-home',
     write: (file, bytes) => fs.writeFile(path.join(output, file), bytes),
   });
   const hint = '再按一次返回键退出';
@@ -59,7 +60,7 @@ async function main() {
       throw error;
     }
   };
-  adb('install', apk);
+  assert.match(adb('install', '-R', '--user', '0', apk), /^Success$/m);
   try {
     const installed = /^package:(\/data\/app\/[^\n]+\/base\.apk)$/.exec(shell('pm', 'path', pkg));
     assert.ok(installed);
@@ -67,9 +68,14 @@ async function main() {
     const flags = shell('dumpsys', 'package', pkg).split('\n').find(l => /^\s*(?:pkgFlags|flags)=\[/.test(l));
     assert.ok(flags && !/\bDEBUGGABLE\b/.test(flags), 'installed APK must be non-debuggable: ' + flags);
     report.identity.debuggable = false;
+    install.before = packageFlags(shell, pkg);
+    assert.deepEqual(install.before, {stopped: true, notLaunched: true});
     const before = await launch('release-home');
     report.initialTask = before;
     report.identity.pid = Number(report.launches['release-home'].launch.pid);
+    install.after = packageFlags(shell, pkg);
+    assert.deepEqual(install.after, {stopped: false, notLaunched: false});
+    assert.equal(report.launches['release-home'].launch.launchState, 'COLD');
     await check('release-first-back-shows-exit-hint', async () => {
       assert.ok(!(await screenshotText('release-before-back')).includes(hint));
       back('4');
