@@ -108,7 +108,7 @@ const status=()=>evaluate(client,`document.querySelector('[data-layout="settings
 const form=()=>evaluate(client,`({draft:document.querySelector('#settings-custom-css')?.value,preview:getComputedStyle(document.documentElement).getPropertyValue('--rssr-import-test').trim(),status:document.querySelector('[data-layout="settings-save-region"]')?.innerText})`);
 const setCss=async raw=>{await evaluate(client,`(()=>{const e=document.querySelector('#settings-custom-css');e.value=${JSON.stringify(raw)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);await sleep(150)};
 report.pickerLaunches = [];
-const open = async label => {
+const tapImport = async (attempt, snapshotName, verify) => {
  await waitForInputWindow(activity);
  await evaluate(client, `(() => {
    const button=document.querySelector('[data-action="import-custom-css-file"]');
@@ -116,9 +116,7 @@ const open = async label => {
    button.scrollIntoView({block:'center',behavior:'instant'});
  })()`);
  const button = node => node.includes('class="android.widget.Button"') && /(?:text|content-desc)="导入主题文件"/.test(node);
- const attempt = {label, trusted: false, pickerResumed: false};
- report.pickerLaunches.push(attempt);
- const xml = await snapshot('import-trigger-' + report.pickerLaunches.length, activity, button);
+ const xml = await snapshot(snapshotName, activity, button);
  // A tree dump takes time. Recheck the live window and the hit target just
  // before sending the one OS tap. A capture listener alone does not prove
  // delivery to Dioxus, or that Android actually opened the picker.
@@ -140,10 +138,7 @@ const open = async label => {
   await waitFor(client, 'window.__importActivated === true', 5000);
   attempt.trusted = true;
   attempt.clickObservedMs = Math.round(performance.now() - start);
-  await waitForeground(picker);
-  attempt.pickerResumed = true;
-  attempt.pickerObservedMs = Math.round(performance.now() - start);
-  await waitForInputWindow(picker);
+  await verify(start);
  } catch (error) {
   // Preserve the first failure. Sample the import UI and window without repeating the tap.
   attempt.failedMs = Math.round(performance.now() - start);
@@ -159,9 +154,19 @@ const open = async label => {
   throw error;
  } finally {
   attempt.eventStatus = finish();
-  console.log('B07 DocumentsUI', JSON.stringify(attempt));
+  console.log(attempt === report.duplicateImport ? 'B07 duplicate' : 'B07 DocumentsUI', JSON.stringify(attempt));
  }
- assert.deepEqual(attempt.eventStatus, [200], 'one acknowledged Dioxus click for ' + label);
+ assert.deepEqual(attempt.eventStatus, [200], 'one acknowledged Dioxus click for ' + attempt.label);
+};
+const open = async label => {
+ const attempt = {label, trusted: false, pickerResumed: false};
+ report.pickerLaunches.push(attempt);
+ await tapImport(attempt, 'import-trigger-' + report.pickerLaunches.length, async start => {
+  await waitForeground(picker);
+  attempt.pickerResumed = true;
+  attempt.pickerObservedMs = Math.round(performance.now() - start);
+  await waitForInputWindow(picker);
+ });
 };
 const choose=async(name,label)=>{
  await open(label);let xml=await snapshot(label+'-picker',picker);
@@ -255,6 +260,40 @@ try{
   assert.equal(before.draft, '/* later edit */');
   assert.equal(before.preview, '');
   assert.deepEqual(await form(),before);assert.deepEqual(await stored('delayed-edit-db'),original);
+ });
+ await check('duplicate-import-keeps-first-selection',async()=>{
+  const draft=':root { --rssr-import-test: 19; }';
+  await setCss(draft);
+  await click('[data-action="apply-custom-css"]');
+  await waitFor(client,`getComputedStyle(document.documentElement).getPropertyValue('--rssr-import-test').trim()==='19'`);
+  const before=await form();
+  assert.equal(before.draft,draft);
+  assert.doesNotMatch(before.status,/已有主题文件正在载入/);
+  resetDelay();
+  await choose('delayed','delayed-duplicate');
+  await pending();
+  const repeat=report.duplicateImport={label:'repeat-while-reading',trusted:false};
+  await tapImport(repeat,'repeat-pending-import',async()=>{
+   await waitFor(client,`document.querySelector('[data-layout="settings-save-region"]').innerText.includes('已有主题文件正在载入')`,5000);
+   foreground(activity);
+   await waitForInputWindow(activity);
+   const held=await form();
+   assert.equal(held.draft,before.draft);
+   assert.equal(held.preview,before.preview);
+   repeat.busy=held.status.includes('已有主题文件正在载入');
+   repeat.pendingPreview=held.preview;
+  });
+  release();
+  await waitFor(client,`document.querySelector('#settings-custom-css').value===${JSON.stringify(displayedValid)}`,10000);
+  await waitFor(client,`getComputedStyle(document.documentElement).getPropertyValue('--rssr-import-test').trim()==='37'`);
+  const after=await form();
+  assert.equal(after.draft,displayedValid);
+  assert.equal(after.preview,'37');
+  assert.match(after.status,/已从文件载入并预览.*尚未保存/);
+  assert.doesNotMatch(after.status,/已有主题文件正在载入/);
+  assert.deepEqual(await stored('duplicate-db'),original);
+  repeat.importedPreview=after.preview;
+  repeat.draftMatchesFirst=after.draft===displayedValid;
  });
  await check('page-disposal-releases-waiter-and-old-provider-cannot-revive',async()=>{
   resetDelay();await choose('delayed','delayed-leave');await pending();await nativeHome('leave-pending-import');

@@ -92,7 +92,7 @@ INPUT_CHECKS = {
 
 def picker_launches(data):
     labels = ["cancel", "valid", "invalid-utf8", "oversize", "invalid-css", "read-failure",
-              "boundary", "delayed-edit", "delayed-leave", "retry-after-disposal"]
+              "boundary", "delayed-edit", "delayed-duplicate", "delayed-leave", "retry-after-disposal"]
     attempts = data["pickerLaunches"]
     if [item["label"] for item in attempts] != labels:
         raise ValueError("expected one ordered DocumentsUI launch per import")
@@ -102,6 +102,13 @@ def picker_launches(data):
                 or type(click) is not int or type(picker) is not int or not 0 <= click <= picker
                 or attempt["eventStatus"] != [200]):
             raise ValueError(f"{attempt['label']}: expected one trusted import event and DocumentsUI")
+    repeat = data["duplicateImport"]
+    if (repeat["label"] != "repeat-while-reading" or repeat["trusted"] is not True
+            or type(repeat["clickObservedMs"]) is not int or repeat["clickObservedMs"] < 0
+            or "failedMs" in repeat or repeat["eventStatus"] != [200] or repeat["busy"] is not True
+            or repeat["pendingPreview"] != "19" or repeat["importedPreview"] != "37"
+            or repeat["draftMatchesFirst"] is not True or "pickerResumed" in repeat):
+        raise ValueError("expected a rejected duplicate tap and the first file's unsaved preview")
 
 
 def reader_frames(data, directory):

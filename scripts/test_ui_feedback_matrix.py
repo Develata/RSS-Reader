@@ -348,10 +348,10 @@ class WorkflowResultsTests(unittest.TestCase):
                 key = "evidenceErrors" if corrupt else "observations"
                 self.assertIn(name, result["sources"]["INPUT"][key])
 
-    def test_android_requires_all_ten_ordered_imports_from_a_single_click_each(self):
+    def test_android_requires_ordered_single_click_imports_and_a_separate_busy_tap(self):
         self.cases = {"B07": self.matrix["B07"]}
         labels = ("cancel", "valid", "invalid-utf8", "oversize", "invalid-css", "read-failure",
-                  "boundary", "delayed-edit", "delayed-leave", "retry-after-disposal")
+                  "boundary", "delayed-edit", "delayed-duplicate", "delayed-leave", "retry-after-disposal")
         launches = [{"label": label, "trusted": True, "clickObservedMs": 10, "eventStatus": [200],
                      "pickerResumed": True, "pickerObservedMs": 180} for label in labels]
         report = {"suite": "native_files", "status": "pass", "viewportWidths": [393],
@@ -359,11 +359,25 @@ class WorkflowResultsTests(unittest.TestCase):
                                "package": "io.github.develata.rssreader.backpolicytest"},
                   "checks": [{"name": name, "pass": True} for _, name in self.cases["B07"][1]]}
 
-        def grade(rows):
-            self.write("ANDROIDFILES", {**report, "pickerLaunches": rows})
+        repeat = {"label": "repeat-while-reading", "trusted": True, "clickObservedMs": 10,
+                  "eventStatus": [200], "busy": True, "pendingPreview": "19",
+                  "importedPreview": "37", "draftMatchesFirst": True}
+
+        def grade(rows, duplicate=repeat):
+            data = {**report, "pickerLaunches": rows}
+            if duplicate is not None:
+                data["duplicateImport"] = duplicate
+            self.write("ANDROIDFILES", data)
             return self.receipt("android")["workflows"]["B07"]["status"]
 
         self.assertEqual(grade(launches), "passed")
+        self.assertEqual(grade(launches, None), "invalid")
+        for change in ({"label": "wrong"}, {"trusted": False}, {"clickObservedMs": -1},
+                       {"failedMs": 100}, {"eventStatus": []}, {"eventStatus": [200, 200]},
+                       {"pickerResumed": True}, {"busy": False}, {"pendingPreview": "37"},
+                       {"importedPreview": "19"}, {"draftMatchesFirst": False}):
+            with self.subTest(duplicate=change):
+                self.assertEqual(grade(launches, {**repeat, **change}), "invalid")
         for broken in ([], launches[1:], launches[::-1], launches + launches[-1:], launches[7:8]):
             self.assertEqual(grade(broken), "invalid")
         for item in launches:
