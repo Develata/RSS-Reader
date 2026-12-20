@@ -1,7 +1,8 @@
 // Passive, page-scoped DOM facts. Rust owns gesture policy and refresh state.
 await new Promise(requestAnimationFrame);
 const root = document.querySelector('[data-page="entries"][data-entry-scope="all"]');
-if (!root) return;
+// No DOM work. Keep the native query open for the owning scope’s stop message.
+if (!root) return dioxus.recv();
 const controller = new AbortController();
 const nestedScrollCapacity = (target) => {
     let above = false;

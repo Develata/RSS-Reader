@@ -2,7 +2,8 @@
 const trackerKey = '__rssrEntryDirectoryTracker';
 window[trackerKey]?.cleanup();
 const root = document.querySelector('[data-page="entries"]');
-if (!root) return;
+// No DOM work. Keep the native query open for the owning scope’s stop message.
+if (!root) return dioxus.recv();
 const directorySelector = '[data-directory-consumer]';
 let disposed = false, epoch = 0, sequence = 0, inFlight = null;
 let raf = 0, dirty = true, anchors = [], lastPath = '';
@@ -314,10 +315,11 @@ listen(root, 'rssr:directory-window-commit', finishCommand);
 window[trackerKey] = {cleanup, scheduleUpdate, whenSettled};
 scheduleUpdate(true);
 try {
-    while (!disposed) {
+    while (true) {
         const command = await dioxus.recv();
         if (!command) { cleanup(); break; }
-        if (disposed) break;
+        // The DOM may retire before a pending reply. Only Rust closes the channel.
+        if (disposed) continue;
         if (command.rejected === true) {
             // This private channel is sequential with one request in flight.
             // A malformed request may have no usable sequence. Drop it once,

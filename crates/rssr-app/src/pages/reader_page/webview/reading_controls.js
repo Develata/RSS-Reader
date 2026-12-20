@@ -1,6 +1,7 @@
 // Both bars keep their layout boxes. Only this visit's input can change their visibility.
 const reader = document.querySelector('[data-page="reader"]');
-if (!reader) return;
+// No DOM work. Keep the native query open for the owning scope’s stop message.
+if (!reader) return dioxus.recv();
 const controller = new AbortController();
 const listen = (node, type, fn) => node.addEventListener(type, fn, {signal: controller.signal, passive: true});
 const chrome = '[data-layout="app-nav-shell"], [data-layout="reader-bottom-bar"]';

@@ -617,7 +617,7 @@ jobs:
           export RSSR_FIXTURE_BIN="$PWD/target/ci-server/examples/browser_fixture_library"
           chmod +x "$RSSR_WEB_BIN" "$RSSR_FIXTURE_BIN"
           bash scripts/run_ui_workflows.sh workspace target/ci-workspace
-          node --test scripts/browser/reader_tap_timing.test.cjs
+          node --test scripts/browser/reader_tap_timing.test.cjs scripts/browser/webview_listener_lifetime.test.cjs
       - name: Preserve workspace evidence
         if: always()
         uses: actions/upload-artifact@v7

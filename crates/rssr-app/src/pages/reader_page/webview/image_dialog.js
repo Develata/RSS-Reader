@@ -1,6 +1,7 @@
 // Native modal focus/inert behavior and scroll restoration are host DOM capabilities.
 const dialog = document.querySelector('[data-layout="reader-image-viewer"]');
-if (!dialog) return;
+// No DOM work. Keep the native query open for the owning scope’s stop message.
+if (!dialog) return dioxus.recv();
 const focus = document.activeElement;
 const x = scrollX, y = scrollY;
 const body = document.body;
