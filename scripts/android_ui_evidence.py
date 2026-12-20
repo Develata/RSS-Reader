@@ -16,6 +16,10 @@ def keyboard(data, _directory):
 
 
 def copy_paste(data, directory):
+    for step in ("reader", "selection"):
+        samples = data["treeSamples"][step]
+        if samples not in (["ready"], ["null-root", "ready"], ["null-root", "null-root", "ready"]):
+            raise ValueError(f"invalid fresh tree samples for {step}")
     selected = data["selected"]
     if not isinstance(selected, str) or not selected.strip() or data["pasted"] != selected:
         raise ValueError("pasted text differs from the long-press selection")
@@ -86,16 +90,37 @@ INPUT_CHECKS = {
 }
 
 
-def delayed_picker(data):
-    # A trusted WebView click and the system picker coming to the foreground are distinct observations.
-    attempts = [item for item in data["pickerLaunches"] if item["label"] == "delayed-edit"]
-    if len(attempts) != 1:
-        raise ValueError("expected one picker launch for the delayed edit")
-    attempt = attempts[0]
-    click, picker = attempt["clickObservedMs"], attempt["pickerObservedMs"]
-    if (attempt["trusted"] is not True or attempt["pickerResumed"] is not True or "failedMs" in attempt
-            or type(click) is not int or type(picker) is not int or not 0 <= click <= picker):
-        raise ValueError("expected a trusted import click followed by DocumentsUI")
+def picker_launches(data):
+    labels = ["cancel", "valid", "invalid-utf8", "oversize", "invalid-css", "read-failure",
+              "boundary", "delayed-edit", "delayed-leave", "retry-after-disposal"]
+    attempts = data["pickerLaunches"]
+    if [item["label"] for item in attempts] != labels:
+        raise ValueError("expected one ordered DocumentsUI launch per import")
+    for attempt in attempts:
+        click, picker = attempt["clickObservedMs"], attempt["pickerObservedMs"]
+        if (attempt["trusted"] is not True or attempt["pickerResumed"] is not True or "failedMs" in attempt
+                or type(click) is not int or type(picker) is not int or not 0 <= click <= picker
+                or attempt["eventStatus"] != [200]):
+            raise ValueError(f"{attempt['label']}: expected one trusted import event and DocumentsUI")
+
+
+def reader_frames(data, directory):
+    width, = data["viewportWidths"]
+    frames = []
+    for bars in ("visible", "hidden"):
+        name = f"{width}-bars-{bars}"
+        frame = data["screens"][name]
+        raw = (directory / (name + ".png")).read_bytes()
+        if (not raw.startswith(b"\x89PNG\r\n\x1a\n") or not raw.endswith(bytes.fromhex("0000000049454e44ae426082"))
+                or sha256(raw).hexdigest() != frame["sha256"] or frame["bars"] != bars
+                or frame["width"] != width or frame["visible"] is not True
+                or not re.fullmatch(r"reader:\d+", frame["article"]) or not frame["navigation"] > 0):
+            raise ValueError(f"invalid reader screenshot: {name}")
+        frames.append(frame)
+    shown, hidden = frames
+    if (shown["sha256"] == hidden["sha256"] or shown["navigation"] != hidden["navigation"]
+            or shown["article"] != hidden["article"]):
+        raise ValueError("expected two distinct toolbar states in the same document and article")
 
 
 def touch_point(event):

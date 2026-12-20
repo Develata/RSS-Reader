@@ -12,6 +12,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {connect,evaluate,waitFor,selectorExists,sleep} from './cdp_session.mjs';
 import {pointerClick} from './server_page.mjs';
 import {readAndroidTree} from './android_accessibility_tree.cjs';
+import {observeImportEvent} from './android_import_event.mjs';
 const args=new Map();for(let i=2;i<process.argv.length;i+=2)args.set(process.argv[i],process.argv[i+1]);
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const identity=JSON.parse((await fs.readFile(path.resolve(args.get('--process-file')),'utf8')).replace(/^\uFEFF/,''));
@@ -113,13 +114,26 @@ const open = async label => {
    const button=document.querySelector('[data-action="import-custom-css-file"]');
    if (!button || button.disabled) throw Error('CSS import must be enabled before opening DocumentsUI');
    button.scrollIntoView({block:'center',behavior:'instant'});
-   window.__importActivated=false;
-   button.addEventListener('click', e=>{window.__importActivated=e.isTrusted}, {once:true,capture:true});
  })()`);
  const button = node => node.includes('class="android.widget.Button"') && /(?:text|content-desc)="导入主题文件"/.test(node);
  const attempt = {label, trusted: false, pickerResumed: false};
  report.pickerLaunches.push(attempt);
  const xml = await snapshot('import-trigger-' + report.pickerLaunches.length, activity, button);
+ // A tree dump takes time. Recheck the live window and the hit target just
+ // before sending the one OS tap. A capture listener alone does not prove
+ // delivery to Dioxus, or that Android actually opened the picker.
+ const element = await waitFor(client, `(() => {
+   const target = document.querySelector('[data-action="import-custom-css-file"]');
+   if (!target || !target.dataset.dioxusId || target.disabled || !document.hasFocus() || document.hidden) return false;
+   const box = target.getBoundingClientRect();
+   if (!target.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))) return false;
+   window.__importActivated = false;
+   target.addEventListener('click', e => {window.__importActivated=e.isTrusted}, {once:true,capture:true});
+   return target.dataset.dioxusId;
+ })()`, 5000);
+ await waitForInputWindow(activity);
+ assert.equal(text('shell','pidof',pkg),pid);
+ const finish = observeImportEvent(client, Number(element));
  const start = performance.now();
  try {
   tapNode(xml, button, activity);
@@ -129,6 +143,7 @@ const open = async label => {
   await waitForeground(picker);
   attempt.pickerResumed = true;
   attempt.pickerObservedMs = Math.round(performance.now() - start);
+  await waitForInputWindow(picker);
  } catch (error) {
   // Preserve the first failure. Sample the import UI and window without repeating the tap.
   attempt.failedMs = Math.round(performance.now() - start);
@@ -143,8 +158,10 @@ const open = async label => {
   } catch {}
   throw error;
  } finally {
+  attempt.eventStatus = finish();
   console.log('B07 DocumentsUI', JSON.stringify(attempt));
  }
+ assert.deepEqual(attempt.eventStatus, [200], 'one acknowledged Dioxus click for ' + label);
 };
 const choose=async(name,label)=>{
  await open(label);let xml=await snapshot(label+'-picker',picker);
@@ -187,6 +204,7 @@ try{
  let target;for(let i=0;i<100&&!target;i++){try{target=(await(await fetch(cdp+'json/list',{signal:AbortSignal.timeout(1000)})).json()).find(t=>t.type==='page'&&/dioxus/.test(t.url))}catch{}if(!target)await sleep(100)}
  assert.ok(target);client=connect(target.webSocketDebuggerUrl);client.on('Runtime.exceptionThrown',e=>report.pageErrors.push(e.exceptionDetails));
  await client.send('Runtime.enable');await client.send('Page.enable');report.webViewVersion=(await client.send('Browser.getVersion')).product;
+ await client.send('Network.enable');
  report.viewportWidths=[await evaluate(client,'innerWidth')];
  report.androidVersion=text('shell','getprop','ro.build.version.release');report.sdk=text('shell','getprop','ro.build.version.sdk');
  await selectorExists(client,'[data-page="entries"][data-position-ready="true"]',20000);

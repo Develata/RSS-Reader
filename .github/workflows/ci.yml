@@ -910,7 +910,7 @@ jobs:
           npm install --no-save --ignore-scripts --prefix target/ci-playwright playwright@1.64.1
           export NODE_PATH="$PWD/target/ci-playwright/node_modules"
           chmod +x target/ci-server/examples/browser_fixture_library
-          node --test scripts/browser/android_task_state.test.cjs scripts/browser/reader_capture_probe.test.cjs
+          node --test scripts/browser/android_task_state.test.cjs scripts/browser/reader_capture_probe.test.cjs scripts/browser/android_host_capture.test.cjs
           bash scripts/native_ui/run_android_emulator.sh --binary target/android-ui-inputs --fixture-bin target/ci-server/examples/browser_fixture_library --output target/ci-native-ui
       - name: Collect emulator boot log
         if: always()
@@ -931,6 +931,8 @@ jobs:
             target/ci-native-ui/android/*/*.xml
             target/ci-native-ui/android/release-exit/*.ocr.txt
             target/ci-native-ui/processes/*/app.log
+            target/ci-native-ui/processes/*/crash.log
+            target/ci-native-ui/processes/files/picker.log
             target/ci-native-ui/processes/reader/ime.log
             target/ci-native-ui/rssr-emulator.log
           retention-days: 7

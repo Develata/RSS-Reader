@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { chromium, expect } = require('playwright/test');
-const { readAndroidTree } = require('./android_accessibility_tree.cjs');
+const { inputTree } = require('./android_accessibility_tree.cjs');
 
 async function main() {
     const [, processFile, , output] = process.argv.slice(2);
@@ -18,7 +18,8 @@ async function main() {
         value === 'null'
             ? shell('settings', 'delete', group, key)
             : shell('settings', 'put', group, key, value);
-    const input = (...keys) => {
+    const owner = () => {
+        assert.equal(shell('pidof', '-s', identity.package), String(identity.pid));
         assert.ok(
             shell('dumpsys', 'activity', 'activities')
                 .split('\n')
@@ -28,12 +29,13 @@ async function main() {
                         line.includes(identity.package + '/')
                 )
         );
+    };
+    const input = (...keys) => {
+        owner();
         shell('input', ...keys.map(String));
     };
     const imeShown = () =>
         /(?:mInputShown|inputShown|isInputViewShown)\s*=\s*true\b/.test(shell('dumpsys', 'input_method'));
-    let dumpSequence = 0;
-    const xml = (windows = false) => readAndroidTree(adb, '/data/local/tmp/rssr-input-' + identity.pid + '-' + ++dumpSequence + '.xml', windows);
     const bounds = (node) => {
         const match = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node || '');
         assert.ok(match, 'expected an accessible system node with screen bounds');
@@ -101,7 +103,10 @@ async function main() {
             await options.locator('summary').click();
             await options.locator('[data-action="clear-entry-filters"]').click();
             await expect(search).toHaveValue('');
-            if ((await options.getAttribute('open')) !== null) await options.locator('summary').click();
+            // Clearing remounts the search field. Its focus closes the menu. A second
+            // click can reopen it between reading "open" and dispatching the click.
+            await expect(search).toBeFocused();
+            await expect(options).toHaveJSProperty('open', false);
             if (imeShown()) input('keyevent', '4');
         });
         await record('long-press-copy-and-paste', async () => {
@@ -109,7 +114,9 @@ async function main() {
             const body = page.locator('[data-slot="reader-body-html"]');
             await expect(body).toBeVisible();
             await expect(page.locator('[data-page="reader"][data-position-ready="true"]')).toBeVisible();
-            const nodes = xml().match(/<node\b[^>]+>/g) || [];
+            const trees = report.treeSamples = { reader: [], selection: [] };
+            const xml = await inputTree(adb, owner, identity.pid, false, trees.reader);
+            const nodes = xml.match(/<node\b[^>]+>/g) || [];
             const view = bounds(nodes.find((n) => n.includes('class="android.webkit.WebView"')));
             const word = await body.evaluate(async (el) => {
                 const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -172,7 +179,7 @@ async function main() {
             await expect.poll(selectionAtTouch).not.toBe('');
             const selected = await selectionAtTouch();
             report.selected = selected;
-            const menu = xml(true);
+            const menu = await inputTree(adb, owner, identity.pid, true, trees.selection);
             await fs.writeFile(path.join(output, 'selection.xml'), menu);
             const copy = bounds(
                 (menu.match(/<node\b[^>]+>/g) || []).find((n) =>

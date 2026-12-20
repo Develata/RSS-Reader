@@ -73,6 +73,25 @@ class Emulator:
                 "abi": self.build["abi"],
             }
         finally:
+            # A CDP disconnect alone cannot establish whether the process crashed.
+            with (work / "crash.log").open("wb") as crash:
+                subprocess.run(
+                    ["adb", "-s", self.serial, "logcat", "-d", "-b", "crash", f"--pid={pid}", "-v", "epoch"],
+                    stdout=crash,
+                    check=False,
+                )
+            if work.name == "files":
+                # Collect resume times only. Document URIs and intent data are not needed.
+                events = subprocess.run(
+                    ["adb", "-s", self.serial, "logcat", "-d", "-b", "events", "-v", "epoch",
+                     "-s", "wm_on_resume_called:I"],
+                    stdout=subprocess.PIPE,
+                    check=False,
+                )
+                with (work / "picker.log").open("wb") as picker:
+                    for line in events.stdout.splitlines(keepends=True):
+                        if b"documentsui.picker.PickActivity" in line:
+                            picker.write(line)
             if work.name == "reader":
                 # Match B08 wallMs to the app's IME callbacks, including late onHidden.
                 with (work / "ime.log").open("wb") as ime:

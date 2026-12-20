@@ -268,6 +268,7 @@ class WorkflowResultsTests(unittest.TestCase):
                             "long-press-copy-and-paste", "system-font-scale-and-action-hit-test")],
                 "keyboard": {"before": True, "after": False, "typed": "baseline", "retained": "baseline",
                              "entries": True, "hints": 0},
+                "treeSamples": {"reader": ["null-root", "ready"], "selection": ["ready"]},
                 "selected": "Reading", "pasted": "Reading", "fontHeights": {"before": 17, "after": 32, "pid": 33, "scale": 2},
                 "readerActions": [{"label": text, "action": key, "hit": True, "onScreen": True, "width": 44, "height": 44}
                                   for key, text in (("previous-unread-entry", "上一未读"), ("mark-read", "未读"),
@@ -287,6 +288,10 @@ class WorkflowResultsTests(unittest.TestCase):
             ("B04", lambda d: d["keyboard"].update(hints=1)),
             ("B05", lambda d: d.update(selected="", pasted="")),
             ("B05", lambda d: d.update(pasted="different")),
+            ("B05", lambda d: d.pop("treeSamples")),
+            ("B05", lambda d: d["treeSamples"].update(reader=["null-root"])),
+            ("B05", lambda d: d["treeSamples"].update(reader=["null-root"] * 3 + ["ready"])),
+            ("B05", lambda d: d["treeSamples"].update(selection=["invalid", "ready"])),
             ("B06", lambda d: d["fontHeights"].update(pid=34)),
             ("B06", lambda d: d["fontHeights"].update(after=16)),
             ("B06", lambda d: d["readerActions"].pop()),
@@ -343,22 +348,30 @@ class WorkflowResultsTests(unittest.TestCase):
                 key = "evidenceErrors" if corrupt else "observations"
                 self.assertIn(name, result["sources"]["INPUT"][key])
 
-    def test_android_delayed_picker_requires_one_real_open_after_a_trusted_click(self):
+    def test_android_requires_all_ten_ordered_imports_from_a_single_click_each(self):
         self.cases = {"B07": self.matrix["B07"]}
-        attempt = {"label": "delayed-edit", "trusted": True, "clickObservedMs": 10,
-                   "pickerResumed": True, "pickerObservedMs": 180}
+        labels = ("cancel", "valid", "invalid-utf8", "oversize", "invalid-css", "read-failure",
+                  "boundary", "delayed-edit", "delayed-leave", "retry-after-disposal")
+        launches = [{"label": label, "trusted": True, "clickObservedMs": 10, "eventStatus": [200],
+                     "pickerResumed": True, "pickerObservedMs": 180} for label in labels]
         report = {"suite": "native_files", "status": "pass", "viewportWidths": [393],
                   "identity": {"platform": "android", "source": self.commit, "artifactSha256": "a" * 64,
                                "package": "io.github.develata.rssreader.backpolicytest"},
                   "checks": [{"name": name, "pass": True} for _, name in self.cases["B07"][1]]}
-        for launches, expected in [
-            ([attempt], "passed"), ([], "invalid"), ([attempt, attempt], "invalid"),
-            ([{**attempt, "trusted": False}], "invalid"), ([{**attempt, "pickerResumed": False}], "invalid"),
-            ([{**attempt, "pickerObservedMs": 5}], "invalid"), ([{**attempt, "failedMs": 190}], "invalid"),
-        ]:
-            with self.subTest(launches=launches):
-                self.write("ANDROIDFILES", {**report, "pickerLaunches": launches})
-                self.assertEqual(self.receipt("android")["workflows"]["B07"]["status"], expected)
+
+        def grade(rows):
+            self.write("ANDROIDFILES", {**report, "pickerLaunches": rows})
+            return self.receipt("android")["workflows"]["B07"]["status"]
+
+        self.assertEqual(grade(launches), "passed")
+        for broken in ([], launches[1:], launches[::-1], launches + launches[-1:], launches[7:8]):
+            self.assertEqual(grade(broken), "invalid")
+        for item in launches:
+            for patch_data in ({"trusted": False}, {"pickerResumed": False}, {"pickerObservedMs": 5},
+                               {"failedMs": 190}, {"eventStatus": []}, {"eventStatus": [200, 200]},
+                               {"eventStatus": [500]}):
+                with self.subTest(label=item["label"], patch=patch_data):
+                    self.assertEqual(grade([{**x, **patch_data} if x is item else x for x in launches]), "invalid")
 
     def test_android_release_and_debug_cannot_be_the_same_apk(self):
         cases = self.matrix
@@ -685,8 +698,23 @@ class WorkflowResultsTests(unittest.TestCase):
                   "identity": {"platform": "android", "source": self.commit, "artifactSha256": "a" * 64,
                                "package": "io.github.develata.rssreader.backpolicytest"},
                   "checks": [{"name": name.replace("@width", "393"), "pass": True} for _, name in cases["B08"][1]]}
+        directory = self.write("ANDROIDREADER", report).parent
+        report["screens"] = {}
+        for bars in ("visible", "hidden"):
+            name = "393-bars-" + bars
+            png = b"\x89PNG\r\n\x1a\n" + bars.encode() + bytes.fromhex("0000000049454e44ae426082")
+            (directory / (name + ".png")).write_bytes(png)
+            report["screens"][name] = dict(navigation=100, article="reader:100", visible=True, width=393,
+                                             bars=bars, sha256=hashlib.sha256(png).hexdigest())
         self.write("ANDROIDREADER", report)
         self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], "invalid")
+        for change in ({"navigation": 200}, {"article": "reader:2"}, {"sha256": "a" * 64},
+                       {"width": 390}, {"visible": False}, {"bars": "visible"}):
+            bad = deepcopy(report)
+            bad["screens"]["393-bars-hidden"].update(change)
+            self.write("ANDROIDREADER", bad)
+            with self.subTest(change=change):
+                self.assertIn("controls-tap-393", self.receipt("android")["sources"]["ANDROIDREADER"]["evidenceErrors"])
         base = {"article": "reader:100", "ready": "true", "bars": "visible", "scroll": 1300, "search": False}
         point = dict(base, paragraph=True, pointer="touch", trusted=True, selected=False, id=6, focus="toggle-search",
                      x=196.55, y=365.2, hitParagraph=True, primary=True, button=0, modified=False, overlays=[])

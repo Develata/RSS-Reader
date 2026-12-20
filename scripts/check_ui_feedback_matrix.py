@@ -224,9 +224,12 @@ def verify_observation(source, row, data, directory):
     if source.suite == "native_input":
         return android.INPUT_CHECKS[name](data, directory)
     if source.suite == "native_files" and source.profile == "android":
-        if name == "later-edit-rejects-delayed-file-and-feedback":
-            android.delayed_picker(data)
+        # The final check owns the full sequence, including the retry after disposal.
+        if name == "page-disposal-releases-waiter-and-old-provider-cannot-revive":
+            android.picker_launches(data)
     if source.suite == "native_reader" and source.profile == "android":
+        if name == f"controls-tap-{data['viewportWidths'][0]}":
+            android.reader_frames(data, directory)
         if name == f"controls-search-tap-{data['viewportWidths'][0]}":
             android.search_tap(data)
 

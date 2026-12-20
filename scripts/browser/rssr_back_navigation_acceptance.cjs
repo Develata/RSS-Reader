@@ -8,6 +8,7 @@ const crypto = require('node:crypto');
 const { execFileSync, spawn } = require('node:child_process');
 const { chromium, expect } = require('playwright/test');
 const { androidHomeExit } = require('./android_home_exit_workflows.cjs');
+const { captureAndroidScreen } = require('./android_screen.cjs');
 const { readerControls, tapVisible } = require('./reader_controls_scenarios.cjs');
 const { installCaptureProbe } = require('./reader_capture_probe.cjs');
 const args = process.argv.slice(2);
@@ -79,7 +80,9 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
   const report = { suite: homeOnly ? 'native_home_exit' : readerOnly ? 'native_reader' : 'native_back', status: 'running', identity, scriptSha256: sha(await fs.readFile(__filename)), checks: [], pageErrors: [], consoleErrors: [] };
   const reportPath = path.join(output, 'acceptance.json');
   await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
-  let browser, page, server, releaseSave = async () => {};
+  let browser, page, server, touchSession, releaseSave = async () => {};
+  const screen = () => execFileSync('adb', ['-s', identity.serial, 'exec-out', 'screencap', '-p'],
+    {timeout: 15000, maxBuffer: 32 * 1024 * 1024});
   const check = async (name, run) => {
     try { await run(); report.checks.push({ name, pass: true }); console.log('PASS ' + name); }
     catch (error) { report.checks.push({ name, pass: false, error: String(error.stack) }); throw error; }
@@ -101,7 +104,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
     page.on('pageerror', error => report.pageErrors.push(String(error)));
     page.on('console', message => { if (message.type() === 'error') report.consoleErrors.push(message.text()); });
     report.webViewVersion = browser.version();
-    const touchSession = android ? await page.context().newCDPSession(page) : null;
+    if (android) touchSession = await page.context().newCDPSession(page);
     const click = selector => page.locator(selector).first().click();
     const entries = (options) => page.locator('[data-page="entries"][data-position-ready="true"]').waitFor(options);
     const reader = () => page.locator('[data-page="reader"][data-state="loaded"][data-position-ready="true"]').waitFor();
@@ -110,7 +113,18 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
     const assertForeground = () => assert.ok(adb('shell', 'dumpsys', 'activity', 'activities').split('\n').some(line => /mResumedActivity|topResumedActivity/.test(line) && line.includes(identity.package + '/')), 'test package must own system input');
     const systemBack = () => { assertForeground(); return adb('shell', 'input', 'keyevent', '4'); };
     const closeOverlay = async selector => { if (android) systemBack(); else await click(selector); await settle(); };
-    const screenshot = async name => { await settle(); await page.screenshot({ path: path.join(output, name + '.png'), animations: 'disabled' }); };
+    const owner = () => {
+      assert.equal(adb('shell', 'pidof', identity.package).trim(), String(identity.pid));
+      assertForeground();
+    };
+    const screenshot = async (name, bars) => {
+      await settle();
+      const file = path.join(output, name + '.png');
+      if (!android) return page.screenshot({path: file, animations: 'disabled'});
+      const {png, frame} = await captureAndroidScreen({page, owner, screen}, bars);
+      await fs.writeFile(file, png);
+      (report.screens ??= {})[name] = frame;
+    };
     // The first launch after installing a native runtime can take longer than a route change.
     await entries({ timeout: 30000 });
     assert.ok((await page.locator('[data-slot="entry-card-title"]').allTextContents()).every(title => /^阅读基线文章 \d{5} — Reading baseline$/.test(title.trim())), 'isolated fixture titles');
@@ -221,12 +235,12 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
       });
       if (options['reader-host'] === 'true') {
         if (android) report.searchTap = {width};
-        await readerControls({page, entries, ready: reader, touch: android, searchTap: report.searchTap,
+        await readerControls({page, entries, ready: reader, touchSession, searchTap: report.searchTap,
           openReader: () => click('[data-slot="entry-card-title"]'),
           check: (name, run) => check(name + '-' + width, async () => {
             (report.readingControls ??= []).push({name, width, facts: await run()});
           }),
-          capture: state => screenshot(width + '-' + state),
+          capture: state => screenshot(width + '-' + state, state.slice('bars-'.length)),
         });
       }
       if (options['reader-host'] === 'true') await check('reader-host-lifetime-' + width, async () => {
@@ -372,9 +386,18 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
     report.status = 'passed';
   } catch (error) {
     report.status = 'failed'; report.error = String(error.stack); process.exitCode = 1;
-    await page?.screenshot({ path: path.join(output, 'failure.png') }).catch(() => {});
+    try {
+      const file = path.join(output, 'failure.png');
+      if (android) {
+        report.connection = {connected: browser?.isConnected(), closed: page?.isClosed()};
+        assert.equal(adb('shell', 'pidof', identity.package).trim(), String(identity.pid));
+        await fs.writeFile(file, screen());
+      } else await page?.screenshot({path: file});
+    } catch (captureError) { report.captureError = String(captureError); }
     console.error(error);
   } finally {
+    // A dead target can also reject detach. Preserve the original failed check.
+    await touchSession?.detach().catch(error => { report.detachError = String(error); process.exitCode = 1; report.status = 'failed'; });
     await releaseSave().catch(error => { report.cleanupError = String(error); process.exitCode = 1; });
     await page?.evaluate(() => window.__restoreBackProbe?.()).catch(() => {});
     await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
