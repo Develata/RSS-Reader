@@ -65,7 +65,20 @@ async function main() {
         assert.deepEqual(stored(), original);
         report.checks.push({ name: 'cancel-keeps-draft-and-library', pass: true });
         await pick(file);
-        assert.equal(report.dialogs.at(-1).path, file);
+        const selection = report.dialogs.at(-1);
+        assert.equal(selection.path, file);
+        assert.ok(selection.focusSamples >= 2);
+        assert.ok(selection.readyFocus.edit && selection.dialogHandle);
+        assert.equal(selection.finalFocus.edit, selection.readyFocus.edit);
+        for (const sample of [selection.readyFocus, selection.finalFocus]) {
+            assert.equal(sample.owner, identity.pid);
+            assert.equal(sample.processId, identity.pid);
+            assert.equal(sample.foreground, selection.dialogHandle);
+            assert.equal(sample.focused, true);
+            assert.equal(sample.child, true);
+            assert.equal(sample.className, 'Edit');
+            assert.equal(sample.controlId, 1148);
+        }
         await expect(notice).toContainText('已从文件载入并预览');
         assert.equal(await field.inputValue(), css);
         await expect

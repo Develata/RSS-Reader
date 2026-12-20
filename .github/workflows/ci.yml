@@ -381,6 +381,9 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Check Windows file focus transitions and exact Unicode paths
+        shell: powershell
+        run: ./scripts/native_ui/test_windows_file_focus.ps1
       - name: Build the native host and the matching fixture tool once
         run: cargo build --locked -p rssr-app --bin rssr-app -p rssr-infra --example browser_fixture_library
       - name: Locate or install the WebView2 Evergreen runtime

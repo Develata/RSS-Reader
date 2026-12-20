@@ -58,33 +58,58 @@ $title = $dialog.Current.Name
 $thread = [DialogWindow]::GetWindowThreadProcessId($handle, [ref]$owner)
 if (!$handle -or $owner -ne $AppPid) { throw 'File picker has no native window owned by the candidate' }
 
+. (Join-Path $PSScriptRoot 'windows_file_focus.ps1')
+
+function Get-RssrDialogOwner {
+    [uint32]$process = 0
+    [void][DialogWindow]::GetWindowThreadProcessId($handle, [ref]$process)
+    return $process
+}
+
+function Get-RssrFileFocus {
+    $sample = @{edit=0; processId=0; className=''; controlId=0; child=$false; focused=$false}
+    try {
+        $field = $element::FocusedElement
+        if ($field) {
+            # The native Edit can be exposed as a UIA Pane without ValuePattern.
+            $edit = [IntPtr]$field.Current.NativeWindowHandle
+            $sample.edit = $edit.ToInt64()
+            $sample.processId = $field.Current.ProcessId
+            $sample.className = $field.Current.ClassName
+            $sample.controlId = [DialogWindow]::GetDlgCtrlID($edit)
+            $sample.child = [DialogWindow]::IsChild($handle, $edit)
+            $sample.focused = $field.Current.HasKeyboardFocus
+        }
+    } catch [System.Windows.Automation.ElementNotAvailableException] {
+        # A replaced control is never eligible for input.
+        $sample.focused = $false
+    }
+    $sample.owner = Get-RssrDialogOwner
+    $sample.foreground = [DialogWindow]::GetForegroundWindow().ToInt64()
+    return $sample
+}
+
 function Send-DialogKeys([string]$Keys) {
-    if ([DialogWindow]::GetForegroundWindow() -ne $handle) { throw 'File picker lost foreground before input' }
+    if ((Get-RssrDialogOwner) -ne $AppPid -or [DialogWindow]::GetForegroundWindow() -ne $handle) {
+        throw 'File picker lost ownership or foreground before input'
+    }
     [System.Windows.Forms.SendKeys]::SendWait($Keys)
 }
-if ([DialogWindow]::GetForegroundWindow() -ne $handle) { [void][DialogWindow]::SetForegroundWindow($handle) }
+if ([DialogWindow]::GetForegroundWindow() -ne $handle) {
+    [void][DialogWindow]::SetForegroundWindow($handle)
+    $activation = [Diagnostics.Stopwatch]::StartNew()
+    while ([DialogWindow]::GetForegroundWindow() -ne $handle -and $activation.ElapsedMilliseconds -lt 1500) {
+        Start-Sleep -Milliseconds 40
+    }
+}
 $result = @{pid=$AppPid; dialog=$title}
 if ($FilePath) {
-    Send-DialogKeys '%n'
-    $field = $element::FocusedElement
-    if (!$field) { throw 'File picker has no focused control' }
-    # Windows 11 can expose the native file name Edit as a UIA Pane without ValuePattern.
-    $edit = [IntPtr]$field.Current.NativeWindowHandle
-    $result.fieldClass = $field.Current.ClassName
-    $result.controlId = [DialogWindow]::GetDlgCtrlID($edit)
-    if ($field.Current.ProcessId -ne $AppPid -or !$field.Current.HasKeyboardFocus -or
-        $result.fieldClass -cne 'Edit' -or $result.controlId -ne 1148 -or
-        ![DialogWindow]::IsChild($handle, $edit) -or
-        [DialogWindow]::GetForegroundWindow() -ne $handle) {
-        throw 'Expected the focused file name edit in the candidate dialog'
-    }
     $result.inputLanguage = ([DialogWindow]::GetKeyboardLayout($thread).ToInt64() -band 0xffff).ToString('X4')
-    $result.path = [DialogWindow]::WriteAndRead($edit, $FilePath)
-    if (![string]::Equals($result.path, $FilePath, [StringComparison]::Ordinal)) {
-        throw "File name read-back differs from the requested path, refusing to submit: $($result.path)"
-    }
-    if (!$field.Current.HasKeyboardFocus) { throw 'File name edit lost focus before submission' }
-    Send-DialogKeys '{ENTER}'
+    Send-DialogKeys '%n'
+    $result += Invoke-RssrFileSelection -AppPid $AppPid -DialogHandle $handle.ToInt64() -FilePath $FilePath `
+        -Observe { Get-RssrFileFocus } `
+        -WriteAndRead { param($hwnd, $value) [DialogWindow]::WriteAndRead([IntPtr]$hwnd, $value) } `
+        -Submit { Send-DialogKeys '{ENTER}' }
     $action = 'select'
 } else {
     Send-DialogKeys '{ESC}'
