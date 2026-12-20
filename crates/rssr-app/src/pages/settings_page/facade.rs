@@ -90,8 +90,8 @@ impl SettingsPageFacade {
         self.page.status_tone()
     }
 
-    #[cfg(test)]
-    pub(crate) fn set_status(&self, message: impl Into<String>, tone: impl Into<String>) {
+    #[cfg(any(test, target_os = "android"))]
+    pub(super) fn set_status(&self, message: impl Into<String>, tone: impl Into<String>) {
         self.page.set_status(message, tone);
     }
 

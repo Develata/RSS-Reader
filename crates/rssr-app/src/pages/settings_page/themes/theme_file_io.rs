@@ -1,8 +1,10 @@
 use rssr_presentation::theme::{BomPolicy, decode_css_file};
 
 #[cfg(target_os = "android")]
-pub(super) fn pick_css_file_contents() -> impl Future<Output = anyhow::Result<Option<String>>> {
-    let pending = super::theme_android_import::pick_css_bytes();
+pub(super) fn pick_css_file_contents(
+    slot: super::theme_android_import::ImportWait<'static>,
+) -> impl Future<Output = anyhow::Result<Option<String>>> {
+    let pending = super::theme_android_import::pick_css_bytes(slot);
     async move { pending.await?.map(decode_native_css).transpose() }
 }
 

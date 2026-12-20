@@ -14,7 +14,29 @@ use super::theme_file_io::save_css_file_in_browser;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn import_css_file(facade: &SettingsPageFacade) {
+    #[cfg(target_os = "android")]
+    import_android_css_file_with(
+        facade,
+        super::theme_android_import::reserve_css_import(),
+        pick_css_file_contents,
+    );
+    #[cfg(not(target_os = "android"))]
     import_css_file_with(facade, pick_css_file_contents);
+}
+
+#[cfg(any(target_os = "android", all(test, not(target_arch = "wasm32"))))]
+fn import_android_css_file_with<F>(
+    facade: &SettingsPageFacade,
+    reservation: Result<super::theme_android_import::ImportWait<'static>, String>,
+    open: impl FnOnce(super::theme_android_import::ImportWait<'static>) -> F,
+) where
+    F: Future<Output = anyhow::Result<Option<String>>> + 'static,
+{
+    // A rejected tap is not a new picker. Keep the first page ticket current.
+    match reservation {
+        Ok(slot) => import_css_file_with(facade, || open(slot)),
+        Err(error) => facade.set_status(format!("载入 CSS 文件失败：{error}"), "error"),
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -243,6 +265,56 @@ mod tests {
         });
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || assert_eq!(facade.custom_css(), "/* early */"));
+    }
+
+    #[test]
+    fn busy_android_tap_preserves_the_only_picker_before_and_after_first_poll() {
+        use super::super::theme_android_import::ImportRequests;
+        static REQUESTS: ImportRequests = ImportRequests::new();
+        for (poll_first, edit_after) in [(false, false), (true, false), (true, true)] {
+            let (mut dom, facade, theme) = setup();
+            let opened = std::rc::Rc::new(std::cell::Cell::new(None));
+            let tap = || {
+                let slot = REQUESTS.begin(|_| panic!("first picker cancelled"));
+                import_android_css_file_with(&facade, slot, |wait| {
+                    let observed = opened.clone();
+                    let read = wait.launch(move |id| {
+                        assert_eq!(observed.replace(Some(id)), None, "second picker opened");
+                        Ok(())
+                    });
+                    async move { Ok(read.await?.map(String::from_utf8).transpose()?) }
+                });
+            };
+            dom.in_scope(ScopeId::APP, tap);
+            if poll_first {
+                dom.render_immediate_to_vec();
+            }
+            dom.in_scope(ScopeId::APP, tap);
+            dom.render_immediate_to_vec();
+            let first = opened.get().expect("picker not opened");
+            dom.in_scope(ScopeId::APP, || {
+                assert!(facade.status_message().contains("已有主题文件正在载入"));
+                assert_eq!(facade.status_tone(), "error");
+                assert_eq!(facade.custom_css(), "/* persisted */");
+                if edit_after {
+                    facade.set_custom_css("/* newer edit */".into());
+                }
+            });
+            REQUESTS.complete(first, Ok(Some(b"/* first */".to_vec())));
+            dom.render_immediate_to_vec();
+            dom.in_scope(ScopeId::APP, || {
+                assert_eq!(theme.settings.peek().custom_css, "/* persisted */");
+                if edit_after {
+                    assert_eq!(facade.custom_css(), "/* newer edit */");
+                    assert_eq!(theme.appearance().custom_css, "/* persisted */");
+                    assert_eq!(facade.status_message(), "");
+                } else {
+                    assert_eq!(facade.custom_css(), "/* first */");
+                    assert_eq!(theme.appearance().custom_css, "/* first */");
+                    assert!(facade.status_message().contains("已从文件载入并预览"));
+                }
+            });
+        }
     }
 
     #[test]
