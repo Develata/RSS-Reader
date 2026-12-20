@@ -9,6 +9,7 @@ const { execFileSync, spawn } = require('node:child_process');
 const { chromium, expect } = require('playwright/test');
 const { androidHomeExit } = require('./android_home_exit_workflows.cjs');
 const { readerControls, tapVisible } = require('./reader_controls_scenarios.cjs');
+const { installCaptureProbe } = require('./reader_capture_probe.cjs');
 const args = process.argv.slice(2);
 assert.equal(args.length % 2, 0);
 const options = Object.fromEntries(args.reduce((pairs, key, i) => {
@@ -121,50 +122,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
       report.status = 'passed';
       return;
     }
-    // Count only the extra native capture round trip, not the existing DOM click capture.
-    await page.evaluate(android => {
-      window.__backProbe = { count: 0, mode: 'normal', intercepted: 0 };
-      const dispatch = document.dispatchEvent;
-      const ipc = window.ipc;
-      const post = ipc.postMessage.bind(ipc);
-      const observer = new MutationObserver(() => {
-        const probe = window.__backProbe;
-        if (probe.started && !probe.leftReaderAt && !document.querySelector('[data-page="reader"]')) probe.leftReaderAt = performance.now();
-      });
-      observer.observe(document.documentElement, { subtree: true, childList: true });
-      document.dispatchEvent = function (event) {
-        const value = dispatch.call(this, event);
-        if (event.type === 'rssr-capture-position') {
-          window.__backProbe.count++;
-          window.__backProbe.started = performance.now();
-          window.__backProbe.leftReaderAt = null;
-          if (window.__backProbe.mode !== 'normal') event.detail.fact = { __backProbe: true };
-        }
-        return value;
-      };
-      const wrappedPost = function (message) {
-        const parsed = typeof message === 'string' ? JSON.parse(message) : message;
-        if (parsed.method === 'query' && parsed.params?.data?.data?.__backProbe) {
-          window.__backProbe.intercepted++;
-          if (window.__backProbe.mode === 'hold') {
-            window.__backProbe.onHeld?.();
-            return;
-          }
-          parsed.params.data = { method: 'return_error', data: 'intentional capture failure for acceptance' };
-          return post(typeof message === 'string' ? JSON.stringify(parsed) : parsed);
-        }
-        return post(message);
-      };
-      // Android's Java interface method can be non-writable. Replace the window
-      // binding, then verify the injection, instead of silently assigning a method.
-      // Only Android needs failure/timeout injection. Windows checks synchronous
-      // toolbar behavior through dispatch observation and keeps its IPC binding.
-      window.__restoreBackProbe = () => { observer.disconnect(); document.dispatchEvent = dispatch; if (android) window.ipc = ipc; };
-      if (android) {
-        window.ipc = { postMessage: wrappedPost };
-        if (window.ipc.postMessage !== wrappedPost) throw new Error('IPC probe was not installed');
-      }
-    }, android);
+    await page.evaluate(installCaptureProbe, android);
     const widths = android ? [await page.evaluate(() => innerWidth)] : [1280, 390];
     report.viewportWidths = [];
     for (const width of widths) {
@@ -356,13 +314,24 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
           await click('[data-slot="entry-card-title"]'); await reader(); await settle();
           await page.evaluate(mode => { window.__backProbe.mode = mode; window.__backProbe.count = 0; window.__backProbe.intercepted = 0; }, mode);
           if (mode === 'hold') { assertForeground(); adb('shell', 'input', 'keyevent', '4', '4', '4'); } else systemBack();
-          await entries();
-          const result = await page.evaluate(() => ({ count: window.__backProbe.count, intercepted: window.__backProbe.intercepted, routeDelayMs: window.__backProbe.leftReaderAt - window.__backProbe.started, observationDelayMs: performance.now() - window.__backProbe.started }));
+          const result = { name: 'capture-' + mode, pass: false };
+          report.checks.push(result);
+          try {
+            await entries();
+          } finally {
+            Object.assign(result, await page.evaluate(() => {
+              const { count, intercepted, held, leftReaderAt, started } = window.__backProbe;
+              return { count, intercepted, held, routeDelayMs: leftReaderAt ? leftReaderAt - started : null,
+                observationDelayMs: performance.now() - started };
+            }));
+          }
           assert.equal(result.count, 1, 'one capture per return even for a burst');
-          assert.equal(result.intercepted, mode === 'normal' ? 0 : 1, 'failure/hold injection actually reached the capture reply');
+          assert.equal(result.intercepted, mode === 'normal' ? 0 : 1, 'injection reached the capture');
+          assert.equal(result.held, mode === 'hold' ? 1 : 0);
           if (mode === 'hold') assert.ok(result.routeDelayMs >= 400 && result.routeDelayMs < 1500, '500 ms capture timeout plus host/DOM scheduling');
-          report.checks.push({ name: 'capture-' + mode, pass: true, ...result });
-          await page.evaluate(() => { window.__backProbe.mode = 'normal'; }); await settle();
+          await page.evaluate(() => window.__backProbe.releaseHeld());
+          result.pass = true;
+          await settle();
         }
       });
       await check('route-change-cancels-capture-and-allows-next-return', async () => {
@@ -385,13 +354,16 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await page.waitForTimeout(600);
         await expect(settings).toBeVisible();
         report.cancelledCapture = await page.evaluate(() => {
-          const {count, intercepted, settingsClickDelayMs} = window.__backProbe;
-          window.__backProbe.mode = 'normal';
-          return {count, intercepted, settingsClickDelayMs};
+          const {count, intercepted, held, settingsClickDelayMs} = window.__backProbe;
+          return {count, intercepted, held, settingsClickDelayMs};
         });
         assert.equal(report.cancelledCapture.count, 1);
         assert.equal(report.cancelledCapture.intercepted, 1);
+        assert.equal(report.cancelledCapture.held, 1);
         assert.ok(report.cancelledCapture.settingsClickDelayMs < 500, 'requested Settings while the capture was held');
+        await page.evaluate(() => window.__backProbe.releaseHeld());
+        await settle();
+        await expect(settings).toBeVisible();
         systemBack(); await reader(); systemBack(); await entries();
       });
     }
