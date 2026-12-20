@@ -104,7 +104,6 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
     page.on('pageerror', error => report.pageErrors.push(String(error)));
     page.on('console', message => { if (message.type() === 'error') report.consoleErrors.push(message.text()); });
     report.webViewVersion = browser.version();
-    if (android) touchSession = await page.context().newCDPSession(page);
     const click = selector => page.locator(selector).first().click();
     const entries = (options) => page.locator('[data-page="entries"][data-position-ready="true"]').waitFor(options);
     const reader = () => page.locator('[data-page="reader"][data-state="loaded"][data-position-ready="true"]').waitFor();
@@ -136,6 +135,9 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
       report.status = 'passed';
       return;
     }
+    // Only these suites dispatch touches. The home suite intentionally destroys
+    // its WebView and must not own a session that outlives that target.
+    if (android) touchSession = await page.context().newCDPSession(page);
     await page.evaluate(installCaptureProbe, android);
     const widths = android ? [await page.evaluate(() => innerWidth)] : [1280, 390];
     report.viewportWidths = [];

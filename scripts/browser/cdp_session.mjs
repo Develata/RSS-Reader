@@ -21,6 +21,24 @@ export async function newPage(
   return await response.json();
 }
 
+// Page.close may destroy the tab's own socket before it can acknowledge the
+// request. Use the browser that created the tab and verify its disappearance.
+export async function closeTestPage(cdpBase, id) {
+  if (!id) throw new Error('Missing test page id');
+  const signal = AbortSignal.timeout(5000);
+  const response = await fetch(`${cdpBase}/json/close/${encodeURIComponent(id)}`, {signal});
+  if (!response.ok) throw new Error(`Closing test page failed: ${response.status}`);
+  await response.text();
+  for (;;) {
+    signal.throwIfAborted();
+    const list = await fetch(`${cdpBase}/json/list`, {signal});
+    if (!list.ok) throw new Error(`Listing test pages failed: ${list.status}`);
+    const targets = await list.json();
+    if (!targets.some(target => target.id === id)) return;
+    await sleep(50);
+  }
+}
+
 export function connect(wsUrl, commandTimeoutMs = defaultCommandTimeoutMs) {
   const ws = new WebSocket(wsUrl);
   let id = 0;

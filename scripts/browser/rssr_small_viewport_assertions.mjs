@@ -8,6 +8,7 @@ import { checkSourceFilterContracts } from './source_filter_contract.mjs';
 
 import {
   clickSelector,
+  closeTestPage,
   connect,
   evaluate,
   navigate,
@@ -2057,7 +2058,7 @@ async function run() {
       JSON.stringify({ status: 'pass', suite, preset: preset || 'default', serverBuild: harness?.server.buildId, assertions, consoleErrors, ignoredConsoleErrors, nativeEvidence }, null, 2),
       'utf8',
     );
-    if (!nativeTarget) await client.send('Page.close');
+    if (!nativeTarget) await closeTestPage(cdpBase, page.id);
   } catch (error) {
     if (client) await captureArtifact(client, 'failure').catch(() => {});
     await writeFile(

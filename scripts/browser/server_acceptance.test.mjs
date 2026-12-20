@@ -4,6 +4,39 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import { closeTestPage } from './cdp_session.mjs';
+
+test('close only the owned tab once and wait for it to leave the browser target list', async t => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async url => {
+    calls.push(url);
+    if (calls.length === 1) return new Response('Target is closing');
+    return Response.json(calls.length === 2 ? [{id: 'mine'}, {id: 'other'}] : [{id: 'other'}]);
+  });
+  await closeTestPage('http://localhost', 'mine');
+  assert.deepEqual(calls, ['http://localhost/json/close/mine', 'http://localhost/json/list', 'http://localhost/json/list']);
+});
+
+test('a tab that stays open past the deadline fails without a second close', async t => {
+  const controller = new AbortController();
+  t.mock.method(AbortSignal, 'timeout', () => controller.signal);
+  const request = t.mock.method(globalThis, 'fetch', async url => {
+    if (url.endsWith('/json/close/mine')) return new Response('closing');
+    controller.abort(new Error('deadline'));
+    return Response.json([{id: 'mine'}]);
+  });
+  await assert.rejects(closeTestPage('http://localhost', 'mine'), /deadline/);
+  assert.equal(request.mock.callCount(), 2);
+});
+
+test('a missing page, rejected close or failed target list is still a failure', async t => {
+  const responses = [new Response('', {status: 404}), new Response('closing'), new Response('', {status: 500})];
+  t.mock.method(globalThis, 'fetch', async () => responses.shift());
+  await assert.rejects(closeTestPage('http://localhost', ''), /Missing/);
+  await assert.rejects(closeTestPage('http://localhost', 'gone'), /404/);
+  await assert.rejects(closeTestPage('http://localhost', 'owned'), /500/);
+  assert.equal(responses.length, 0);
+});
 
 const source = readFileSync(new URL('./rssr_server_acceptance.mjs', import.meta.url), 'utf8');
 const classification = source.slice(source.indexOf('const networkEntry ='), source.indexOf('async function run()'));
