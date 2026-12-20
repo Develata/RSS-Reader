@@ -160,6 +160,8 @@ xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/linux
 
 ## 同一候选的跨平台复核
 
+首轮产物沿用原名。同一 CI 运行内重跑时，五端回执包和总表追加 `-attempt-N`，其中 N 是 GitHub 的运行轮次。例如首次 Android 验收上传 `ci-native-android`，第 2 轮重跑上传 `ci-native-android-attempt-2`。汇总按平台取数字轮次最大的目录，核对回执的 `ci.attempt`，未重跑的平台保留自己的原轮次。保留所有轮次，不按产物 ID 大小、下载顺序或通过与否挑选。最新轮缺失回执、轮次错配或判定失败均不能回退到旧结果。早期同名的重跑包需用上传任务日志中的实际产物 ID 对照回执和摘要，分别留存。
+
 CI 末尾重新下载各宿主的原始文件和逐项判定，运行[汇总脚本](../../scripts/summarize_ui_matrix.py)。在 `lint-and-test` 的摘要查看各宿主通过数，在 `ci-matrix` 的 `ci-matrix.json` 查看具体断言、各平台回执摘要与差异。每个平台只贡献归属自己的编号。CI 检查运行编号及完整合并候选 SHA。另一轮 CI、错平台、伪造人工通过、重复计入其他平台均不能补齐本轮。原始文件被改动时，依赖该来源的行会列入 `differences`，重算值见 `replayedStatus`。
 
 从同一次 CI 下载 `ci-ui-workflow-results` 和 `ci-native-{windows,linux,android,macos}`，分别解压至同名子目录。Web 包已含复核所需原始 JSON。使用该次检出的代码和完整 SHA，保留产物的目录结构。CI 范围暂列出另跑的 P01 和六项实机检查。要核对全部自动化，传入同一 SHA 的 Pages 产物中放有 `result.json` 的运行目录。

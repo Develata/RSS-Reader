@@ -2,6 +2,7 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+from shutil import copytree
 import tempfile
 import unittest
 
@@ -50,6 +51,48 @@ class SummaryTests(unittest.TestCase):
 
     def report(self, pages=None):
         return summarize(self.cases, set(), self.commit, self.root, pages, "100")
+
+    def retry(self, attempt):
+        directory = self.web.with_name(f"{self.web.name}-attempt-{attempt}")
+        copytree(self.web, directory)
+        receipt = deepcopy(self.receipt)
+        receipt["ci"]["attempt"] = str(attempt)
+        self.write(directory / "workflow-results.json", receipt)
+        return directory, receipt
+
+    def test_latest_attempt_wins_per_host_even_when_downloaded_first(self):
+        self.retry(10)
+        older, _ = self.retry(9)
+        (older / "workflow-results.json").unlink()
+        (self.web / "workflow-results.json").unlink()
+        report = self.report(self.pages)
+        self.assertEqual(report["counts"], {"passed": 4})
+        self.assertEqual(report["hosts"]["web"]["ci"]["attempt"], "10")
+
+    def test_damaged_retry_cannot_fall_back_to_a_passing_attempt(self):
+        directory, receipt = self.retry(2)
+        path = directory / "workflow-results.json"
+        path.unlink()
+        self.assertEqual(self.report()["counts"], {"missing": 2, "passed": 1})
+        for field, value in [("attempt", "1"), ("attempt", None), ("runId", "101")]:
+            with self.subTest(field=field, value=value):
+                wrong = deepcopy(receipt)
+                wrong["ci"][field] = value
+                self.write(path, wrong)
+                self.assertEqual(self.report()["counts"], {"invalid": 2, "passed": 1})
+        self.write(path, receipt)
+        (directory / "web/default/assertions.json").unlink()
+        self.assertEqual(self.report()["workflows"]["A01"]["status"], "invalid")
+
+    def test_native_retry_is_independent_of_web_and_pages(self):
+        directory = self.root / "ci-native-linux-attempt-2"
+        self.linux.rename(directory)
+        receipt = self.store("linux", directory)
+        receipt["ci"]["attempt"] = "2"
+        self.write(directory / "workflow-results.json", receipt)
+        self.assertEqual(self.report(self.pages)["counts"], {"passed": 4})
+        directory.rename(self.root / "ci-native-linux-attempt-02")
+        self.assertEqual(self.report()["workflows"]["G01"]["status"], "invalid")
 
     def test_external_pages_and_manual_cannot_inflate_the_total(self):
         report = self.report()

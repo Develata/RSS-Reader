@@ -12,17 +12,34 @@ from pathlib import Path
 from check_ui_feedback_matrix import ROOT, grade, load_matrix
 
 
+def latest_attempt(directory):
+    """Resolve a host independently. Unqualified archives also work for local and legacy runs."""
+    prefix = directory.name + "-attempt-"
+    latest, selected = 1, directory
+    for path in directory.parent.glob(prefix + "*"):
+        suffix = path.name.removeprefix(prefix)
+        if not re.fullmatch("[1-9][0-9]*", suffix) or int(suffix) < 2:
+            raise ValueError(f"invalid CI attempt directory: {path.name}")
+        if int(suffix) > latest:
+            latest, selected = int(suffix), path
+    return selected, str(latest) if latest > 1 else None
+
+
 def replay(cases, entries, commit, host, directory, run_id):
-    path = directory / "workflow-results.json"
     metadata = {}
     try:
-        raw = path.read_bytes()
+        attempt = None
+        if host != "pages":
+            directory, attempt = latest_attempt(directory)
+        raw = (directory / "workflow-results.json").read_bytes()
         metadata["receiptSha256"] = sha256(raw).hexdigest()
         receipt = json.loads(raw)
         if receipt["profile"] != host or receipt["commit"] != commit:
             raise ValueError("receipt belongs to another host or commit")
         if run_id and receipt.get("ci", {}).get("runId") != run_id:
             raise ValueError("receipt belongs to another CI run")
+        if attempt and receipt.get("ci", {}).get("attempt") != attempt:
+            raise ValueError("receipt belongs to another CI attempt")
         if "ci" in receipt:
             metadata["ci"] = receipt["ci"]
         # Rebuild every check from the extracted files, including hashes, widths and actual UI observations.
