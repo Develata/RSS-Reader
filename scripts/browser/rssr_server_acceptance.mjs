@@ -652,14 +652,23 @@ define('retired-density-layout-and-drafts', {}, async (s) => {
   const stored = await state('/api/v1/settings');
   const mark = main.traffic.mark();
   for (const edits of [{ list_density: 'comfortable' }, { list_density: 'comfortable', theme: 'dark' }]) {
+    // A retired-only draft can be consumed while the controls still show startup defaults.
+    const held = edits.theme ? null : await main.faults.add({ match: request('GET', '/api/v1/settings'), action: 'hold' });
     await evaluate(main.client, `sessionStorage.setItem('rssr.settings-draft', ${JSON.stringify(JSON.stringify({ version: 1, edits }))})`);
     await navigate(main.client, `${base}/settings`);
     await selectorExists(main.client, SETTINGS);
-    await waitFor(main.client, `document.querySelector('[data-layout="settings-save-region"]')?.dataset.state === '${edits.theme ? 'dirty' : 'clean'}'`);
     await waitUntil('legacy draft consumed', 5000, async () => (await draft(main)) === null);
+    if (held) {
+      await waitUntil('delayed settings read', 5000, async () => held.waiting() > 0);
+      await held.remove();
+    }
+    await main.traffic.settled();
+    await waitFor(main.client, `document.querySelector('[data-layout="settings-save-region"]')?.dataset.state === '${edits.theme ? 'dirty' : 'clean'}'`);
+    const expected = edits.theme ?? stored.theme;
+    const displayed = await fieldValue(main, 'theme-mode');
+    const unchanged = JSON.stringify(await state('/api/v1/settings')) === JSON.stringify(stored);
     s.check('only active fields are restored, without an implicit write',
-      (await fieldValue(main, 'theme-mode')) === (edits.theme ?? stored.theme)
-      && JSON.stringify(await state('/api/v1/settings')) === JSON.stringify(stored), edits);
+      displayed === expected && unchanged, { edits, expected, displayed, unchanged });
   }
   s.check('restoration did not send settings writes', main.traffic.count(mark, 'PATCH', '/api/v1/settings') === 0);
   await pointerClick(main.client, '[data-action="save-settings"]');
