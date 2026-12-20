@@ -363,14 +363,24 @@ class WorkflowResultsTests(unittest.TestCase):
                   "eventStatus": [200], "busy": True, "pendingPreview": "19",
                   "importedPreview": "37", "draftMatchesFirst": True}
 
-        def grade(rows, duplicate=repeat):
+        preview = {"label": "preview-before-repeat", "trusted": True, "clickObservedMs": 32,
+                   "eventStatus": [200]}
+
+        def grade(rows, duplicate=repeat, setup=preview):
             data = {**report, "pickerLaunches": rows}
+            if setup is not None:
+                data["previewClick"] = setup
             if duplicate is not None:
                 data["duplicateImport"] = duplicate
             self.write("ANDROIDFILES", data)
             return self.receipt("android")["workflows"]["B07"]["status"]
 
         self.assertEqual(grade(launches), "passed")
+        self.assertEqual(grade(launches, setup=None), "invalid")
+        for change in ({"label": "wrong"}, {"trusted": False}, {"failedMs": 100},
+                       {"eventStatus": [500]}, {"eventStatus": [200, 200]}, {"pickerResumed": True}):
+            with self.subTest(preview=change):
+                self.assertEqual(grade(launches, setup={**preview, **change}), "invalid")
         self.assertEqual(grade(launches, None), "invalid")
         for change in ({"label": "wrong"}, {"trusted": False}, {"clickObservedMs": -1},
                        {"failedMs": 100}, {"eventStatus": []}, {"eventStatus": [200, 200]},

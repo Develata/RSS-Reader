@@ -90,6 +90,14 @@ INPUT_CHECKS = {
 }
 
 
+def theme_click(attempt):
+    click = attempt["clickObservedMs"]
+    if (attempt["trusted"] is not True or type(click) is not int or click < 0
+            or "failedMs" in attempt or attempt["eventStatus"] != [200]):
+        raise ValueError(f"{attempt['label']}: expected one acknowledged theme click")
+    return click
+
+
 def picker_launches(data):
     labels = ["cancel", "valid", "invalid-utf8", "oversize", "invalid-css", "read-failure",
               "boundary", "delayed-edit", "delayed-duplicate", "delayed-leave", "retry-after-disposal"]
@@ -97,15 +105,16 @@ def picker_launches(data):
     if [item["label"] for item in attempts] != labels:
         raise ValueError("expected one ordered DocumentsUI launch per import")
     for attempt in attempts:
-        click, picker = attempt["clickObservedMs"], attempt["pickerObservedMs"]
-        if (attempt["trusted"] is not True or attempt["pickerResumed"] is not True or "failedMs" in attempt
-                or type(click) is not int or type(picker) is not int or not 0 <= click <= picker
-                or attempt["eventStatus"] != [200]):
+        click, picker = theme_click(attempt), attempt["pickerObservedMs"]
+        if attempt["pickerResumed"] is not True or type(picker) is not int or picker < click:
             raise ValueError(f"{attempt['label']}: expected one trusted import event and DocumentsUI")
+    preview = data["previewClick"]
+    theme_click(preview)
+    if preview["label"] != "preview-before-repeat" or "pickerResumed" in preview:
+        raise ValueError("expected the CSS preview before the duplicate import")
     repeat = data["duplicateImport"]
-    if (repeat["label"] != "repeat-while-reading" or repeat["trusted"] is not True
-            or type(repeat["clickObservedMs"]) is not int or repeat["clickObservedMs"] < 0
-            or "failedMs" in repeat or repeat["eventStatus"] != [200] or repeat["busy"] is not True
+    theme_click(repeat)
+    if (repeat["label"] != "repeat-while-reading" or repeat["busy"] is not True
             or repeat["pendingPreview"] != "19" or repeat["importedPreview"] != "37"
             or repeat["draftMatchesFirst"] is not True or "pickerResumed" in repeat):
         raise ValueError("expected a rejected duplicate tap and the first file's unsaved preview")

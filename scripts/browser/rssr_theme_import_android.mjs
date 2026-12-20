@@ -108,25 +108,29 @@ const status=()=>evaluate(client,`document.querySelector('[data-layout="settings
 const form=()=>evaluate(client,`({draft:document.querySelector('#settings-custom-css')?.value,preview:getComputedStyle(document.documentElement).getPropertyValue('--rssr-import-test').trim(),status:document.querySelector('[data-layout="settings-save-region"]')?.innerText})`);
 const setCss=async raw=>{await evaluate(client,`(()=>{const e=document.querySelector('#settings-custom-css');e.value=${JSON.stringify(raw)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);await sleep(150)};
 report.pickerLaunches = [];
-const tapImport = async (attempt, snapshotName, verify) => {
+const importButton = {action:'import-custom-css-file', label:'导入主题文件'};
+const previewButton = {action:'apply-custom-css', label:'预览当前 CSS'};
+const tapThemeButton = async ({action,label}, attempt, snapshotName, verify) => {
  await waitForInputWindow(activity);
+ const selector=JSON.stringify(`[data-action="${action}"]`);
  await evaluate(client, `(() => {
-   const button=document.querySelector('[data-action="import-custom-css-file"]');
-   if (!button || button.disabled) throw Error('CSS import must be enabled before opening DocumentsUI');
+   const button=document.querySelector(${selector});
+   if (!button || button.disabled) throw Error('Expected an enabled theme button: ${action}');
    button.scrollIntoView({block:'center',behavior:'instant'});
  })()`);
- const button = node => node.includes('class="android.widget.Button"') && /(?:text|content-desc)="导入主题文件"/.test(node);
+ const button = node => node.includes('class="android.widget.Button"') &&
+   (node.includes(`text="${label}"`) || node.includes(`content-desc="${label}"`));
  const xml = await snapshot(snapshotName, activity, button);
  // A tree dump takes time. Recheck the live window and the hit target just
  // before sending the one OS tap. A capture listener alone does not prove
- // delivery to Dioxus, or that Android actually opened the picker.
+ // delivery to Dioxus or the expected effect of the action.
  const element = await waitFor(client, `(() => {
-   const target = document.querySelector('[data-action="import-custom-css-file"]');
+   const target = document.querySelector(${selector});
    if (!target || !target.dataset.dioxusId || target.disabled || !document.hasFocus() || document.hidden) return false;
    const box = target.getBoundingClientRect();
    if (!target.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))) return false;
-   window.__importActivated = false;
-   target.addEventListener('click', e => {window.__importActivated=e.isTrusted}, {once:true,capture:true});
+   window.__themeActivated = false;
+   target.addEventListener('click', e => {window.__themeActivated=e.isTrusted}, {once:true,capture:true});
    return target.dataset.dioxusId;
  })()`, 5000);
  await waitForInputWindow(activity);
@@ -135,7 +139,7 @@ const tapImport = async (attempt, snapshotName, verify) => {
  const start = performance.now();
  try {
   tapNode(xml, button, activity);
-  await waitFor(client, 'window.__importActivated === true', 5000);
+  await waitFor(client, 'window.__themeActivated === true', 5000);
   attempt.trusted = true;
   attempt.clickObservedMs = Math.round(performance.now() - start);
   await verify(start);
@@ -154,14 +158,14 @@ const tapImport = async (attempt, snapshotName, verify) => {
   throw error;
  } finally {
   attempt.eventStatus = finish();
-  console.log(attempt === report.duplicateImport ? 'B07 duplicate' : 'B07 DocumentsUI', JSON.stringify(attempt));
+  console.log('B07 ' + action, JSON.stringify(attempt));
  }
  assert.deepEqual(attempt.eventStatus, [200], 'one acknowledged Dioxus click for ' + attempt.label);
 };
 const open = async label => {
  const attempt = {label, trusted: false, pickerResumed: false};
  report.pickerLaunches.push(attempt);
- await tapImport(attempt, 'import-trigger-' + report.pickerLaunches.length, async start => {
+ await tapThemeButton(importButton, attempt, 'import-trigger-' + report.pickerLaunches.length, async start => {
   await waitForeground(picker);
   attempt.pickerResumed = true;
   attempt.pickerObservedMs = Math.round(performance.now() - start);
@@ -264,8 +268,10 @@ try{
  await check('duplicate-import-keeps-first-selection',async()=>{
   const draft=':root { --rssr-import-test: 19; }';
   await setCss(draft);
-  await click('[data-action="apply-custom-css"]');
-  await waitFor(client,`getComputedStyle(document.documentElement).getPropertyValue('--rssr-import-test').trim()==='19'`);
+  const preview=report.previewClick={label:'preview-before-repeat',trusted:false};
+  await tapThemeButton(previewButton,preview,'preview-before-repeat',async()=>{
+   await waitFor(client,`getComputedStyle(document.documentElement).getPropertyValue('--rssr-import-test').trim()==='19'`);
+  });
   const before=await form();
   assert.equal(before.draft,draft);
   assert.doesNotMatch(before.status,/已有主题文件正在载入/);
@@ -273,7 +279,7 @@ try{
   await choose('delayed','delayed-duplicate');
   await pending();
   const repeat=report.duplicateImport={label:'repeat-while-reading',trusted:false};
-  await tapImport(repeat,'repeat-pending-import',async()=>{
+  await tapThemeButton(importButton,repeat,'repeat-pending-import',async()=>{
    await waitFor(client,`document.querySelector('[data-layout="settings-save-region"]').innerText.includes('已有主题文件正在载入')`,5000);
    foreground(activity);
    await waitForInputWindow(activity);
