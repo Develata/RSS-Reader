@@ -34,6 +34,20 @@ impl ImportRequests {
         Ok(ImportWait { id, receiver, requests: self, cancel })
     }
 
+    // Submit during the click. The first Dioxus task poll can be seconds late
+    // on Android. Do not hold the mutex across JNI or an inline completion.
+    fn launch(
+        &self,
+        cancel: fn(i64),
+        open: impl FnOnce(i64) -> anyhow::Result<()>,
+    ) -> impl Future<Output = anyhow::Result<Option<Vec<u8>>>> {
+        let pending = self.begin(cancel).map_err(anyhow::Error::msg).and_then(|wait| {
+            open(wait.id)?;
+            Ok(wait)
+        });
+        async move { pending?.receive().await.map_err(anyhow::Error::msg) }
+    }
+
     fn take(&self, id: i64) -> Option<oneshot::Sender<ImportResult>> {
         let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         if state.pending.as_ref().is_some_and(|(current, _)| *current == id) {
@@ -80,6 +94,36 @@ mod tests {
     use std::sync::atomic::{AtomicI64, Ordering};
 
     fn no_cancel(_: i64) {}
+
+    #[tokio::test]
+    async fn picker_opens_before_first_poll_and_buffers_an_early_result() {
+        let requests = ImportRequests::new();
+        let opened = std::cell::Cell::new(None);
+        let first = requests.launch(no_cancel, |id| {
+            opened.set(Some(id));
+            Ok(())
+        });
+        let id = opened.get().expect("the click must submit before the next Dioxus poll");
+        let busy = requests.launch(no_cancel, |_| panic!("duplicate picker"));
+        requests.complete(id, Ok(Some(vec![42])));
+        assert!(busy.await.is_err());
+        assert_eq!(first.await.unwrap(), Some(vec![42]));
+    }
+
+    #[tokio::test]
+    async fn unpolled_drop_and_launch_failure_free_the_slot_immediately() {
+        static CANCELLED: AtomicI64 = AtomicI64::new(0);
+        let requests = ImportRequests::new();
+        drop(requests.launch(|id| CANCELLED.store(id, Ordering::SeqCst), |_| Ok(())));
+        assert_eq!(CANCELLED.load(Ordering::SeqCst), 1);
+        let failed = requests.launch(no_cancel, |_| anyhow::bail!("launch failed"));
+        let replacement = requests.launch(no_cancel, |id| {
+            requests.complete(id, Ok(None));
+            Ok(())
+        });
+        assert_eq!(failed.await.unwrap_err().to_string(), "launch failed");
+        assert_eq!(replacement.await.unwrap(), None);
+    }
 
     #[tokio::test]
     async fn busy_request_does_not_replace_waiter_and_wrong_callback_does_not_finish_it() {

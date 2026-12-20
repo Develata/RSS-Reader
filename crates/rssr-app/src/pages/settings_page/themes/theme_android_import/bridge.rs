@@ -12,14 +12,14 @@ use super::{ImportRequests, ImportResult};
 
 static REQUESTS: ImportRequests = ImportRequests::new();
 
-pub(crate) async fn pick_css_bytes() -> anyhow::Result<Option<Vec<u8>>> {
-    let mut wait = REQUESTS.begin(cancel_picker).map_err(anyhow::Error::msg)?;
-    call_activity(
-        "requestThemeCssImport",
-        "(JI)V",
-        &[JValue::Long(wait.id), JValue::Int(MAX_CUSTOM_CSS_BYTES as jint)],
-    )?;
-    wait.receive().await.map_err(anyhow::Error::msg)
+pub(crate) fn pick_css_bytes() -> impl Future<Output = anyhow::Result<Option<Vec<u8>>>> {
+    REQUESTS.launch(cancel_picker, |id| {
+        call_activity(
+            "requestThemeCssImport",
+            "(JI)V",
+            &[JValue::Long(id), JValue::Int(MAX_CUSTOM_CSS_BYTES as jint)],
+        )
+    })
 }
 
 fn cancel_picker(id: i64) {

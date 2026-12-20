@@ -1,17 +1,15 @@
 use rssr_presentation::theme::{BomPolicy, decode_css_file};
 
-#[cfg(not(target_arch = "wasm32"))]
-pub(super) async fn pick_css_file_contents() -> anyhow::Result<Option<String>> {
-    #[cfg(target_os = "android")]
-    {
-        super::theme_android_import::pick_css_bytes().await?.map(decode_native_css).transpose()
-    }
+#[cfg(target_os = "android")]
+pub(super) fn pick_css_file_contents() -> impl Future<Output = anyhow::Result<Option<String>>> {
+    let pending = super::theme_android_import::pick_css_bytes();
+    async move { pending.await?.map(decode_native_css).transpose() }
+}
 
-    #[cfg(not(target_os = "android"))]
-    {
-        let file = rfd::AsyncFileDialog::new().add_filter("CSS", &["css"]).pick_file().await;
-        read_css_file_selection(file).await
-    }
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+pub(super) async fn pick_css_file_contents() -> anyhow::Result<Option<String>> {
+    let file = rfd::AsyncFileDialog::new().add_filter("CSS", &["css"]).pick_file().await;
+    read_css_file_selection(file).await
 }
 
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
