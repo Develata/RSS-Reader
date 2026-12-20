@@ -118,6 +118,8 @@ async function importRecovery(page, format) {
   const library = () => Promise.all(['feeds', 'settings'].map(read));
   await expect(page.locator('[data-feed-id]').first()).toBeVisible();
   const before = await library();
+  const details = () => Promise.all(before[0].feeds.map(feed => read('feeds/' + feed.id)));
+  const original = await details();
   const config = format === 'config';
   const input = page.locator(field(format + '-text'));
   const submit = page.locator(action('import-' + format));
@@ -163,7 +165,19 @@ async function importRecovery(page, format) {
   await expect(page.locator('[data-feed-id]').first()).toBeVisible();
   const [after, settings] = await library();
   assert.deepEqual(settings, expectedSettings);
-  assert.deepEqual(after.feeds.filter(feed => feed.url !== newUrl), before[0].feeds);
+  // This seed starts with source titles only. Both exports write the displayed
+  // names, and importing them makes those names explicit subscription choices.
+  const imported = await details();
+  const expectedFeeds = before[0].feeds.map((feed, i) => {
+    assert.equal(original[i].custom_title, null);
+    assert.equal(original[i].revision, feed.revision);
+    const { revision } = imported[i];
+    assert.match(revision, /^[0-9a-f]{64}$/);
+    assert.notEqual(revision, feed.revision);
+    assert.deepEqual(imported[i], { ...original[i], custom_title: feed.title, revision });
+    return { ...feed, revision };
+  });
+  assert.deepEqual(after.feeds.filter(feed => feed.url !== newUrl), expectedFeeds);
   assert.equal(after.feed_count, before[0].feed_count + (config ? 0 : 1), 'persisted subscription count after retry');
   assert.equal(after.entry_count, before[0].entry_count);
   if (!config) await expect(page.locator('[data-feed-url="' + newUrl + '"]')).toHaveCount(1);

@@ -865,7 +865,9 @@ async function checkHomeRefreshAndGestures(client) {
       await selectorExists(client, '[data-page="entries"][data-entry-scope="all"]');
       assertThat(`${destination} to Home only navigates`, requestCount() === initialRequests, {initialRequests, requests: requestCount()});
     }
-    // Exercise the actual toolbar back, not only its geometry.
+    // The Home route mounts before its articles arrive. Wait for the first
+    // usable title in the restored list before testing the reader's Back action.
+    await selectorExists(client, '[data-page="entries"][data-entry-scope="all"][data-position-ready="true"] [data-slot="entry-card-title"]');
     await clickSelector(client, '[data-slot="entry-card-title"]');
     await selectorExists(client, '[data-page="reader"]');
     await clickSelector(client, '[data-nav="back"]');
