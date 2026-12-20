@@ -58,6 +58,20 @@ async function tapVisible(page, node, touchSession, trace) {
   await Promise.all([send('touchStart', [pt]), send('touchEnd', [])]);
 }
 
+// Android WebView can deliver Home between the last PageUp frame and
+// scrollend without moving again. Bar visibility alone is not a scroll barrier.
+function observePageUpEnd(doc = document) {
+  const from = doc.defaultView.scrollY;
+  let finished = null;
+  const ended = event => {
+    const to = doc.defaultView.scrollY;
+    // Ignore a late End at the bottom and scrolls of nested elements.
+    if (event.target === doc && event.isTrusted && from - to > 2) finished = {from, to};
+  };
+  doc.addEventListener('scrollend', ended);
+  return {read: () => finished, stop: () => doc.removeEventListener('scrollend', ended)};
+}
+
 async function readerControls({page, openReader, ready, entries, check, capture, touchSession, searchTap}) {
   await openReader();
   await ready();
@@ -112,8 +126,23 @@ async function readerControls({page, openReader, ready, entries, check, capture,
     await page.keyboard.press('End');
     await expect.poll(() => at('bottom')).toBeLessThanOrEqual(2);
     await expectBars(page, true);
-    await page.keyboard.press('PageUp');
-    await expectBars(page, false);
+    const end = touch ? await page.evaluateHandle(observePageUpEnd) : null;
+    let pageUp;
+    try {
+      await page.keyboard.press('PageUp');
+      await expectBars(page, false);
+      if (end) {
+        await expect.poll(async () => {
+          pageUp = await end.evaluate(state => state.read());
+          return pageUp;
+        }, {message: 'PageUp must finish scrolling away from the bottom before Home'}).not.toBeNull();
+      }
+    } finally {
+      if (end) {
+        await end.evaluate(state => state.stop());
+        await end.dispose();
+      }
+    }
     await page.keyboard.press('Home');
     await expect.poll(() => at('top')).toBeLessThanOrEqual(2);
     await expectBars(page, true);
@@ -133,7 +162,7 @@ async function readerControls({page, openReader, ready, entries, check, capture,
         await body.evaluate(el => el.style.removeProperty('line-height'));
       }
     }
-    return {start, bottomReached: true, topReached: true};
+    return {start, bottomReached: true, topReached: true, pageUp};
   });
   const search = page.locator('[data-field="entry-search"]');
   const closeSearch = async () => {
@@ -225,4 +254,4 @@ async function readerControls({page, openReader, ready, entries, check, capture,
   await entries();
 }
 
-module.exports = { readerControls, expectBars, tapVisible };
+module.exports = { readerControls, expectBars, tapVisible, observePageUpEnd };

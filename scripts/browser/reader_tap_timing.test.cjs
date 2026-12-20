@@ -5,7 +5,34 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright/test');
 const { observeSearchTap } = require('./android_search_tap.cjs');
-const { tapVisible } = require('./reader_controls_scenarios.cjs');
+const { tapVisible, observePageUpEnd } = require('./reader_controls_scenarios.cjs');
+
+test('Android PageUp waits for the document to finish moving away from the bottom', () => {
+  let listener;
+  const doc = {
+    defaultView: {scrollY: 16432},
+    addEventListener(type, fn) {
+      assert.equal(type, 'scrollend');
+      listener = fn;
+    },
+    removeEventListener(type, fn) {
+      assert.equal(type, 'scrollend');
+      assert.equal(fn, listener);
+      listener = undefined;
+    },
+  };
+  const end = observePageUpEnd(doc);
+  listener({target: doc, isTrusted: true}); // Previous End, still at the bottom.
+  doc.defaultView.scrollY = 15905;
+  assert.equal(end.read(), null, 'the last frame alone cannot release Home');
+  listener({target: {}, isTrusted: true});
+  listener({target: doc, isTrusted: false});
+  assert.equal(end.read(), null);
+  listener({target: doc, isTrusted: true});
+  assert.deepEqual(end.read(), {from: 16432, to: 15905});
+  end.stop();
+  assert.equal(listener, undefined);
+});
 
 function visiblePoint(layout) {
   return {evaluate: async () => ({layout, hit: true, viewport: {left: 0, top: 0, width: 393, height: 754, scale: 1}})};
