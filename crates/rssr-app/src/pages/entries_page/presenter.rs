@@ -51,6 +51,7 @@ mod tests {
 
     fn feed(id: i64, title: &str, url: &str) -> FeedSummary {
         FeedSummary {
+            revision: rssr_domain::FeedRevision("fixture".into()),
             id,
             title: title.to_string(),
             url: url.to_string(),

@@ -44,6 +44,7 @@ mod tests {
                 FeedsCommand::SaveEdit {
                     generation: 4,
                     edit: rssr_domain::FeedEditRequest {
+                        expected: rssr_domain::FeedRevision("fixture".into()),
                         feed_id: 1,
                         url: "feed".into(),
                         custom_title: None,
@@ -70,8 +71,15 @@ mod tests {
         state.show_snapshot(rssr_domain::ConfigFingerprint::compute(vec![], &Default::default()));
         assert_eq!(state.import_config(), Decision::Confirm);
         let Decision::Run(import) = state.import_config() else { panic!("expected submit") };
-        assert_eq!(state.remove(1, "A"), Decision::Confirm);
-        let Decision::Run(remove) = state.remove(1, "A") else { panic!("expected removal") };
+        assert_eq!(
+            state.remove(1, "A", rssr_domain::FeedRevision("fixture".into())),
+            Decision::Confirm
+        );
+        let Decision::Run(remove) =
+            state.remove(1, "A", rssr_domain::FeedRevision("fixture".into()))
+        else {
+            panic!("expected removal")
+        };
         let plan = |task| for_command(&UiCommand::Feeds(FeedsCommand::Exchange(task)), 7);
         assert_eq!(plan(import), Request::ImportConfig);
         for work in [

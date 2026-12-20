@@ -758,6 +758,7 @@ fn first_query_waits_for_all_preferences_and_source_mapping() {
             ..EntriesWorkspaceState::default()
         }),
         EntriesPageIntent::SetFeeds(vec![FeedSummary {
+            revision: rssr_domain::FeedRevision("fixture".into()),
             id: 7,
             title: "Selected source".into(),
             url: "https://example.com/selected".into(),
@@ -854,6 +855,7 @@ fn bootstrap_loaded(feed_id: i64, page_size: u32) -> Vec<UiIntent> {
             ..EntriesWorkspaceState::default()
         }),
         EntriesPageIntent::SetFeeds(vec![FeedSummary {
+            revision: rssr_domain::FeedRevision("fixture".into()),
             id: feed_id,
             title: format!("Source {feed_id}"),
             url,

@@ -835,11 +835,19 @@ impl<H: LocalHost> Backend for LocalBackend<H> {
         Ok(self.handle_refresh_feed_outcome(outcome).await)
     }
 
-    async fn remove_feed(&self, feed_id: i64) -> BackendResult<()> {
+    async fn remove_feed(
+        &self,
+        feed_id: i64,
+        expected: rssr_domain::FeedRevision,
+    ) -> BackendResult<()> {
         self.inner
             .use_cases
             .subscription_workflow
-            .remove_subscription(RemoveSubscriptionInput { feed_id, purge_entries: true })
+            .remove_subscription(RemoveSubscriptionInput {
+                feed_id,
+                purge_entries: true,
+                expected: Some(expected),
+            })
             .await?;
         self.config_may_have_changed();
         Ok(())
@@ -1374,8 +1382,11 @@ mod tests {
         assert_eq!(error.code, ErrorCode::InvalidInput);
         assert!(error.message.starts_with("文章页每页数量"), "{}", error.message);
 
-        let error = backend.remove_feed(999).await.unwrap_err();
-        assert_eq!(error.code, ErrorCode::NotFound);
+        let error = backend
+            .remove_feed(999, rssr_domain::FeedRevision("unknown".into()))
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, ErrorCode::Conflict);
         let error = backend.refresh_feed(999).await.unwrap_err();
         assert_eq!(error.code, ErrorCode::NotFound);
 

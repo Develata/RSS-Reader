@@ -62,8 +62,8 @@ pub(super) async fn execute(backend: Opened<'_>, command: FeedsCommand) -> Vec<U
 
 async fn exchange(backend: Opened<'_>, work: Work) -> Vec<UiIntent> {
     match work {
-        Work::Remove { feed_id, feed_title } => {
-            match call(backend, |b| b.remove_feed(feed_id)).await {
+        Work::Remove { feed_id, feed_title, expected } => {
+            match call(backend, |b| b.remove_feed(feed_id, expected)).await {
                 Ok(()) => feeds_intents(vec![
                     FeedsPageIntent::SetStatus {
                         message: format!("已删除订阅：{feed_title}"),
@@ -72,7 +72,13 @@ async fn exchange(backend: Opened<'_>, work: Work) -> Vec<UiIntent> {
                     FeedsPageIntent::BumpReload,
                 ]),
                 Err(error) => {
-                    feeds_intents(vec![FeedsPageIntent::Failed(UiFailure::new("删除订阅", error))])
+                    let failure = UiFailure::new("删除订阅", error);
+                    let reload = failure.is_conflict();
+                    let mut intents = vec![FeedsPageIntent::Failed(failure)];
+                    if reload {
+                        intents.push(FeedsPageIntent::BumpReload);
+                    }
+                    feeds_intents(intents)
                 }
             }
         }

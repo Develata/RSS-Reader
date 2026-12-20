@@ -409,7 +409,12 @@ async fn automatic_rename_preserves_the_whole_library_until_an_explicit_download
 
     let app = compose_offline_library_use_cases(sender.library.store.clone()).use_cases;
     app.feed_edit_service
-        .update(FeedEditRequest { feed_id: old.id, url: new_url.into(), custom_title: None })
+        .update(FeedEditRequest {
+            expected: app.feed_edit_service.details(old.id).await.unwrap().revision,
+            feed_id: old.id,
+            url: new_url.into(),
+            custom_title: None,
+        })
         .await
         .unwrap();
     sender.set_interval(45).await;
@@ -467,6 +472,7 @@ async fn automatic_replacement_can_remove_an_empty_subscription_beside_one_with_
             .use_cases;
     app.feed_service
         .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            expected: None,
             feed_id: removed.id,
             purge_entries: true,
         })

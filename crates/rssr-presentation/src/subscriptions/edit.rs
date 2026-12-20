@@ -118,6 +118,7 @@ impl FeedEditState {
         Some(FeedEditSubmission {
             generation: self.generation,
             request: FeedEditRequest {
+                expected: edit.revision.clone(),
                 feed_id: edit.feed_id,
                 url: edit.url.clone(),
                 custom_title: edit.custom_title.clone(),
@@ -160,6 +161,7 @@ mod tests {
 
     fn details(id: i64) -> FeedEditDetails {
         FeedEditDetails {
+            revision: rssr_domain::FeedRevision("fixture".into()),
             feed_id: id,
             url: "https://example.com/feed".into(),
             original_title: Some("Original".into()),

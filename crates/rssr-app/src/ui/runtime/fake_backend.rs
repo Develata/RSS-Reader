@@ -335,9 +335,9 @@ impl Backend for Scripted {
         self.inner.refresh_feed(feed_id).await
     }
 
-    async fn remove_feed(&self, feed_id: i64) -> Result<()> {
+    async fn remove_feed(&self, feed_id: i64, expected: rssr_domain::FeedRevision) -> Result<()> {
         self.enter("remove_feed")?;
-        self.inner.remove_feed(feed_id).await
+        self.inner.remove_feed(feed_id, expected).await
     }
 
     async fn export_config_json(&self) -> Result<String> {

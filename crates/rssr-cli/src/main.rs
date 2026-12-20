@@ -474,7 +474,7 @@ impl CliServices {
     async fn remove_feed(&self, feed_id: i64, purge_entries: bool) -> anyhow::Result<()> {
         self.use_cases
             .subscription_workflow
-            .remove_subscription(RemoveSubscriptionInput { feed_id, purge_entries })
+            .remove_subscription(RemoveSubscriptionInput { expected: None, feed_id, purge_entries })
             .await
     }
 

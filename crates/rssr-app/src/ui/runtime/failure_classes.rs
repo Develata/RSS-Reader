@@ -266,8 +266,13 @@ async fn a_failed_removal_ends_the_confirmation() {
     for class in classes() {
         let (_backend, _host) = failing("remove_feed", &class);
         let mut state = FeedsPageState::new();
-        assert_eq!(state.exchange.remove(1, "订阅"), Decision::Confirm);
-        let Decision::Run(task) = state.exchange.remove(1, "订阅") else {
+        assert_eq!(
+            state.exchange.remove(1, "订阅", rssr_domain::FeedRevision("fixture".into())),
+            Decision::Confirm
+        );
+        let Decision::Run(task) =
+            state.exchange.remove(1, "订阅", rssr_domain::FeedRevision("fixture".into()))
+        else {
             panic!("expected delete")
         };
         let ticket = task.ticket();

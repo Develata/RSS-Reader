@@ -8,6 +8,7 @@ mod tests {
     fn library() -> EntriesPageState {
         let mut state = EntriesPageState::new();
         state.feeds = Arc::new(vec![FeedSummary {
+            revision: rssr_domain::FeedRevision("fixture".into()),
             id: 7,
             title: "阅读".into(),
             url: "https://example.org/reading".into(),

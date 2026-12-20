@@ -121,8 +121,8 @@ pub(crate) fn reduce_feeds_page_intent(
             clear_pending_confirmations(state);
             vec![UiCommand::Feeds(FeedsCommand::RefreshFeed { feed_id, feed_title })]
         }
-        FeedsPageIntent::RemoveFeedRequested { feed_id, feed_title } => {
-            let decision = state.exchange.remove(feed_id, &feed_title);
+        FeedsPageIntent::RemoveFeedRequested { feed_id, feed_title, revision } => {
+            let decision = state.exchange.remove(feed_id, &feed_title, revision);
             exchange_decision(state, decision, || labels::removal_prompt(&feed_title))
         }
         FeedsPageIntent::CancelRemoveFeed(feed_id) => {
@@ -242,6 +242,7 @@ mod tests {
 
     fn edit_details() -> rssr_domain::FeedEditDetails {
         rssr_domain::FeedEditDetails {
+            revision: rssr_domain::FeedRevision("fixture".into()),
             feed_id: 42,
             url: "https://example.com/feed".into(),
             original_title: Some("Original".into()),
@@ -254,7 +255,11 @@ mod tests {
         let mut state = loaded_state();
         for (confirmation, pending) in [
             (
-                FeedsPageIntent::RemoveFeedRequested { feed_id: 42, feed_title: "Original".into() },
+                FeedsPageIntent::RemoveFeedRequested {
+                    revision: rssr_domain::FeedRevision("fixture".into()),
+                    feed_id: 42,
+                    feed_title: "Original".into(),
+                },
                 Some(Confirmation::Remove(42)),
             ),
             (FeedsPageIntent::ImportConfigRequested, Some(Confirmation::ImportConfig)),
@@ -268,7 +273,11 @@ mod tests {
         assert!(
             reduce_feeds_page_intent(
                 &mut state,
-                FeedsPageIntent::RemoveFeedRequested { feed_id: 42, feed_title: "Original".into() },
+                FeedsPageIntent::RemoveFeedRequested {
+                    revision: rssr_domain::FeedRevision("fixture".into()),
+                    feed_id: 42,
+                    feed_title: "Original".into()
+                },
             )
             .is_empty(),
             "deleting after an edit must require a fresh confirmation"
@@ -278,7 +287,11 @@ mod tests {
     #[test]
     fn queued_actions_cannot_edit_or_refresh_a_row_being_removed() {
         let mut state = FeedsPageState::new();
-        let remove = FeedsPageIntent::RemoveFeedRequested { feed_id: 42, feed_title: "A".into() };
+        let remove = FeedsPageIntent::RemoveFeedRequested {
+            revision: rssr_domain::FeedRevision("fixture".into()),
+            feed_id: 42,
+            feed_title: "A".into(),
+        };
         reduce_feeds_page_intent(&mut state, remove.clone());
         let submitted = task(reduce_feeds_page_intent(&mut state, remove));
         for intent in [
@@ -320,7 +333,10 @@ mod tests {
             FeedsPageIntent::EditLoaded { feed_id: 42, generation, result: Ok(edit_details()) },
         );
         reduce_feeds_page_intent(&mut state, FeedsPageIntent::EditSaveRequested);
-        assert_eq!(state.exchange.remove(7, "A"), Decision::Confirm);
+        assert_eq!(
+            state.exchange.remove(7, "A", rssr_domain::FeedRevision("fixture".into())),
+            Decision::Confirm
+        );
         state.status = "existing".into();
         state.status_revision = u64::MAX;
         let before = state.clone();
@@ -418,7 +434,11 @@ mod tests {
 
         let effects = reduce_feeds_page_intent(
             &mut state,
-            FeedsPageIntent::RemoveFeedRequested { feed_id: 42, feed_title: "Example".to_string() },
+            FeedsPageIntent::RemoveFeedRequested {
+                revision: rssr_domain::FeedRevision("fixture".into()),
+                feed_id: 42,
+                feed_title: "Example".to_string(),
+            },
         );
 
         assert!(effects.is_empty());
@@ -430,11 +450,18 @@ mod tests {
     #[test]
     fn remove_feed_confirmed_request_emits_execution_command() {
         let mut state = FeedsPageState::new();
-        assert_eq!(state.exchange.remove(42, "Example"), Decision::Confirm);
+        assert_eq!(
+            state.exchange.remove(42, "Example", rssr_domain::FeedRevision("fixture".into())),
+            Decision::Confirm
+        );
 
         let effects = reduce_feeds_page_intent(
             &mut state,
-            FeedsPageIntent::RemoveFeedRequested { feed_id: 42, feed_title: "Example".to_string() },
+            FeedsPageIntent::RemoveFeedRequested {
+                revision: rssr_domain::FeedRevision("fixture".into()),
+                feed_id: 42,
+                feed_title: "Example".to_string(),
+            },
         );
 
         assert_eq!(effects.len(), 1);
@@ -442,14 +469,21 @@ mod tests {
         assert_eq!(state.exchange.removing(), Some(42));
         assert_eq!(
             task(effects).into_work(),
-            Work::Remove { feed_id: 42, feed_title: "Example".into() }
+            Work::Remove {
+                expected: rssr_domain::FeedRevision("fixture".into()),
+                feed_id: 42,
+                feed_title: "Example".into()
+            }
         );
     }
 
     #[test]
     fn cancel_delete_only_dismisses_its_own_confirmation_and_requires_a_fresh_one() {
         let mut state = FeedsPageState::new();
-        assert_eq!(state.exchange.remove(42, "Example"), Decision::Confirm);
+        assert_eq!(
+            state.exchange.remove(42, "Example", rssr_domain::FeedRevision("fixture".into())),
+            Decision::Confirm
+        );
 
         assert!(
             reduce_feeds_page_intent(&mut state, FeedsPageIntent::CancelRemoveFeed(41)).is_empty()
@@ -468,6 +502,7 @@ mod tests {
             reduce_feeds_page_intent(
                 &mut state,
                 FeedsPageIntent::RemoveFeedRequested {
+                    revision: rssr_domain::FeedRevision("fixture".into()),
                     feed_id: 42,
                     feed_title: "Example".to_string(),
                 },
@@ -482,9 +517,15 @@ mod tests {
     #[test]
     fn confirmed_delete_cannot_be_cancelled_or_resubmitted_before_completion() {
         let mut state = FeedsPageState::new();
-        assert_eq!(state.exchange.remove(42, "Example"), Decision::Confirm);
-        let request =
-            FeedsPageIntent::RemoveFeedRequested { feed_id: 42, feed_title: "Example".to_string() };
+        assert_eq!(
+            state.exchange.remove(42, "Example", rssr_domain::FeedRevision("fixture".into())),
+            Decision::Confirm
+        );
+        let request = FeedsPageIntent::RemoveFeedRequested {
+            revision: rssr_domain::FeedRevision("fixture".into()),
+            feed_id: 42,
+            feed_title: "Example".to_string(),
+        };
         let submitted = task(reduce_feeds_page_intent(&mut state, request.clone()));
 
         assert!(
@@ -578,7 +619,10 @@ mod tests {
     #[test]
     fn unrelated_user_action_clears_pending_delete_confirmation() {
         let mut state = FeedsPageState::new();
-        assert_eq!(state.exchange.remove(42, "Example"), Decision::Confirm);
+        assert_eq!(
+            state.exchange.remove(42, "Example", rssr_domain::FeedRevision("fixture".into())),
+            Decision::Confirm
+        );
 
         let effects = reduce_feeds_page_intent(&mut state, FeedsPageIntent::RefreshAllRequested);
 
@@ -615,7 +659,11 @@ mod tests {
         use FeedsPageIntent::*;
         for ask in [
             ImportConfigRequested,
-            RemoveFeedRequested { feed_id: 7, feed_title: "Example".into() },
+            RemoveFeedRequested {
+                revision: rssr_domain::FeedRevision("fixture".into()),
+                feed_id: 7,
+                feed_title: "Example".into(),
+            },
         ] {
             for change in [
                 FeedUrlChanged("next".into()),
@@ -645,7 +693,10 @@ mod tests {
     #[test]
     fn switching_confirmation_domains_clears_previous_pending_state() {
         let mut state = loaded_state();
-        assert_eq!(state.exchange.remove(42, "Example"), Decision::Confirm);
+        assert_eq!(
+            state.exchange.remove(42, "Example", rssr_domain::FeedRevision("fixture".into())),
+            Decision::Confirm
+        );
 
         let effects = reduce_feeds_page_intent(&mut state, FeedsPageIntent::ImportConfigRequested);
 
@@ -680,7 +731,10 @@ mod tests {
     #[test]
     fn a_changed_configuration_drops_waiting_confirmations() {
         let mut state = FeedsPageState::new();
-        assert_eq!(state.exchange.remove(7, "A"), Decision::Confirm);
+        assert_eq!(
+            state.exchange.remove(7, "A", rssr_domain::FeedRevision("fixture".into())),
+            Decision::Confirm
+        );
         reduce_feeds_page_intent(&mut state, snapshot_of("A"));
         assert_eq!(state.exchange.confirmation(), Some(Confirmation::Remove(7)), "first read");
         reduce_feeds_page_intent(&mut state, FeedsPageIntent::ImportConfigRequested);
@@ -690,7 +744,10 @@ mod tests {
         assert_eq!(state.exchange.confirmation(), None);
         assert_eq!(state.status, "订阅或设置已变化，请重新确认。");
 
-        assert_eq!(state.exchange.remove(7, "A"), Decision::Confirm);
+        assert_eq!(
+            state.exchange.remove(7, "A", rssr_domain::FeedRevision("fixture".into())),
+            Decision::Confirm
+        );
         reduce_feeds_page_intent(&mut state, snapshot_of("C"));
         assert_eq!(state.exchange.confirmation(), None);
     }

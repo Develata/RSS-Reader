@@ -77,6 +77,7 @@ pub enum FeedsPageIntent {
         feed_title: String,
     },
     RemoveFeedRequested {
+        revision: rssr_domain::FeedRevision,
         feed_id: i64,
         feed_title: String,
     },

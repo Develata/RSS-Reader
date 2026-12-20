@@ -116,7 +116,7 @@ pub trait Backend {
     async fn refresh_all(&self) -> Result<RefreshAllExecutionOutcome>;
     async fn refresh_feed(&self, feed_id: i64) -> Result<RefreshFeedExecutionOutcome>;
     /// Removes the subscription and its entries.
-    async fn remove_feed(&self, feed_id: i64) -> Result<()>;
+    async fn remove_feed(&self, feed_id: i64, expected: rssr_domain::FeedRevision) -> Result<()>;
     async fn export_config_json(&self) -> Result<String>;
     /// Replaces the configuration with the package `raw`, unless it changed since the caller
     /// read `expected` (from [`Backend::load_feeds_snapshot`]): then a conflict

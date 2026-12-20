@@ -157,6 +157,7 @@ mod tests {
                 summaries: feeds
                     .into_iter()
                     .map(|id| FeedSummary {
+                        revision: rssr_domain::FeedRevision("fixture".into()),
                         id,
                         title: format!("Feed {id}"),
                         url: format!("https://example.com/{id}.xml"),

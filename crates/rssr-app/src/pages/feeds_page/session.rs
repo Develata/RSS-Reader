@@ -194,8 +194,17 @@ impl FeedsPageSession {
         self.dispatch_intent(FeedsPageIntent::RefreshFeedRequested { feed_id, feed_title });
     }
 
-    pub(crate) fn remove_feed(self, feed_id: i64, feed_title: String) {
-        self.dispatch_intent(FeedsPageIntent::RemoveFeedRequested { feed_id, feed_title });
+    pub(crate) fn remove_feed(
+        self,
+        feed_id: i64,
+        feed_title: String,
+        revision: rssr_domain::FeedRevision,
+    ) {
+        self.dispatch_intent(FeedsPageIntent::RemoveFeedRequested {
+            feed_id,
+            feed_title,
+            revision,
+        });
     }
 
     pub(crate) fn cancel_remove_feed(self, feed_id: i64) {
@@ -248,6 +257,7 @@ mod tests {
                     42,
                     generation,
                     Ok(rssr_domain::FeedEditDetails {
+                        revision: rssr_domain::FeedRevision("fixture".into()),
                         feed_id: 42,
                         url: "https://example.com/feed".into(),
                         original_title: None,
@@ -637,7 +647,11 @@ mod tests {
             ExportConfigRequested,
             ExportOpmlRequested,
             ImportOpmlRequested,
-            RemoveFeedRequested { feed_id: 7, feed_title: "A".into() },
+            RemoveFeedRequested {
+                revision: rssr_domain::FeedRevision("fixture".into()),
+                feed_id: 7,
+                feed_title: "A".into(),
+            },
         ] {
             let (mut dom, mut probe, shell, page, scope) = app_with_jobs();
             let (tx, rx) = oneshot::channel();
@@ -789,6 +803,7 @@ mod tests {
                     42,
                     generation,
                     Ok(rssr_domain::FeedEditDetails {
+                        revision: rssr_domain::FeedRevision("fixture".into()),
                         feed_id: 42,
                         url: "https://feed.test/".into(),
                         original_title: None,

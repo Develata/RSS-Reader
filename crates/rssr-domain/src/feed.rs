@@ -3,6 +3,7 @@ use url::Url;
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct FeedEditDetails {
+    pub revision: crate::FeedRevision,
     pub feed_id: i64,
     pub url: String,
     pub original_title: Option<String>,
@@ -11,6 +12,7 @@ pub struct FeedEditDetails {
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct FeedEditRequest {
+    pub expected: crate::FeedRevision,
     pub feed_id: i64,
     pub url: String,
     pub custom_title: Option<String>,
@@ -42,6 +44,7 @@ pub struct Feed {
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct FeedSummary {
+    pub revision: crate::FeedRevision,
     pub id: i64,
     pub title: String,
     pub url: String,

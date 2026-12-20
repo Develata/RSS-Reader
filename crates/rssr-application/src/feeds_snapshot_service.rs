@@ -157,6 +157,7 @@ mod tests {
 
     fn feed(id: i64, entry_count: u64) -> FeedSummary {
         FeedSummary {
+            revision: rssr_domain::FeedRevision("fixture".into()),
             id,
             title: format!("Feed {id}"),
             url: format!("https://example.com/{id}.xml"),

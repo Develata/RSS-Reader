@@ -1,7 +1,7 @@
 //! Destructive confirmations and document transfers for one mounted page.
 //! Host tasks retain the originating page handle. A ticket is local to that page.
 use super::Request;
-use rssr_domain::ConfigFingerprint;
+use rssr_domain::{ConfigFingerprint, FeedRevision};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Format {
@@ -15,10 +15,17 @@ pub enum Confirmation {
     ImportConfig,
 }
 
+/// Only a second press on the same revision authorizes a deletion.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Pending {
+    Remove(i64, FeedRevision),
+    ImportConfig,
+}
+
 /// The host forwards the accepted values unchanged to its existing backend.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Work {
-    Remove { feed_id: i64, feed_title: String },
+    Remove { feed_id: i64, feed_title: String, expected: FeedRevision },
     ImportConfig { raw: String, expected: ConfigFingerprint },
     ImportOpml { raw: String },
     Export(Format),
@@ -84,7 +91,7 @@ struct Document {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Exchange {
     fingerprint: Option<ConfigFingerprint>,
-    confirmation: Option<Confirmation>,
+    confirmation: Option<Pending>,
     removal: Option<(i64, u64)>,
     config: Document,
     opml: Document,
@@ -93,7 +100,10 @@ pub struct Exchange {
 
 impl Exchange {
     pub fn confirmation(&self) -> Option<Confirmation> {
-        self.confirmation
+        match self.confirmation.as_ref()? {
+            Pending::Remove(id, _) => Some(Confirmation::Remove(*id)),
+            Pending::ImportConfig => Some(Confirmation::ImportConfig),
+        }
     }
 
     pub fn removing(&self) -> Option<i64> {
@@ -117,25 +127,30 @@ impl Exchange {
     }
 
     pub fn cancel_remove(&mut self, id: i64) -> bool {
-        if self.confirmation != Some(Confirmation::Remove(id)) {
+        if self.confirmation() != Some(Confirmation::Remove(id)) {
             return false;
         }
         self.dismiss();
         true
     }
 
-    pub fn remove(&mut self, feed_id: i64, feed_title: &str) -> Decision {
+    pub fn remove(&mut self, feed_id: i64, feed_title: &str, expected: FeedRevision) -> Decision {
         if self.removal.is_some() {
             return Decision::Busy;
         }
-        if !self.confirm(Confirmation::Remove(feed_id)) {
+        if !matches!(
+            &self.confirmation,
+            Some(Pending::Remove(id, revision)) if *id == feed_id && revision == &expected
+        ) {
+            self.confirmation = Some(Pending::Remove(feed_id, expected));
             return Decision::Confirm;
         }
         let sequence = self.next();
+        self.dismiss();
         self.removal = Some((feed_id, sequence));
         Decision::Run(Submission {
             ticket: Ticket { operation: Operation::Remove(feed_id), sequence },
-            work: Work::Remove { feed_id, feed_title: feed_title.to_owned() },
+            work: Work::Remove { feed_id, feed_title: feed_title.to_owned(), expected },
         })
     }
 
@@ -180,10 +195,12 @@ impl Exchange {
             self.dismiss();
             return Decision::NeedsSnapshot;
         }
-        if !self.confirm(Confirmation::ImportConfig) {
+        if self.confirmation != Some(Pending::ImportConfig) {
+            self.confirmation = Some(Pending::ImportConfig);
             return Decision::Confirm;
         }
         let sequence = self.next();
+        self.dismiss();
         self.config.importing = Some(sequence);
         Decision::Run(Submission {
             ticket: Ticket { operation: Operation::Import(Format::Config), sequence },
@@ -253,8 +270,7 @@ impl Exchange {
                 }
                 if let Some(text) = exported {
                     document.text = text;
-                    if format == Format::Config
-                        && self.confirmation == Some(Confirmation::ImportConfig)
+                    if format == Format::Config && self.confirmation == Some(Pending::ImportConfig)
                     {
                         self.dismiss();
                     }
@@ -267,15 +283,5 @@ impl Exchange {
     fn next(&mut self) -> u64 {
         self.sequence = self.sequence.wrapping_add(1);
         self.sequence
-    }
-
-    fn confirm(&mut self, requested: Confirmation) -> bool {
-        if self.confirmation == Some(requested) {
-            self.dismiss();
-            true
-        } else {
-            self.confirmation = Some(requested);
-            false
-        }
     }
 }

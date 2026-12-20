@@ -54,6 +54,7 @@ fn render_feed_card(feed: &rssr_domain::FeedSummary, facade: FeedsPageFacade) ->
     };
     let refresh_feed_title = feed.title.clone();
     let delete_feed_title = feed.title.clone();
+    let revision = feed.revision.clone();
     let refresh_facade = facade.clone();
     let edit_facade = facade.clone();
     let remove_facade = facade.clone();
@@ -115,7 +116,7 @@ fn render_feed_card(feed: &rssr_domain::FeedSummary, facade: FeedsPageFacade) ->
                     aria_describedby: confirming.then(|| format!("remove-feed-hint-{feed_id}")),
                     aria_busy: removing,
                     disabled: facade.is_delete_busy(),
-                    onclick: move |_| remove_facade.remove_feed(feed_id, delete_feed_title.clone()),
+                    onclick: move |_| remove_facade.remove_feed(feed_id, delete_feed_title.clone(), revision.clone()),
                     Icon { name: "trash" }
                     if confirming || removing { span { {row.remove} } }
                 }

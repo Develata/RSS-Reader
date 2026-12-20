@@ -4,6 +4,23 @@ use rssr_presentation::subscriptions::{
     exchange::{Confirmation, Decision, Exchange, Format, Submission, Work},
 };
 
+fn revision(value: &str) -> rssr_domain::FeedRevision {
+    rssr_domain::FeedRevision(value.into())
+}
+
+#[test]
+fn same_row_with_a_new_revision_needs_its_own_confirmation() {
+    let mut state = Exchange::default();
+    assert_eq!(state.remove(1, "Same", revision("old")), Decision::Confirm);
+    assert_eq!(state.remove(1, "Same", revision("new")), Decision::Confirm);
+    assert_eq!(state.removing(), None);
+    let work = submitted(state.remove(1, "Same", revision("new"))).into_work();
+    assert_eq!(
+        work,
+        Work::Remove { feed_id: 1, feed_title: "Same".into(), expected: revision("new") }
+    );
+}
+
 fn submitted(decision: Decision) -> Submission {
     let Decision::Run(task) = decision else { panic!("expected an accepted transfer") };
     task
@@ -17,14 +34,14 @@ fn snapshot() -> ConfigFingerprint {
 fn destructive_confirmation_is_exclusive_and_bound_to_the_shown_snapshot() {
     let mut state = Exchange::default();
     assert_eq!(state.import_config(), Decision::NeedsSnapshot);
-    assert_eq!(state.remove(5, "Same"), Decision::Confirm);
-    assert_eq!(state.remove(6, "Same"), Decision::Confirm);
+    assert_eq!(state.remove(5, "Same", revision("fixture")), Decision::Confirm);
+    assert_eq!(state.remove(6, "Same", revision("fixture")), Decision::Confirm);
     assert!(!state.cancel_remove(5));
     assert_eq!(state.confirmation(), Some(Confirmation::Remove(6)));
     assert!(state.cancel_remove(6));
     assert!(!state.cancel_remove(6));
     assert!(!state.show_snapshot(snapshot()));
-    assert_eq!(state.remove(6, "Same"), Decision::Confirm);
+    assert_eq!(state.remove(6, "Same", revision("fixture")), Decision::Confirm);
     assert_eq!(state.import_config(), Decision::Confirm);
     assert!(!state.cancel_remove(6));
     assert_eq!(state.config_import_label(), "确认覆盖导入");
@@ -49,16 +66,16 @@ fn destructive_confirmation_is_exclusive_and_bound_to_the_shown_snapshot() {
 #[test]
 fn only_the_matching_delete_can_release_all_delete_buttons() {
     let mut state = Exchange::default();
-    assert_eq!(state.remove(1, "One"), Decision::Confirm);
-    let task = submitted(state.remove(1, "One"));
+    assert_eq!(state.remove(1, "One", revision("fixture")), Decision::Confirm);
+    let task = submitted(state.remove(1, "One", revision("fixture")));
     assert!(!state.cancel_remove(1));
     state.change_text(Format::Opml, "next".into());
-    assert_eq!(state.remove(1, "One"), Decision::Busy);
-    assert_eq!(state.remove(2, "Two"), Decision::Busy);
+    assert_eq!(state.remove(1, "One", revision("fixture")), Decision::Busy);
+    assert_eq!(state.remove(2, "Two", revision("fixture")), Decision::Busy);
     assert_eq!(state.removing(), Some(1));
     assert!(state.finish(task.ticket(), None));
-    assert_eq!(state.remove(1, "One"), Decision::Confirm);
-    let retry = submitted(state.remove(1, "One"));
+    assert_eq!(state.remove(1, "One", revision("fixture")), Decision::Confirm);
+    let retry = submitted(state.remove(1, "One", revision("fixture")));
     assert!(!state.finish(task.ticket(), None));
     assert_eq!(state.removing(), Some(1));
     assert!(state.finish(retry.ticket(), None));
@@ -80,7 +97,7 @@ fn confirmed_import_keeps_its_own_draft_and_does_not_cancel_a_new_prompt() {
         Work::ImportConfig { raw: " submitted ".into(), expected: snapshot() }
     );
     state.change_text(Format::Config, "next".into());
-    assert_eq!(state.remove(2, "Two"), Decision::Confirm);
+    assert_eq!(state.remove(2, "Two", revision("fixture")), Decision::Confirm);
     assert_eq!(state.import_config(), Decision::Busy);
     assert!(state.finish(ticket, None));
     assert_eq!(state.text(Format::Config), "next");
@@ -96,7 +113,7 @@ fn confirmed_import_keeps_its_own_draft_and_does_not_cancel_a_new_prompt() {
 fn opml_import_is_immediate_and_a_retry_owns_its_receipt() {
     let mut state = Exchange::default();
     state.change_text(Format::Opml, " <opml/> ".into());
-    assert_eq!(state.remove(5, "A"), Decision::Confirm);
+    assert_eq!(state.remove(5, "A", revision("fixture")), Decision::Confirm);
     let task = state.import_opml().unwrap();
     let ticket = task.ticket();
     assert_eq!(task.into_work(), Work::ImportOpml { raw: " <opml/> ".into() });
@@ -146,8 +163,8 @@ fn each_format_owns_its_text_and_only_config_import_outlives_the_page() {
     assert_eq!(state.text(Format::Config), "new JSON");
     assert_eq!(state.text(Format::Opml), "exported XML");
     let opml = state.import_opml().unwrap().ticket();
-    assert_eq!(state.remove(1, "A"), Decision::Confirm);
-    let remove = submitted(state.remove(1, "A")).ticket();
+    assert_eq!(state.remove(1, "A", revision("fixture")), Decision::Confirm);
+    let remove = submitted(state.remove(1, "A", revision("fixture"))).ticket();
     for ticket in [remove, xml, json, opml] {
         assert_eq!(ticket.request(), Request::PageTask);
         assert_eq!(ticket.request().delivery(false, || panic!(), || panic!()), Delivery::Discard);
@@ -163,6 +180,7 @@ fn row_names_and_hints_follow_the_confirmed_id_until_the_matching_receipt() {
     use rssr_presentation::subscriptions::{FeedSummary, RefreshSummary};
 
     let feed = FeedSummary {
+        revision: revision("fixture"),
         id: 5,
         title: "Same".into(),
         url: "https://example.test/".into(),
@@ -174,7 +192,7 @@ fn row_names_and_hints_follow_the_confirmed_id_until_the_matching_receipt() {
     };
     let refresh = RefreshSummary::for_feed(&feed, |_| None);
     let mut state = Exchange::default();
-    assert_eq!(state.remove(6, "Same"), Decision::Confirm);
+    assert_eq!(state.remove(6, "Same", revision("fixture")), Decision::Confirm);
     let idle = state.row_labels(&feed, &refresh);
     assert!(idle.confirmation.is_none());
     assert_eq!(idle.edit_name, "编辑来源：Same");
@@ -183,14 +201,14 @@ fn row_names_and_hints_follow_the_confirmed_id_until_the_matching_receipt() {
     assert_eq!(idle.failure.as_deref(), Some("最近失败：timeout"));
     assert_eq!(idle.counts, "本地文章 3 · 未读 1");
     assert_eq!(idle.remove_name, "删除订阅：Same");
-    assert_eq!(state.remove(5, "Same"), Decision::Confirm);
+    assert_eq!(state.remove(5, "Same", revision("fixture")), Decision::Confirm);
     let row = state.row_labels(&feed, &refresh);
     assert_eq!(row.remove_name, "确认删除：Same");
     let warning = row.confirmation.unwrap();
     assert_eq!(warning.hint, "将删除「Same」及其本地文章。");
     assert_eq!(warning.cancel_name, "取消删除：Same");
-    let task = submitted(state.remove(5, "Same"));
-    assert_eq!(state.remove(5, "Same"), Decision::Busy);
+    let task = submitted(state.remove(5, "Same", revision("fixture")));
+    assert_eq!(state.remove(5, "Same", revision("fixture")), Decision::Busy);
     let busy = state.row_labels(&feed, &refresh);
     assert!(busy.confirmation.is_none());
     assert_eq!(busy.remove_name, "正在删除…：Same");

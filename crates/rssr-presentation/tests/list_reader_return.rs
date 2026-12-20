@@ -18,6 +18,7 @@ fn context(prefs: &EntriesWorkspaceState) -> ListContext<'_> {
 
 fn feed(id: i64, url: &str) -> FeedSummary {
     FeedSummary {
+        revision: rssr_domain::FeedRevision("fixture".into()),
         id,
         title: "同名".into(),
         url: url.into(),

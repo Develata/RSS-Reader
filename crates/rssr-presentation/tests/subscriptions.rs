@@ -76,6 +76,7 @@ fn matching_editor_keeps_its_draft_and_accepts_one_success_on_retry() {
         7,
         generation,
         Ok(FeedEditDetails {
+            revision: rssr_domain::FeedRevision("fixture".into()),
             feed_id: 7,
             url: NEWS.into(),
             original_title: None,
@@ -158,6 +159,7 @@ fn delayed_feedback_needs_the_same_message_and_revision() {
 #[test]
 fn refresh_card_keeps_attempt_and_success_distinct() {
     let mut feed = FeedSummary {
+        revision: rssr_domain::FeedRevision("fixture".into()),
         id: 7,
         title: "News".into(),
         url: NEWS.into(),

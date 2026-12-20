@@ -207,8 +207,13 @@ impl FeedsPageFacade {
         self.session.refresh_feed(feed_id, feed_title);
     }
 
-    pub(crate) fn remove_feed(&self, feed_id: i64, feed_title: String) {
-        self.session.remove_feed(feed_id, feed_title);
+    pub(crate) fn remove_feed(
+        &self,
+        feed_id: i64,
+        feed_title: String,
+        revision: rssr_domain::FeedRevision,
+    ) {
+        self.session.remove_feed(feed_id, feed_title, revision);
     }
 
     pub(crate) fn cancel_remove_feed(&self, feed_id: i64) {

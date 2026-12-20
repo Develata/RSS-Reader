@@ -340,6 +340,7 @@ struct Transcript {
     text: String,
     /// Configuration fingerprints in order of first appearance.
     fingerprints: Vec<String>,
+    revisions: Vec<String>,
 }
 
 impl Transcript {
@@ -347,7 +348,12 @@ impl Transcript {
         let intents = execute_ui_command(command).await;
         self.text.push_str(&format!("## {label}\n"));
         for intent in &intents {
-            let text = self.label_fingerprints(&format!("{intent:?}"));
+            let text = Self::label_fingerprints(
+                &mut self.fingerprints,
+                "ConfigFingerprint",
+                &format!("{intent:?}"),
+            );
+            let text = Self::label_fingerprints(&mut self.revisions, "FeedRevision", &text);
             self.text.push_str(&normalise(&text, self.port));
             self.text.push('\n');
         }
@@ -357,23 +363,23 @@ impl Transcript {
     /// Configuration fingerprints hash the feed addresses, which carry the test server's port:
     /// each distinct one is written as its order of first appearance, so the transcript still
     /// shows when the configuration changed.
-    fn label_fingerprints(&mut self, text: &str) -> String {
-        const PREFIX: &str = "ConfigFingerprint(\"";
+    fn label_fingerprints(seen: &mut Vec<String>, kind: &str, text: &str) -> String {
+        let prefix = format!("{kind}(\"");
         let mut out = String::with_capacity(text.len());
         let mut rest = text;
-        while let Some(at) = rest.find(PREFIX) {
-            let start = at + PREFIX.len();
+        while let Some(at) = rest.find(&prefix) {
+            let start = at + prefix.len();
             let end = start + rest[start..].find('"').expect("closing quote");
             let hash = &rest[start..end];
-            let number = match self.fingerprints.iter().position(|seen| seen == hash) {
+            let number = match seen.iter().position(|seen| seen == hash) {
                 Some(index) => index + 1,
                 None => {
-                    self.fingerprints.push(hash.to_owned());
-                    self.fingerprints.len()
+                    seen.push(hash.to_owned());
+                    seen.len()
                 }
             };
             out.push_str(&rest[..at]);
-            out.push_str(&format!("ConfigFingerprint(<{number}>)"));
+            out.push_str(&format!("{kind}(<{number}>)"));
             rest = &rest[end + "\")".len()..];
         }
         out.push_str(rest);
@@ -450,9 +456,14 @@ async fn a_remembered_subscription_keeps_its_id_through_the_host_route_mapping()
 #[tokio::test(flavor = "current_thread")]
 async fn ui_commands_produce_the_recorded_intents() {
     let server = Server::start();
-    let mut transcript =
-        Transcript { port: server.port, text: String::new(), fingerprints: Vec::new() };
-    let _host = test_host::install(library().backend());
+    let mut transcript = Transcript {
+        port: server.port,
+        text: String::new(),
+        fingerprints: Vec::new(),
+        revisions: Vec::new(),
+    };
+    let backend = library().backend();
+    let _host = test_host::install(backend.clone());
 
     let feeds = |command| UiCommand::Feeds(command);
     use rssr_presentation::subscriptions::exchange::{Decision, Exchange, Format};
@@ -607,6 +618,7 @@ async fn ui_commands_produce_the_recorded_intents() {
             "save feed editor",
             feeds(FeedsCommand::SaveEdit {
                 edit: rssr_domain::FeedEditRequest {
+                    expected: backend.feed_edit_details(1).await.unwrap().revision,
                     feed_id: 1,
                     url: server.url("/a.xml"),
                     custom_title: Some("Edited source".into()),
@@ -799,8 +811,9 @@ async fn ui_commands_produce_the_recorded_intents() {
     transcript
         .run("remove feed 2", {
             let mut state = Exchange::default();
-            assert_eq!(state.remove(2, "Feed B"), Decision::Confirm);
-            submit(state.remove(2, "Feed B"))
+            let revision = backend.feed_edit_details(2).await.unwrap().revision;
+            assert_eq!(state.remove(2, "Feed B", revision.clone()), Decision::Confirm);
+            submit(state.remove(2, "Feed B", revision))
         })
         .await;
     // Removing purges the entries: re-adding brings them back unread (they were marked read).

@@ -36,6 +36,19 @@ struct Projection<'a> {
     settings: &'a UserSettings,
 }
 
+/// A precondition scoped to one active subscription. Other subscriptions,
+/// settings and refresh metadata do not affect this value.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct FeedRevision(pub String);
+
+impl FingerprintFeed<'_> {
+    pub fn revision(&self) -> FeedRevision {
+        let bytes = serde_json::to_vec(self).expect("serialize subscription projection");
+        FeedRevision(format!("{:x}", Sha256::digest(bytes)))
+    }
+}
+
 impl ConfigFingerprint {
     /// The fingerprint of the active subscriptions `feeds` (any order) and `settings`.
     ///

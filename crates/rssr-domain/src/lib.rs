@@ -22,7 +22,7 @@ pub use app_state::{
     AppStateSnapshot, AppStateUpdate, EntriesWorkspacePatch, EntriesWorkspaceState,
     EntryGroupingPreference,
 };
-pub use config_fingerprint::{ConfigFingerprint, FingerprintFeed};
+pub use config_fingerprint::{ConfigFingerprint, FeedRevision, FingerprintFeed};
 pub use entry::{
     ArchiveFilter, Entry, EntryBatchAction, EntryBatchRequest, EntryContent, EntryNavigation,
     EntryQuery, EntryRecord, EntrySummary, MAX_MARK_READ_SELECTION, MarkReadOutcome,

@@ -1,15 +1,16 @@
 // Keep the real server behind the gate. Verify both the visible receipt and persisted data.
 const assert = require('node:assert/strict');
 const { expect } = require('playwright/test');
-const { origin, openSeed } = require('./directory_fixture.cjs');
+const { origin, openSeed, get } = require('./directory_fixture.cjs');
 
 const status = page => page.locator('[data-page="feeds"] [data-layout="status-banner"][role="status"]');
 const button = (page, name) => page.locator('[data-action="' + name + '"]');
 
-async function openExchange(page) {
+async function openExchange(page, showAllEntries = false) {
   // The unmodified directory seed disables archiving with zero, outside the import range.
   await openSeed(page, 'directory-contract', '/feeds', null, ({ core }) => {
     core.settings.archive_after_months = 120;
+    if (showAllEntries) core.settings.entries_page_size = 100;
   });
   await expect(page.locator('[data-feed-id]').first()).toBeVisible();
   const read = async resource => {
@@ -254,4 +255,116 @@ async function configConflict(page) {
   }
 }
 
-module.exports = { subscriptionExchange, configConflict, deleteAfterSnapshotChange, configImportAfterReturn };
+// Freeze the first client's view. Only the request under test is delayed.
+const card = page => page.locator('[data-feed-id="1"]');
+const edit = page => button(card(page), 'edit-feed');
+const remove = page => button(card(page), 'remove-feed');
+const resource = origin + '/api/v1/feeds/1';
+const reply = (page, method) => page.waitForResponse(r =>
+  r.url() === resource && r.request().method() === method);
+
+async function changeAddress(page) {
+  await edit(page).click();
+  const url = get(page).feeds.base + '/new/revised.xml';
+  await page.locator('#feed-edit-url').fill(url);
+  await button(page, 'save-feed-edit').click();
+  await expect(card(page)).toHaveAttribute('data-feed-url', url);
+  return url;
+}
+
+async function staleFeedEdit(page) {
+  const {read} = await openExchange(page);
+  const other = await page.context().newPage();
+  try {
+    await edit(page).click();
+    const name = page.locator('#feed-edit-name');
+    const url = page.locator('#feed-edit-url');
+    await name.fill('My title');
+    const original = await url.inputValue();
+    await other.goto(origin + '/feeds');
+    const current = await changeAddress(other);
+    const [result] = await Promise.all([reply(page, 'PATCH'), button(page, 'save-feed-edit').click()]);
+    assert.equal(result.status(), 409);
+    await expect(page.locator('#feed-edit-dialog [role="alert"]')).toContainText('重新打开');
+    await expect(name).toHaveValue('My title');
+    await expect(url).toHaveValue(original);
+    assert.equal((await read('feeds/1')).url, current);
+    await page.keyboard.press('Escape');
+    await edit(page).click();
+    await expect(url).toHaveValue(current);
+    await name.fill('My title');
+    await button(page, 'save-feed-edit').click();
+    await expect(card(page)).toHaveAttribute('data-feed-title', 'My title');
+    const saved = await read('feeds/1');
+    assert.equal(saved.url, current);
+    assert.equal(saved.custom_title, 'My title');
+  } finally { await other.close(); }
+}
+
+async function staleDelete(page, readd) {
+  const {read} = await openExchange(page, true);
+  const fixture = get(page);
+  const other = await page.context().newPage();
+  const original = await card(page).getAttribute('data-feed-url');
+  let release, writes = 0;
+  const gate = new Promise(resolve => { release = resolve; });
+  const hold = async route => {
+    if (route.request().method() === 'DELETE') { writes++; await gate; }
+    await route.continue();
+  };
+  await page.route(resource, hold);
+  try {
+    await remove(page).click();
+    await expect(remove(page)).toHaveAttribute('data-state', 'confirm');
+    await remove(page).click();
+    await expect.poll(() => writes).toBe(1);
+    await other.goto(origin + '/feeds');
+    let title, current;
+    if (readd) {
+      await remove(other).click();
+      await remove(other).click();
+      await expect(card(other)).toHaveCount(0);
+      fixture.feeds.nextRound('directory-contract');
+      await other.locator('[data-field="feed-url-input"]').fill(original);
+      await button(other, 'add-feed').click();
+      current = original;
+      title = '手动刷新新增文章 1 / 1';
+    } else {
+      current = await changeAddress(other);
+      await button(card(other), 'refresh-feed').click();
+      title = 'Added fixture entry revised';
+    }
+    await expect(card(other)).toHaveAttribute('data-feed-url', current);
+    const count = async () => (await read('feeds')).feeds.find(f => f.id === 1)?.entry_count;
+    await expect.poll(count, {timeout: 15000}).toBe(readd ? 1 : 13);
+    await other.goto(origin + '/entries');
+    const row = other.locator('[data-layout="entry-card"]').filter({hasText: title});
+    const star = button(row, 'toggle-starred');
+    await star.click();
+    await expect(star).toHaveAttribute('aria-pressed', 'true');
+    const id = await row.getAttribute('data-position-entry');
+    const favorite = async () => (await read('entries/' + id)).entry.is_starred;
+    assert.equal(await favorite(), true);
+    const conflict = reply(page, 'DELETE');
+    release();
+    assert.equal((await conflict).status(), 409);
+    await expect(status(page)).toContainText('重新确认');
+    await expect(status(page)).toHaveAttribute('data-state', 'error');
+    await expect(card(page)).toHaveAttribute('data-feed-url', current);
+    await expect(remove(page)).toHaveAttribute('data-state', 'idle');
+    await remove(page).click();
+    await expect(remove(page)).toHaveAttribute('data-state', 'confirm');
+    assert.equal(writes, 1);
+    assert.equal(await count(), readd ? 1 : 13);
+    assert.equal(await favorite(), true);
+  } finally {
+    release();
+    await page.unroute(resource, hold);
+    await other.close();
+  }
+}
+
+const staleFeedDelete = page => staleDelete(page, false);
+const readdedFeedDelete = page => staleDelete(page, true);
+
+module.exports = { staleFeedEdit, staleFeedDelete, readdedFeedDelete, subscriptionExchange, configConflict, deleteAfterSnapshotChange, configImportAfterReturn };
