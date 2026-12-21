@@ -209,6 +209,11 @@ html:has([data-layout="reader-bottom-bar"]) {
   scroll-padding-top: calc(4rem + var(--safe-area-top));
   scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
+/* The focused caret is inside the sticky bar. Reserving that same bar above
+   it makes WebView scroll the article on each edit. */
+html:has([data-page="reader"] [data-slot="app-nav-search-input"]:focus) {
+  scroll-padding-top: 0;
+}
 [data-layout="reader-bottom-bar"] {
   position: sticky;
   bottom: 0;
