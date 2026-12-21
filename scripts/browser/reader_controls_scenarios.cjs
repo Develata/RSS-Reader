@@ -217,7 +217,13 @@ async function readerControls({page, openReader, ready, entries, check, capture,
     await dismissAndTap(searchTap.nonempty);
     await tap(paragraph);
     await expectBars(page, true);
-    await page.locator('[data-action="toggle-search"]').click();
+    // Check the article before any helper can scroll it back into view.
+    const reopen = searchTap.reopen = {before: await paragraphTop()};
+    await tap(page.locator('[data-action="toggle-search"]'));
+    await expect(search).toBeFocused();
+    reopen.focused = await paragraphTop();
+    assert.ok(Math.abs(reopen.focused - reopen.before) <= 1,
+      'focusing reader search moved the article: ' + JSON.stringify(reopen));
     await search.fill('');
     await expect(search).toBeFocused();
     await dismissAndTap(searchTap);
