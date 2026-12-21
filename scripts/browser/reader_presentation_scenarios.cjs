@@ -76,6 +76,15 @@ async function revisit(page, stored) {
     return reader.getAttribute('data-reader-generation');
   };
   const first = await ready(72);
+  const readPattern = '**/api/v1/entries/72';
+  let snapshot;
+  const observeRead = async route => {
+    // CDP can discard a completed response body before the later notice
+    // assertion. Forward this real server response and keep its flags now.
+    const response = await route.fetch();
+    if (response.ok()) snapshot = (await response.json()).entry;
+    await route.fulfill({response});
+  };
   const pattern = '**/api/v1/entries/72/starred';
   let held = false;
   const gate = Promise.withResolvers();
@@ -121,11 +130,13 @@ async function revisit(page, stored) {
     await expect(dialog).toBeVisible();
     await dialog.locator('[data-action="close-reader-image"]').click();
     await expect(dialog).toHaveCount(0);
+    await page.route(readPattern, observeRead);
     const reread = page.waitForResponse(r => r.url().endsWith('/api/v1/entries/72') && r.ok());
     gate.resolve();
     assert.ifError(await delivery.promise);
     await expect(page.locator('[data-notice="job"] [role="status"]')).toHaveText('已收藏当前文章。');
-    assert.equal((await (await reread).json()).entry.is_starred, false);
+    await reread;
+    assert.equal(snapshot.is_starred, false);
     await expect(star).toHaveAttribute('data-state', 'unstarred');
     await message(banner, 'info', '已取消收藏当前文章。', false);
     assert.equal((await stored()).is_starred, false);
@@ -134,6 +145,7 @@ async function revisit(page, stored) {
   } finally {
     gate.resolve();
     if (held) await delivery.promise;
+    await page.unroute(readPattern, observeRead);
     await page.unroute(pattern, hold);
   }
 }
