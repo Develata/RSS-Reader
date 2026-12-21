@@ -311,6 +311,36 @@ async fn every_job_through_the_client_answers_what_the_backend_answers() {
 /// first, is `unauthenticated`; a page of another build reads but cannot write; the
 /// localization cut off by the server's limit is `outcome_unknown` (design review C4D-R1 B1).
 #[tokio::test]
+async fn a_scoped_reader_never_accepts_a_legacy_or_different_scope() {
+    // A v0.3 server ignores the query and sends a perfectly valid global snapshot.
+    for echoed in [None, Some(vec![2]), Some(vec![1, 3])] {
+        let server = Scripted::start(move |request, _| {
+            let mut reply = serde_json::json!({
+                "entry": null, "feed_title": null,
+                "navigation": { "next_unread_entry_id": 71 }
+            });
+            if request.path.contains('?')
+                && let Some(ids) = &echoed
+            {
+                reply["feeds"] = serde_json::json!(ids);
+            }
+            Reply::Json(200, reply.to_string())
+        })
+        .await;
+        let client = server.client();
+        let ordinary = client.load_reader_entry(72).await.unwrap();
+        assert_eq!(ordinary.navigation.next_unread_entry_id, Some(71));
+        for scope in [&[1][..], &[]] {
+            let error = client.load_reader_entry_scoped(72, Some(scope)).await.unwrap_err();
+            assert_eq!(error.code, ErrorCode::Unavailable);
+            assert!(error.message.contains("来源"));
+        }
+        assert_eq!(server.count("GET", "/api/v1/entries/72?feeds="), 2);
+        assert_eq!(server.count("GET", "/api/v1/entries/72"), 3, "no global retry");
+    }
+}
+
+#[tokio::test]
 async fn the_client_sees_the_servers_rules() {
     let feeds = FeedServer::start().await;
     let served = library(&feeds, &["b.xml"]).await;

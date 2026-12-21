@@ -679,10 +679,17 @@ impl Backend for HttpBackend {
         feeds: Option<&[i64]>,
     ) -> Result<ReaderEntrySnapshot> {
         let path = protocol::entry(entry_id);
-        match feeds {
-            None => self.read(&path, None).await,
-            Some(ids) => self.read_with(&path, "feeds", &ids).await,
+        let Some(ids) = feeds else { return self.read(&path, None).await };
+        let answer: protocol::ReaderResponse = self.read_with(&path, "feeds", &ids).await?;
+        if answer.feeds.as_deref() != Some(ids) {
+            // A reload cannot upgrade a legacy server. Do not automatically retry
+            // this read without the selection or trigger the write recovery loop.
+            return Err(BackendError::new(
+                ErrorCode::Unavailable,
+                "服务器未确认所选订阅来源，请同步更新服务器和页面后重新加载",
+            ));
         }
+        Ok(answer.snapshot)
     }
 
     async fn localize_entry_assets(&self, entry_id: i64) -> Result<bool> {

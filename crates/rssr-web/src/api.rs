@@ -533,7 +533,8 @@ async fn load_reader_entry(ctx: Ctx, path: PathParam, RawQuery(raw): RawQuery) -
     let slots = ctx.admit()?;
     Ok(ctx
         .run(slots, move |backend| async move {
-            backend.load_reader_entry_scoped(entry_id, feeds.as_deref()).await
+            let snapshot = backend.load_reader_entry_scoped(entry_id, feeds.as_deref()).await?;
+            Ok(protocol::ReaderResponse { snapshot, feeds })
         })
         .await)
 }
