@@ -4951,7 +4951,7 @@ dependencies = [
 
 [[package]]
 name = "rssr-api"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4964,7 +4964,7 @@ dependencies = [
 
 [[package]]
 name = "rssr-app"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5006,7 +5006,7 @@ dependencies = [
 
 [[package]]
 name = "rssr-application"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5023,7 +5023,7 @@ dependencies = [
 
 [[package]]
 name = "rssr-cli"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5042,7 +5042,7 @@ dependencies = [
 
 [[package]]
 name = "rssr-domain"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "async-trait",
  "serde",
@@ -5055,7 +5055,7 @@ dependencies = [
 
 [[package]]
 name = "rssr-infra"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -5095,7 +5095,7 @@ dependencies = [
 
 [[package]]
 name = "rssr-presentation"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "rssr-api",
  "rssr-application",
@@ -5109,7 +5109,7 @@ dependencies = [
 
 [[package]]
 name = "rssr-web"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "argon2",
