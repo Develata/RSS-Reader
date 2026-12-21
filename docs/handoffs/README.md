@@ -10,7 +10,7 @@
 | 内置主题收敛与「外观」 | [默认主题并入 Midnight 深色、Amethyst 补全、三套预设下线](./2026-11-02-two-complete-themes.md) |
 | Linux 滚轮失效与滚动卡顿 | [根元素 overscroll、主题光晕与 WebKitGTK 平滑滚动](./2026-11-02-linux-wheel-scroll-lag.md) |
 | Settings 主题导入与预览宿主入口 | [只读评估：无实际复用阻碍，未改代码](./2026-11-02-settings-theme-host-assessment.md) |
-| 阅读器标记回执与搜索后点按 | [手机两栏、来源范围、B05/B07 和重开白屏](./2026-12-21-android-reader-followup.md) · [六端矩阵重判、首启 OCR 与发版条件](./2026-12-20-matrix-preflight.md) · [搜索先回焦命中、真机全新安装及渲染对照](./2026-12-20-android-focus-first.md) · [非空搜索时序、真机严格命中与启动首帧](./2026-12-20-android-nonempty.md) · [输入法收起期间的正文触摸与启动、退出取证](./2026-12-19-android-ime-window.md) · [小米真机退出、启动与 B08 复判](./2026-12-19-android-phone.md) · [真机安装受阻、首次启动与搜索后点按](./2026-12-19-android-startup-touch.md) · [双版本 WebView 退出、B08 与六端 60/60](./2026-12-18-webview-exit-six-hosts.md) · [Android 退出崩溃、回归与搜索时序](./2026-12-17-android-exit-lifecycle.md) · [六端 60/60、搜索回焦与 Android 退出异常](./2026-12-17-six-hosts-b08.md) · [Windows 中英文文件选择与阅读器复验](./2026-12-17-windows-file-picker.md) · [Dioxus 作用域与 Android B08 对照](./2026-12-16-reader-scope-b08.md) |
+| 阅读器标记回执与搜索后点按 | [确认退出后重开白屏的复现与修复](./2026-12-21-android-startup-wake.md) · [手机两栏、来源范围、B05/B07 和重开白屏](./2026-12-21-android-reader-followup.md) · [六端矩阵重判、首启 OCR 与发版条件](./2026-12-20-matrix-preflight.md) · [搜索先回焦命中、真机全新安装及渲染对照](./2026-12-20-android-focus-first.md) · [非空搜索时序、真机严格命中与启动首帧](./2026-12-20-android-nonempty.md) · [输入法收起期间的正文触摸与启动、退出取证](./2026-12-19-android-ime-window.md) · [小米真机退出、启动与 B08 复判](./2026-12-19-android-phone.md) · [真机安装受阻、首次启动与搜索后点按](./2026-12-19-android-startup-touch.md) · [双版本 WebView 退出、B08 与六端 60/60](./2026-12-18-webview-exit-six-hosts.md) · [Android 退出崩溃、回归与搜索时序](./2026-12-17-android-exit-lifecycle.md) · [六端 60/60、搜索回焦与 Android 退出异常](./2026-12-17-six-hosts-b08.md) · [Windows 中英文文件选择与阅读器复验](./2026-12-17-windows-file-picker.md) · [Dioxus 作用域与 Android B08 对照](./2026-12-16-reader-scope-b08.md) |
 | 原生共享逻辑 13 项复核 | [六端本地自动化 60/60，人工 0/6](./2026-12-16-presentation-matrix-replay.md) · [Windows 原生实测](./2026-12-15-windows-shared-closeout.md) · [逐项实现与分端证据](./2026-12-15-presentation-finish.md) |
 | 共享命令执行与页面结果分派 | [开库错误、启动目的地、只读调用轨迹与跨端对照](./2026-12-15-command-session.md) |
 | 全局刷新、重读、通知与恢复 | [共享规则、启动下载去重与跨端实测](./2026-12-15-shell-session.md) |
@@ -54,7 +54,7 @@
 
 | 日期 | 记录 |
 | --- | --- |
-| 2026-12-21 | [Android 离页、输入法与阅读范围](./2026-12-21-android-reader-followup.md) |
+| 2026-12-21 | [Android 重开白屏与焦点唤醒](./2026-12-21-android-startup-wake.md) · [Android 离页、输入法与阅读范围](./2026-12-21-android-reader-followup.md) |
 | 2026-12-20 | [六端矩阵重判、首启 OCR 与发版条件](./2026-12-20-matrix-preflight.md) · [搜索先回焦命中、真机全新安装及渲染对照](./2026-12-20-android-focus-first.md) · [非空搜索时序、真机严格命中与启动首帧](./2026-12-20-android-nonempty.md) |
 | 2026-12-19 | [输入法收起期间的正文触摸与启动、退出取证](./2026-12-19-android-ime-window.md) · [小米真机退出、启动与 B08 复判](./2026-12-19-android-phone.md) · [真机安装受阻、首次启动与搜索后点按](./2026-12-19-android-startup-touch.md) |
 | 2026-12-18 | [双版本 WebView 退出、B08 与六端 60/60](./2026-12-18-webview-exit-six-hosts.md) |
