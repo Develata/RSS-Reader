@@ -53,7 +53,16 @@ pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
                             r#type: "search", placeholder: "搜索文章标题", aria_label: "搜索文章标题",
                             // The WebView owns live typing. Native IPC can deliver an older echo after the next keystroke.
                             initial_value: shell.entry_search(),
-                            onmounted: move |event| async move { let _ = event.set_focus(true).await; },
+                            onmounted: move |event| async move {
+                                if cfg!(target_os = "android") && shell.is_reader() {
+                                    // Default focus can scroll the article underneath the sticky header.
+                                    document::eval(
+                                        "document.getElementById('app-nav-search-input')?.focus({preventScroll:true})"
+                                    );
+                                } else {
+                                    let _ = event.set_focus(true).await;
+                                }
+                            },
                             oninput: move |event| shell.record_entry_search(event.value()),
                             onkeydown: move |event| {
                                 if event.key() == Key::Escape && shell.escape_search(!event.modifiers().is_empty(), event.is_composing()) {
