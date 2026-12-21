@@ -224,8 +224,17 @@ async function readerControls({page, openReader, ready, entries, check, capture,
     reopen.focused = await paragraphTop();
     assert.ok(Math.abs(reopen.focused - reopen.before) <= 1,
       'focusing reader search moved the article: ' + JSON.stringify(reopen));
+    // Insert at the live caret without the locator scrolling or re-focusing the field.
+    await touchSession.send('Input.insertText', {text: '验收'});
+    await expect(search).toHaveValue(/验收/);
+    reopen.typed = await paragraphTop();
+    assert.ok(Math.abs(reopen.typed - reopen.before) <= 1,
+      'typing in reader search moved the article: ' + JSON.stringify(reopen));
     await search.fill('');
     await expect(search).toBeFocused();
+    reopen.cleared = await paragraphTop();
+    assert.ok(Math.abs(reopen.cleared - reopen.before) <= 1,
+      'clearing reader search moved the article: ' + JSON.stringify(reopen));
     await dismissAndTap(searchTap);
     // Hidden controls must still expose their names and toggle state for sequential navigation.
     const actions = page.getByRole('navigation', {name: '阅读快捷操作'});
