@@ -26,11 +26,25 @@ Windows 连接小米 2201123C，Android 15，WebView 157.0.8103.50。应用隔�
 - **本轮候选** Tap 98766 → 98768 保留数据更新。两次真机原位更新均未观察到安装确认，隔离资料库、WAL、标记、文件身份再次一致。验收进程 PID 26206，原文第九段 C1 空查询、C2 直接输入中文及清空、Escape 回焦，两组连续读数分别 21 和 34 个。段落顶边 203.96、滚动位置 1387.27 CSS px，全程零位移。上方预留 64 → 0 → 64，最终焦点均归搜索按钮。这两组没有点正文。
 - **本轮候选 B08** Q1–Q8 在原文顶部测非空中英文，直接按键以及按帧回执后目标延时 0、4、8 ms，每种各两次。8/8 无滚动，查询非空、先回焦、搜索层移除、按下松开和 click 同段、两栏一次收起，均对应同令牌 IME 收起区间。视口在移除搜索层时为 520，按下回调时均为 818.18，严格窗口 0/8。双端核对原始 ZIP、内含清单和评分器，用本地评分器逐条独立重判。
 - Q1、Q5、Q8 的触摸时间戳早于 resize 通知。Q8 以搜索层移除为零点，按下时间戳为 +6.4 ms，按下回调为 +14.4 ms，resize 通知为 +25.1 ms。触摸回调比通知早 10.7 ms 时，直接读出的视口也已恢复。新增 `test_late_resize_notification_does_not_prove_a_contracted_press` 正反对照，用例单独提交于 `4a407c26`，评分器未变。
-- **Cold QA** 首次发起正常安装时，系统安装器显示约 11.65 秒，返回 `INSTALL_FAILED_USER_RESTRICTED`，没有代为确认或自动重试。此次未在真机执行新包首启、退出及两次重开。旧 Cold 1A 回执属于其他签名和旧构建，不并入。
+- **Cold QA** 初次请求安装时，系统安装器显示约 11.65 秒，返回 `INSTALL_FAILED_USER_RESTRICTED`。后续经机主授权单次重试，已安装并复验，详见下节。旧 Cold 1A 回执属于其他签名和旧构建，不并入。
 - **缩短采集延迟的补测** M1 在移除搜索层时被本轮实验脚本的组合保护条件拦截。原始轨迹显示按钮先回焦，50.2 ms 后层移除，再过 4.1 ms 收到视口恢复通知。没有发出正文触摸，无法从 `unsafe removal` 推断具体失败项，未做 M2–M4。该次没有加入 8 条点击判定。
 - 诊断 D1 对 43 项保护条件分别留证，先回焦 43.4 ms，搜索移除后 1.6 ms 收到视口恢复通知。检查时视口高 520，原段、行框和命中点未变。仅 `bodyMutationPending` 触发，目标段外 IMG 的 `tabindex`、`role`、`data-action`、`aria-label` 各有 4 条待处理记录。正文触摸为 0，未计为成功或漏收栏。该实验专用检查不属于常规矩阵。不把 D1 的原因倒推给 M1。设备已回到桌面，测试搜索草稿可能保留。
 - **独立离线对照**。Windows 复用候选 `image_events.js` 开启图片初始化后，同样顺序的 16 条记录阻止了触发，关闭该初始化时两版检查均放行。Mac 用 `node probe-images.cjs` 和实际脚本，在 Chromium 156 的隔离 DOM 移除固定定位表单。0、1、4 张图片分别产生 0、4、16 条待处理属性记录，前后值相等，原段未移动。监听阅读器子树的图片初始化会在搜索表单移除时再次设置这些属性。真机 D1 未采集属性旧值，不能直接据此断言每次写入都同值。
 - Mac 另用本地 `node attribute-guard.cjs` 做 11 组离线对照，只有目标外图片的四种同值重复写入通过。真实改值、改后还原、改 src、改文字、插入节点、目标段内图片、几何变化、遮挡、失焦和移除节点均被拦下。两个临时脚本位于上述证据目录。未对手机应用、判分器或系统做这种改动。
+
+### Cold QA 机主确认后的首装与重开
+
+在交接 `00a6a9cd` 后继续验收同一候选。Windows 侧只执行一次授权的 `adb install -R --user 0`，由机主在 MIUI 确认。安装前无同名包或保留数据，安装后核对包名、已装 APK、非调试标记、用户和启动状态。首启前 `stopped`、`notLaunched` 均为真，无进程及任务。没有重装 Tap、操作旧 Cold、清空数据或修改系统设置。结束时回到桌面，新包保留供复用。尚未实测 Cold QA 的下一版本原位更新。
+
+| 同一 APK 的运行顺序 | PID / 任务 | 空库首页 | 退出复查 |
+| --- | --- | --- | --- |
+| 全新安装首启 | 27739 / 7028 | 通过，首次返回后有提示 | 两次观察完成时间相距 3357 ms |
+| 第一次冷重开 | 16254 / 7029 | 通过，无旧提示 | 等待 1511 ms 后复查 |
+| 第二次冷重开 | 27666 / 7030 | 通过，无旧提示 | 等待 1501 ms 后复查 |
+
+- 三轮均为 COLD。首页显示 0 篇和完整空库提示。首次启动两次返回间隔 2364 ms。三轮任务都从活动栈和最近任务移除，初查与复查均为同一 PID 正常自退出，未见 SIGSEGV、FORTIFY 或 ANR。两个重开轮次未独立截图确认第一次返回的提示。
+- Windows 端检查首启 1008–1361 ms 采集的画面时，首页内容已经完整。三轮首份系统树都只有 2 个节点，后续均为 33 个，最终的应用 XML 字节一致。五份首页应用区域的解码像素摘要相同。首份树缺少节点不能单独证明白屏，采样之间仍可能有短暂异常。
+- Mac 核验私有回传 ZIP 的 SHA-256、全部 28 项清单、原失败记录、五份脚本指纹与构建身份。通过 `python3 -B "$RUN/recheck.py"` 调用仓库 `android_ui_evidence.active_task`、`removed` 和 `android_installed_relaunch.verify` 对照首启和两次重开。原始回执在 `target/phone-d1f21be0/xiaomi-owner-receipt/`，本次本地复核目录 `$RUN` 为 `target/phone-d1f21be0/cold-owner-98768/`。仅核对了 Windows 端的像素摘要和观察记录，原始截图未传回。见验收摘要中 `phone.current.coldOwnerRetry`。
 
 ### 本机自动化
 
@@ -45,6 +59,11 @@ Windows 连接小米 2201123C，Android 15，WebView 157.0.8103.50。应用隔�
 按要求保留待验，H01 VoiceOver、H02 NVDA、H03 TalkBack、H04 Orca、H05 实体边缘手势、H06 实体键盘与中文输入法均未执行，0/6。
 
 ## 结果、风险与后续事项
+
+**发布判断**。可以准备下一版，尚不适合直接打 tag。远端 main 和已发布的 [v0.3.0](https://github.com/Develata/RSS-Reader/releases/tag/v0.3.0) 均为 `89d43a1e`。`gh run list --commit` 核对该提交 CI、Pages、Docker、Release 成功，`3231b623` 和 `00a6a9cd` 均无对应远端记录。`cargo metadata --locked --no-deps --format-version 1` 返回 8 个 crate 均为 0.3.0，工作流会校验版本和 tag 一致。
+
+- 建议按 v0.4.0 准备。对 `89d43a1e` 和 `3231b623` 分别使用隔离目标目录，执行 `cargo build --locked --offline -p rssr-presentation --features command-types`，再用 `rustc --edition=2024 --crate-type=lib --emit=metadata` 编译同一独立调用方。旧版穷举匹配通过，当前版本报 E0004，补齐 `LoadEntryInFeeds` 和 `RereadEntryInFeeds` 后通过。最初共用构建缓存的对照误用了旧产物，已作废。独立实现 `Backend` 还须实现无默认值的 `load_reader_entry_scoped`。参见 [Cargo 的兼容性约定](https://doc.rust-lang.org/cargo/reference/semver.html)。
+- 更新版本、锁文件和发布说明时注明 Rust 调用方适配及正式 Web 页面与服务端同步更新。再固定发布候选，完成本地检查、同一候选六端验收及远端 CI，合并后核对主线、Pages 和 Docker。若复现有效点按漏收栏、重开白屏或原生崩溃，先保留证据并修复。严格时间窗口属于专项，人工验收另计。此轮未改版本或触发发布。
 
 严判要求同一条轨迹 `focusFirstTap && strictNonempty`，包括非空查询、按钮先回焦、搜索层移除、IME 仍在收起、按下回调时视口仍收缩、有效同段命中并收栏。仅时间戳先于 resize、IME 回执未完成或单独命中不能替代。
 

@@ -439,7 +439,71 @@
           "viewportAtCheck": 520
         }
       ],
-      "checkerSha256": "0389ef899a432e3cb3c1a5f6996709d67ca419d8b43b2ad46e249c5a6a41b513"
+      "checkerSha256": "0389ef899a432e3cb3c1a5f6996709d67ca419d8b43b2ad46e249c5a6a41b513",
+      "coldOwnerRetry": {
+        "source": "3231b623afc468486e51793d2f2c4d7fb96df1f5",
+        "versionCode": 98768,
+        "package": "io.github.develata.rssreader.cold0a01",
+        "apkSha256": "8775128562785194d504ac3f899714b3a77d315615e04495319806251a9ee87a",
+        "certificate": "3e34537a02d9c417d560f69de8b2c425e198930e7546138e0747a144a137dc52",
+        "receiptSha256": "df6795f782e4239cf29ae389f0bc8319c2391a595fd3b3546d2359b96f9f19bd",
+        "manifestFiles": 28,
+        "attemptsAfterOwnerConfirmation": 1,
+        "previousAttempt": "INSTALL_FAILED_USER_RESTRICTED",
+        "freshBeforeLaunch": true,
+        "model": "2201123C",
+        "api": "35",
+        "webView": "Current WebView package (name, version): (com.google.android.webview, 157.0.8103.50)",
+        "exitRecords": [
+          {
+            "pid": 27739,
+            "task": 7028,
+            "exitInfoSha256": "1608b7c40c40059697fa27db8d5ba2fb6f8701b9466ff5a5e05cf371169b6ae2",
+            "elapsedRecheckMs": 3357,
+            "backGapMs": 2364
+          },
+          {
+            "pid": 16254,
+            "task": 7029,
+            "exitInfoSha256": "0515042ba524d96e86154a191caeaf9b89af43e40333a89f6b11019b0b7194b9",
+            "recheckDelayMs": 1511,
+            "homeSha256": "489ff6b357b046a4cc5f4d4a2b929c6cea7d96040cac2b029f4441640db886c8"
+          },
+          {
+            "pid": 27666,
+            "task": 7030,
+            "exitInfoSha256": "b19d28bf8c6fcbdb2dd3be81163e5e6a8a3a3db385740f3dcd343c07bf799020",
+            "recheckDelayMs": 1501,
+            "homeSha256": "489ff6b357b046a4cc5f4d4a2b929c6cea7d96040cac2b029f4441640db886c8"
+          }
+        ],
+        "nodesByLaunch": [
+          [
+            2,
+            33
+          ],
+          [
+            2,
+            33
+          ],
+          [
+            2,
+            33
+          ]
+        ],
+        "homeXmlSha256": "489ff6b357b046a4cc5f4d4a2b929c6cea7d96040cac2b029f4441640db886c8",
+        "firstFrameWindowMs": [
+          1008,
+          1361
+        ],
+        "windowsOnly": {
+          "frames": 5,
+          "appRegionRGBA": "023e2d0fe68bf86856faaa6a46dafa5743f28df8b618efa63bfb58ae660c554b",
+          "firstBackHint": true
+        },
+        "macReplay": "manifest, identity, package-only XML, tasks, exits, reported frame hashes. No images transferred.",
+        "returnedToLauncher": true
+      }
     }
   },
   "emulator": {
