@@ -172,6 +172,15 @@ fn main() {
         .with_disable_context_menu(false)
         .with_custom_head(bootstrap::native_document::head())
         .with_custom_event_handler(move |event, _| match event {
+            Event::WindowEvent { event: WindowEvent::Focused(true), .. } => {
+                // Tao 0.34.8 drains its user queue only on Poll::Wake. Android may
+                // return the focus pipe instead when the WebView's initialize IPC
+                // wakes the same poll. Re-wake this looper after draining focus.
+                // An empty queue is harmless. Never replay the initialize message.
+                if let Some(looper) = ndk::looper::ForeignLooper::for_thread() {
+                    looper.wake();
+                }
+            }
             Event::WindowEvent { event: WindowEvent::Destroyed, .. } => activity_destroyed = true,
             Event::LoopDestroyed if activity_destroyed => {
                 // Tao 0.34.8 calls std::process::exit after this final event. Bionic's

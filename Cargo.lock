@@ -4979,6 +4979,7 @@ dependencies = [
  "jni 0.21.1",
  "js-sys",
  "libc",
+ "ndk",
  "ndk-context",
  "reqwest",
  "rfd",
