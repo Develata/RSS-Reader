@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {launchHome, emptyInstall, packageFlags} = require('./android_release_home.cjs');
+const {checkOverlap} = require('./android_startup_overlap.cjs');
 const {expectTaskRemoved, captureFault} = require('./android_task_state.cjs');
 
 const pkg = 'io.github.develata.rssreader';
@@ -392,4 +393,17 @@ test('offline IME reads require the original foreground WebView and never replay
   await assert.rejects(readImeShown(() => { throw silent; }, never, [], () => 'device', never), /shell failed/);
   await assert.rejects(readImeShown(() => { throw Error('timeout'); }, never, [], never), /timeout/);
   await assert.rejects(readImeShown(() => '', never, [], never), /missing Android IME/);
+});
+
+test('a ready home cannot stand in for overlapping focus and initialization', () => {
+  const log = (...phases) => phases.map(value => 'I RSSR: rssr-probe-' + value).join('\n');
+  for (const pair of [['focus', 'initialize'], ['initialize', 'focus']]) {
+    const phases = ['hold', ...pair, 'release'];
+    assert.deepEqual(checkOverlap(log(...phases)), phases);
+    assert.throws(() => checkOverlap(log('hold', pair[0], 'release', pair[1])), /overlap/);
+    assert.throws(() => checkOverlap(log(pair[0], 'hold', pair[1], 'release')), /overlap/);
+    assert.throws(() => checkOverlap(log('hold', pair[0], 'release')));
+    assert.throws(() => checkOverlap(log(...phases, 'initialize')), /one initialize/);
+    assert.throws(() => checkOverlap(log('hold', ...pair, 'timeout')), /timed out/);
+  }
 });

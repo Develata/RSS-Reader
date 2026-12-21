@@ -175,6 +175,19 @@ macOS 使用 `agent-desktop` 1.4.1。P03 检查弹层消失且目录入口取回
 
 ## Android 失败定位与离线复核
 
+### Android 冷启动的焦点与初始化重叠
+
+在空的专用模拟器中，使用与 Android 验收相同的 SDK、dx、Node 和 Playwright 环境。先将待验改动提交到本地，使用新的输出目录。下面的命令导出当前 HEAD，在副本中构建独立包 `io.github.develata.rssreader.startupoverlap`。原检出和正常 APK 均不注入等待。
+
+```bash
+python3 scripts/native_ui/android_startup_overlap.py --serial "$EMULATOR_SERIAL" \
+  --target aarch64-linux-android --output target/android-startup-overlap
+```
+
+测试只在每个进程首次收到 Resumed 时暂停 Tao 线程。窗口焦点与 WebView 初始化各自投递后，分别通知该线程继续。每个信号最多等待 10 秒，未收到记为失败。分别核对首启和确认退出后冷启的 PID、任务、`overlap.json` 和原始 XML。两次都须在等待结束前收到焦点和唯一的初始化投递标记，显示完整空库首页，再通过返回键正常退出。未覆盖重叠、重复初始化、未就绪或进程异常均失败。脚本只卸载此次安装的独立包，保留构建副本及材料。此项单独统计，B09–B11 仍用无延迟的候选包验证。
+
+若 WebView 已有标题且内容高度为零，依次检查该 PID 的首次构建、开库开始和成功日志。Android [ALooper 说明](https://developer.android.com/ndk/reference/group/looper)指出就绪的文件描述符可能与唤醒同时出现。审查 Tao 升级时，复核其处理用户队列的时机，再决定是否保留获得焦点时的补唤醒。
+
 ### 系统资源变更与 Activity 生命周期
 
 在专用的空 Android 模拟器内，先确认前台为本次安装的阅读器，记下包摘要、PID、Activity 和 WebView。保持同一页面，先做一次无变化对照，再启用、撤销系统自带的字体资源覆盖。每步都要求进程、前台和原页面仍在，编辑框里的未保存文本保留且可继续编辑。测试结束恢复原来的资源状态。此项单独记录，缺可切换的覆盖包时记为未执行。不得用重新拉起应用或补点代替连续性。
