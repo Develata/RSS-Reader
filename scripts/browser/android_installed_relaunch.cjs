@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const {setTimeout: sleep} = require('node:timers/promises');
 const {taskState, expectTaskRemoved} = require('./android_task_state.cjs');
 const {launchHome, packageFlags} = require('./android_release_home.cjs');
 
@@ -70,6 +71,11 @@ async function run(serial, pkg, digest, output) {
       shell('input', 'keyevent', '4');
     }
     report.removed = await expectTaskRemoved(shell, pkg, pid, {report});
+    // Native crash reporting can lag behind the first ApplicationExitInfo.
+    const first = performance.now();
+    await sleep(1501);
+    report.recheckDelayMs = Math.floor(performance.now() - first);
+    report.rechecked = await expectTaskRemoved(shell, pkg, pid, {report});
   } catch (error) {
     report.error = error.message;
     throw error;

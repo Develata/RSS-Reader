@@ -146,6 +146,7 @@ jobs:
           python3 scripts/check_ui_feedback_matrix.py
           python3 scripts/test_ui_feedback_matrix.py
           python3 scripts/test_ui_matrix_summary.py
+          python3 scripts/native_ui/test_android_field.py
       - name: Check browser traffic, acceptance errors and Android relaunch
         run: >-
           node --test scripts/browser/api_traffic.test.mjs scripts/browser/server_acceptance.test.mjs

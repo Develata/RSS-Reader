@@ -11,17 +11,26 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from android_ui_evidence import active_task, release_home_tree, removed
 
 
+def verify_exit(data, task):
+    first = removed(data['removed'], data, task)
+    delay = data['recheckDelayMs']
+    if type(delay) is not int or delay < 1500 or removed(data['rechecked'], data, task) != first:
+        raise ValueError('missing or inconsistent delayed exit verification')
+    return {**first, 'recheckDelayMs': delay}
+
+
 def verify(directory, package, digest, previous):
     data = json.loads((directory / 'round.json').read_bytes())
     identity = data['identity']
     label = 'release-home'
     if ('error' in data or identity['package'] != package or identity['artifactSha256'] != digest
-            or data['launches'][label]['launch']['launchState'] != 'COLD'):
+            or data['launches'][label]['launch']['launchState'] != 'COLD'
+            or str(data['launches'][label]['launch']['pid']) != str(identity['pid'])):
         raise ValueError('unexpected APK or incomplete cold launch')
     task = active_task(data['task'], package)
     if previous and (previous['task'] == task or previous['pid'] == identity['pid']):
         raise ValueError('expected a new reader task and process')
-    return {**removed(data['removed'], data, task), 'homeSha256': release_home_tree(data, directory, label)}
+    return {**verify_exit(data, task), 'homeSha256': release_home_tree(data, directory, label)}
 
 
 def main():
