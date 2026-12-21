@@ -1028,6 +1028,26 @@ class AndroidSearchTimingTests(unittest.TestCase):
         self.events[6].update(paragraph=False, hitParagraph=False, y=248)
         self.assertFalse(self.result()["focusFirstTap"])
 
+    def test_late_resize_notification_does_not_prove_a_contracted_press(self):
+        # Xiaomi Q8: the live viewport had recovered at down, but its resize
+        # notification arrived after the click. IME onHidden was later still.
+        self.focus_first()
+        for e in self.events:
+            e.update(offset=0)
+        for e in self.events[4:]:
+            e.update(viewportHeight=818.18)
+        resize = dict(self.events[3], type="viewport-resize", now=163, wallMs=10163,
+                      viewportHeight=818.18, focus="reader-shortcut-scope")
+        self.events.insert(7, resize)
+        result = self.result()
+        self.assertTrue(result["focusFirstTap"])
+        self.assertEqual(result["ime"], "hiding")
+        self.assertFalse(result["contracted"])
+        self.assertFalse(result["strictNonempty"])
+        # Same callback order with an actually contracted down is eligible.
+        self.events[4].update(viewportHeight=520)
+        self.assertTrue(self.result()["strictNonempty"])
+
     def test_focus_first_requires_one_continuous_return_before_the_input_timestamp(self):
         self.focus_first()
         for index, change in [
