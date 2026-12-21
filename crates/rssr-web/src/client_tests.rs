@@ -139,6 +139,13 @@ async fn every_operation_through_the_client_answers_what_the_backend_answers() {
         direct.load_reader_entry(image).await.unwrap(),
         "reader entry",
     );
+    for scope in [&[][..], &[1], &[1, 2]] {
+        same(
+            client.load_reader_entry_scoped(image, Some(scope)).await.unwrap(),
+            direct.load_reader_entry_scoped(image, Some(scope)).await.unwrap(),
+            "reader entry with a source selection",
+        );
+    }
     same(
         client.localize_entry_assets(image).await.unwrap(),
         direct.localize_entry_assets(image).await.unwrap(),
@@ -506,8 +513,16 @@ impl Backend for Observed {
     }
 
     async fn load_reader_entry(&self, entry_id: i64) -> rssr_api::Result<ReaderEntrySnapshot> {
+        self.load_reader_entry_scoped(entry_id, None).await
+    }
+
+    async fn load_reader_entry_scoped(
+        &self,
+        entry_id: i64,
+        feeds: Option<&[i64]>,
+    ) -> rssr_api::Result<ReaderEntrySnapshot> {
         self.note("load_reader_entry");
-        self.library.load_reader_entry(entry_id).await
+        self.library.load_reader_entry_scoped(entry_id, feeds).await
     }
 
     async fn localize_entry_assets(&self, entry_id: i64) -> rssr_api::Result<bool> {

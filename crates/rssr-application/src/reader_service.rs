@@ -61,7 +61,16 @@ impl ReaderService {
     /// 文章、正文、导航与订阅名称来自同一个读快照：要么整体读到，要么整体报错，不会把
     /// 正文与另一时刻的导航拼在一起。
     pub async fn load_entry(&self, entry_id: i64) -> anyhow::Result<ReaderEntrySnapshot> {
-        let snapshot = self.queries.reader_snapshot(entry_id).await.context("读取文章失败")?;
+        self.load_entry_scoped(entry_id, None).await
+    }
+
+    pub async fn load_entry_scoped(
+        &self,
+        entry_id: i64,
+        feeds: Option<&[i64]>,
+    ) -> anyhow::Result<ReaderEntrySnapshot> {
+        let snapshot =
+            self.queries.reader_snapshot_scoped(entry_id, feeds).await.context("读取文章失败")?;
         let Some(ReaderSnapshot { record, content, navigation, feed }) = snapshot else {
             return Ok(ReaderEntrySnapshot {
                 entry: None,

@@ -10,6 +10,14 @@ pub enum ReaderCommand {
     RereadEntry {
         entry_id: i64,
     },
+    LoadEntryInFeeds {
+        entry_id: i64,
+        feed_ids: std::sync::Arc<[i64]>,
+    },
+    RereadEntryInFeeds {
+        entry_id: i64,
+        feed_ids: std::sync::Arc<[i64]>,
+    },
     LocalizeEntryAssets {
         entry_id: i64,
     },

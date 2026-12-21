@@ -50,14 +50,14 @@ pub fn query_title(title: String) -> Option<String> {
 }
 
 impl ListContext<'_> {
-    pub fn query(
-        &self,
-        feeds: &[FeedSummary],
-        search_title: Option<String>,
-        now: OffsetDateTime,
-    ) -> EntryQuery {
+    /// Freeze IDs at the point of leaving the list. A feed page overrides
+    /// workspace preferences. A stale selection must never expand to all feeds.
+    pub fn reader_feeds(&self, feeds: &[FeedSummary]) -> Option<Vec<i64>> {
+        if let Some(id) = self.feed_id {
+            return Some(vec![id]);
+        }
         let prefs = self.workspace;
-        let feed_ids = if self.feed_id.is_some() || prefs.selected_feed_urls.is_empty() {
+        if prefs.selected_feed_urls.is_empty() {
             None
         } else {
             let selected: BTreeSet<_> =
@@ -69,7 +69,17 @@ impl ListContext<'_> {
                     .map(|feed| feed.id)
                     .collect(),
             )
-        };
+        }
+    }
+
+    pub fn query(
+        &self,
+        feeds: &[FeedSummary],
+        search_title: Option<String>,
+        now: OffsetDateTime,
+    ) -> EntryQuery {
+        let prefs = self.workspace;
+        let feed_ids = if self.feed_id.is_some() { None } else { self.reader_feeds(feeds) };
         EntryQuery {
             feed_id: self.feed_id,
             feed_ids,

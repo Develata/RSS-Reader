@@ -524,11 +524,17 @@ async fn list_entries(ctx: Ctx, RawQuery(raw): RawQuery) -> Answer {
     Ok(ctx.run(slots, move |backend| async move { backend.list_entries(&query).await }).await)
 }
 
-async fn load_reader_entry(ctx: Ctx, path: PathParam) -> Answer {
+async fn load_reader_entry(ctx: Ctx, path: PathParam, RawQuery(raw): RawQuery) -> Answer {
+    let feeds: Option<Vec<i64>> = match raw {
+        None => None,
+        Some(raw) => Some(ctx.query(Some(raw), "feeds")?),
+    };
     let entry_id = ctx.path_id(path)?;
     let slots = ctx.admit()?;
     Ok(ctx
-        .run(slots, move |backend| async move { backend.load_reader_entry(entry_id).await })
+        .run(slots, move |backend| async move {
+            backend.load_reader_entry_scoped(entry_id, feeds.as_deref()).await
+        })
         .await)
 }
 

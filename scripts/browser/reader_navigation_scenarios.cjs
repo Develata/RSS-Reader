@@ -68,5 +68,46 @@ exports.readerNavigation = async ({page, server}) => {
     await expect(nav('next-feed')).toHaveCount(0);
     reports.push({width,from:64,reached,withoutNextUnread:{stayed:7,readBack:[true,false],nextFeed:1}});
   }
+  // The same article has different neighbours when entered through a different list.
+  // Use the actual feed link, the multi-select dialog, history and a fresh page load.
+  const card = id => page.locator('[data-position-entry="' + id + '"] [data-slot="entry-card-title"]');
+  await page.goto(server.origin + '/feeds');
+  await page.locator('[data-nav="feed-entries"][href="/feeds/1/entries"]').click();
+  await card(72).click();
+  await ready(72);
+  await nav('next-unread').click();
+  await ready(66);
+  await page.keyboard.press('k');
+  await ready(72);
+  await expect(nav('previous-unread')).toBeDisabled();
+
+  await page.goto(server.origin + '/entries');
+  await page.locator('[data-action="open-source-filter"]').click();
+  await page.locator('#source-filter-all').uncheck();
+  for (const name of ['Alpha', 'Charlie']) {
+    await page.getByRole('checkbox', {name, exact:true}).check();
+  }
+  await page.locator('[data-action="apply-source-filter"]').click();
+  await expect(card(71)).toHaveCount(0);
+  await card(72).click();
+  await ready(72);
+  await nav('next-unread').click();
+  await ready(70);
+  await page.reload();
+  await ready(70);
+  await page.keyboard.press('j');
+  await ready(66);
+  await page.goBack();
+  await ready(70);
+  await nav('previous-unread').click();
+  await ready(72);
+  await nav('next-feed').click();
+  await ready(66);
+  await page.keyboard.press('ArrowLeft');
+  await ready(70);
+  await open(72);
+  await nav('next-unread').click();
+  await ready(71);
+  reports.at(-1).sources = {single:[72,66,72], multiple:[72,70,66,70,72,66,70], direct:[72,71]};
   return reports;
 };

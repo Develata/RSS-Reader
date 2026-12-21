@@ -670,7 +670,19 @@ impl Backend for HttpBackend {
     }
 
     async fn load_reader_entry(&self, entry_id: i64) -> Result<ReaderEntrySnapshot> {
-        self.read(&protocol::entry(entry_id), None).await
+        self.load_reader_entry_scoped(entry_id, None).await
+    }
+
+    async fn load_reader_entry_scoped(
+        &self,
+        entry_id: i64,
+        feeds: Option<&[i64]>,
+    ) -> Result<ReaderEntrySnapshot> {
+        let path = protocol::entry(entry_id);
+        match feeds {
+            None => self.read(&path, None).await,
+            Some(ids) => self.read_with(&path, "feeds", &ids).await,
+        }
     }
 
     async fn localize_entry_assets(&self, entry_id: i64) -> Result<bool> {

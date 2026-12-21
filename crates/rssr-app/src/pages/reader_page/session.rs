@@ -23,11 +23,12 @@ pub(super) fn dispatch_reader_page_intent(
 pub(crate) struct ReaderPageSession {
     entry_id: i64,
     state: Signal<ReaderPageState>,
+    pub(super) sources: Option<CopyValue<crate::router::ReaderSources>>,
 }
 
 impl ReaderPageSession {
     pub(crate) fn new(entry_id: i64, state: Signal<ReaderPageState>) -> Self {
-        Self { entry_id, state }
+        Self { entry_id, state, sources: None }
     }
 
     #[cfg(test)]
@@ -39,10 +40,17 @@ impl ReaderPageSession {
         self.state.with_peek(|state| target.entry_id(&state.navigation_state))
     }
 
+    pub(super) fn route(self, entry_id: i64) -> crate::router::AppRoute {
+        crate::router::AppRoute::reader(entry_id, self.sources.map(|s| s.read().clone()))
+    }
+
     pub(crate) fn load(self) {
-        self.spawn_load(run_ui_command(UiCommand::Reader(ReaderCommand::LoadEntry {
-            entry_id: self.entry_id,
-        })));
+        let entry_id = self.entry_id;
+        let command = match self.sources {
+            Some(s) => ReaderCommand::LoadEntryInFeeds { entry_id, feed_ids: s.read().0.clone() },
+            None => ReaderCommand::LoadEntry { entry_id },
+        };
+        self.spawn_load(run_ui_command(UiCommand::Reader(command)));
     }
 
     fn spawn_load(self, load: impl Future<Output = Vec<UiIntent>> + 'static) {
@@ -96,9 +104,14 @@ impl ReaderPageSession {
                 dispatch_reader_page_intent(self.state, ReaderPageIntent::RereadWanted(true));
             }
             RereadPlan::ReadFlagsAndNeighbours => {
-                self.spawn_reread(run_ui_command(UiCommand::Reader(ReaderCommand::RereadEntry {
-                    entry_id: self.entry_id,
-                })));
+                let entry_id = self.entry_id;
+                let command = match self.sources {
+                    Some(s) => {
+                        ReaderCommand::RereadEntryInFeeds { entry_id, feed_ids: s.read().0.clone() }
+                    }
+                    None => ReaderCommand::RereadEntry { entry_id },
+                };
+                self.spawn_reread(run_ui_command(UiCommand::Reader(command)));
             }
         }
     }

@@ -206,3 +206,55 @@ async fn config_snapshot_has_the_active_subscriptions_and_settings() {
     assert_eq!(snapshot.feeds.iter().map(|feed| feed.id).collect::<Vec<_>>(), [kept.id]);
     assert_eq!(snapshot.settings, settings);
 }
+
+#[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+async fn unread_neighbours_follow_the_originating_feeds_across_both_boundaries() {
+    let library = Library::memory().await;
+    let now = rssr_infra::platform_clock::now_utc();
+    for (feed, hours) in [(1, vec![0, 3, 6]), (2, vec![1, 5]), (3, vec![2, 4])] {
+        let row = library.add_feed(&format!("https://example.com/{feed}")).await;
+        let articles = hours
+            .into_iter()
+            .map(|n| {
+                let title = n.to_string();
+                published(&title, &title, Some(now - Duration::hours(n)))
+            })
+            .collect();
+        library.seed(row.id, articles).await;
+    }
+    let list = library.entries.list_entries(&EntryQuery::default()).await.unwrap();
+    let id = |i: usize| list[i].id;
+    let first = list[0].feed_id;
+    let second = list[1].feed_id;
+    for (scope, before, after) in [
+        (None, Some(id(2)), Some(id(4))),
+        (Some(vec![first]), Some(id(0)), Some(id(6))),
+        (Some(vec![second, first]), Some(id(1)), Some(id(5))),
+        (Some(vec![]), None, None),
+    ] {
+        let snap =
+            library.queries.reader_snapshot_scoped(id(3), scope.as_deref()).await.unwrap().unwrap();
+        let nav = snap.navigation;
+        assert_eq!((nav.previous_unread_entry_id, nav.next_unread_entry_id), (before, after));
+        assert_eq!(
+            (nav.previous_feed_entry_id, nav.next_feed_entry_id),
+            (Some(id(0)), Some(id(6)))
+        );
+    }
+    library
+        .exec(&format!(
+            "UPDATE entries SET is_read=1 WHERE feed_id={first};
+                           UPDATE feeds SET is_deleted=1 WHERE id={second}"
+        ))
+        .await;
+    let snap = library
+        .queries
+        .reader_snapshot_scoped(id(3), Some(&[first, second]))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(snap.navigation.previous_unread_entry_id, None);
+    assert_eq!(snap.navigation.next_unread_entry_id, None);
+    assert_eq!(snap.navigation.next_feed_entry_id, Some(id(6)));
+}

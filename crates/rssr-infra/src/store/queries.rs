@@ -47,12 +47,21 @@ impl LibraryQueryPort for LibraryQueries {
     }
 
     async fn reader_snapshot(&self, entry_id: i64) -> DomainResult<Option<ReaderSnapshot>> {
+        self.reader_snapshot_scoped(entry_id, None).await
+    }
+
+    async fn reader_snapshot_scoped(
+        &self,
+        entry_id: i64,
+        feeds: Option<&[i64]>,
+    ) -> DomainResult<Option<ReaderSnapshot>> {
+        let feeds = feeds.map(<[i64]>::to_vec);
         Ok(self
             .store
             .read(move |conn| {
                 let Some(record) = get_entry_record(conn, entry_id)? else { return Ok(None) };
                 let content = get_content(conn, entry_id)?;
-                let navigation = reader_navigation(conn, entry_id)?;
+                let navigation = reader_navigation(conn, entry_id, feeds.as_deref())?;
                 let feed = get_active(conn, record.feed_id)?.map(|row| row.feed);
                 Ok(Some(ReaderSnapshot { record, content, navigation, feed }))
             })

@@ -21,6 +21,7 @@ pub(crate) struct EntriesPageFacade {
     ui: AppShellState,
     session: EntriesPageSession,
     snapshot: Arc<EntriesPageState>,
+    pub(super) reader_sources: Option<crate::router::ReaderSources>,
     presenter: Arc<EntriesPagePresenter>,
 }
 
@@ -60,7 +61,11 @@ impl EntriesPageFacade {
         snapshot: Arc<EntriesPageState>,
         presenter: Arc<EntriesPagePresenter>,
     ) -> Self {
-        Self { ui, session, snapshot, presenter }
+        let reader_sources = snapshot
+            .list_context(session.feed_id())
+            .reader_feeds(&snapshot.feeds)
+            .map(|ids| crate::router::ReaderSources(ids.into()));
+        Self { ui, session, snapshot, presenter, reader_sources }
     }
 
     pub(crate) fn clear_filters(&self) {

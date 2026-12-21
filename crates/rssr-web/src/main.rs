@@ -271,6 +271,7 @@ fn app(state: AppState, api: ApiState) -> Router {
         .route("/", get(serve_app_shell))
         .route("/entries", get(serve_app_shell))
         .route("/entries/{entry_id}", get(serve_app_shell))
+        .route("/entries/{entry_id}/from/{sources}", get(serve_app_shell))
         .route("/feeds", get(serve_app_shell))
         .route("/feeds/{feed_id}/entries", get(serve_app_shell))
         .route("/settings", get(serve_app_shell))

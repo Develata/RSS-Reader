@@ -2,7 +2,6 @@ use dioxus::prelude::*;
 use rssr_presentation::reader::{ReaderAction, resolve_shortcut};
 
 use super::{ReaderPageSession, webview};
-use crate::router::AppRoute;
 
 /// Both input paths use the current session. WebView still filters editable
 /// targets, repeats, modifiers, composition and dialogs synchronously.
@@ -13,7 +12,7 @@ pub(super) fn use_reader_actions(
     let dispatch = move |action, via_shortcut| match action {
         ReaderAction::Navigate(target) => {
             if let Some(entry_id) = session.target(target) {
-                navigator.push(AppRoute::ReaderPage { entry_id });
+                navigator.push(session.route(entry_id));
             }
         }
         ReaderAction::Toggle(flag) => session.toggle(flag, via_shortcut),
