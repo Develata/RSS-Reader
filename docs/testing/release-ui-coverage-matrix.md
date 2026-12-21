@@ -179,6 +179,8 @@ macOS 使用 `agent-desktop` 1.4.1。P03 检查弹层消失且目录入口取回
 
 ## Android 失败定位与离线复核
 
+已安装的真机空库隔离包可按[复用验证](android-installed-relaunch.md)再次冷启、确认退出和重开。此路径不初始化设备，结果与全新安装、模拟器矩阵及 H01–H06 分开。
+
 ### Android 冷启动的焦点与初始化重叠
 
 在空的专用模拟器中，使用与 Android 验收相同的 SDK、dx、Node 和 Playwright 环境。先将待验改动提交到本地，使用新的输出目录。下面的命令导出当前 HEAD，在副本中构建独立包 `io.github.develata.rssreader.startupoverlap`。原检出和正常 APK 均不注入等待。
