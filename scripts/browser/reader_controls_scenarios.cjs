@@ -88,6 +88,16 @@ async function readerControls({page, openReader, ready, entries, check, capture,
     await page.locator('[data-action="toggle-search"]').click();
     await page.locator('[data-field="entry-search"]').press('Escape');
     await paragraph.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
+    if (await page.evaluate(() => matchMedia('(max-width: 600px)').matches)) {
+      for (const [selector, edge] of [[top, 'top'], [bottom, 'bottom']]) {
+        const gaps = await page.locator(selector).evaluate((node, edge) => {
+          const rect = node.getBoundingClientRect();
+          return [rect.left, document.documentElement.clientWidth - rect.right,
+            edge === 'top' ? rect.top : innerHeight - rect.bottom, parseFloat(getComputedStyle(node).borderRadius)];
+        }, edge);
+        assert.ok(gaps.every(gap => Math.abs(gap) <= 1), edge + ' bar gaps: ' + gaps);
+      }
+    }
     await capture('bars-visible');
     const before = await paragraphTop();
     const y = await page.evaluate(() => scrollY);
@@ -184,19 +194,33 @@ async function readerControls({page, openReader, ready, entries, check, capture,
     await expect(search).toHaveValue('j 阅读');
     await expectBars(page, true);
     assert.equal(await key(), article);
-    await search.fill('');
-    if (!touch) await closeSearch();
+    if (!touch) {
+      await search.fill('');
+      await closeSearch();
+    }
     return {article, query: 'j 阅读'};
   });
   if (touch) await check('controls-search-tap', async () => {
     // Center before Escape so restoring focus cannot move the text unnoticed.
-    await center();
-    await observeSearchTap(paragraph, searchTap, async () => {
-      await closeSearch();
-      await tap(paragraph, searchTap);
-      await expectBars(page, false);
-    });
-    assert.ok(searchTap.events, searchTap.captureError);
+    const dismissAndTap = async trace => {
+      await center();
+      await observeSearchTap(paragraph, trace, async () => {
+        await closeSearch();
+        await tap(paragraph, trace);
+        await expectBars(page, false);
+      });
+      assert.ok(trace.events, trace.captureError);
+    };
+    // One attempt per condition. Preserve failures even when the OS has
+    // finished hiding its keyboard before the touch reaches the WebView.
+    searchTap.nonempty = {width: searchTap.width};
+    await dismissAndTap(searchTap.nonempty);
+    await tap(paragraph);
+    await expectBars(page, true);
+    await page.locator('[data-action="toggle-search"]').click();
+    await search.fill('');
+    await expect(search).toBeFocused();
+    await dismissAndTap(searchTap);
     // Hidden controls must still expose their names and toggle state for sequential navigation.
     const actions = page.getByRole('navigation', {name: '阅读快捷操作'});
     for (const name of [/^已读$/, /^收藏/]) {

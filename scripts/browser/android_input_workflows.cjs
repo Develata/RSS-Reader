@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { chromium, expect } = require('playwright/test');
+const { readImeShown } = require('./android_ime_state.cjs');
 const { inputTree } = require('./android_accessibility_tree.cjs');
 
 async function main() {
@@ -12,7 +13,7 @@ async function main() {
     assert.equal(identity.platform, 'android');
     assert.equal(identity.package, 'io.github.develata.rssreader.backpolicytest');
     const adb = (...args) =>
-        execFileSync('adb', ['-s', identity.serial, ...args], { encoding: 'utf8', timeout: 25000 }).trim();
+        execFileSync('adb', ['-s', identity.serial, ...args], { encoding: 'utf8', timeout: 25000, stdio: 'pipe' }).trim();
     const shell = (...args) => adb('shell', ...args);
     const setting = (group, key, value) =>
         value === 'null'
@@ -34,8 +35,6 @@ async function main() {
         owner();
         shell('input', ...keys.map(String));
     };
-    const imeShown = () =>
-        /(?:mInputShown|inputShown|isInputViewShown)\s*=\s*true\b/.test(shell('dumpsys', 'input_method'));
     const bounds = (node) => {
         const match = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node || '');
         assert.ok(match, 'expected an accessible system node with screen bounds');
@@ -54,7 +53,12 @@ async function main() {
         checks: [],
         status: 'failed',
         pageErrors: [],
+        offlineReads: [],
     };
+    const imeShown = () => readImeShown(shell, async () => {
+        owner();
+        assert.ok(await page.evaluate(() => document.hasFocus() && !document.hidden), 'lost WebView focus');
+    }, report.offlineReads, () => adb('get-state'));
     const oldIme = shell('settings', 'get', 'secure', 'show_ime_with_hard_keyboard');
     const oldScale = shell('settings', 'get', 'system', 'font_scale');
     const search = page.locator('[data-field="entry-search"]');
@@ -86,14 +90,14 @@ async function main() {
                 input('text', sample);
                 await expect(search).toHaveValue(sample);
             }
-            report.keyboard = { before: imeShown(), typed: await search.inputValue() };
+            report.keyboard = { before: await imeShown(), typed: await search.inputValue() };
             input('keyevent', '4');
             await expect.poll(imeShown).toBe(false);
             await expect(search).toHaveValue('baseline');
             await expect(page.locator('[data-page="entries"]')).toBeVisible();
             await expect(page.locator('[data-layout="exit-hint"]')).toHaveCount(0);
             Object.assign(report.keyboard, {
-                after: imeShown(),
+                after: await imeShown(),
                 retained: await search.inputValue(),
                 entries: await page.locator('[data-page="entries"]').isVisible(),
                 hints: await page.locator('[data-layout="exit-hint"]').count(),
@@ -107,7 +111,7 @@ async function main() {
             // click can reopen it between reading "open" and dispatching the click.
             await expect(search).toBeFocused();
             await expect(options).toHaveJSProperty('open', false);
-            if (imeShown()) input('keyevent', '4');
+            if (await imeShown()) input('keyevent', '4');
         });
         await record('long-press-copy-and-paste', async () => {
             await title.click();
@@ -195,7 +199,7 @@ async function main() {
             report.pasted = await search.inputValue();
             await search.fill('');
             await search.press('Enter');
-            if (imeShown()) input('keyevent', '4');
+            if (await imeShown()) input('keyevent', '4');
         });
         await record('system-font-scale-and-action-hit-test', async () => {
             const glyph = () =>
@@ -279,13 +283,18 @@ async function main() {
         assert.deepEqual(report.pageErrors, []);
         report.status = 'passed';
     } finally {
-        try {
-            setting('system', 'font_scale', oldScale);
-            setting('secure', 'show_ime_with_hard_keyboard', oldIme);
-        } finally {
-            await fs.writeFile(path.join(output, 'acceptance.json'), JSON.stringify(report, null, 2));
-            await browser.close();
+        const passed = report.status === 'passed';
+        for (const args of [['system', 'font_scale', oldScale], ['secure', 'show_ime_with_hard_keyboard', oldIme]]) {
+            try {
+                setting(...args);
+            } catch (error) {
+                (report.restoreErrors ??= []).push(String(error));
+                report.status = 'failed';
+            }
         }
+        await fs.writeFile(path.join(output, 'acceptance.json'), JSON.stringify(report, null, 2));
+        await browser.close();
+        if (passed && report.restoreErrors) throw Error(report.restoreErrors.join('\n'));
     }
 }
 main().catch((e) => {

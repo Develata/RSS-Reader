@@ -331,3 +331,35 @@ test('a stranded task still preserves both native crash signatures and the task 
     assert.deepEqual(report.exitFailure.processExit.events, [start, finish, crash]);
   }
 });
+
+const {readImeShown} = require('./android_ime_state.cjs');
+test('offline IME reads require the original foreground WebView and never replay input', async () => {
+  const offline = Object.assign(Error('transport'), {stderr: 'adb: device offline\n'});
+  const calls = [], incidents = [];
+  let failures = 2;
+  const shell = (...args) => {
+    assert.deepEqual(args, ['dumpsys', 'input_method']);
+    calls.push('read');
+    if (failures-- > 0) throw offline;
+    return 'mInputShown=false';
+  };
+  assert.equal(await readImeShown(shell, () => calls.push('owner'), incidents, null, ms => calls.push(ms)), false);
+  assert.deepEqual(calls, ['read', 250, 'owner', 'read', 500, 'owner', 'read']);
+  assert.equal(incidents.length, 2);
+  failures = 5;
+  await assert.rejects(readImeShown(shell, () => { throw Error('different pid'); }, [], null, () => {}), /different pid/);
+  assert.equal(failures, 4);
+  await assert.rejects(readImeShown(shell, () => {}, [], null, () => {}), /transport/);
+  assert.equal(failures, 0);
+  const never = () => assert.fail('unexpected retry');
+  const silent = Object.assign(Error('shell failed'), {status: 1, stderr: ''});
+  let first = true;
+  const read = () => {
+    if (first) { first = false; throw silent; }
+    return 'mInputShown=true';
+  };
+  assert.equal(await readImeShown(read, () => {}, [], () => 'offline', () => {}), true);
+  await assert.rejects(readImeShown(() => { throw silent; }, never, [], () => 'device', never), /shell failed/);
+  await assert.rejects(readImeShown(() => { throw Error('timeout'); }, never, [], never), /timeout/);
+  await assert.rejects(readImeShown(() => '', never, [], never), /missing Android IME/);
+});

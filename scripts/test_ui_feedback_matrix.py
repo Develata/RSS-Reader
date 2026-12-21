@@ -366,6 +366,10 @@ class WorkflowResultsTests(unittest.TestCase):
         preview = {"label": "preview-before-repeat", "trusted": True, "clickObservedMs": 32,
                    "eventStatus": [200]}
 
+        homes = [dict(preview, label=label, focused=True, hit=[34, 30], entriesObservedMs=40)
+                 for label in ("leave-pending-import", "leave-saved-settings")]
+        report["homeNavigations"] = homes
+
         def grade(rows, duplicate=repeat, setup=preview):
             data = {**report, "pickerLaunches": rows}
             if setup is not None:
@@ -376,6 +380,14 @@ class WorkflowResultsTests(unittest.TestCase):
             return self.receipt("android")["workflows"]["B07"]["status"]
 
         self.assertEqual(grade(launches), "passed")
+        for broken in ([], homes[:1], homes[::-1], homes + homes):
+            report["homeNavigations"] = broken
+            self.assertEqual(grade(launches), "invalid")
+        for patch in ({"trusted": False}, {"eventStatus": []}, {"eventStatus": [200, 200]},
+                      {"focused": False}, {"hit": []}, {"entriesObservedMs": 10}, {"failedMs": 43}):
+            report["homeNavigations"] = [dict(homes[0], **patch), homes[1]]
+            self.assertEqual(grade(launches), "invalid")
+        report["homeNavigations"] = homes
         self.assertEqual(grade(launches, setup=None), "invalid")
         for change in ({"label": "wrong"}, {"trusted": False}, {"failedMs": 100},
                        {"eventStatus": [500]}, {"eventStatus": [200, 200]}, {"pickerResumed": True}):
@@ -742,10 +754,19 @@ class WorkflowResultsTests(unittest.TestCase):
         base = {"article": "reader:100", "ready": "true", "bars": "visible", "scroll": 1300, "search": False}
         point = dict(base, paragraph=True, pointer="touch", trusted=True, selected=False, id=6, focus="toggle-search",
                      x=196.55, y=365.2, hitParagraph=True, primary=True, button=0, modified=False, overlays=[])
-        events = [dict(base, type="start"), dict(base, type="escape", search=True, focus="INPUT"),
+        events = [dict(base, type="start"), dict(base, type="escape", search=True, focus="INPUT", queryLength=0),
                   dict(point, type="pointerdown", time=47692, now=47958.8), dict(point, type="pointerup", time=48142),
                   dict(point, type="click", time=48142, now=48437.7, focus="reader-shortcut-scope", detail=1),
                   dict(base, type="data-reader-controls", bars="hidden"), dict(base, type="end", bars="hidden")]
+        filled = {"width": 393, "events": deepcopy(events)}
+        filled["events"][1]["queryLength"] = 4
+        for index, change in [(1, {"queryLength": 0}), (1, {"queryLength": True}),
+                              (2, {"trusted": False}), (4, {"detail": 2})]:
+            bad = deepcopy(filled)
+            bad["events"][index].update(change)
+            report["searchTap"] = {"width": 393, "nonempty": bad, "events": events}
+            self.write("ANDROIDREADER", report)
+            self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], "invalid")
         # 450 ms is eligible even with slower callback delivery. The observed 738.1 ms
         # event gap cannot explain a transition, even if a report claims one.
         for index, change in [(0, {}), (2, {"focus": "INPUT"}), (2, {"paragraph": False}), (3, {"id": 8}),
@@ -761,7 +782,7 @@ class WorkflowResultsTests(unittest.TestCase):
             with self.subTest(change=change):
                 trace = events.copy()
                 trace[index] = {**trace[index], **change}
-                report["searchTap"] = {"width": 393, "events": trace}
+                report["searchTap"] = {"width": 393, "nonempty": filled, "events": trace}
                 self.write("ANDROIDREADER", report)
                 self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], "invalid" if change else "passed")
 
@@ -776,7 +797,7 @@ class WorkflowResultsTests(unittest.TestCase):
                          *[dict(e, offset=298.18, viewportHeight=520) for e in events[2:4]], resize,
                          dict(events[4], offset=0, viewportHeight=818, paragraph=same_paragraph,
                               hitParagraph=same_paragraph), *events[5:]]
-                report["searchTap"] = {"width": 393, "events": trace}
+                report["searchTap"] = {"width": 393, "nonempty": filled, "events": trace}
                 self.write("ANDROIDREADER", report)
                 self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], expected)
 
@@ -788,7 +809,7 @@ class WorkflowResultsTests(unittest.TestCase):
                     trace[index] = {**trace[index], "overlays": overlays}
                     if overlays is None:
                         del trace[index]["overlays"]
-                    report["searchTap"] = {"width": 393, "events": trace}
+                    report["searchTap"] = {"width": 393, "nonempty": filled, "events": trace}
                     self.write("ANDROIDREADER", report)
                     self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], "invalid")
         for at, focus, expected in [(2, "toggle-search", "passed"), (3, "toggle-search", "invalid"),
@@ -796,7 +817,7 @@ class WorkflowResultsTests(unittest.TestCase):
                                     (4, "reader-shortcut-scope", "passed")]:
             with self.subTest(focus_at=at, focus=focus):
                 event = dict(base, type="focusin", focus=focus)
-                report["searchTap"] = {"width": 393, "events": events[:at] + [event] + events[at:]}
+                report["searchTap"] = {"width": 393, "nonempty": filled, "events": events[:at] + [event] + events[at:]}
                 self.write("ANDROIDREADER", report)
                 self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], expected)
 
@@ -804,7 +825,7 @@ class WorkflowResultsTests(unittest.TestCase):
         for offset, expected in [(1, "passed"), (-334.545, "invalid"), (float("nan"), "invalid")]:
             with self.subTest(search_focus_scroll=offset):
                 focus = dict(base, type="focusin", focus="toggle-search", scroll=base["scroll"] + offset)
-                report["searchTap"] = {"width": 393, "events": events[:2] + [focus] + events[2:]}
+                report["searchTap"] = {"width": 393, "nonempty": filled, "events": events[:2] + [focus] + events[2:]}
                 self.write("ANDROIDREADER", report)
                 self.assertEqual(self.receipt("android")["workflows"]["B08"]["status"], expected)
 
@@ -817,7 +838,7 @@ class WorkflowResultsTests(unittest.TestCase):
         ]:
             for at in [3, 5]:
                 with self.subTest(interruption=extra, at=at):
-                    report["searchTap"] = {"width": 393, "events": events[:at] + [extra] + events[at:]}
+                    report["searchTap"] = {"width": 393, "nonempty": filled, "events": events[:at] + [extra] + events[at:]}
                     self.write("ANDROIDREADER", report)
                     status = self.receipt("android")["workflows"]["B08"]["status"]
                     self.assertEqual(status, "passed" if at == 5 and extra["type"] == "pointermove" else expected)

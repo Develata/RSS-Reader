@@ -97,11 +97,14 @@ const tapNode=(xml,predicate,component=picker)=>{
  const [left,top,right,bottom]=boundsOf(xml,predicate);
  nativeInput(component,'tap',String(Math.floor((left+right)/2)),String(Math.floor((top+bottom)/2)));
 };
+report.homeNavigations = [];
 const nativeHome = async name => {
- const button = node => node.includes('class="android.widget.Button"') && /(?:text|content-desc)="Read \/ 首页"/.test(node);
- const xml = await snapshot(name, activity, button);
- tapNode(xml, button, activity);
- await selectorExists(client, '[data-page="entries"]');
+ const attempt = {label:name, trusted:false};
+ report.homeNavigations.push(attempt);
+ await tapSettingsButton({action:'activate-home',label:'Read / 首页'}, attempt, name, async start => {
+  await selectorExists(client, '[data-page="entries"]');
+  attempt.entriesObservedMs = Math.round(performance.now() - start);
+ });
 };
 const click=async selector=>{await evaluate(client,`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center',behavior:'instant'})`);await sleep(100);await pointerClick(client,selector)};
 const status=()=>evaluate(client,`document.querySelector('[data-layout="settings-save-region"]')?.innerText||''`);
@@ -110,32 +113,40 @@ const setCss=async raw=>{await evaluate(client,`(()=>{const e=document.querySele
 report.pickerLaunches = [];
 const importButton = {action:'import-custom-css-file', label:'导入主题文件'};
 const previewButton = {action:'apply-custom-css', label:'预览当前 CSS'};
-const tapThemeButton = async ({action,label}, attempt, snapshotName, verify) => {
+const tapSettingsButton = async ({action,label}, attempt, snapshotName, verify) => {
  await waitForInputWindow(activity);
  const selector=JSON.stringify(`[data-action="${action}"]`);
  await evaluate(client, `(() => {
    const button=document.querySelector(${selector});
-   if (!button || button.disabled) throw Error('Expected an enabled theme button: ${action}');
-   button.scrollIntoView({block:'center',behavior:'instant'});
+   if (!button || button.disabled) throw Error('Expected an enabled settings button: ${action}');
+   if ('${action}' !== 'activate-home') button.scrollIntoView({block:'center',behavior:'instant'});
  })()`);
  const button = node => node.includes('class="android.widget.Button"') &&
    (node.includes(`text="${label}"`) || node.includes(`content-desc="${label}"`));
  const xml = await snapshot(snapshotName, activity, button);
+ attempt.bounds = boundsOf(xml, button);
+ const [left, top, right, bottom] = attempt.bounds;
+ const [originX, originY] = boundsOf(xml, node => node.includes('class="android.webkit.WebView"'));
+ // Convert the exact integer system tap, not the ideal DOM center, to viewport coordinates.
+ const x = Math.floor((left + right) / 2) - originX;
+ const y = Math.floor((top + bottom) / 2) - originY;
  // A tree dump takes time. Recheck the live window and the hit target just
  // before sending the one OS tap. A capture listener alone does not prove
  // delivery to Dioxus or the expected effect of the action.
  const element = await waitFor(client, `(() => {
    const target = document.querySelector(${selector});
    if (!target || !target.dataset.dioxusId || target.disabled || !document.hasFocus() || document.hidden) return false;
-   const box = target.getBoundingClientRect();
-   if (!target.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))) return false;
+   const point = [${x} / devicePixelRatio, ${y} / devicePixelRatio];
+   if (!target.contains(document.elementFromPoint(...point))) return false;
    window.__themeActivated = false;
    target.addEventListener('click', e => {window.__themeActivated=e.isTrusted}, {once:true,capture:true});
-   return target.dataset.dioxusId;
+   return {id: target.dataset.dioxusId, point};
  })()`, 5000);
  await waitForInputWindow(activity);
  assert.equal(text('shell','pidof',pkg),pid);
- const finish = observeImportEvent(client, Number(element));
+ attempt.hit = element.point;
+ attempt.focused = true;
+ const finish = observeImportEvent(client, Number(element.id));
  const start = performance.now();
  try {
   tapNode(xml, button, activity);
@@ -165,7 +176,7 @@ const tapThemeButton = async ({action,label}, attempt, snapshotName, verify) => 
 const open = async label => {
  const attempt = {label, trusted: false, pickerResumed: false};
  report.pickerLaunches.push(attempt);
- await tapThemeButton(importButton, attempt, 'import-trigger-' + report.pickerLaunches.length, async start => {
+ await tapSettingsButton(importButton, attempt, 'import-trigger-' + report.pickerLaunches.length, async start => {
   await waitForeground(picker);
   attempt.pickerResumed = true;
   attempt.pickerObservedMs = Math.round(performance.now() - start);
@@ -269,7 +280,7 @@ try{
   const draft=':root { --rssr-import-test: 19; }';
   await setCss(draft);
   const preview=report.previewClick={label:'preview-before-repeat',trusted:false};
-  await tapThemeButton(previewButton,preview,'preview-before-repeat',async()=>{
+  await tapSettingsButton(previewButton,preview,'preview-before-repeat',async()=>{
    await waitFor(client,`getComputedStyle(document.documentElement).getPropertyValue('--rssr-import-test').trim()==='19'`);
   });
   const before=await form();
@@ -279,7 +290,7 @@ try{
   await choose('delayed','delayed-duplicate');
   await pending();
   const repeat=report.duplicateImport={label:'repeat-while-reading',trusted:false};
-  await tapThemeButton(importButton,repeat,'repeat-pending-import',async()=>{
+  await tapSettingsButton(importButton,repeat,'repeat-pending-import',async()=>{
    await waitFor(client,`document.querySelector('[data-layout="settings-save-region"]').innerText.includes('已有主题文件正在载入')`,5000);
    foreground(activity);
    await waitForInputWindow(activity);
