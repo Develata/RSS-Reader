@@ -1476,6 +1476,12 @@ async function checkNavCollapse(client) {
     assertThat(`${label}: toggle is a touch target at the right edge`, target.width >= 44 && target.height >= 44 &&
       target.x >= expanded.x + expanded.width - target.width - 20, {expanded, target});
     assertThat(`${label}: expanded navigation fits`, await fits());
+    if (navWidth <= 600) {
+      const viewport = await evaluate(client, 'document.documentElement.clientWidth');
+      assertThat(`${label}: expanded reader header reaches the top and both sides`,
+        Math.abs(expanded.y) <= 1 && Math.abs(expanded.x) <= 1 &&
+        Math.abs(expanded.x + expanded.width - viewport) <= 1, {expanded, viewport});
+    }
     if (['none', 'amethyst-glass'].includes(theme)) await captureArtifact(client, `nav-${theme}-${navWidth}-expanded`);
     await clickSelector(client, '[data-action="toggle-search"]');
     await selectorExists(client, '[data-field="entry-search"]');
@@ -1493,8 +1499,14 @@ async function checkNavCollapse(client) {
       collapsedState.expanded === 'false' && collapsedState.label === '向右展开导航' &&
       collapsedState.controls === 1 && collapsedState.focused, collapsedState);
     const collapsed = await rect('[data-layout="app-nav-shell"]');
-    assertThat(`${label}: collapsed header is small and collapses toward the left`,
-      collapsed.width <= 45 && collapsed.height <= 45 && collapsed.x <= expanded.x + 1, {expanded, collapsed});
+    // On phones only the expanded bar spans the gutters. The arrow stays in the text column.
+    const heading = await rect('[data-layout="reader-header"]');
+    const arrow = await rect('[data-action="toggle-nav"]');
+    assertThat(`${label}: collapsed header keeps a 44px target at the left of the article`,
+      [arrow, collapsed].every(r => r.width >= 44 && r.width <= 45 && r.height >= 44 && r.height <= 45 &&
+        Math.abs(r.x - heading.x) <= 1) &&
+      (navWidth <= 600 ? heading.x > expanded.x : Math.abs(collapsed.x - expanded.x) <= 1),
+      {expanded, collapsed, heading, arrow});
     assertThat(`${label}: collapsed navigation fits`, await fits());
     if (['none', 'amethyst-glass'].includes(theme)) await captureArtifact(client, `nav-${theme}-${navWidth}-collapsed`);
     await key(client, 'Enter', 'Enter');
