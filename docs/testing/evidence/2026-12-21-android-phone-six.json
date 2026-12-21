@@ -1,0 +1,613 @@
+{
+  "source": "1a0c7f5a0cfa511adc65d92b3ca2c1b0599c3891",
+  "phone": {
+    "archive": "47ac8de58201a0bca84d0c31268e2e8b25b9cd38dc1dedd11447bb530211ccda",
+    "manifest": 61,
+    "apk": {
+      "tap": "fc4883f2b4767bf2b1bc0d0f359ea2d5b83357a15cc4a5da82ad7e9f609eefc9",
+      "cold": "0c539997e70a7e5d3ccae107ec8b5395aa8c84bc4c671dfccaebe32304341851"
+    },
+    "cold": [
+      {
+        "pid": 12698,
+        "task": 7018,
+        "exitInfoSha256": "4cc36f3c8eed9bd64ccd0e8391af29cc0d17afbc0519f26b23d368698e20adba",
+        "ready": [
+          false,
+          true
+        ],
+        "hash": "a84655dcfb61defb75c110752518254f84cc1be169fad6d15fb7f1a20f2b7a33",
+        "lateMs": 3199
+      },
+      {
+        "pid": 16224,
+        "task": 7019,
+        "exitInfoSha256": "347a6a3d1f98d395c2d0aa99923a7e17755f3827e299be77b6c2e47ff8931612",
+        "ready": [
+          false,
+          true
+        ],
+        "hash": "2e0fcb61153c20c031f09c89ef76dcdcc7351454e7e6b8ebe3d15e1f60710fd0",
+        "lateMs": 4227
+      },
+      {
+        "pid": 22833,
+        "task": 7020,
+        "exitInfoSha256": "cde66f2b7eb0588d7a70746f77fb3d13bc44dcddca8b2f734fa711bc551ca0ac",
+        "ready": [
+          false,
+          true
+        ],
+        "hash": "c3e5f8441161ca00064168183e2fbd1379fbf38c0400b15975a79e2b11a27cd1",
+        "lateMs": 3270
+      }
+    ],
+    "search": [
+      {
+        "trial": "P1",
+        "case": "zh",
+        "mode": "edit",
+        "pid": "24200",
+        "ime": "hiding",
+        "focusToRemoval": 38.8,
+        "removalToDown": 12.4,
+        "aimTop": 298.182,
+        "downTop": 0,
+        "original": [
+          false,
+          false,
+          false
+        ],
+        "strict": false,
+        "focusFirstTap": false,
+        "hidden": true,
+        "sha256": "b491dd8e61b94af42ffc9bab35d82c4a0245ede0b1447b04e10883f5546c0a30"
+      },
+      {
+        "trial": "P2",
+        "case": "zh",
+        "mode": "unchanged",
+        "pid": "24200",
+        "ime": "hiding",
+        "focusToRemoval": 26.9,
+        "removalToDown": 6.6,
+        "aimTop": 298.182,
+        "downTop": 0,
+        "original": [
+          false,
+          false,
+          false
+        ],
+        "strict": false,
+        "focusFirstTap": false,
+        "hidden": true,
+        "sha256": "9eada87f4430ff509093e079d6fe60bc1f0ad029a13f65202dee420b94763e12"
+      },
+      {
+        "trial": "P3",
+        "case": "latin",
+        "mode": "edit",
+        "pid": "24200",
+        "ime": "hiding",
+        "focusToRemoval": 32.5,
+        "removalToDown": 15.6,
+        "aimTop": 298.182,
+        "downTop": 0,
+        "original": [
+          false,
+          false,
+          false
+        ],
+        "strict": false,
+        "focusFirstTap": false,
+        "hidden": true,
+        "sha256": "f53c8ff54835b7c398ec0e1da87db2d7b219f113a0cdf6c955a318c897f56b97"
+      },
+      {
+        "trial": "P4",
+        "case": "latin",
+        "mode": "unchanged",
+        "pid": "24200",
+        "ime": "hiding",
+        "focusToRemoval": 31.5,
+        "removalToDown": 5.2,
+        "aimTop": 298.182,
+        "downTop": 0,
+        "original": [
+          false,
+          false,
+          false
+        ],
+        "strict": false,
+        "focusFirstTap": false,
+        "hidden": true,
+        "sha256": "2a4ab887bbfab6498de73d113b31d88943ba6d78d166ee560dafed8dd8c12c91"
+      },
+      {
+        "trial": "P5",
+        "case": "zh",
+        "mode": "edit",
+        "pid": "24200",
+        "ime": "hiding",
+        "focusToRemoval": 40.0,
+        "removalToDown": 4.0,
+        "aimTop": 298.182,
+        "downTop": 0,
+        "original": [
+          false,
+          false,
+          false
+        ],
+        "strict": false,
+        "focusFirstTap": false,
+        "hidden": true,
+        "sha256": "c84924851ab022309ef8568a979bbb43024bbb715aaed6c491b18199a4803427"
+      },
+      {
+        "trial": "P6",
+        "case": "zh",
+        "mode": "unchanged",
+        "pid": "24200",
+        "ime": "hiding",
+        "focusToRemoval": 36.2,
+        "removalToDown": 5.6,
+        "aimTop": 298.182,
+        "downTop": 0,
+        "original": [
+          false,
+          false,
+          false
+        ],
+        "strict": false,
+        "focusFirstTap": false,
+        "hidden": true,
+        "sha256": "6355dc446392c4eb1dea5b6c1d2ffce38d0ae09e9671d7b76f214570a6a6f35b"
+      },
+      {
+        "trial": "P7",
+        "case": "latin",
+        "mode": "edit",
+        "pid": "24200",
+        "ime": "hiding",
+        "focusToRemoval": 33.6,
+        "removalToDown": 9.8,
+        "aimTop": 298.182,
+        "downTop": 0,
+        "original": [
+          false,
+          false,
+          false
+        ],
+        "strict": false,
+        "focusFirstTap": false,
+        "hidden": true,
+        "sha256": "d56540895789cc3c7a701f69dc9b6a17d8f4c0dfc34af904b8928065a9a2da8f"
+      },
+      {
+        "trial": "P8",
+        "case": "latin",
+        "mode": "unchanged",
+        "pid": "24200",
+        "ime": "hiding",
+        "focusToRemoval": 35.0,
+        "removalToDown": 7.9,
+        "aimTop": 298.182,
+        "downTop": 0,
+        "original": [
+          false,
+          false,
+          false
+        ],
+        "strict": false,
+        "focusFirstTap": false,
+        "hidden": true,
+        "sha256": "fe5af4c754303601f29babba5b2bb74c3386c762877eddc939229a6f09827203"
+      },
+      {
+        "trial": "T2",
+        "case": "zh",
+        "mode": "edit",
+        "pid": "24200",
+        "ime": "hiding",
+        "focusToRemoval": 54.3,
+        "removalToDown": 9.2,
+        "aimTop": 0,
+        "downTop": 0,
+        "aimHeight": 520,
+        "downHeight": 818.18,
+        "original": [
+          true,
+          true,
+          true
+        ],
+        "strict": false,
+        "focusFirstTap": true,
+        "hidden": true,
+        "sha256": "a181718ca385e19ced2be62c9987e40a7d52403bd6f55a0d6eaf02bec6c152e5"
+      },
+      {
+        "trial": "T3",
+        "case": "latin",
+        "mode": "edit",
+        "pid": "24200",
+        "ime": "hiding",
+        "focusToRemoval": 46.5,
+        "removalToDown": 7.2,
+        "aimTop": 0,
+        "downTop": 0,
+        "aimHeight": 520,
+        "downHeight": 818.18,
+        "original": [
+          true,
+          true,
+          true
+        ],
+        "strict": false,
+        "focusFirstTap": true,
+        "hidden": true,
+        "sha256": "95336b3569bd5bd83bb8c38953ab95f7da51bd5045e8a78aed53d85ddfb6bd85"
+      },
+      {
+        "trial": "T4",
+        "case": "zh",
+        "mode": "edit",
+        "pid": "24200",
+        "ime": "hiding",
+        "focusToRemoval": 52.2,
+        "removalToDown": 6.5,
+        "aimTop": 0,
+        "downTop": 0,
+        "aimHeight": 520,
+        "downHeight": 818.18,
+        "original": [
+          true,
+          true,
+          true
+        ],
+        "strict": false,
+        "focusFirstTap": true,
+        "hidden": true,
+        "sha256": "9f6a9e8c2040976bbb46a54bd494ce2b495baad3c4597612f7c7a7d5eedcbb6d"
+      },
+      {
+        "trial": "T5",
+        "case": "latin",
+        "mode": "edit",
+        "pid": "24200",
+        "ime": "hiding",
+        "focusToRemoval": 56,
+        "removalToDown": 6.7,
+        "aimTop": 0,
+        "downTop": 0,
+        "aimHeight": 520,
+        "downHeight": 818.18,
+        "original": [
+          true,
+          true,
+          true
+        ],
+        "strict": false,
+        "focusFirstTap": true,
+        "hidden": true,
+        "sha256": "9f1abe848f3d4f7bc4ada36912e63a30bf44d2505e59cd755e58b3261853a720"
+      }
+    ],
+    "model": "2201123C",
+    "api": 35,
+    "webview": "157.0.8103.50",
+    "additionalReceipts": {
+      "y": {
+        "manifestFiles": 37,
+        "zipSha256": "c4757975b5f485f8b375e260e7afdd8aeb9a2fd550d118d9d8187eec8295699f"
+      },
+      "z": {
+        "manifestFiles": 10,
+        "zipSha256": "52da6a336cada1c07afeb76933876af84f6023d1d0ff9f5d884259e4acf5eb5b"
+      },
+      "t": {
+        "manifestFiles": 13,
+        "zipSha256": "badc72e5333ab14a82b2cce9ac5a72e407611d502f91ddde92b5d1fa336768f1"
+      },
+      "top": {
+        "manifestFiles": 27,
+        "zipSha256": "ed6256d4a176817d123737315950a9862bf803019010febd0c45a5e681005cf7"
+      }
+    },
+    "skippedBeforeBodyTap": [
+      {
+        "trial": "Y1",
+        "sha256": "51b18321892307829030ebf3d8c13b0fe6bd4dcadf46a50945185b663753a4c0"
+      },
+      {
+        "trial": "Y2",
+        "sha256": "ea9a81a45b69cd2f521e42253b2b82ae80ae02c0bf233eba64a67fddbbc014d2"
+      },
+      {
+        "trial": "Y3",
+        "sha256": "dc66e5b821dac4b4dd6ed0d25ca00ecd88334784647e877beabaf2d023f8a8be"
+      },
+      {
+        "trial": "Z1",
+        "sha256": "0c1e0745a2d38ce2d3356cdd2e9c6dbd4adacd8332a3d686aac85013d237273f"
+      },
+      {
+        "trial": "T1",
+        "sha256": "ebf774b16b2b6c0bb05a861feedcd90c1ffc54034e97b8ceca0840618cd463e9"
+      }
+    ]
+  },
+  "windows": {
+    "archive": "f91bc3dd89fff57a17ddc372e6bbc9b12b2961b5722448da5d07d31372692dd0",
+    "exe": "a79e31314ac2e7db676395a0e3d4982cfa75b89c10ff8f6cac13c3ec954de859"
+  },
+  "emulator": {
+    "matrix": {
+      "commit": "1a0c7f5a0cfa511adc65d92b3ca2c1b0599c3891",
+      "release": {
+        "apk": "5661b848f33135632a43d35593bba9d03f814a85ebe4d7007b8ae7b3ceb32872",
+        "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+      },
+      "package": "io.github.develata.rssreader.backpolicytest",
+      "abi": "arm64-v8a",
+      "apk": "6eda0c9f73fe0fa993d27cba932ce46fd26969cbc9b2f0ae77f6212383c3d1fa",
+      "lock": "fdd96b7467f3cc2750cdcd6db87fb7555984056d66103d61eec3c02f4058c214",
+      "libmain": "ec0173578dd341c210456c362a5c2e5a7c396d5102b56f7edf4ce3eeb2d0ed30"
+    },
+    "extraR8": {
+      "latest-fast": [
+        6156,
+        6303,
+        6452,
+        6594,
+        6741,
+        6883,
+        7037,
+        7179,
+        7325,
+        7467,
+        7615,
+        7756
+      ],
+      "latest-resume": [
+        7977,
+        8194,
+        8355,
+        8572,
+        8732,
+        8949,
+        9112,
+        9330
+      ]
+    },
+    "tap": [
+      {
+        "ime": "hiding",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "queryAtEscape": "nonempty",
+        "contracted": false,
+        "run": "latest-os",
+        "revealed": true
+      },
+      {
+        "ime": "hidden",
+        "focusFirstTap": false,
+        "strictNonempty": false,
+        "queryAtEscape": "empty",
+        "contracted": false,
+        "run": "latest-os",
+        "revealed": true
+      },
+      {
+        "ime": "hidden",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "queryAtEscape": "nonempty",
+        "contracted": false,
+        "run": "latest-os",
+        "revealed": true
+      },
+      {
+        "ime": "hiding",
+        "focusFirstTap": false,
+        "strictNonempty": false,
+        "queryAtEscape": "empty",
+        "contracted": false,
+        "run": "latest-os",
+        "revealed": true
+      },
+      {
+        "ime": "hidden",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "queryAtEscape": "nonempty",
+        "contracted": false,
+        "run": "latest-os",
+        "revealed": true
+      },
+      {
+        "ime": "hiding",
+        "focusFirstTap": false,
+        "strictNonempty": false,
+        "queryAtEscape": "empty",
+        "contracted": false,
+        "run": "latest-os",
+        "revealed": true
+      },
+      {
+        "ime": "hiding",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "queryAtEscape": "nonempty",
+        "contracted": false,
+        "run": "latest-cdp",
+        "revealed": true
+      },
+      {
+        "ime": "unknown",
+        "focusFirstTap": false,
+        "strictNonempty": false,
+        "queryAtEscape": "empty",
+        "contracted": false,
+        "run": "latest-cdp",
+        "revealed": true
+      },
+      {
+        "ime": "hiding",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "queryAtEscape": "nonempty",
+        "contracted": false,
+        "run": "latest-cdp",
+        "revealed": true
+      },
+      {
+        "ime": "hiding",
+        "focusFirstTap": false,
+        "strictNonempty": false,
+        "queryAtEscape": "empty",
+        "contracted": false,
+        "run": "latest-cdp",
+        "revealed": true
+      },
+      {
+        "ime": "hiding",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "queryAtEscape": "nonempty",
+        "contracted": false,
+        "run": "latest-cdp",
+        "revealed": true
+      },
+      {
+        "ime": "hiding",
+        "focusFirstTap": false,
+        "strictNonempty": false,
+        "queryAtEscape": "empty",
+        "contracted": false,
+        "run": "latest-cdp",
+        "revealed": true
+      },
+      {
+        "ime": "hidden",
+        "focusFirstTap": false,
+        "strictNonempty": false,
+        "queryAtEscape": "empty",
+        "contracted": false,
+        "run": "latest-matrix",
+        "revealed": null
+      },
+      {
+        "ime": "hidden",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "queryAtEscape": "nonempty",
+        "contracted": false,
+        "run": "latest-matrix",
+        "revealed": null
+      }
+    ],
+    "installed": [
+      {
+        "package": "io.github.develata.rssreader.cold1a0c",
+        "apk": "0c539997e70a7e5d3ccae107ec8b5395aa8c84bc4c671dfccaebe32304341851",
+        "rounds": [
+          {
+            "pid": 10391,
+            "task": 37,
+            "exitInfoSha256": "5f21baaa5e964ddda04234003eeb450a7324f489bd2a53c607818752121578d7",
+            "homeSha256": "965040f100b034537fdc00005e302610d77d9236d0ba72537dec22defbfa8f48"
+          },
+          {
+            "pid": 10702,
+            "task": 38,
+            "exitInfoSha256": "2c17418c5a5d1940c45447bc62ab35dbf36dabf64f0c35ca276a0d5d02eeee30",
+            "homeSha256": "965040f100b034537fdc00005e302610d77d9236d0ba72537dec22defbfa8f48"
+          }
+        ]
+      },
+      {
+        "package": "io.github.develata.rssreader.cold1a0c",
+        "apk": "0c539997e70a7e5d3ccae107ec8b5395aa8c84bc4c671dfccaebe32304341851",
+        "rounds": [
+          {
+            "pid": 11012,
+            "task": 39,
+            "exitInfoSha256": "08de58b53a0d576f0b6bc58393f4d0c287639df2f2908e1e41ca537a53b0db78",
+            "homeSha256": "965040f100b034537fdc00005e302610d77d9236d0ba72537dec22defbfa8f48"
+          },
+          {
+            "pid": 11325,
+            "task": 40,
+            "exitInfoSha256": "5844ae33db7beacf388ec7171716b42afe8c13baf508903c8edc6f2ae0425835",
+            "homeSha256": "965040f100b034537fdc00005e302610d77d9236d0ba72537dec22defbfa8f48"
+          }
+        ]
+      }
+    ]
+  },
+  "matrix": {
+    "hosts": {
+      "android": {
+        "receiptSha256": "7763ded588bdbdba7856d07b8906c64b71673114063eda50dd42fa990cb14c4b",
+        "firstInstallScreen": "empty-library",
+        "counts": {
+          "passed": 11
+        }
+      },
+      "linux": {
+        "receiptSha256": "35df4d4acf86a8b4fc8c2ec7cb6c023538138e14522c52e740ed29ae36444b01",
+        "counts": {
+          "passed": 2
+        }
+      },
+      "macos": {
+        "receiptSha256": "95c37580c0cf3d93549729b05a8da7bf4e4c356db2a701514ef78876c382d8b8",
+        "counts": {
+          "passed": 2
+        }
+      },
+      "pages": {
+        "receiptSha256": "139f175a095980163b8a99b76653caf637cac203c97c2fd72a6f41b90ce6a8f0",
+        "counts": {
+          "passed": 1
+        }
+      },
+      "web": {
+        "receiptSha256": "3a8d5b3059f65fda2d41ad333a371654869c73bf34f2ff1e221dc6806a5dc7bb",
+        "counts": {
+          "passed": 40
+        }
+      },
+      "windows": {
+        "receiptSha256": "99c9dabe4c95a87d995d5f53794e93735f7a3dac61c8014b0896f59909407a19",
+        "counts": {
+          "passed": 4
+        }
+      }
+    },
+    "counts": {
+      "passed": 60
+    },
+    "manual": [
+      "H01",
+      "H02",
+      "H03",
+      "H04",
+      "H05",
+      "H06"
+    ],
+    "assertions": {
+      "android": 35,
+      "linux": 2,
+      "macos": 2,
+      "pages": 4,
+      "web": 207,
+      "windows": 21
+    },
+    "gradeSha256": "7ddfba9a110628c947e07fc9b1f03278e0467a317100000ff9d396d3832447ac",
+    "zipSha256": "34ba6d97587e8e020df02d56d5c5eb0144ed7a4a89ba8549a7b1ca38c0884969",
+    "webAssertionCommit": "e2a31a1613cc0722f014c767cc401662cb020cd0",
+    "installedDriverCommit": "1e73bb6c2ab69166f3b4f320ed2b2d11655f8562"
+  }
+}
