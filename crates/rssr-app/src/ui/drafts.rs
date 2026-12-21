@@ -137,22 +137,6 @@ mod platform {
     }
 }
 
-/// Elsewhere the page is never reloaded and has no sign-in page to go to: nothing to keep.
-#[cfg(all(not(target_arch = "wasm32"), not(test)))]
-mod platform {
-    pub(super) fn write(_key: &str, _value: &str) -> Result<(), ()> {
-        Ok(())
-    }
-
-    pub(super) fn read(_key: &str) -> Option<String> {
-        None
-    }
-
-    pub(super) fn remove(_key: &str) {}
-
-    pub(super) fn stop() {}
-}
-
 /// The tests' tab: a storage per test thread that can be made to refuse writes.
 #[cfg(all(not(target_arch = "wasm32"), test))]
 pub(crate) mod platform {
