@@ -298,6 +298,36 @@ test('a missing first frame cannot cause a relaunch or save another foreground w
   assert.equal(ready.record.firstFrame, undefined);
 });
 
+test('relaunch retains the first zero-height anonymous TextView without guessing its role', async () => {
+  const text = '<node package="' + pkg + '" class="android.widget.TextView" resource-id="" text="" ' +
+    'content-desc="" bounds="[22,158][1061,158]" />';
+  const shell = root + '<node package="' + pkg + '" class="android.webkit.WebView" text="RSS-Reader" />';
+  const {run, files, record, calls} = startup([root, shell + text, shell + text.replaceAll('158', '160'), title]);
+  await run();
+  const sample = record.samples[1];
+  assert.equal(sample.home, false);
+  assert.equal(sample.collapsed, false);
+  assert.equal(sample.mainBounds, undefined);
+  assert.equal(sample.emptyTextBounds, '[22,158][1061,158]');
+  assert.equal(record.samples[2].emptyTextBounds, '[22,160][1061,160]');
+  assert.equal(record.emptyTextSample, 1);
+  assert.equal(files['test-empty-text.xml'], '<hierarchy>' + shell + text + '</hierarchy>');
+  assert.equal(files['test.xml'], '<hierarchy>' + title + '</hierarchy>');
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+});
+
+test('other packages, visible labels and unrelated TextViews do not diagnose an empty WebView', async () => {
+  const text = '<node package="' + pkg + '" class="android.widget.TextView" resource-id="" text="" ' +
+    'content-desc="" bounds="[22,158][1061,158]" />';
+  const {run, files, record} = startup([text, root + text.replace(pkg, 'other'),
+    root + text.replace('text=""', 'text="文章"'), root + text + text, root + text.replace('1061,158', '1061,160'),
+    root + text + title]);
+  await run();
+  assert.equal(record.samples.length, 6);
+  assert.equal(record.emptyTextSample, undefined);
+  assert.equal(files['test-empty-text.xml'], undefined);
+});
+
 test('a later collapsed main keeps its own tree and frame before recovery', async () => {
   const main = '<node package="' + pkg + '" resource-id="main" bounds="[22,158][1061,158]" />';
   const {run, files, record, calls} = startup([root, root + main, root + main + title, title]);
