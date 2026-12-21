@@ -1,8 +1,8 @@
 # 维护状态
 
-核对日期：2026-10-31。近期目标是让 WebView 成为可替换的界面实现，让未来 Rust 原生界面复用同一交互规则；JS 行数仅作辅助指标。返回、App 设置读取和 Android 系统主题文件导入已进入 main。Reader 的规则独立性、宿主入口、快捷键定义及模块归属通过 PR #50–#52 合入 main `dbbaf390`，并发修复通过 PR #53 合入 `ed0714d3`；界面仍使用 Dioxus / WebView。正文、资源与锚点的[兼容边界](./design/reader-rendering-boundary.md)已核实，尚未替换渲染器。
+版本与候选核对日期为 2026-12-22。各项历史验收保留原核对日期。近期目标是让 WebView 成为可替换的界面实现，让未来 Rust 原生界面复用同一交互规则；JS 行数仅作辅助指标。返回、App 设置读取和 Android 系统主题文件导入已进入 main。Reader 的规则独立性、宿主入口、快捷键定义及模块归属通过 PR #50–#52 合入 main `dbbaf390`，并发修复通过 PR #53 合入 `ed0714d3`；界面仍使用 Dioxus / WebView。正文、资源与锚点的[兼容边界](./design/reader-rendering-boundary.md)已核实，尚未替换渲染器。
 
-列表密度选项和紧凑样式、仓库 `.agents/` 的 9 份旧 skill 已经由 PR #48 合入 main；旧密度参数仅暂留 0.2.x 兼容，0.3.x 破坏性删除已批准但不在本批实施。Android 导入验收发现的开头 BOM 呈现缺陷已在旧包复现后独立修复，见[当前交接](./handoffs/2026-10-30-android-theme-import.md)。
+列表密度选项和紧凑样式、仓库 `.agents/` 的 9 份旧 skill 已经由 PR #48 合入 main；旧密度参数仍为配置与 CLI 兼容保留，移除条件见[维护待办](./maintenance-backlog.md#移除旧列表密度参数)。Android 导入验收发现的开头 BOM 呈现缺陷已在旧包复现后独立修复，见[当前交接](./handoffs/2026-10-30-android-theme-import.md)。
 
 本页只汇总当前事实；具体规则见[设计索引](./design/README.md)，未完成工作见[当前待办](./maintenance-backlog.md)，每次验证的版本和环境见[交接入口](./handoffs/README.md)。
 
@@ -14,9 +14,9 @@
 
 | 范围 | 当前事实 | 证据与边界 |
 | --- | --- | --- |
-| 已发布版本 | v0.2.4（2026-11-13），tag 固定在 `87ce46c6` | [发布记录](./handoffs/2026-11-13-v0.2.4-release.md)：14 个附件；macOS 应用与 CLI、Linux deb 与 CLI 附件哈希已核对，macOS 整包签名、名称与版本已核对，资料库升级与回退拒绝已用两版 CLI 实测，GHCR `v0.2.4` 与 `latest` 摘要一致；Windows、Android 正式包本版未上手重验，此前平台验收见 [v0.2.1 发布记录](./handoffs/2026-10-28-v0.2.1-release.md) |
-| main 的整合基线 | `2571f56a`，已合并 Settings 规则边界 PR #60；含此前 PR #57 修复与 PR #59 媒体更新 | PR 与新 main CI 均 36/36；main 正式 Web 26 个短场景、容器 9 项、Linux 包 6 项及 Pages 均通过，长场景和宿主边界见[整合回执](./handoffs/2026-10-31-settings-review-merge.md) |
-| 当前接续工作树 | E 盘既有工作树已切回 main 并快进；后续提交仅更新整合记录 | 普通 Rust、装配与实际 Windows 结果见[实现交接](./handoffs/2026-10-31-settings-rule-boundary.md)，本轮正式 Web 补验与合并核对见[复审记录](./handoffs/2026-10-31-settings-review-merge.md) |
+| 已发布版本 | [v0.3.0](./releases/v0.3.0.md)，源码 `89d43a1e` | [GitHub Release](https://github.com/Develata/RSS-Reader/releases/tag/v0.3.0) |
+| main 的整合基线 | `89d43a1e`，已合并 [PR #86](https://github.com/Develata/RSS-Reader/pull/86) | 含共享 Rust 逻辑第 1–13 项及 Android 重复导入修复 |
+| 发布候选 | [v0.4.0](./releases/v0.4.0.md)，[PR #87](https://github.com/Develata/RSS-Reader/pull/87) | 按来源连续阅读、移动端工具栏、Android 启动与搜索。未发布。自动化按各自候选核对，人工 H01–H06 待验。 |
 
 main `4101520c` 的 CI 36/36、Docker 构建和容器验收、容器 9 项及 Linux 包 6 项成功，是上一轮已留存的历史验收；[E 盘交接](./handoffs/2026-10-29-pr40-worktree-handoff.md)记录了报告身份和复制核验。这些结果不作为 `62113c4f` 返回策略通过原生验收的证明。
 

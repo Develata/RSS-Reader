@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 pub struct SettingsPatch {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub theme: Option<ThemeMode>,
-    /// Legacy 0.2.x API/CLI compatibility; ignored by the UI and removed in 0.3.x.
+    /// Legacy API and CLI compatibility. The UI ignores this field.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub list_density: Option<ListDensity>,
     #[serde(skip_serializing_if = "Option::is_none")]

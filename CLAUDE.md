@@ -46,7 +46,7 @@ bash scripts/run_release_ui_regression.sh --with-fixed-smokes
 
 ## 架构
 
-七个 crate 组成分层架构，依赖方向严格向内（UI → application → domain；infra 实现 domain/application 定义的接口）：
+八个 crate 组成分层架构。发布版本、主线基线和候选状态见 [维护状态](docs/current-status.md)。
 
 - **`rssr-domain`** — 实体（`Feed`、`Entry`、`UserSettings`、`AppStateSnapshot`）、仓储 trait（`FeedRepository`、`EntryIndexRepository`、`EntryContentRepository` 等）、`DomainError`。无任何 I/O。
 - **`rssr-application`** — 用例服务（`RefreshService`、`ReaderService`、`EntriesListService`、`ImportExportService`、`SubscriptionWorkflow` 等）。`composition.rs` 中的 `AppUseCases::compose(AppCompositionInput)` 用端口 trait（`FeedRefreshSourcePort`、`RefreshStorePort`、`OpmlCodecPort`、`ClockPort`、`AppStatePort`、原子写端口与 `LibraryQueryPort`）组装全部服务，平台无关。界面的一次读取需要多条查询时走 `LibraryQueryPort`（`library_queries.rs`），由存储在一个读快照内回答。
@@ -55,6 +55,7 @@ bash scripts/run_release_ui_regression.sh --with-fixed-smokes
   - **wasm32 正式 Web**：`http-backend` feature 下的 `HttpBackend` 经同源 `/api/v1` 调用服务器；不编译 `memory-store` 或 SQLite。
   - **wasm32 演示（`pages-demo`）**：`memory-store` 启用共享 SQL 仓储、`store/wasm_executor.rs` 与 `compose_offline_library_use_cases`；页面线程单连接内存 SQLite，重载重建 RSS 快照。原生文件存储与网络适配器不编入此构建。
 - **`rssr-api`** — 界面与用例之间的 `Backend` 接口（界面的全部操作；阶段 C 的 `HttpBackend` 与本机 `LocalBackend` 都实现它），只依赖 application / domain；依赖图门禁见 `crates/rssr-api/tests/dependency_graph.rs`（Web 构建不含 SQLite）。
+- **`rssr-presentation`** — 与渲染器无关的交互规则、页面状态转换与可选命令调度。正文 HTML 功能复用 infra 清洗链路。
 - **`rssr-app`** — Dioxus UI。`bootstrap/native.rs` 建好 `LocalBackend`；`bootstrap/web.rs` 的正式构建选择 `HttpBackend`，只有 `pages-demo` 选择浏览器 `LocalBackend<WebHost>`。infra 的 `local_backend` 共用添加订阅、刷新编排与自动刷新，差异在 `LocalHost`；演示宿主禁止网络与自动刷新。`ui/` 分 shell / commands / runtime；`pages/` 通过 facade/session 派发命令，runtime 只经 `Arc<dyn Backend>` 调用。界面接缝的特征测试：`ui/runtime/characterization.rs`。
 - **`rssr-cli`** — 复用同一 application 层的自动化入口。
 - **`rssr-web`** — 仅用于 Web 部署的薄 axum 服务：Argon2 登录与服务器保存的会话（数据目录 `RSSR_DATA_DIR` 里的 `auth.sqlite3`）、写请求的 Origin / CSRF 校验、阅读器接口 `/api/v1`（`api` 模块：同一数据目录里 `library.sqlite3` 上的 `LocalBackend`，线上形式见 `rssr-api::protocol`；写请求要求构建标识一致，标识由 `build-support/build_id.rs` 在构建时计算）、静态包托管 + SPA 回退；订阅抓取、自动刷新、WebDAV 与图片本地化经服务器的 `LocalBackend` 执行。旧 feed 代理与浏览器口令门禁已退役。子命令 `passwd`、`sessions revoke-all`。桌面端与 CLI 不依赖这个 HTTP 服务；正式 Web 的本地开发也需要同源服务器。
