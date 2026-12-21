@@ -1,0 +1,44 @@
+{
+  "before": {
+    "commit": "d848e9e31c90d5b23a88fd357e9a215a9698ca5b",
+    "apkSha256": "88d332178737c43c5b7d731578fa3df7a0f92e3f85e8ff891cb93f81b8d89ffd",
+    "serial": "emulator-5572",
+    "androidVersion": "15",
+    "sdk": "35",
+    "webView": "Chrome/124.0.6367.219",
+    "buttonBounds": "[753,2183][1034,2310]",
+    "fileSuiteStatus": "fail",
+    "explicitSave": false,
+    "sourceReportSha256": "5ca775702c85d8c2230300d82257606a589be2ce99aa22f3073759e29f5bb12c",
+    "screenshot": "android-save-before.png",
+    "screenshotSha256": "df7ea3b359203da5beea1df09449bb7d9116f3398985dc59fef7581aebd1aab9"
+  },
+  "after": {
+    "commit": "3836b9659e680e3833f76eae658272b86bd7cc26",
+    "apkSha256": "350d762625722433290b608c9f4a88ad7ef545d9c1289a86a42aee3e58996ca7",
+    "serial": "emulator-5572",
+    "androidVersion": "15",
+    "sdk": "35",
+    "webView": "Chrome/124.0.6367.219",
+    "buttonBounds": "[753,2050][1034,2179]",
+    "fileSuiteStatus": "pass",
+    "explicitSave": true,
+    "sourceReportSha256": "af6b15d790176c686dcfb61d5c19453711b80cd2861326bf22a9c2da9c887ce9",
+    "screenshot": "android-save-after.png",
+    "screenshotSha256": "19d32961f1753d3e8c150a7fb8e58a65d3c4ed54bdb2b7701301d2174daa60bd",
+    "systemBars": {
+      "navigationBars": [
+        0,
+        2208,
+        1080,
+        2340
+      ],
+      "statusBars": [
+        0,
+        0,
+        1080,
+        136
+      ]
+    }
+  }
+}

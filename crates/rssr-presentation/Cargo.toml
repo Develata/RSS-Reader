@@ -6,10 +6,34 @@ license.workspace = true
 authors.workspace = true
 description = "Shared RSS-Reader presentation rules for independent hosts"
 
+[features]
+# Article body preparation reuses the existing infra HTML pipeline.
+reader-html = ["dep:rssr-infra"]
+
+# Clients that only format use-case results need no backend or HTML pipeline.
+results = ["dep:rssr-application"]
+
+# Only page transitions and command consumers need the typed backend contract.
+command-types = ["dep:rssr-api", "results"]
+# The complete dispatcher prepares article bodies with the existing sanitizer.
+commands = ["command-types", "reader-html"]
+
 [dependencies]
+rssr-api = { path = "../rssr-api", optional = true }
+rssr-application = { path = "../rssr-application", optional = true }
+rssr-infra = { path = "../rssr-infra", optional = true }
+url.workspace = true
 rssr-domain = { path = "../rssr-domain" }
 serde.workspace = true
 time.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+
+[[test]]
+name = "reader"
+required-features = ["reader-html"]
+
+[[test]]
+name = "commands"
+required-features = ["commands"]

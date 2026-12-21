@@ -179,6 +179,12 @@ pub struct SetStarred {
     pub starred: bool,
 }
 
+/// The route identifies the subscription. Deleting without a revision is invalid.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RemoveFeed {
+    pub expected: rssr_domain::FeedRevision,
+}
+
 /// `PUT routes::CONFIG_JSON`: replace the configuration unless it changed since `expected`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ImportConfigJson {

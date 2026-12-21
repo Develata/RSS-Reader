@@ -1,9 +1,7 @@
 //! Dioxus/transport binding for the renderer-independent variable-height window.
-use super::{
-    DirectoryModel,
-    window::{Part, View, Window},
-};
+use super::DirectoryModel;
 use dioxus::prelude::*;
+use rssr_presentation::directory::window::{Part, View, Window};
 use serde::{Deserialize, Serialize};
 use std::{
     cell::{Cell, RefCell},

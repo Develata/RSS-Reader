@@ -29,6 +29,7 @@ pub(crate) struct Scripted {
     failures: Mutex<HashMap<&'static str, BackendError>>,
     ran: Mutex<Vec<&'static str>>,
     holds: Mutex<HashMap<&'static str, Arc<Hold>>>,
+    startup_report: Mutex<Option<RemoteSyncReport>>,
     /// Failures for the next call only, answered after its hold.
     once: Mutex<HashMap<&'static str, BackendError>>,
 }
@@ -65,8 +66,13 @@ impl Scripted {
             failures: Mutex::default(),
             ran: Mutex::default(),
             holds: Mutex::default(),
+            startup_report: Mutex::default(),
             once: Mutex::default(),
         })
+    }
+
+    pub(crate) fn report_on_startup(&self, report: RemoteSyncReport) {
+        *self.startup_report.lock().unwrap() = Some(report);
     }
 
     /// From now on `operation` waits before it answers, until released.
@@ -141,6 +147,11 @@ impl Scripted {
         self.failures.lock().unwrap().remove(operation);
     }
 
+    /// Every call in order, including failures and starts without a result.
+    pub(super) fn operations(&self) -> Vec<&'static str> {
+        self.ran.lock().unwrap().clone()
+    }
+
     /// How many times `operation` was called (failing or not).
     pub(crate) fn calls(&self, operation: &str) -> usize {
         self.ran.lock().unwrap().iter().filter(|ran| **ran == operation).count()
@@ -207,6 +218,9 @@ impl Backend for Scripted {
 
     async fn startup_remote_sync(&self) -> Result<Option<RemoteSyncReport>> {
         self.enter("startup_remote_sync")?;
+        if let Some(report) = self.startup_report.lock().unwrap().take() {
+            return Ok(Some(report));
+        }
         self.inner.startup_remote_sync().await
     }
 
@@ -321,9 +335,9 @@ impl Backend for Scripted {
         self.inner.refresh_feed(feed_id).await
     }
 
-    async fn remove_feed(&self, feed_id: i64) -> Result<()> {
+    async fn remove_feed(&self, feed_id: i64, expected: rssr_domain::FeedRevision) -> Result<()> {
         self.enter("remove_feed")?;
-        self.inner.remove_feed(feed_id).await
+        self.inner.remove_feed(feed_id, expected).await
     }
 
     async fn export_config_json(&self) -> Result<String> {

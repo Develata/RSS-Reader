@@ -1,7 +1,8 @@
 // Delegation over sanitized HTML; no HTML rewriting or business/viewer state.
 await new Promise(requestAnimationFrame);
 const root = document.querySelector('[data-page="reader"]');
-if (!root) return;
+// No DOM work. Keep the native query open for the owning scope’s stop message.
+if (!root) return dioxus.recv();
 const controller = new AbortController();
 const prepare = () => root.querySelectorAll('[data-slot="reader-body-html"] img').forEach(img => {
     img.tabIndex = 0;

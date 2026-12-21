@@ -4,6 +4,7 @@
 //! (retry).
 
 use dioxus::prelude::*;
+use rssr_presentation::commands::ReadFallback;
 
 use crate::components::status_banner::StatusBanner;
 use crate::theme::ThemeController;
@@ -30,8 +31,6 @@ pub fn AppNotices() -> Element {
         }
     });
     let recovery = APP_RECOVERY();
-    // Which way out could not keep the settings page's draft: the page stays (C4b item 4).
-    let kept = DRAFT_NOT_KEPT() != recovery || recovery.is_none();
     let settings_failure = shell.settings_failure(theme);
     let reread_failure = shell.settings_reread_failure(theme);
     let startup_failure = shell.startup_failure();
@@ -39,56 +38,8 @@ pub fn AppNotices() -> Element {
     let loading = shell.settings_loading();
 
     rsx! {
-        match recovery {
-            Some(AppRecovery::SignIn) => rsx! {
-                aside { "data-slot": "app-notice", "data-notice": "sign-in", role: "alert",
-                    if kept {
-                        StatusBanner { message: "登录已失效，请重新登录。".to_string(), tone: "error".to_string() }
-                        // The way to the sign-in page, should the navigation have been stopped.
-                        button { class: "button", "data-action": "sign-in",
-                            onclick: move |_| {
-                                if !leave(shell, sign_in_again) {
-                                    *DRAFT_NOT_KEPT.write() = Some(AppRecovery::SignIn);
-                                }
-                            },
-                            "去登录"
-                        }
-                    } else {
-                        StatusBanner {
-                            message: "登录已失效；浏览器暂时无法保留设置草稿，因此没有离开本页。".to_string(),
-                            tone: "error".to_string(),
-                        }
-                        button { class: "button", "data-action": "sign-in-anyway",
-                            onclick: move |_| sign_in_again(), "仍然去登录（草稿会丢失）" }
-                    }
-                }
-            },
-            Some(AppRecovery::Reload) => rsx! {
-                aside { "data-slot": "app-notice", "data-notice": "reload", role: "alert",
-                    if kept {
-                        StatusBanner {
-                            message: "页面版本与服务器不一致，需要重新加载页面。".to_string(),
-                            tone: "error".to_string(),
-                        }
-                        button { class: "button", "data-action": "reload-page",
-                            onclick: move |_| {
-                                if !leave(shell, reload_page) {
-                                    *DRAFT_NOT_KEPT.write() = Some(AppRecovery::Reload);
-                                }
-                            },
-                            "重新加载"
-                        }
-                    } else {
-                        StatusBanner {
-                            message: "页面版本与服务器不一致；浏览器暂时无法保留设置草稿，因此没有重新加载。".to_string(),
-                            tone: "error".to_string(),
-                        }
-                        button { class: "button", "data-action": "reload-anyway",
-                            onclick: move |_| reload_page(), "仍然重新加载（草稿会丢失）" }
-                    }
-                }
-            },
-            None => rsx! {},
+        if let Some(active) = recovery {
+            {render_recovery(shell, active)}
         }
         if let Some(notice) = job_notice {
             aside { "data-slot": "app-notice", "data-notice": "job",
@@ -100,7 +51,7 @@ pub fn AppNotices() -> Element {
         if let Some(failure) = startup_failure {
             aside { "data-slot": "app-notice", "data-notice": "startup-route", role: "alert",
                 StatusBanner {
-                    message: format!("{}（已打开全部文章）", failure.message()),
+                    message: failure.message_with_fallback(ReadFallback::AllEntries),
                     tone: failure.tone().to_string(),
                 }
                 button { class: "button", "data-action": "dismiss-startup-failure",
@@ -110,7 +61,7 @@ pub fn AppNotices() -> Element {
         if let Some(failure) = reread_failure {
             aside { "data-slot": "app-notice", "data-notice": "settings-reread", role: "alert",
                 StatusBanner {
-                    message: format!("{}（显示的是之前读到的设置）", failure.message()),
+                    message: failure.message_with_fallback(ReadFallback::PreviousSettings),
                     tone: failure.tone().to_string(),
                 }
                 button { class: "button", "data-action": "retry-settings-reread", disabled: loading, aria_busy: loading,
@@ -120,11 +71,37 @@ pub fn AppNotices() -> Element {
         if let Some(failure) = settings_failure {
             aside { "data-slot": "app-notice", "data-notice": "settings-load", role: "alert",
                 StatusBanner {
-                    message: format!("{}（暂用默认外观）", failure.message()),
+                    message: failure.message_with_fallback(ReadFallback::DefaultAppearance),
                     tone: failure.tone().to_string(),
                 }
                 button { class: "button", "data-action": "retry-settings-load", disabled: loading, aria_busy: loading,
                     onclick: move |_| shell.load_settings(theme), "重试" }
+            }
+        }
+    }
+}
+
+fn render_recovery(shell: AppShellState, active: AppRecovery) -> Element {
+    let prompt = active.web_prompt(DRAFT_NOT_KEPT());
+    let (kind, keep, discard, go): (_, _, _, fn()) = match active {
+        AppRecovery::SignIn => ("sign-in", "sign-in", "sign-in-anyway", sign_in_again),
+        AppRecovery::Reload => ("reload", "reload-page", "reload-anyway", reload_page),
+    };
+    rsx! {
+        aside { "data-slot": "app-notice", "data-notice": kind, role: "alert",
+            StatusBanner { message: prompt.message.to_string(), tone: "error".to_string() }
+            if prompt.draft_blocked {
+                button { class: "button", "data-action": discard,
+                    onclick: move |_| go(), {prompt.action} }
+            } else {
+                button { class: "button", "data-action": keep,
+                    onclick: move |_| {
+                        if !leave(shell, go) {
+                            *DRAFT_NOT_KEPT.write() = Some(active);
+                        }
+                    },
+                    {prompt.action}
+                }
             }
         }
     }

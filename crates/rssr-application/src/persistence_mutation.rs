@@ -84,7 +84,7 @@ pub trait SubscriptionActivationPort: Send + Sync {
 pub trait SubscriptionRemovalPort: Send + Sync {
     /// Remove one subscription and perform all persistence-side cleanup owned by that removal.
     /// Callers must not repeat cleanup after this method succeeds.
-    async fn remove_subscription(&self, feed_id: i64, purge_entries: bool) -> Result<()>;
+    async fn remove_subscription(&self, input: crate::RemoveSubscriptionInput) -> Result<()>;
 }
 
 #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]

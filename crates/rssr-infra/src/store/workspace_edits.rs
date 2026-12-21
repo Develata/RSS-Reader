@@ -48,14 +48,15 @@ impl FeedEditPort for LibraryWorkspaceEdits {
         self.store
             .read(move |conn| {
                 conn.prepare_cached(
-                    "SELECT url, title, custom_title FROM feeds WHERE id = ?1 AND is_deleted = 0",
+                    "SELECT id, url, generation, custom_title, folder, title FROM feeds WHERE id = ?1 AND is_deleted = 0",
                 )?
                 .query_row([feed_id], |row| {
                     Ok(FeedEditDetails {
+                        revision: super::feeds::revision(row)?,
                         feed_id,
-                        url: row.get(0)?,
-                        original_title: row.get(1)?,
-                        custom_title: row.get(2)?,
+                        url: row.get(1)?,
+                        original_title: row.get(5)?,
+                        custom_title: row.get(3)?,
                     })
                 })
                 .optional()?
@@ -69,11 +70,12 @@ impl FeedEditPort for LibraryWorkspaceEdits {
     async fn update_subscription(&self, edit: FeedEditRequest) -> anyhow::Result<()> {
         self.store
             .write(move |tx| {
-                let old_url: String = tx
-                    .prepare_cached("SELECT url FROM feeds WHERE id = ?1 AND is_deleted = 0")?
-                    .query_row([edit.feed_id], |row| row.get(0))
-                    .optional()?
-                    .ok_or(StoreError::NotFound)?;
+                let old_url = super::feeds::require_revision(
+                    tx,
+                    edit.feed_id,
+                    &edit.expected,
+                    "订阅已变更，请保留所需的修改，关闭后重新打开编辑框。",
+                )?;
                 let duplicate: bool = tx
                     .prepare_cached(
                         "SELECT EXISTS(SELECT 1 FROM feeds WHERE url = ?1 AND id != ?2)",

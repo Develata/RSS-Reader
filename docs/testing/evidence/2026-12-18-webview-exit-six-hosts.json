@@ -1,0 +1,605 @@
+{
+  "date": "2026-12-18",
+  "candidate": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+  "tree": "d82f2c683a875718a5f18230054f0ca44eb1111f",
+  "regressionCommit": "200d5050f291b7bc11a02a8599d2976fb98dc3e9",
+  "remoteAtCheck": {
+    "number": 85,
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "codex/ui-experience-acceptance",
+    "head_sha": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "base_sha": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+    "merge_commit_sha": "7c2dc3498ca41c8043ca9bcf7e69b0529253cd9d"
+  },
+  "evidence": {
+    "name": "RSS-Reader-ce7818ea-six-hosts-webview.zip",
+    "sha256": "fbff0df69262054caaa737db1d8df6681023744ee306adb4e75fe5a48ae457ca",
+    "bytes": 39744125,
+    "entries": 1859
+  },
+  "summarySha256": "7f44400f3f85e2ea5a9cd24f4395cc94acf78a406f7ec56a32962edf0ea594ec",
+  "counts": {
+    "passed": 60
+  },
+  "requiredChecks": 267,
+  "manual": {
+    "H01": "not run",
+    "H02": "not run",
+    "H03": "not run",
+    "H04": "not run",
+    "H05": "not run",
+    "H06": "not run"
+  },
+  "matrix": {
+    "web": {
+      "runs": 40,
+      "required": 204,
+      "material": "new run and regrade",
+      "rawGradeSha256": "5027faec38d8f40196fb20eb09d88fec915071305ad57890e8ce2cb9baeac4a6",
+      "replaySha256": "5027faec38d8f40196fb20eb09d88fec915071305ad57890e8ce2cb9baeac4a6",
+      "hostSha256": "5cc1fab110ed0b760e754d62f1029ccabff82a9aaba408a738b7f1820642407e"
+    },
+    "pages": {
+      "runs": 1,
+      "required": 4,
+      "material": "new run and regrade",
+      "rawGradeSha256": "bd634e48fe7fe27d10b7cb4b6dda448cfa0d394de755d96fe44a988185e9fbc0",
+      "replaySha256": "bd634e48fe7fe27d10b7cb4b6dda448cfa0d394de755d96fe44a988185e9fbc0",
+      "wasmSha256": "00870c486c35e45c8066e3bae6c5420934406ea1975eac98ab39721ee135d0d6"
+    },
+    "macos": {
+      "runs": 2,
+      "required": 2,
+      "material": "new run and regrade",
+      "rawGradeSha256": "2eb7783fe6804955c1c176dc977327bffe9f8f06a8435e40cbe3c9b38c8b6b72",
+      "replaySha256": "2eb7783fe6804955c1c176dc977327bffe9f8f06a8435e40cbe3c9b38c8b6b72",
+      "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+      "appSha256": "5deba3551c64ff97705d2ad24289827938882584be10d98f993cadad45a9c6a4"
+    },
+    "linux": {
+      "runs": 2,
+      "required": 2,
+      "material": "new run and regrade",
+      "rawGradeSha256": "09473c089430d177244d43433f3d97675e8a5e38f466243ffb9f1dbcb74f9379",
+      "replaySha256": "09473c089430d177244d43433f3d97675e8a5e38f466243ffb9f1dbcb74f9379",
+      "host": "Linux aarch64 / WebKitGTK",
+      "appSha256": "98cf852f01b55fdaf039004b64aa8160592c5670bee902e01f698fb3e82119e6"
+    },
+    "android": {
+      "runs": 11,
+      "required": 34,
+      "material": "same-candidate replay",
+      "rawGradeSha256": "a6c4117ed3cf7516dba66dcbac16da80b18ad1234000f52b7fe1f5674bf0dc21",
+      "replaySha256": "a6c4117ed3cf7516dba66dcbac16da80b18ad1234000f52b7fe1f5674bf0dc21"
+    },
+    "windows": {
+      "runs": 4,
+      "required": 21,
+      "material": "new run and regrade",
+      "rawGradeSha256": "41dfad158e4d2a1e47b8d76bb4218d6a25dedfe9856ab771b2bffa0890314fd9",
+      "replaySha256": "daa9b718f98734da9aa46802d35a6cf91994743d7fe29274b4dfcbaef668922f",
+      "exeSha256": "7e6e78f2b80da59657bf55ecc614ff2741e53f4120f64c99fb83202df50ead42",
+      "scopeWarnings": 0
+    }
+  },
+  "androidBuild": {
+    "commit": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+    "release": {
+      "apk": "2b095ca0ee4a3c89671802edec82eb225790e32db1be1f509cd988c9e3402252",
+      "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+    },
+    "package": "io.github.develata.rssreader.backpolicytest",
+    "abi": "arm64-v8a",
+    "apk": "2ae8a8f4a1d8d88ab318fc45780b211b7ee488369fd1748a4fd12f83c803bdad",
+    "lock": "b67cdb5b96525459a0449e6621f8cd061c7c6e61b6a2e5b281fc276f1dc4b2b5",
+    "libmain": "d0d92141fed557cfe3775990ec5d61f34d11e3ccedd260cf83958fef9b96904a"
+  },
+  "windows": {
+    "localPacketSha256": "d6c5527f2fe59813d5afdce0188ba1b6f59cbd09f08a687108e16fc3dbdacf11",
+    "retainedOnWindowsOnlySha256": "97fed9db26f5bec5d3ee1bf64212b2bdf2cce92250cc5f2cacd0427b966a96d9",
+    "filesLayout": [
+      "0804",
+      "0809"
+    ],
+    "fileName": "RSS Reader 中文 + (sample).css"
+  },
+  "extraAndroid": {
+    "swap35": {
+      "api": 35,
+      "webview": "133.0.6943.137",
+      "serial": "emulator-5576",
+      "passed": {
+        "B01": 3,
+        "B02": 2,
+        "B03": 3,
+        "B04": 1,
+        "B05": 1,
+        "B06": 1,
+        "B07": 10,
+        "B08": 5,
+        "B09": 3,
+        "B10": 3,
+        "B11": 2
+      },
+      "regradeSha256": "fdb7ab424323ae86719b84c167c3a75ecadc683d4e64a29f34b8015d23ff4181",
+      "hintMs": 5007.2,
+      "savedAtRelaunch": "true",
+      "article": "100",
+      "searchTapPid": 18887,
+      "searchTapHidden": true
+    },
+    "alt": {
+      "api": 36,
+      "webview": "133.0.6943.137",
+      "serial": "emulator-5578",
+      "passed": {
+        "B01": 3,
+        "B02": 2,
+        "B03": 3,
+        "B04": 1,
+        "B05": 1,
+        "B06": 1,
+        "B07": 10,
+        "B08": 5,
+        "B09": 3,
+        "B10": 3,
+        "B11": 2
+      },
+      "regradeSha256": "34ebb3b8c68336dae3199a1b151584b0fff8c1e28a9fe2becc36d3bc54059f9a",
+      "hintMs": 5003.1,
+      "savedAtRelaunch": "true",
+      "article": "100",
+      "searchTapPid": 7322,
+      "searchTapHidden": true
+    }
+  },
+  "exits": {
+    "candidate": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+    "baseline": "3cf8c379b9bb0ba1d34de4eda179f1999f668b6a",
+    "individual": {
+      "api35/old": {
+        "exits": 12,
+        "clean": 0,
+        "withFortify": 12,
+        "signals": {
+          "11": 1,
+          "6": 1
+        }
+      },
+      "api35/fixed": {
+        "exits": 12,
+        "clean": 12,
+        "withFortify": 0,
+        "signals": {}
+      },
+      "swap35/old": {
+        "exits": 12,
+        "clean": 1,
+        "withFortify": 11,
+        "signals": {}
+      },
+      "swap35/fixed": {
+        "exits": 12,
+        "clean": 12,
+        "withFortify": 0,
+        "signals": {}
+      },
+      "alt/old": {
+        "exits": 12,
+        "clean": 0,
+        "withFortify": 12,
+        "signals": {}
+      },
+      "alt/fixed": {
+        "exits": 12,
+        "clean": 12,
+        "withFortify": 0,
+        "signals": {}
+      },
+      "paired/old": {
+        "exits": 12,
+        "clean": 2,
+        "withFortify": 10,
+        "signals": {}
+      },
+      "paired/fixed": {
+        "exits": 12,
+        "clean": 12,
+        "withFortify": 0,
+        "signals": {}
+      },
+      "probe/native": {
+        "exits": 20,
+        "clean": 2,
+        "withFortify": 18,
+        "signals": {
+          "6": 2
+        },
+        "alarms": [
+          {
+            "pid": 2808,
+            "task": 12,
+            "mode": "native",
+            "fortify": 2,
+            "egl": true,
+            "contextLost": true,
+            "exit": "reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=6",
+            "signal": 6,
+            "tid": 2874,
+            "thread": "hwuiTask0",
+            "fault": null,
+            "top": "000000000005b6d4  /apex/com.android.runtime/lib64/bionic/libc.so (abort+168) (BuildId: 1b9fecf834d610f77e641f026ca7269b)",
+            "delayMs": 932,
+            "direct": false
+          },
+          {
+            "pid": 11729,
+            "task": 60,
+            "mode": "one-native",
+            "fortify": 2,
+            "egl": true,
+            "contextLost": true,
+            "exit": "reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=6",
+            "signal": 6,
+            "tid": 11796,
+            "thread": "hwuiTask1",
+            "fault": null,
+            "top": "000000000005b6d4  /apex/com.android.runtime/lib64/bionic/libc.so (abort+168) (BuildId: 1b9fecf834d610f77e641f026ca7269b)",
+            "delayMs": 962,
+            "direct": false
+          }
+        ]
+      },
+      "probe/direct": {
+        "exits": 20,
+        "clean": 20,
+        "withFortify": 0,
+        "signals": {},
+        "alarms": []
+      }
+    },
+    "app": {
+      "old": {
+        "exits": 48,
+        "clean": 3,
+        "withFortify": 45,
+        "signals": {
+          "11": 1,
+          "6": 1
+        },
+        "alarms": [
+          {
+            "pid": 3187,
+            "task": 12,
+            "mode": "resume-check",
+            "fortify": 2,
+            "egl": true,
+            "contextLost": true,
+            "exit": "reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=11",
+            "signal": 11,
+            "tid": 3204,
+            "thread": "Thread-6",
+            "fault": "0x0",
+            "top": "0000000004e9b5ac  /product/app/webview/webview.apk!libwebviewchromium.so (offset 0xd18000) (BuildId: ded47e362d7d55aec5351e475b8df0a6ef4b81a0)",
+            "delayMs": 915,
+            "accepted": false
+          },
+          {
+            "pid": 4450,
+            "task": 18,
+            "mode": "confirm",
+            "fortify": 2,
+            "egl": true,
+            "contextLost": true,
+            "exit": "reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=6",
+            "signal": 6,
+            "tid": 4512,
+            "thread": "hwuiTask0",
+            "fault": null,
+            "top": "000000000005b6d4  /apex/com.android.runtime/lib64/bionic/libc.so (abort+168) (BuildId: 1b9fecf834d610f77e641f026ca7269b)",
+            "delayMs": 1001,
+            "accepted": false
+          }
+        ]
+      },
+      "fixed": {
+        "exits": 48,
+        "clean": 48,
+        "withFortify": 0,
+        "signals": {},
+        "alarms": []
+      }
+    },
+    "libhwui35": "e166a4efe521d3a1f3d351ad8c5a2b6496bb97695924cfb65f1aca40959fbe96",
+    "provider133": "f8de4be08a57064fcf3b81591a96ccc271f81f82f80af2938ca210f7886565d2",
+    "excludedStarts": [
+      {
+        "pid": 12805,
+        "reason": "Home not ready before first Back",
+        "homeXml": 9,
+        "folder": "swap35/fixed/05-resume-check"
+      }
+    ],
+    "segvTimelineMs": {
+      "Context can only be current on one thread": 3,
+      "EGL_BAD_ACCESS": 4,
+      "SkiaRenderer detected lost context": 4
+    },
+    "historicalSignal": {
+      "pid": 20213,
+      "tid": 20227,
+      "task": 46,
+      "address": "0x40",
+      "thread": "RenderThread",
+      "offset": 76,
+      "libhwuiBuildId": "ef1b07470a106b29f768d74baf71122d",
+      "delayMs": 149,
+      "withFortify": false
+    },
+    "baselineReleaseApkSha256": "9524441b8070553c56bab90bb764bee2a673b03af902ee6bdf519d88f91ef65b"
+  },
+  "additionalDeviceTaps": {
+    "source": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+    "apk": "2ae8a8f4a1d8d88ab318fc45780b211b7ee488369fd1748a4fd12f83c803bdad",
+    "groups": {
+      "api35": {
+        "inputs": 20,
+        "closed": 15,
+        "closedHidden": 15,
+        "overlapping": 5,
+        "overlappingHidden": 5,
+        "toggleAtDown": 20,
+        "imeShown": 16,
+        "imeDismissed": 4,
+        "esc": 10,
+        "motion": 4,
+        "text": 4,
+        "waitingForReady": 10,
+        "gapMs": [
+          15.0,
+          702.0
+        ],
+        "downToClickMs": [
+          0.0,
+          158.0
+        ],
+        "clickToChangeMs": [
+          283.1,
+          356.5
+        ],
+        "maxScrollPx": 0,
+        "maxPointerMovePx": 5.034
+      },
+      "swap35": {
+        "inputs": 30,
+        "closed": 23,
+        "closedHidden": 23,
+        "overlapping": 7,
+        "overlappingHidden": 7,
+        "toggleAtDown": 30,
+        "imeShown": 26,
+        "imeDismissed": 4,
+        "esc": 20,
+        "motion": 4,
+        "text": 4,
+        "waitingForReady": 10,
+        "gapMs": [
+          6.0,
+          462.0
+        ],
+        "downToClickMs": [
+          0.0,
+          110.0
+        ],
+        "clickToChangeMs": [
+          282.9,
+          328.0
+        ],
+        "maxScrollPx": 0,
+        "maxPointerMovePx": 4.978
+      },
+      "alt": {
+        "inputs": 30,
+        "closed": 22,
+        "closedHidden": 22,
+        "overlapping": 8,
+        "overlappingHidden": 8,
+        "toggleAtDown": 30,
+        "imeShown": 26,
+        "imeDismissed": 4,
+        "esc": 20,
+        "motion": 4,
+        "text": 4,
+        "waitingForReady": 10,
+        "gapMs": [
+          8.0,
+          527.0
+        ],
+        "downToClickMs": [
+          0.0,
+          175.0
+        ],
+        "clickToChangeMs": [
+          283.0,
+          450.6
+        ],
+        "maxScrollPx": 0,
+        "maxPointerMovePx": 5.261
+      }
+    },
+    "total": {
+      "inputs": 80,
+      "closed": 60,
+      "closedHidden": 60,
+      "overlapping": 20,
+      "overlappingHidden": 20,
+      "toggleAtDown": 80,
+      "imeShown": 68,
+      "imeDismissed": 12,
+      "esc": 50,
+      "motion": 12,
+      "text": 12,
+      "waitingForReady": 30,
+      "gapMs": [
+        6.0,
+        702.0
+      ],
+      "downToClickMs": [
+        0.0,
+        175.0
+      ],
+      "clickToChangeMs": [
+        282.9,
+        450.6
+      ],
+      "maxScrollPx": 0,
+      "maxPointerMovePx": 5.261
+    },
+    "closed": {
+      "inputs": 60,
+      "closed": 60,
+      "closedHidden": 60,
+      "overlapping": 0,
+      "overlappingHidden": 0,
+      "toggleAtDown": 60,
+      "imeShown": 50,
+      "imeDismissed": 10,
+      "esc": 42,
+      "motion": 9,
+      "text": 6,
+      "waitingForReady": 30,
+      "gapMs": [
+        7.0,
+        702.0
+      ],
+      "downToClickMs": [
+        0.0,
+        158.0
+      ],
+      "clickToChangeMs": [
+        283.0,
+        356.5
+      ],
+      "maxScrollPx": 0,
+      "maxPointerMovePx": 5.261
+    },
+    "overlapping": {
+      "inputs": 20,
+      "closed": 0,
+      "closedHidden": 0,
+      "overlapping": 20,
+      "overlappingHidden": 20,
+      "toggleAtDown": 20,
+      "imeShown": 18,
+      "imeDismissed": 2,
+      "esc": 8,
+      "motion": 3,
+      "text": 6,
+      "waitingForReady": 0,
+      "gapMs": [
+        6.0,
+        25.0
+      ],
+      "downToClickMs": [
+        0.0,
+        175.0
+      ],
+      "clickToChangeMs": [
+        282.9,
+        450.6
+      ],
+      "maxScrollPx": 0,
+      "maxPointerMovePx": 2.828
+    },
+    "visit03": {
+      "prior": {
+        "phase": "prior",
+        "group": "pair/same-visit-sequence",
+        "visit": 3,
+        "pid": 21290,
+        "mode": "esc",
+        "esc": true,
+        "ready": false,
+        "ime": true,
+        "motion": false,
+        "text": false,
+        "closed": false,
+        "hidden": false,
+        "downFocus": "INPUT",
+        "gap": 20.0,
+        "focusAfterDownMs": 255.9,
+        "focusAfterClickMs": -112.3,
+        "removedAfterDownMs": 252.1,
+        "duration": 0.0,
+        "change": null,
+        "scroll": 0,
+        "movement": 0
+      },
+      "swap35": {
+        "phase": "swap35",
+        "group": "pair/same-visit-sequence",
+        "visit": 3,
+        "pid": 16760,
+        "mode": "esc",
+        "esc": true,
+        "ready": false,
+        "ime": true,
+        "motion": false,
+        "text": false,
+        "closed": false,
+        "hidden": true,
+        "downFocus": "toggle-search",
+        "gap": 12.0,
+        "focusAfterDownMs": -4.1,
+        "focusAfterClickMs": -5.7,
+        "removedAfterDownMs": 52.3,
+        "duration": 0.0,
+        "change": 282.9,
+        "scroll": 0,
+        "movement": 0
+      },
+      "alt": {
+        "phase": "alt",
+        "group": "pair/same-visit-sequence",
+        "visit": 3,
+        "pid": 10403,
+        "mode": "esc",
+        "esc": true,
+        "ready": false,
+        "ime": true,
+        "motion": false,
+        "text": false,
+        "closed": true,
+        "hidden": true,
+        "downFocus": "toggle-search",
+        "gap": 18.0,
+        "focusAfterDownMs": -27.7,
+        "focusAfterClickMs": -40.7,
+        "removedAfterDownMs": -9.2,
+        "duration": 0.0,
+        "change": 286.9,
+        "scroll": 0,
+        "movement": 0
+      }
+    }
+  },
+  "checks": {
+    "node": 27,
+    "collector": 3,
+    "uiEvidence": 35,
+    "uiSummary": 4,
+    "matrixDefinitions": 66,
+    "literalUiEntries": 74,
+    "actionlint": "1.7.12",
+    "withoutAmCrashExpectedFailures": 1
+  },
+  "limits": [
+    "Manual H01-H06 pending",
+    "No recurrence of the prior RenderThread SIGSEGV at 0x40",
+    "One pre-Back home readiness timeout without a screenshot",
+    "No post-dismissal tap miss captured",
+    "Supplemental UI suites and stress trials are separate from the 60 rows"
+  ]
+}

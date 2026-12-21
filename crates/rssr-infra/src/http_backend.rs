@@ -738,11 +738,11 @@ impl Backend for HttpBackend {
         }
     }
 
-    async fn remove_feed(&self, feed_id: i64) -> Result<()> {
+    async fn remove_feed(&self, feed_id: i64, expected: rssr_domain::FeedRevision) -> Result<()> {
         self.write(
             Method::DELETE,
             &protocol::feed(feed_id),
-            None,
+            Some(encode(&protocol::RemoveFeed { expected })?),
             self.timeouts.request,
             MAX_ANSWER_BYTES,
         )

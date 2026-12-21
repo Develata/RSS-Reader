@@ -2,29 +2,24 @@ use std::future::Future;
 
 use dioxus::prelude::*;
 
-use super::state::SettingsPageSaveState;
 use crate::{
-    pages::settings_page::{
-        save_policy::{SaveCompletion, normalize_submission, saved_status_message, validate_patch},
-        session::SettingsPageSession,
-    },
-    status::{set_status_error, set_status_info},
+    pages::settings_page::{intent::SettingsPageIntent, session::SettingsPageSession},
     ui::{SettingsCommand, UiCommand, UiIntent, run_ui_command},
 };
+use rssr_presentation::settings::SaveState;
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct SettingsPageSaveSession {
-    state: Signal<SettingsPageSaveState>,
     page: SettingsPageSession,
 }
 
 impl SettingsPageSaveSession {
-    pub(crate) fn new(state: Signal<SettingsPageSaveState>, page: SettingsPageSession) -> Self {
-        Self { state, page }
+    pub(crate) fn new(page: SettingsPageSession) -> Self {
+        Self { page }
     }
 
-    pub(crate) fn snapshot(self) -> SettingsPageSaveState {
-        (self.state)()
+    pub(crate) fn snapshot(self) -> SaveState {
+        self.page.save_state()
     }
 
     pub(crate) fn save(self) {
@@ -39,55 +34,28 @@ impl SettingsPageSaveSession {
 
     fn save_with<F: Future<Output = Vec<UiIntent>> + 'static>(
         self,
-        mut success_message: String,
+        success_message: String,
         execute: impl FnOnce(SettingsCommand) -> F,
     ) {
-        // Only an explicit save persists the draft; duplicate saves pass this synchronous gate.
-        if self.state.peek().pending_save {
-            self.page
-                .set_status("上一份设置仍在保存；新修改已保留在草稿中，完成后请再次保存。", "info");
-            return;
-        }
-        // Only the edited fields are sent, so a change saved elsewhere meanwhile (an import,
-        // another device) is not overwritten; the CSS is checked only when it is edited.
-        if let Err(err) = validate_patch(&self.page.pending_edits()) {
-            set_status_error(self.page.status_signal(), self.page.status_tone_signal(), err);
-            return;
-        }
-
-        // One settings write at a time: a pull in flight replaces the stored settings.
-        if !self.page.begin_write() {
-            self.page.set_status(
-                "正在从 WebDAV 下载配置；修改已保留在草稿中，完成后请再次保存。",
-                "info",
-            );
-            return;
-        }
-        let mut state = self.state;
-        state.with_mut(|state| state.pending_save = true);
-        self.page.set_status("正在保存设置…", "info");
-
-        let status = self.page.status_signal();
-        let status_tone = self.page.status_tone_signal();
-        let submitted_preset = self.page.preset_choice().peek().clone();
-        let patch = normalize_submission(self.page.submit_edits(), &mut success_message);
-        let saving = execute(SettingsCommand::UpdateSettings { patch, success_message });
-        spawn(async move {
-            let intents = saving.await;
-            state.with_mut(|state| state.pending_save = false);
-            match SaveCompletion::collect(
-                intents.into_iter().filter_map(UiIntent::into_settings_page_intent),
-            ) {
-                SaveCompletion::Saved { settings, message } => {
-                    let unsaved = self.page.apply_saved_settings(settings, &submitted_preset);
-                    set_status_info(status, status_tone, saved_status_message(message, unsaved));
-                }
-                SaveCompletion::Failed { message, tone } => {
-                    self.page.restore_submitted_edits();
-                    crate::status::set_status(status, status_tone, message, tone);
-                }
+        let job = match self.page.begin_save(success_message) {
+            Ok(job) => job,
+            Err(notice) => {
+                self.page.set_status(notice.message, notice.tone);
+                return;
             }
-            self.page.end_write();
+        };
+        self.page.set_status(SaveState::Pending.label(), "info");
+        let saving = execute(SettingsCommand::UpdateSettings {
+            patch: job.patch,
+            success_message: job.success_message,
+        });
+        spawn(async move {
+            let events = saving
+                .await
+                .into_iter()
+                .filter_map(UiIntent::into_settings_page_intent)
+                .map(SettingsPageIntent::into_save_event);
+            self.page.finish_save(job.ticket, events);
         });
     }
 }
@@ -99,18 +67,20 @@ mod tests {
     use dioxus::core::current_scope_id;
 
     use super::*;
-    use crate::pages::settings_page::intent::SettingsPageIntent;
     use crate::theme::ThemeController;
     use crate::ui::AppShellState;
     use rssr_application::SettingsPatch;
     use rssr_domain::{DEFAULT_ENTRIES_PAGE_SIZE, StartupView, ThemeMode, UserSettings};
+    use rssr_presentation::{
+        settings::{ThemeAction, ThemeImport},
+        theme::{Preset, ThemeChoice},
+    };
     use tokio::sync::oneshot;
 
     fn harness() -> Element {
         let theme = crate::theme::use_theme_controller();
         let page = SettingsPageSession::new(theme);
-        let state = use_signal(SettingsPageSaveState::new);
-        use_context_provider(|| SettingsPageSaveSession::new(state, page));
+        use_context_provider(|| SettingsPageSaveSession::new(page));
         use_context_provider(|| theme);
         rsx! {}
     }
@@ -125,20 +95,15 @@ mod tests {
 
     fn theme_selection_harness() -> Element {
         use crate::pages::settings_page::{
-            facade::SettingsPageFacade,
-            sync::{SettingsPageSyncSession, SettingsPageSyncState},
+            facade::SettingsPageFacade, sync::SettingsPageSyncSession,
         };
 
         let theme = crate::theme::use_theme_controller();
         let page = SettingsPageSession::new(theme);
-        let state = use_signal(SettingsPageSaveState::new);
-        let save = SettingsPageSaveSession::new(state, page);
+        let save = SettingsPageSaveSession::new(page);
         let shell = crate::ui::use_app_shell_state();
-        let sync_state = use_signal(SettingsPageSyncState::new);
-        let sync = SettingsPageSyncSession::new(sync_state, page, shell);
-        use_context_provider(|| {
-            SettingsPageFacade::new(page, save, save.snapshot(), sync, sync.snapshot())
-        });
+        let sync = SettingsPageSyncSession::new(page, shell);
+        use_context_provider(|| SettingsPageFacade::new(page, save, save.snapshot(), sync));
         use_context_provider(|| save);
         use_context_provider(|| theme);
         rsx! {}
@@ -148,7 +113,7 @@ mod tests {
     /// preset/reset button may silently persist the other fields the user has changed.
     #[test]
     fn theme_selection_import_and_reset_wait_for_an_explicit_save() {
-        use crate::pages::settings_page::{facade::SettingsPageFacade, themes::preset_css};
+        use crate::pages::settings_page::facade::SettingsPageFacade;
 
         let mut dom = VirtualDom::new(theme_selection_harness);
         dom.rebuild_in_place();
@@ -165,30 +130,31 @@ mod tests {
                 draft.reader_font_scale = 1.1;
                 draft.refresh_interval_minutes = 99;
             });
-            facade.apply_builtin_theme("amethyst-glass");
-            assert_eq!(theme.appearance().custom_css, preset_css("amethyst-glass"));
+            facade.preview_theme(ThemeAction::Select(ThemeChoice::AmethystGlass));
+            assert_eq!(theme.appearance().custom_css, ThemeChoice::AmethystGlass.css());
             assert_eq!(theme.appearance().theme, ThemeMode::Dark);
             assert_eq!(theme.appearance().reader_font_scale, 1.1);
             assert_eq!(*theme.settings.peek(), stored);
-            assert!(!session.snapshot().pending_save);
+            assert!(!session.snapshot().is_pending());
 
             let imported = ".app-shell { --text-main: #234567; }".to_string();
             facade.set_custom_css(imported.clone());
             assert_eq!(
                 theme.appearance().custom_css,
-                preset_css("amethyst-glass"),
+                ThemeChoice::AmethystGlass.css(),
                 "typing is not a preview"
             );
-            facade.preview_custom_css(imported.clone(), "已载入 CSS。");
+            let ticket = facade.begin_theme_import();
+            facade.finish_theme_import(ticket, ThemeImport::Css(imported.clone()));
             assert_eq!(theme.appearance().custom_css, imported);
-            assert!(!session.snapshot().pending_save);
+            assert!(!session.snapshot().is_pending());
 
-            facade.clear_custom_css("正在预览默认主题。");
+            facade.preview_theme(ThemeAction::Select(ThemeChoice::Default));
             assert!(theme.appearance().custom_css.is_empty());
             assert!(facade.has_unsaved_changes());
             assert_eq!(*theme.settings.peek(), stored);
             assert_eq!(theme.stored_count(), revision, "previews are never a stored revision");
-            assert!(!session.snapshot().pending_save);
+            assert!(!session.snapshot().is_pending());
             assert_eq!(
                 submitted_patch(session),
                 SettingsPatch {
@@ -213,7 +179,7 @@ mod tests {
                 draft.theme = ThemeMode::Light;
                 draft.custom_css = "body { color: blue; }".into();
             });
-            session.page.preview_custom_css("body { color: blue; }".into());
+            session.page.preview_theme(ThemeAction::Editor);
             load
         });
         load.send(customized()).expect("deliver the late load");
@@ -235,13 +201,13 @@ mod tests {
         let raw = "body { color: purple; }";
         let save = dom.in_scope(ScopeId::APP, || {
             session.page.edit(|draft| draft.custom_css = first.into());
-            session.page.preview_custom_css(first.into());
+            session.page.preview_theme(ThemeAction::Editor);
             start_save(session)
         });
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
             session.page.edit(|draft| draft.custom_css = later.into());
-            session.page.preview_custom_css(later.into());
+            session.page.preview_theme(ThemeAction::Editor);
             session.page.edit(|draft| draft.custom_css = raw.into());
         });
         save.send(true).expect("save the first preview");
@@ -336,7 +302,7 @@ mod tests {
                 draft.theme = ThemeMode::Light;
                 draft.custom_css = "body { color: green; }".into();
             });
-            page.preview_custom_css("body { color: green; }".into());
+            page.preview_theme(ThemeAction::Editor);
         });
         dom.in_scope(ScopeId::APP, || {
             theme.store(customized());
@@ -405,7 +371,7 @@ mod tests {
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
             session.page.edit(|draft| draft.theme = ThemeMode::Light);
-            session.page.preset_choice().set("amethyst-glass".into());
+            session.page.select_preset(Preset::Available(ThemeChoice::AmethystGlass));
             let called = Rc::new(Cell::new(false));
             let check = Rc::clone(&called);
             session.save_with("second save".into(), move |_| {
@@ -413,16 +379,16 @@ mod tests {
                 std::future::ready(Vec::new())
             });
             assert!(!check.get(), "a second persistence command must not even be constructed");
-            assert!(session.snapshot().pending_save);
+            assert!(session.snapshot().is_pending());
         });
         sender.send(true).expect("complete first save");
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
             assert_eq!(theme.settings.peek().theme, ThemeMode::Dark);
             assert_eq!(session.page.draft().theme, ThemeMode::Light);
-            assert_eq!(session.page.preset_choice().peek().as_str(), "amethyst-glass");
+            assert_eq!(session.page.preset().key(), "amethyst-glass");
             assert!(session.page.status().contains("尚未保存"));
-            assert!(!session.snapshot().pending_save);
+            assert!(!session.snapshot().is_pending());
         });
         let retry =
             dom.in_scope(ScopeId::APP, || start_save_over(session, theme.settings.peek().clone()));
@@ -463,13 +429,13 @@ mod tests {
                 let wait = dom.wait_for_work();
                 let _ = tokio::time::timeout(std::time::Duration::from_millis(20), wait).await;
                 dom.render_immediate_to_vec();
-                if !dom.in_scope(ScopeId::APP, || session.snapshot().pending_save) {
+                if !dom.in_scope(ScopeId::APP, || session.snapshot().is_pending()) {
                     break;
                 }
             }
             dom.in_scope(ScopeId::APP, || {
                 let status = session.page.status();
-                assert!(!session.snapshot().pending_save, "{}: the save ended", error.message);
+                assert!(!session.snapshot().is_pending(), "{}: the save ended", error.message);
                 assert_eq!(session.page.draft().theme, ThemeMode::Dark, "{}", error.message);
                 assert_eq!(theme.settings.peek().theme, UserSettings::default().theme);
                 assert_eq!(session.page.status_tone(), tone, "{}", error.message);
@@ -498,7 +464,7 @@ mod tests {
             assert_eq!(theme.settings.peek().theme, UserSettings::default().theme);
             assert_eq!(session.page.status_tone(), "error");
             assert!(session.page.status().contains("草稿已保留"));
-            assert!(!session.snapshot().pending_save);
+            assert!(!session.snapshot().is_pending());
         });
         let retry = dom.in_scope(ScopeId::APP, || start_save(session));
         retry.send(true).expect("retry persistence");
@@ -518,14 +484,14 @@ mod tests {
         });
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
-            session.page.preset_choice().set("amethyst-glass".into());
+            session.page.select_preset(Preset::Available(ThemeChoice::AmethystGlass));
         });
         sender.send(true).expect("persist normalized value");
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
             assert_eq!(session.page.draft().entries_page_size, DEFAULT_ENTRIES_PAGE_SIZE);
             assert_eq!(theme.settings.peek().entries_page_size, DEFAULT_ENTRIES_PAGE_SIZE);
-            assert_eq!(session.page.preset_choice().peek().as_str(), "amethyst-glass");
+            assert_eq!(session.page.preset().key(), "amethyst-glass");
             assert!(!session.page.status().contains("尚未保存"));
         });
     }
@@ -754,13 +720,24 @@ mod tests {
         }
     }
 
+    fn request_download(
+        mut page: SettingsPageSession,
+    ) -> Option<rssr_presentation::settings::webdav::TransferTicket> {
+        use rssr_presentation::settings::webdav::Direction;
+        let mut rules = page.rules.write();
+        if !rules.webdav().confirming() {
+            assert!(rules.begin_transfer(Direction::Download, |_| Ok(())).is_err());
+        }
+        rules.begin_transfer(Direction::Download, |_| Ok(())).ok().map(|t| t.ticket)
+    }
+
     /// One settings write at a time: a save while a pull is in flight is not sent, so the two
     /// replies are never merged against a baseline the other one changed.
     #[test]
     fn a_save_is_not_sent_while_a_pull_is_in_flight() {
         let (dom, session, _theme) = setup();
         dom.in_scope(ScopeId::APP, || {
-            let _ = session.page.begin_write();
+            let pull = request_download(session.page).unwrap();
             session.page.edit(|draft| draft.theme = ThemeMode::Dark);
             let called = Rc::new(Cell::new(false));
             let check = Rc::clone(&called);
@@ -769,13 +746,17 @@ mod tests {
                 std::future::ready(Vec::new())
             });
             assert!(!check.get(), "the save must wait for the pull");
-            assert!(!session.snapshot().pending_save);
+            assert!(!session.snapshot().is_pending());
             assert!(session.page.status().contains("WebDAV"));
 
             // The pull stores other settings; the draft keeps its edit, which a save now sends.
             let pulled = UserSettings { refresh_interval_minutes: 45, ..UserSettings::default() };
-            session.page.dispatch(SettingsPageIntent::SettingsLoaded(pulled.clone()));
-            session.page.end_write();
+            assert!(
+                session
+                    .page
+                    .finish_transfer(pull, [SettingsPageIntent::SettingsLoaded(pulled.clone())])
+                    .is_none()
+            );
             assert_eq!(session.page.draft(), UserSettings { theme: ThemeMode::Dark, ..pulled });
             assert_eq!(
                 submitted_patch(session),
@@ -793,12 +774,12 @@ mod tests {
             start_save(session)
         });
         dom.render_immediate_to_vec();
-        dom.in_scope(ScopeId::APP, || assert!(!session.page.begin_write()));
+        dom.in_scope(ScopeId::APP, || assert!(request_download(session.page).is_none()));
         save.send(true).expect("complete the save");
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
             assert_eq!(theme.settings.peek().theme, ThemeMode::Dark);
-            assert!(session.page.begin_write(), "the save has ended");
+            assert!(request_download(session.page).is_some(), "the save has ended");
         });
     }
 
@@ -809,22 +790,22 @@ mod tests {
         for pull_stores in [false, true] {
             let (mut dom, session, _theme) = setup();
             let load = dom.in_scope(ScopeId::APP, || start_load(session));
-            dom.in_scope(ScopeId::APP, || assert!(session.page.begin_write()));
+            let pull = dom.in_scope(ScopeId::APP, || request_download(session.page).unwrap());
             load.send(customized()).expect("deliver the load");
             dom.render_immediate_to_vec();
             dom.in_scope(ScopeId::APP, || {
                 assert_eq!(session.page.draft(), UserSettings::default(), "held");
                 let pulled =
                     UserSettings { refresh_interval_minutes: 45, ..UserSettings::default() };
-                if pull_stores {
-                    session.page.dispatch(SettingsPageIntent::SettingsLoaded(pulled.clone()));
+                let reply = if pull_stores {
+                    SettingsPageIntent::SettingsLoaded(pulled.clone())
                 } else {
-                    session.page.dispatch(SettingsPageIntent::SetStatus {
+                    SettingsPageIntent::SetStatus {
                         message: "远端配置不存在。".into(),
                         tone: "info".into(),
-                    });
-                }
-                session.page.end_write();
+                    }
+                };
+                assert!(session.page.finish_transfer(pull, [reply]).is_none());
                 let expected = if pull_stores { pulled } else { customized() };
                 assert_eq!(session.page.draft(), expected, "pull stores: {pull_stores}");
                 assert_eq!(submitted_patch(session), SettingsPatch::default());
@@ -934,8 +915,7 @@ mod tests {
         use_context_provider(|| shell);
         use_context_provider(|| theme);
         let page = SettingsPageSession::new(theme);
-        let state = use_signal(SettingsPageSaveState::new);
-        use_context_provider(|| SettingsPageSaveSession::new(state, page));
+        use_context_provider(|| SettingsPageSaveSession::new(page));
         rsx! {}
     }
 
@@ -952,7 +932,7 @@ mod tests {
         dom.in_scope(ScopeId::APP, || {
             assert!(session.page.pending_edits().is_empty());
             assert!(session.page.status().is_empty());
-            assert!(!session.snapshot().pending_save);
+            assert!(!session.snapshot().is_pending());
         });
     }
 
@@ -985,20 +965,20 @@ mod tests {
             assert_eq!(*theme.settings.peek(), customized(), "the store's settings");
             assert_eq!(session.page.draft(), kept.applied(&customized()), "the draft over them");
             assert_eq!(session.page.pending_edits(), kept, "still to be saved");
-            assert!(!session.snapshot().pending_save, "not saved by itself");
+            assert!(!session.snapshot().is_pending(), "not saved by itself");
             assert_eq!(
                 theme.appearance().custom_css,
                 customized().custom_css,
                 "the late load supplies the stored CSS, not the restored draft"
             );
-            session.page.preview_custom_css(session.page.draft().custom_css);
+            session.page.preview_theme(ThemeAction::Editor);
             assert_eq!(
                 theme.appearance().custom_css,
                 "body { color: blue; }",
                 "only an explicit preview applies the restored CSS"
             );
             assert_eq!(*theme.settings.peek(), customized());
-            assert!(!session.snapshot().pending_save);
+            assert!(!session.snapshot().is_pending());
         });
     }
 
@@ -1040,7 +1020,7 @@ mod tests {
             let _ = tokio::time::timeout(std::time::Duration::from_millis(20), dom.wait_for_work())
                 .await;
             dom.render_immediate_to_vec();
-            if !dom.in_scope(ScopeId::APP, || session.snapshot().pending_save) {
+            if !dom.in_scope(ScopeId::APP, || session.snapshot().is_pending()) {
                 break;
             }
         }
@@ -1065,7 +1045,7 @@ mod tests {
             let _ = tokio::time::timeout(std::time::Duration::from_millis(20), dom.wait_for_work())
                 .await;
             dom.render_immediate_to_vec();
-            if !dom.in_scope(ScopeId::APP, || session.snapshot().pending_save) {
+            if !dom.in_scope(ScopeId::APP, || session.snapshot().is_pending()) {
                 break;
             }
         }

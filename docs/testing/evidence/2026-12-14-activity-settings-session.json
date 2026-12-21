@@ -1,0 +1,898 @@
+{
+  "date": "2026-12-14",
+  "localOnly": true,
+  "artifactRoot": "target/activity-settings-20261214",
+  "inputs": {
+    "base": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+    "pr85": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "upstreamMerge": "7c2dc3498ca41c8043ca9bcf7e69b0529253cd9d",
+    "start": "d1e88322ea018d93110f7fa9c9148b315767108e",
+    "previousBuild": "7e8c8b47b2a8fd617e43bb48296e475e85dc5fc9",
+    "code": "0a796d955bf5466c13795e8c45c55706afeef420",
+    "androidCollectorAndGrader": "c37fac668186a8d7735efd70c65d8f69275031fc",
+    "libVersions": {
+      "rust": "1.100.1",
+      "dx": "0.7.9",
+      "chrome": "158.0.8127.109",
+      "playwright": "1.64.1"
+    }
+  },
+  "ci": {
+    "apfs-workspace": {
+      "passed": 1423,
+      "failed": 0,
+      "ignored": 6
+    },
+    "app-page": {
+      "passed": 68,
+      "failed": 0,
+      "ignored": 0
+    },
+    "app-boundary": {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    "presentation-final": {
+      "passed": 118,
+      "failed": 0,
+      "ignored": 0
+    },
+    "mac": {
+      "passed": 172,
+      "failed": 0,
+      "ignored": 1,
+      "scope": "five rustc boundary groups"
+    },
+    "wasm-contract": {
+      "passed": 116,
+      "failed": 0,
+      "ignored": 0
+    },
+    "prior": {
+      "appSettings": 85,
+      "boundary": 23,
+      "settingsService": 6,
+      "presentation": 98
+    },
+    "commands": [
+      "baseline PASS 04:20:14",
+      "client PASS 04:37:37",
+      "linux-ui FAIL 1 04:41:17",
+      "wasm PASS 04:42:03",
+      "mac PASS 04:42:28",
+      "server PASS 04:42:42",
+      "mac-window PASS 04:43:07",
+      "tools PASS 04:43:21",
+      "pages PASS 04:43:34",
+      "extra-web PASS 04:44:43",
+      "android PASS 04:44:52",
+      "linux-ui FAIL 1 04:45:49",
+      "overlay PASS 04:45:55",
+      "wasm-contract PASS 04:46:05",
+      "linux PASS 04:46:50",
+      "apfs-workspace PASS 04:47:23",
+      "linux-window PASS 04:47:23",
+      "presentation-final PASS 04:47:24",
+      "replay PASS 04:48:45",
+      "startup PASS 04:48:48",
+      "android-ui FAIL 1 04:50:31",
+      "android-recheck PASS 04:53:31",
+      "web PASS 04:54:16",
+      "android-input-only FAIL 1 04:55:56",
+      "regrade PASS 04:56:20"
+    ],
+    "linux": [
+      "rssr-domain",
+      "rssr-application",
+      "rssr-presentation",
+      "rssr-api",
+      "rssr-infra",
+      "rssr-cli",
+      "rssr-web",
+      "rssr-app"
+    ],
+    "client": {
+      "result": "settings client OK, saved=80, draft=81, latest change retained after retry",
+      "tree": "f49deb8953b2a036f333733e433c4c2e213bf784c8abc9f18c07600778b6f6dd"
+    },
+    "differential": {
+      "seed": "0x2026121407",
+      "result": "traces=2048 steps=524288 loads=22823 saves=13755 failures=6594 pulls=19032 denied=37327 replays=31829 mismatches=0"
+    }
+  },
+  "matrix": {
+    "passed": {
+      "web": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "D01",
+        "D02",
+        "D03",
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "X01",
+        "X02",
+        "X03",
+        "E01",
+        "E02",
+        "E03",
+        "X04",
+        "X07",
+        "X05",
+        "X06"
+      ],
+      "pages": [
+        "P01"
+      ],
+      "macos": [
+        "P03",
+        "P04"
+      ],
+      "linux": [
+        "G01",
+        "G02"
+      ],
+      "android": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11"
+      ]
+    },
+    "total": 60,
+    "notRun": {
+      "Windows": [
+        "W01",
+        "W02",
+        "W03",
+        "W04"
+      ],
+      "physicalOrAssistive": [
+        "H03",
+        "H05",
+        "H01",
+        "H06",
+        "H02",
+        "H04"
+      ]
+    },
+    "reports": {
+      "web": {
+        "file": "graded/web.json",
+        "sha256": "9c6eb5ca91d5195b8b2e94408466fc3514cd4e511629aa125ad02ce16e52fd3d"
+      },
+      "pages": {
+        "file": "graded/pages.json",
+        "sha256": "1a5e30d9141b7d3efedca5fd237d7a6769314711ee2f5bdd4706062d92d886bc"
+      },
+      "macos": {
+        "file": "graded/macos.json",
+        "sha256": "eb71d38f9ca943d1dc7a380a91dce7529d658c9d0338d0a9c1b388985834f69d"
+      },
+      "linux": {
+        "file": "graded/linux.json",
+        "sha256": "b248fb74e3140f8c739795a1ab08767db0ebb701b1bb1b23e0da5edcdb818ff2"
+      },
+      "android": {
+        "file": "graded/android.json",
+        "sha256": "8eefe2ea6e9fea2b47a6bd5b86daea1b593df00490fba980c53a3216c19c566d"
+      }
+    }
+  },
+  "web": {
+    "sha256": {
+      "candidate/public/index.html": "5cc19b8a25d10b26c075805ae5774d200452546e09c91321cafc84805fed9ce3",
+      "candidate/public/assets/rssr-app-dxhc3ad4924c42b67a6.js": "616a46dd3fb1f9aa9f7df54c7e4a831ed20bcfc12f752191fd81258568649eb2",
+      "candidate/public/assets/rssr-app_bg-dxhfb3254ea6bdcacf.wasm": "5af15e67337ee87eea736839c70b6511cd3283473bdfeede4140877a813f720d",
+      "ci/release/rssr-web": "af1b35f702f572430a9052b7dad33f7aa2373f105c335e314853c3cda3110d9b",
+      "ci/release/browser_fixture_library": "804c244adb15412d72c0c4c0405cbca62a4eb87e6cca46c55c786a170b83cbd5"
+    },
+    "default": 419,
+    "amethyst-glass": 198,
+    "theme-matrix": 3,
+    "feed-smoke": 6,
+    "acceptance": {
+      "scenarios": 30,
+      "checks": 142,
+      "long": true
+    },
+    "nativePreparation": {
+      "matchedPrior": true,
+      "checks": [
+        "per-field-save-and-later-edit-1536",
+        "equal-value-save-retires-parse-feedback-1536",
+        "download-merges-per-field-and-retains-edit-feedback-1536",
+        "font-overflow-keeps-previous-edit-and-retires-file-1536",
+        "theme-utf8-bom-export-and-stale-file-1536",
+        "per-field-save-and-later-edit-390",
+        "equal-value-save-retires-parse-feedback-390",
+        "download-merges-per-field-and-retains-edit-feedback-390",
+        "font-overflow-keeps-previous-edit-and-retires-file-390",
+        "theme-utf8-bom-export-and-stale-file-390",
+        "remember-and-stop-webdav",
+        "webdav-upload-denied-and-retried",
+        "webdav-conflict-and-explicit-resolution"
+      ],
+      "patches": [
+        {
+          "entries_page_size": 100
+        },
+        {
+          "refresh_interval_minutes": 75
+        },
+        {},
+        {
+          "entries_page_size": 80
+        },
+        {
+          "reader_font_scale": 1.25
+        },
+        {
+          "custom_css": "/* 中文 🦀 */\r\nbody { --pr40-color: #123456; }"
+        },
+        {
+          "custom_css": "/* latest */"
+        },
+        {
+          "entries_page_size": 100
+        },
+        {
+          "refresh_interval_minutes": 75
+        },
+        {},
+        {
+          "entries_page_size": 80
+        },
+        {
+          "reader_font_scale": 1.25
+        },
+        {
+          "custom_css": "/* 中文 🦀 */\r\nbody { --pr40-color: #123456; }"
+        },
+        {
+          "custom_css": "/* latest */"
+        },
+        {
+          "entries_page_size": 81
+        },
+        {
+          "refresh_interval_minutes": 91
+        }
+      ],
+      "oldSha256": "8eaf3df37b38b99d42bc1a9515ea8bf80ecc31cbae0d38d22984f1d9458d8ca3",
+      "newSha256": "96a5c1124558a5c2e1b2c0b5e011ff99e1457daa11b1233ade308c9bea4bdc40"
+    },
+    "receipts390": {
+      "status": "passed",
+      "width": 390,
+      "checks": [
+        {
+          "name": "rejected",
+          "tone": "error",
+          "message": "保存设置失败：文章页每页数量必须在 1 到 200 之间 草稿已保留，可修改后重试。",
+          "stored": 8,
+          "value": 201,
+          "dirty": true
+        },
+        {
+          "name": "unconfirmed",
+          "tone": "unknown",
+          "message": "保存设置：与服务器的连接中断，这次操作的结果未知，请刷新查看 草稿已保留，可修改后重试。",
+          "stored": 80,
+          "value": 81,
+          "dirty": true
+        },
+        {
+          "name": "explicit-retry",
+          "tone": "info",
+          "message": "设置已保存。",
+          "stored": 81,
+          "value": 81,
+          "dirty": false
+        }
+      ],
+      "patches": [
+        {
+          "entries_page_size": 201
+        },
+        {
+          "entries_page_size": 80
+        },
+        {
+          "entries_page_size": 81
+        }
+      ],
+      "pageErrors": [],
+      "reopened": 81
+    },
+    "receipts1536": {
+      "status": "passed",
+      "width": 1536,
+      "checks": [
+        {
+          "name": "rejected",
+          "tone": "error",
+          "message": "保存设置失败：文章页每页数量必须在 1 到 200 之间 草稿已保留，可修改后重试。",
+          "stored": 8,
+          "value": 201,
+          "dirty": true
+        },
+        {
+          "name": "unconfirmed",
+          "tone": "unknown",
+          "message": "保存设置：与服务器的连接中断，这次操作的结果未知，请刷新查看 草稿已保留，可修改后重试。",
+          "stored": 80,
+          "value": 81,
+          "dirty": true
+        },
+        {
+          "name": "explicit-retry",
+          "tone": "info",
+          "message": "设置已保存。",
+          "stored": 81,
+          "value": 81,
+          "dirty": false
+        }
+      ],
+      "patches": [
+        {
+          "entries_page_size": 201
+        },
+        {
+          "entries_page_size": 80
+        },
+        {
+          "entries_page_size": 81
+        }
+      ],
+      "pageErrors": [],
+      "reopened": 81
+    }
+  },
+  "mac": {
+    "status": "passed",
+    "sha256": "e38cf5bcc03993ab7eb1805ac7900034f936da4d07bdb331aaaca5e40acf11a2",
+    "steps": [
+      {
+        "step": "initial",
+        "value": "50",
+        "expectedText": "没有未保存修改",
+        "stored": 50
+      },
+      {
+        "step": "focus-201",
+        "value": "50",
+        "expectedText": null,
+        "stored": 50
+      },
+      {
+        "step": "edited",
+        "value": "201",
+        "expectedText": "有未保存修改",
+        "stored": 50
+      },
+      {
+        "step": "denied",
+        "value": "201",
+        "expectedText": "草稿已保留",
+        "stored": 50
+      },
+      {
+        "step": "focus-81",
+        "value": "201",
+        "expectedText": null,
+        "stored": 50
+      },
+      {
+        "step": "changed",
+        "value": "81",
+        "expectedText": "有未保存修改",
+        "stored": 50
+      },
+      {
+        "step": "focus-",
+        "value": "81",
+        "expectedText": null,
+        "stored": 50
+      },
+      {
+        "step": "empty",
+        "value": null,
+        "expectedText": "保存时会沿用上一次的有效值",
+        "stored": 50
+      },
+      {
+        "step": "saved",
+        "value": "81",
+        "expectedText": "设置已保存",
+        "stored": 81
+      },
+      {
+        "step": "reopened",
+        "value": "81",
+        "expectedText": "没有未保存修改",
+        "stored": 81
+      },
+      {
+        "step": "focus-0",
+        "value": "81",
+        "expectedText": null,
+        "stored": 81
+      },
+      {
+        "step": "zero",
+        "value": "0",
+        "expectedText": "有未保存修改",
+        "stored": 81
+      },
+      {
+        "step": "normalized",
+        "value": "100",
+        "expectedText": "已回退为默认值",
+        "stored": 100
+      }
+    ],
+    "windowId": "w-128355",
+    "snapshots": {
+      "settings-entry": "97e7887d620ba8db3d2fecc97602681cd4150ebf8ae7d9a5bf104dfc079e3157",
+      "theme-save": "ece71dbd3259eae8f6ac3a9d14c168afc2c98ddb5adc1a935dc8b42801937b3b",
+      "home": "4caee2b663e2d99c472855557f7123718b9f172bac9a928ff124fdb5631b92fe",
+      "settings-again": "9f3627bec09a145f1d61206ec228734aafb9e2a9dd06558cf2c31627559029c8"
+    },
+    "isolated": true
+  },
+  "linux": "ee1626c44242205ed325ba42e38c1529037b783328c9ba032e806d406affab4a",
+  "pages": {
+    "feeds": 2,
+    "articles": 6,
+    "wasmSha256": "b4a5b762ac583bcbdbcb6e113faca38fcc5d7f4e513642446f466a9edc57e036",
+    "indexSha256": "9617266bbecc9b03cc48123c300afbc70786f625c4740efc59ce891a1c8611c7",
+    "status": "pass"
+  },
+  "android": {
+    "device": "Android 15 api 35 default arm64-v8a emulator Pixel 5, 1080x2340 440dpi, LatinIME, WebView 124.0.6367.219",
+    "oldLibmain": "e76a43d6f6ca86f8e382ffbcb99a70ecf1cfeb071d787c8ed6bf46e72ecc7f08",
+    "interventionLibmain": "e76a43d6f6ca86f8e382ffbcb99a70ecf1cfeb071d787c8ed6bf46e72ecc7f08",
+    "package": {
+      "commit": "0a796d955bf5466c13795e8c45c55706afeef420",
+      "release": {
+        "apk": "a7ca1c97c0bd34c9b8604de8af6508f437b5c74b066b8e4d6abdd543a017a91b",
+        "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+      },
+      "package": "io.github.develata.rssreader.backpolicytest",
+      "abi": "arm64-v8a",
+      "apk": "3ccbf9082cc032c97d2e985607feff37317412ac3bc54d345d3eeb216d0b66c7",
+      "lock": "b3ce7f1e2fb3cbbeb17444e41d203fce75f7ad419ef9055e9718b09fc3dc2b2b",
+      "libmain": "ee2526a40dfa319e439a0228091bb9b89c9e36fd5ca25e4b8151f13a6a734892"
+    },
+    "mask": {
+      "before": "0x400005a0",
+      "after": "0xc00005a0"
+    },
+    "original": {
+      "apk": "90d1521147d45525117a47fbb8c886ea4966cc0ab7d8986035f9cbd0f2f1f019",
+      "events": [
+        [
+          "no-change",
+          "2341",
+          "2341",
+          true
+        ],
+        [
+          "enable",
+          "2341",
+          null,
+          false
+        ],
+        [
+          "disable",
+          "2520",
+          null,
+          false
+        ]
+      ]
+    },
+    "release-base": {
+      "apk": "574718756b5a690a84e28fb3d17b49d7d710bc8a72f8e4bd5e1c4df022484570",
+      "events": [
+        [
+          "no-change",
+          "2720",
+          "2720",
+          true
+        ],
+        [
+          "enable",
+          "2720",
+          null,
+          false
+        ],
+        [
+          "disable",
+          "2871",
+          null,
+          false
+        ]
+      ]
+    },
+    "experiment-probe2": {
+      "apk": "3cee794177f0e22aab511b22e354c6ae39e062b42c06c27b55b4f0862f6d0ba4",
+      "events": [
+        [
+          "no-change",
+          "3264",
+          "3264",
+          true
+        ],
+        [
+          "enable",
+          "3264",
+          "3264",
+          true
+        ],
+        [
+          "disable",
+          "3264",
+          "3264",
+          true
+        ]
+      ]
+    },
+    "experiment-release": {
+      "apk": "b363f7a54be222c4a30d06641f6950c25433eb83b56752deadbf7332f42b7740",
+      "events": [
+        [
+          "no-change",
+          "3504",
+          "3504",
+          true
+        ],
+        [
+          "enable",
+          "3504",
+          "3504",
+          true
+        ],
+        [
+          "disable",
+          "3504",
+          "3504",
+          true
+        ]
+      ]
+    },
+    "final-host": {
+      "apk": "3ccbf9082cc032c97d2e985607feff37317412ac3bc54d345d3eeb216d0b66c7",
+      "events": [
+        [
+          "no-change",
+          "4726",
+          "4726",
+          true
+        ],
+        [
+          "enable",
+          "4726",
+          "4726",
+          true
+        ],
+        [
+          "disable",
+          "4726",
+          "4726",
+          true
+        ]
+      ]
+    },
+    "final-release": {
+      "apk": "a7ca1c97c0bd34c9b8604de8af6508f437b5c74b066b8e4d6abdd543a017a91b",
+      "events": [
+        [
+          "no-change",
+          "4974",
+          "4974",
+          true
+        ],
+        [
+          "enable",
+          "4974",
+          "4974",
+          true
+        ],
+        [
+          "disable",
+          "4974",
+          "4974",
+          true
+        ]
+      ]
+    },
+    "coldStarts": [
+      {
+        "run": "1",
+        "pid": "2365"
+      },
+      {
+        "run": "2",
+        "pid": "2344"
+      },
+      {
+        "run": "3",
+        "pid": "2368"
+      }
+    ],
+    "input": {
+      "overlay": "com.android.theme.font.notoserifsource",
+      "pid": 2313,
+      "activity": "dc3028d",
+      "sequences": [
+        4,
+        6,
+        7
+      ],
+      "initialNav": "search",
+      "initialValue": "73",
+      "edits": [
+        {
+          "enabled": true,
+          "retained": "73",
+          "updated": "74"
+        },
+        {
+          "enabled": false,
+          "retained": "74",
+          "updated": "75"
+        }
+      ],
+      "status": "passed"
+    },
+    "b08": [
+      {
+        "run": "native",
+        "pid": 2782,
+        "article": "reader:100",
+        "touch": [
+          196.5454864501953,
+          365.1988830566406
+        ],
+        "traceSha256": "60072d5054d81978dbeb31049cfc5811b4311cdbd6bfa47430268e3c37ff0b69",
+        "timelineMsFocusBars": [
+          [
+            0,
+            "start",
+            "INPUT",
+            "visible"
+          ],
+          [
+            28.6,
+            "escape",
+            "INPUT",
+            "visible"
+          ],
+          [
+            32.9,
+            "focusout",
+            "BODY",
+            "visible"
+          ],
+          [
+            33.4,
+            "focusin",
+            "toggle-search",
+            "visible"
+          ],
+          [
+            65.8,
+            "scroll",
+            "toggle-search",
+            "visible"
+          ],
+          [
+            139.9,
+            "scroll",
+            "toggle-search",
+            "visible"
+          ],
+          [
+            275.4,
+            "pointerdown",
+            "toggle-search",
+            "visible"
+          ],
+          [
+            299,
+            "pointerup",
+            "toggle-search",
+            "visible"
+          ],
+          [
+            300.3,
+            "focusout",
+            "BODY",
+            "visible"
+          ],
+          [
+            300.7,
+            "focusin",
+            "reader-shortcut-scope",
+            "visible"
+          ],
+          [
+            301.4,
+            "click",
+            "reader-shortcut-scope",
+            "visible"
+          ],
+          [
+            306.3,
+            "selectionchange",
+            "reader-shortcut-scope",
+            "visible"
+          ],
+          [
+            587,
+            "data-reader-controls",
+            "reader-shortcut-scope",
+            "hidden"
+          ],
+          [
+            953.6,
+            "end",
+            "reader-shortcut-scope",
+            "hidden"
+          ]
+        ]
+      },
+      {
+        "run": "recheck",
+        "pid": 2684,
+        "article": "reader:100",
+        "touch": [
+          196.5454864501953,
+          365.1988830566406
+        ],
+        "traceSha256": "5e66b4778068233a086ecb55c710d56b5ad98a759da7f252e23577c0731e3879",
+        "timelineMsFocusBars": [
+          [
+            0,
+            "start",
+            "INPUT",
+            "visible"
+          ],
+          [
+            14.2,
+            "escape",
+            "INPUT",
+            "visible"
+          ],
+          [
+            16.7,
+            "focusout",
+            "BODY",
+            "visible"
+          ],
+          [
+            16.9,
+            "focusin",
+            "toggle-search",
+            "visible"
+          ],
+          [
+            18,
+            "scroll",
+            "toggle-search",
+            "visible"
+          ],
+          [
+            114.8,
+            "scroll",
+            "toggle-search",
+            "visible"
+          ],
+          [
+            137.7,
+            "pointerdown",
+            "toggle-search",
+            "visible"
+          ],
+          [
+            147.9,
+            "pointerup",
+            "toggle-search",
+            "visible"
+          ],
+          [
+            149.6,
+            "focusout",
+            "BODY",
+            "visible"
+          ],
+          [
+            150.2,
+            "focusin",
+            "reader-shortcut-scope",
+            "visible"
+          ],
+          [
+            150.7,
+            "click",
+            "reader-shortcut-scope",
+            "visible"
+          ],
+          [
+            153.2,
+            "selectionchange",
+            "reader-shortcut-scope",
+            "visible"
+          ],
+          [
+            434.2,
+            "data-reader-controls",
+            "reader-shortcut-scope",
+            "hidden"
+          ],
+          [
+            506.4,
+            "end",
+            "reader-shortcut-scope",
+            "hidden"
+          ]
+        ]
+      }
+    ],
+    "sourceInputs": {
+      "input": "android/input-only",
+      "otherSuites": "android/recheck",
+      "release": "temporarily signed, non-debuggable"
+    }
+  },
+  "localSha256": {
+    "overlay.py": "243b334bb8a1e3239d05e2c96f24ad0ba562539e50a4c856cfad396afbbd06c2",
+    "apk-masks.txt": "35d02c2c30c73f7a52558058c07b01b48bb51593c89debd24ccb698358452fba",
+    "save-receipts.cjs": "7d1245cc8587537c2c30273178d893d27d1952dc6f6ba37d8cbe582da46ecb8d",
+    "mac-number-focus.py": "68b6f05db537fcc5059d1c23bd4092a0691072d441eb9af7eecd1bb0140c5ff3",
+    "replay/src/main.rs": "1316527327a0646a98af40a68c0d92c4a452efc8a37dbc508130cb2feba17d84",
+    "client/src/main.rs": "2d982722a0e2ca9649aca12bc406d070e9fc76c43ea09cbb1b9860f1ab2c0ce7",
+    "ci/regrade.sh": "e3d185936ef0107e9caa7861b84ea7ae55d6ed85687135d09630b9408beb3c46",
+    "ci/regrade.log": "2e6ca0d8d041d99051c1a9f908e7d10a69207392e0f266aba9ad7a5af44c76cc",
+    "android/native/android/input/acceptance.json": "73eb71d077ef08980e118894761e1a1928b81c2ae9f8bf3990ed82c6af27a866",
+    "android/recheck/android/input/acceptance.json": "6cbf63b325a2c80a927ed78b1021f3a74b0e01a071fe4cb61512d931befa0b16",
+    "android/input-only/android/input/acceptance.json": "4a4946b0d49aa684a8425b1dd6db6200dfeeab286b256ef4f659b9cc79e4cb89"
+  },
+  "validators": {
+    "scripts/browser/android_asset_paths.cjs": "529f68d13e921eb502248016f53183dca346a3cbd2d89d4d5dd710083b95662d",
+    "scripts/android_ui_evidence.py": "b63280dbc2fe8114cd37ddcb426775be0115a007870ab3f4e2f4f9166b97a533",
+    "scripts/check_ui_feedback_matrix.py": "4f4b09519a11a25f1dd4749c85ac59ebc71ce89069385b5381ac77ddba8b4270"
+  }
+}

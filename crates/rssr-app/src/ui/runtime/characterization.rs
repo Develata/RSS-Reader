@@ -21,11 +21,11 @@ use rssr_infra::store::LibraryStore;
 use super::execute_ui_command;
 use crate::bootstrap::AppServices;
 use crate::pages::feeds_page::intent::FeedsPageIntent;
-use crate::ui::commands::{
+use crate::ui::UiIntent;
+use crate::ui::runtime::backend::test_host;
+use crate::ui::{
     EntriesCommand, FeedsCommand, ReaderCommand, SettingsCommand, ShellCommand, UiCommand,
 };
-use crate::ui::runtime::backend::test_host;
-use crate::ui::snapshot::UiIntent;
 
 /// A 1×1 PNG.
 const PIXEL_PNG: &[u8] = &[
@@ -340,6 +340,7 @@ struct Transcript {
     text: String,
     /// Configuration fingerprints in order of first appearance.
     fingerprints: Vec<String>,
+    revisions: Vec<String>,
 }
 
 impl Transcript {
@@ -347,7 +348,12 @@ impl Transcript {
         let intents = execute_ui_command(command).await;
         self.text.push_str(&format!("## {label}\n"));
         for intent in &intents {
-            let text = self.label_fingerprints(&format!("{intent:?}"));
+            let text = Self::label_fingerprints(
+                &mut self.fingerprints,
+                "ConfigFingerprint",
+                &format!("{intent:?}"),
+            );
+            let text = Self::label_fingerprints(&mut self.revisions, "FeedRevision", &text);
             self.text.push_str(&normalise(&text, self.port));
             self.text.push('\n');
         }
@@ -357,23 +363,23 @@ impl Transcript {
     /// Configuration fingerprints hash the feed addresses, which carry the test server's port:
     /// each distinct one is written as its order of first appearance, so the transcript still
     /// shows when the configuration changed.
-    fn label_fingerprints(&mut self, text: &str) -> String {
-        const PREFIX: &str = "ConfigFingerprint(\"";
+    fn label_fingerprints(seen: &mut Vec<String>, kind: &str, text: &str) -> String {
+        let prefix = format!("{kind}(\"");
         let mut out = String::with_capacity(text.len());
         let mut rest = text;
-        while let Some(at) = rest.find(PREFIX) {
-            let start = at + PREFIX.len();
+        while let Some(at) = rest.find(&prefix) {
+            let start = at + prefix.len();
             let end = start + rest[start..].find('"').expect("closing quote");
             let hash = &rest[start..end];
-            let number = match self.fingerprints.iter().position(|seen| seen == hash) {
+            let number = match seen.iter().position(|seen| seen == hash) {
                 Some(index) => index + 1,
                 None => {
-                    self.fingerprints.push(hash.to_owned());
-                    self.fingerprints.len()
+                    seen.push(hash.to_owned());
+                    seen.len()
                 }
             };
             out.push_str(&rest[..at]);
-            out.push_str(&format!("ConfigFingerprint(<{number}>)"));
+            out.push_str(&format!("{kind}(<{number}>)"));
             rest = &rest[end + "\")".len()..];
         }
         out.push_str(rest);
@@ -408,14 +414,64 @@ fn library() -> Arc<AppServices> {
     AppServices::over(store)
 }
 
+// The transcript's later config imports restore the all-entries startup view.
+// Keep a separate library where the last subscription still determines startup.
+#[tokio::test(flavor = "current_thread")]
+async fn a_remembered_subscription_keeps_its_id_through_the_host_route_mapping() {
+    use crate::router::AppRoute;
+    use rssr_presentation::navigation::Destination;
+
+    let server = Server::start();
+    let backend = library().backend();
+    backend.add_subscription(&server.url("/a.xml"), None).await.unwrap();
+    backend.add_subscription(&server.url("/b.xml"), None).await.unwrap();
+    let feed_id = backend
+        .load_feeds_snapshot()
+        .await
+        .unwrap()
+        .feeds
+        .iter()
+        .map(|feed| feed.id)
+        .max()
+        .unwrap();
+    assert!(feed_id > 1);
+    backend.remember_opened_feed(feed_id).await.unwrap();
+    backend
+        .update_settings(SettingsPatch {
+            startup_view: Some(StartupView::LastFeed),
+            ..SettingsPatch::default()
+        })
+        .await
+        .unwrap();
+
+    let _host = test_host::install(backend);
+    let result = execute_ui_command(UiCommand::Shell(ShellCommand::ResolveStartupRoute)).await;
+    let [UiIntent::StartupRouteResolved(destination)] = &result[..] else {
+        panic!("expected only the startup destination")
+    };
+    assert_eq!(*destination, Destination::FeedEntries { feed_id });
+    assert_eq!(AppRoute::from(*destination), AppRoute::FeedEntriesPage { feed_id });
+}
+
 #[tokio::test(flavor = "current_thread")]
 async fn ui_commands_produce_the_recorded_intents() {
     let server = Server::start();
-    let mut transcript =
-        Transcript { port: server.port, text: String::new(), fingerprints: Vec::new() };
-    let _host = test_host::install(library().backend());
+    let mut transcript = Transcript {
+        port: server.port,
+        text: String::new(),
+        fingerprints: Vec::new(),
+        revisions: Vec::new(),
+    };
+    let backend = library().backend();
+    let _host = test_host::install(backend.clone());
 
     let feeds = |command| UiCommand::Feeds(command);
+    use rssr_presentation::subscriptions::exchange::{Decision, Exchange, Format};
+    let exchange = |task| feeds(FeedsCommand::Exchange(task));
+    let submit = |decision| match decision {
+        Decision::Run(task) => exchange(task),
+        other => panic!("expected accepted transfer, got {other:?}"),
+    };
     let entries = |command| UiCommand::Entries(command);
     let reader = |command| UiCommand::Reader(command);
     let settings = |command| UiCommand::Settings(command);
@@ -562,6 +618,7 @@ async fn ui_commands_produce_the_recorded_intents() {
             "save feed editor",
             feeds(FeedsCommand::SaveEdit {
                 edit: rssr_domain::FeedEditRequest {
+                    expected: backend.feed_edit_details(1).await.unwrap().revision,
                     feed_id: 1,
                     url: server.url("/a.xml"),
                     custom_title: Some("Edited source".into()),
@@ -628,7 +685,9 @@ async fn ui_commands_produce_the_recorded_intents() {
         .await;
     transcript.run("manual refresh", shell(ShellCommand::ManualRefresh)).await;
 
-    let exported = transcript.run("export config", feeds(FeedsCommand::ExportConfig)).await;
+    let exported = transcript
+        .run("export config", exchange(Exchange::default().export(Format::Config).unwrap()))
+        .await;
     let config = exported
         .into_iter()
         .find_map(|intent| match intent {
@@ -636,21 +695,30 @@ async fn ui_commands_produce_the_recorded_intents() {
             _ => None,
         })
         .expect("exported config");
-    transcript.run("export opml", feeds(FeedsCommand::ExportOpml)).await;
+    transcript
+        .run("export opml", exchange(Exchange::default().export(Format::Opml).unwrap()))
+        .await;
     let opml = format!(
         "<?xml version=\"1.0\"?><opml version=\"2.0\"><head><title>t</title></head><body>\
          <outline type=\"rss\" text=\"Extra\" xmlUrl=\"{}\"/></body></opml>",
         server.url("/extra.xml")
     );
-    transcript.run("import opml", feeds(FeedsCommand::ImportOpml { raw: opml })).await;
-    transcript
-        .run("import opml, broken", feeds(FeedsCommand::ImportOpml { raw: "<opml".into() }))
-        .await;
+    let import_opml = |text| {
+        let mut state = Exchange::default();
+        state.change_text(Format::Opml, text);
+        exchange(state.import_opml().unwrap())
+    };
+    transcript.run("import opml", import_opml(opml)).await;
+    transcript.run("import opml, broken", import_opml("<opml".into())).await;
     let config_before_settings = config.clone();
     let shown = transcript.run("feeds snapshot before import", feeds(FeedsCommand::LoadSnapshot));
     let expected = shown_fingerprint(&shown.await);
     let import = |raw: String, expected: &rssr_domain::ConfigFingerprint| {
-        feeds(FeedsCommand::ImportConfig { raw, expected: expected.clone() })
+        let mut state = Exchange::default();
+        state.show_snapshot(expected.clone());
+        state.change_text(Format::Config, raw);
+        assert_eq!(state.import_config(), Decision::Confirm);
+        submit(state.import_config())
     };
     transcript.run("import config", import(config.clone(), &expected)).await;
     transcript.run("import config, broken", import("{".into(), &expected)).await;
@@ -741,10 +809,12 @@ async fn ui_commands_produce_the_recorded_intents() {
 
     transcript.run("startup route, last feed", shell(ShellCommand::ResolveStartupRoute)).await;
     transcript
-        .run(
-            "remove feed 2",
-            feeds(FeedsCommand::RemoveFeed { feed_id: 2, feed_title: "Feed B".into() }),
-        )
+        .run("remove feed 2", {
+            let mut state = Exchange::default();
+            let revision = backend.feed_edit_details(2).await.unwrap().revision;
+            assert_eq!(state.remove(2, "Feed B", revision.clone()), Decision::Confirm);
+            submit(state.remove(2, "Feed B", revision))
+        })
         .await;
     // Removing purges the entries: re-adding brings them back unread (they were marked read).
     transcript

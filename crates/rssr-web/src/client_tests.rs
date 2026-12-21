@@ -158,6 +158,7 @@ async fn every_operation_through_the_client_answers_what_the_backend_answers() {
     let details = client.feed_edit_details(feed_a).await.unwrap();
     same(&details, direct.feed_edit_details(feed_a).await.unwrap(), "feed edit details");
     let edit = rssr_domain::FeedEditRequest {
+        expected: details.revision,
         feed_id: feed_a,
         url: details.url,
         custom_title: Some("My source".into()),
@@ -237,8 +238,9 @@ async fn every_operation_through_the_client_answers_what_the_backend_answers() {
         "opml import",
     );
 
-    client.remove_feed(feed_a).await.unwrap();
-    direct.remove_feed(feed_a).await.unwrap();
+    let revision = client.feed_edit_details(feed_a).await.unwrap().revision;
+    client.remove_feed(feed_a, revision.clone()).await.unwrap();
+    direct.remove_feed(feed_a, revision).await.unwrap();
     same(
         client.load_feeds_snapshot().await.unwrap(),
         direct.load_feeds_snapshot().await.unwrap(),
@@ -570,9 +572,13 @@ impl Backend for Observed {
         self.library.refresh_feed(feed_id).await
     }
 
-    async fn remove_feed(&self, feed_id: i64) -> rssr_api::Result<()> {
+    async fn remove_feed(
+        &self,
+        feed_id: i64,
+        expected: rssr_domain::FeedRevision,
+    ) -> rssr_api::Result<()> {
         self.note("remove_feed");
-        self.library.remove_feed(feed_id).await
+        self.library.remove_feed(feed_id, expected).await
     }
 
     async fn export_config_json(&self) -> rssr_api::Result<String> {

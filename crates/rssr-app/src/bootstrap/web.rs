@@ -16,7 +16,6 @@ pub(crate) fn install_history_capture() {
 }
 
 use rssr_api::Backend;
-pub use rssr_domain::EntryNavigation as ReaderNavigation;
 use tokio::sync::OnceCell;
 
 static APP_SERVICES: OnceCell<Arc<AppServices>> = OnceCell::const_new();

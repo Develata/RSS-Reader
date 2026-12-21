@@ -1,267 +1,144 @@
 use std::future::Future;
 
 use dioxus::prelude::*;
-
-use super::state::SettingsPageSyncState;
-use crate::pages::settings_page::intent::SettingsPageIntent;
-use crate::ui::{AppShellState, SettingsCommand, UiCommand, UiIntent, run_ui_command};
-use crate::{
-    pages::settings_page::session::SettingsPageSession,
-    status::{set_status_error, set_status_info},
+use rssr_presentation::settings::webdav::{
+    Card, Direction, Edit, FOLLOW_INTERVAL, FollowTicket, ProfileResult, ProfileTicket, Transfer,
 };
 
-/// How often the open page reads a synchronization in progress again.
-const SYNC_FOLLOW_INTERVAL: std::time::Duration = std::time::Duration::from_secs(2);
+use super::adapter;
+use crate::{
+    pages::settings_page::session::SettingsPageSession,
+    ui::{AppShellState, SettingsCommand, UiCommand, UiIntent, run_ui_command},
+};
 
-/// WebDAV upload and download: jobs of the app (C4b item 3). They run in the shell's task, so
-/// leaving the page does not stop the wait; their results reach this page instance only, while it
-/// is open, else the shell shows them; the settings a download stored apply either way, and its
-/// end re-reads every page.
+/// The shell owns accepted transfers. Profile requests and timers are scoped
+/// to this mount, and never hold a signal borrow across an await.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct SettingsPageSyncSession {
-    state: Signal<SettingsPageSyncState>,
     page: SettingsPageSession,
     shell: AppShellState,
 }
 
 impl SettingsPageSyncSession {
-    pub(crate) fn new(
-        state: Signal<SettingsPageSyncState>,
-        page: SettingsPageSession,
-        shell: AppShellState,
-    ) -> Self {
-        Self { state, page, shell }
+    pub(crate) fn new(page: SettingsPageSession, shell: AppShellState) -> Self {
+        Self { page, shell }
     }
 
-    pub(crate) fn snapshot(self) -> SettingsPageSyncState {
-        (self.state)()
+    /// Subscribe just the card and borrow inputs only while painting. Cloning
+    /// the settings facade for unrelated controls never copies the password.
+    pub(crate) fn with_card<T>(self, render: impl FnOnce(&Card) -> T) -> T {
+        render(self.page.rules.read().webdav())
     }
 
-    pub(crate) fn set_endpoint(mut self, endpoint: String) {
-        self.state.with_mut(|state| state.set_endpoint(endpoint));
-    }
-
-    pub(crate) fn set_username(mut self, username: String) {
-        self.state.with_mut(|state| state.set_username(username));
-    }
-
-    pub(crate) fn set_password(mut self, password: String) {
-        self.state.with_mut(|state| state.set_password(password));
-    }
-
-    pub(crate) fn toggle_password_visible(mut self) {
-        self.state.with_mut(|state| state.password_visible = !state.password_visible);
-    }
-
-    /// Where the transfer goes; shown as the page's error when the credentials are incomplete.
-    fn target_or_report(self) -> Option<rssr_application::RemoteTarget> {
-        match self.snapshot().target() {
-            Ok(target) => Some(target),
-            Err(message) => {
-                set_status_error(
-                    self.page.status_signal(),
-                    self.page.status_tone_signal(),
-                    message,
-                );
-                None
-            }
-        }
+    pub(crate) fn edit(mut self, edit: Edit) {
+        self.page.rules.write().edit_webdav(edit);
     }
 
     pub(crate) fn push(self) {
-        self.push_with(run_ui_command);
-    }
-
-    pub(super) fn push_with<F: Future<Output = Vec<UiIntent>> + 'static>(
-        mut self,
-        execute: impl FnOnce(UiCommand) -> F,
-    ) {
-        let Some(target) = self.target_or_report() else {
-            return;
-        };
-        self.state.with_mut(|state| state.clear_pending_remote_pull());
-        let pushing = execute(UiCommand::Settings(SettingsCommand::PushConfig { target }));
-        self.shell.spawn_in_shell(async move {
-            let intents = pushing.await;
-            self.finish(intents, false);
-        });
+        self.transfer_with(Direction::Upload, run_ui_command);
     }
 
     pub(crate) fn pull(self) {
-        self.pull_with(run_ui_command);
+        self.transfer_with(Direction::Download, run_ui_command);
     }
 
-    pub(super) fn pull_with<F: Future<Output = Vec<UiIntent>> + 'static>(
+    fn transfer_with<F: Future<Output = Vec<UiIntent>> + 'static>(
         mut self,
+        direction: Direction,
         execute: impl FnOnce(UiCommand) -> F,
     ) {
-        let Some(target) = self.target_or_report() else {
-            return;
-        };
-        let confirmation_required = {
-            let mut confirmation_required = false;
-            self.state.with_mut(|state| {
-                confirmation_required = state.request_remote_pull_confirmation();
-            });
-            confirmation_required
-        };
-
-        if confirmation_required {
-            set_status_info(
-                self.page.status_signal(),
-                self.page.status_tone_signal(),
-                crate::ui::remote_sync_text::DOWNLOAD_CONFIRMATION,
-            );
-            return;
-        }
-
-        // A pull replaces the stored settings: it waits for a save in flight, like a save waits
-        // for it (the confirmation stays, so the next click pulls).
-        if !self.page.begin_write() {
-            set_status_info(
-                self.page.status_signal(),
-                self.page.status_tone_signal(),
-                "设置仍在保存，完成后再从 WebDAV 下载配置。",
-            );
-            return;
-        }
-        self.page.invalidate_theme_import();
-        self.state.with_mut(|state| state.clear_pending_remote_pull());
-        let pulling = execute(UiCommand::Settings(SettingsCommand::PullConfig { target }));
-        self.shell.spawn_in_shell(async move {
-            let intents = pulling.await;
-            self.finish(intents, true);
-        });
-    }
-
-    /// Reads automatic synchronization's state (at start, on every re-read, after a save of
-    /// the settings, and again while a synchronization is in progress). Its answer applies only
-    /// if no write started since (independent review, finding 6).
-    pub(crate) fn load_remote_sync(mut self) {
-        let Some(ticket) = self.state.with_mut(|state| state.begin_profile_read()) else {
-            return;
-        };
-        let mut state = self.state;
-        let page = self.page;
-        spawn(async move {
-            let intents =
-                run_ui_command(UiCommand::Settings(SettingsCommand::LoadRemoteSync)).await;
-            if !page.is_open() {
+        let prepared = self.page.rules.write().begin_transfer(direction, adapter::resolve);
+        let Transfer { target, ticket } = match prepared {
+            Ok(transfer) => transfer,
+            Err(notice) => {
+                self.page.set_status(notice.message, notice.tone);
                 return;
             }
-            for intent in intents {
-                match intent {
-                    UiIntent::RemoteSyncLoaded(view) => {
-                        let applied =
-                            state.with_mut(|state| state.accept_profile_read(ticket, view));
-                        if applied {
-                            self.follow_sync_in_progress();
-                        }
-                    }
-                    // A stale read's failure is not shown either.
-                    other if state.peek().is_current_read(ticket) => {
-                        if let Some(intent) = other.into_settings_page_intent() {
-                            page.dispatch(intent);
-                        }
-                    }
-                    _ => {}
-                }
+        };
+        let command = match direction {
+            Direction::Upload => SettingsCommand::PushConfig { target },
+            Direction::Download => SettingsCommand::PullConfig { target },
+        };
+        let task = execute(UiCommand::Settings(command));
+        self.shell.spawn_in_shell(async move {
+            let intents = task.await.into_iter().filter_map(UiIntent::into_settings_page_intent);
+            self.shell.reread_now();
+            if let Some((message, tone)) = self.page.finish_transfer(ticket, intents) {
+                self.shell.report_job(message, tone);
             }
         });
     }
 
-    /// Remembers the endpoint typed on the page for automatic synchronization.
-    pub(crate) fn save_remote_sync(self) {
-        match self.snapshot().typed_endpoint() {
-            Ok(remote) => self.write_profile(SettingsCommand::SaveRemoteSync(remote)),
-            Err(message) => {
-                set_status_error(self.page.status_signal(), self.page.status_tone_signal(), message)
-            }
+    pub(crate) fn load_remote_sync(mut self) {
+        let ticket = self.page.rules.write().begin_profile_read();
+        if let Some(ticket) = ticket {
+            self.run_profile(ticket, SettingsCommand::LoadRemoteSync);
         }
     }
 
-    /// Forgets the saved endpoint and its credentials.
+    pub(crate) fn save_remote_sync(self) {
+        let target = adapter::typed_endpoint(self.page.rules.peek().webdav().input());
+        match target {
+            Ok(remote) => self.write_profile(SettingsCommand::SaveRemoteSync(remote)),
+            Err(message) => self.page.set_status(message, "error"),
+        }
+    }
+
     pub(crate) fn clear_remote_sync(self) {
         self.write_profile(SettingsCommand::ClearRemoteSync);
     }
 
-    /// Saving or forgetting the endpoint: one at a time; its view is the card's from then on.
     fn write_profile(mut self, command: SettingsCommand) {
-        if !self.state.with_mut(|state| state.begin_profile_write()) {
-            set_status_info(
-                self.page.status_signal(),
-                self.page.status_tone_signal(),
-                "上一次 WebDAV 自动同步设置仍在处理，完成后再试。",
-            );
-            return;
+        let ticket = self.page.rules.write().begin_profile_write();
+        match ticket {
+            Ok(ticket) => self.run_profile(ticket, command),
+            Err(notice) => self.page.set_status(notice.message, notice.tone),
         }
-        let mut state = self.state;
-        let page = self.page;
+    }
+
+    fn run_profile(self, ticket: ProfileTicket, command: SettingsCommand) {
         spawn(async move {
             let intents = run_ui_command(UiCommand::Settings(command)).await;
-            let mut view = None;
-            let mut rest = Vec::new();
-            for intent in intents {
-                match intent {
-                    UiIntent::RemoteSyncLoaded(loaded) => view = Some(loaded),
-                    other => rest.extend(other.into_settings_page_intent()),
-                }
-            }
-            state.with_mut(|state| state.finish_profile_write(view));
-            if !page.is_open() {
-                return;
-            }
-            for intent in rest {
-                page.dispatch(intent);
-            }
-            self.follow_sync_in_progress();
+            self.receive_profile(ticket, intents);
         });
     }
 
-    /// While a synchronization is scheduled or running, reads its state again shortly, so its
-    /// result reaches the open page (independent review, finding 7).
-    fn follow_sync_in_progress(mut self) {
-        if !self.state.with_mut(|state| state.begin_following()) {
+    fn receive_profile(mut self, ticket: ProfileTicket, intents: Vec<UiIntent>) {
+        if !self.page.is_open() {
             return;
         }
-        let page = self.page;
-        let mut state = self.state;
-        spawn(async move {
-            crate::ui::shell_browser::sleep(SYNC_FOLLOW_INTERVAL).await;
-            state.with_mut(|state| state.following = false);
-            if page.is_open() {
-                self.load_remote_sync();
-            }
-        });
-    }
-
-    /// A job's end: the page re-reads; the results go to this page instance while it is open,
-    /// else the settings a download stored still apply and the shell shows the status.
-    fn finish(self, intents: Vec<UiIntent>, pull: bool) {
-        self.shell.reread_now();
-        let intents = intents.into_iter().filter_map(UiIntent::into_settings_page_intent);
-        if self.page.is_open() {
-            for intent in intents {
-                self.page.dispatch(intent);
-            }
-            if pull {
-                self.page.end_write();
-            }
-            return;
-        }
-        let mut notice = None;
+        let mut view = None;
+        let mut status = None;
         for intent in intents {
             match intent {
-                SettingsPageIntent::SettingsLoaded(settings) => self.page.store_theme(settings),
-                SettingsPageIntent::SetStatus { message, tone } => notice = Some((message, tone)),
-                SettingsPageIntent::Failed(failure) => {
-                    notice = Some((failure.message(), failure.tone().to_string()))
+                UiIntent::RemoteSyncLoaded(loaded) => view = Some(adapter::summary(loaded)),
+                other => {
+                    if let Some(intent) = other.into_settings_page_intent() {
+                        status = Some(intent);
+                    }
                 }
             }
         }
-        if let Some((message, tone)) = notice {
-            self.shell.report_job(message, tone);
+        let result = self.page.rules.write().finish_profile(ticket, view);
+        let ProfileResult::Applied { follow } = result else { return };
+        if let Some(intent) = status {
+            self.page.dispatch(intent);
         }
+        if let Some(ticket) = follow {
+            self.follow(ticket);
+        }
+    }
+
+    fn follow(mut self, ticket: FollowTicket) {
+        spawn(async move {
+            crate::ui::shell_browser::sleep(FOLLOW_INTERVAL).await;
+            if self.page.is_open() {
+                let read = self.page.rules.write().follow_profile(ticket);
+                if let Some(read) = read {
+                    self.run_profile(read, SettingsCommand::LoadRemoteSync);
+                }
+            }
+        });
     }
 }
 
@@ -272,6 +149,7 @@ mod tests {
     use tokio::sync::oneshot;
 
     use super::*;
+    use crate::pages::settings_page::intent::SettingsPageIntent;
     use crate::theme::{ThemeController, use_theme_controller};
     use crate::ui::use_app_shell_state;
 
@@ -302,9 +180,8 @@ mod tests {
         let shell = use_context::<AppShellState>();
         let mut probe = use_context::<Probe>();
         let page = SettingsPageSession::new(theme);
-        let state = use_signal(SettingsPageSyncState::new);
         use_hook(|| {
-            let session = SettingsPageSyncSession::new(state, page, shell);
+            let session = SettingsPageSyncSession::new(page, shell);
             probe.page.set(Some((session, current_scope_id())));
         });
         rsx! {}
@@ -325,10 +202,10 @@ mod tests {
 
     /// Starts a confirmed download whose answer comes from `receiver`.
     fn start_pull(sync: SettingsPageSyncSession, receiver: oneshot::Receiver<Vec<UiIntent>>) {
-        sync.pull_with(|_| -> std::future::Ready<Vec<UiIntent>> {
+        sync.transfer_with(Direction::Download, |_| -> std::future::Ready<Vec<UiIntent>> {
             panic!("the first click asks to confirm")
         });
-        sync.pull_with(move |command| {
+        sync.transfer_with(Direction::Download, move |command| {
             assert!(matches!(command, UiCommand::Settings(SettingsCommand::PullConfig { .. })));
             async move { receiver.await.expect("the download's answer") }
         });
@@ -382,8 +259,78 @@ mod tests {
         dom.in_scope(scope, || {
             assert_eq!(sync.page.status(), "已从 WebDAV 下载并导入配置。");
             assert_eq!(sync.page.draft().theme, ThemeMode::Dark);
-            assert!(sync.page.begin_write(), "the download's write ended");
+            let mut page = sync.page;
+            assert!(page.rules.write().begin_pull().is_some(), "the download's write ended");
         });
         dom.in_scope(ScopeId::APP, || assert_eq!(shell.job_notice(), None));
+    }
+
+    #[test]
+    fn stale_profile_failures_are_silent_and_duplicates_cannot_unlock_a_new_write() {
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let probe = dom.in_scope(ScopeId::APP, consume_context::<Probe>);
+        let (mut sync, scope) = probe.page.peek().unwrap();
+        dom.in_scope(scope, || {
+            let failed = || {
+                vec![UiIntent::SettingsPage(SettingsPageIntent::Failed(crate::ui::failure::plain(
+                    "late",
+                )))]
+            };
+            let read = sync.page.rules.write().begin_profile_read().unwrap();
+            let write = sync.page.rules.write().begin_profile_write().unwrap();
+            sync.page.set_status("keep", "info");
+            sync.receive_profile(read, failed());
+            assert_eq!(sync.page.status(), "keep");
+            sync.receive_profile(write.clone(), failed());
+            assert!(sync.page.status().contains("late"));
+            assert_eq!(sync.page.status_tone(), "error");
+            let next = sync.page.rules.write().begin_profile_write().unwrap();
+            sync.page.set_status("next", "info");
+            sync.receive_profile(write, failed());
+            assert_eq!(sync.page.status(), "next");
+            assert!(sync.page.rules.write().begin_profile_read().is_none());
+            sync.receive_profile(next, Vec::new());
+            assert!(sync.page.rules.write().begin_profile_read().is_some());
+        });
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn late_upload_with_unknown_outcome_rereads_once_and_does_not_notify_a_reopened_page() {
+        use rssr_api::{BackendError, ErrorCode};
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let (mut probe, shell) = dom.in_scope(ScopeId::APP, || {
+            (consume_context::<Probe>(), consume_context::<AppShellState>())
+        });
+        let (old, scope) = probe.page.peek().unwrap();
+        let (sender, receiver) = oneshot::channel();
+        dom.in_scope(scope, || {
+            old.transfer_with(Direction::Upload, move |command| {
+                assert!(matches!(command, UiCommand::Settings(SettingsCommand::PushConfig { .. })));
+                async move { receiver.await.unwrap() }
+            })
+        });
+        dom.render_immediate_to_vec();
+        for show in [false, true] {
+            dom.in_scope(ScopeId::APP, || probe.show_page.set(show));
+            dom.render_immediate_to_vec();
+        }
+        let (new, scope) = probe.page.peek().unwrap();
+        assert!(!old.page.is_open());
+        dom.in_scope(scope, || new.page.set_status("new", "info"));
+        let failure = crate::ui::failure::UiFailure::new(
+            "上传配置",
+            BackendError::new(ErrorCode::OutcomeUnknown, "结果未知"),
+        );
+        sender.send(vec![UiIntent::SettingsPage(SettingsPageIntent::Failed(failure))]).unwrap();
+        dom.render_immediate_to_vec();
+        dom.in_scope(scope, || assert_eq!(new.page.status(), "new"));
+        dom.in_scope(ScopeId::APP, || {
+            let notice = shell.job_notice().unwrap();
+            assert_eq!(notice.tone, "unknown");
+            assert_eq!(notice.message, "上传配置：结果未知");
+            assert_eq!(shell.library_revision(), 1);
+        });
     }
 }

@@ -5,6 +5,7 @@ pub use crate::pagination::page_for_index;
 mod articles;
 mod controller;
 mod navigation;
+pub mod window;
 
 pub use articles::{
     EntryCardRef, EntryDirectoryDate, EntryDirectoryMonth, EntryDirectorySource,
@@ -110,4 +111,17 @@ impl DirectoryModel {
 pub struct DirectoryResetIdentity {
     context_key: String,
     page: Arc<DirectoryPage>,
+}
+
+pub fn branch_toggle_label(open: bool, title: &str) -> String {
+    let verb = if open { "收起" } else { "展开" };
+    format!("{verb}{title}的文章")
+}
+
+pub fn locate_label(title: &str) -> String {
+    format!("定位文章：{title}")
+}
+
+pub fn compact_count(subtitle: &str) -> &str {
+    subtitle.strip_suffix("篇文章").unwrap_or(subtitle).trim()
 }

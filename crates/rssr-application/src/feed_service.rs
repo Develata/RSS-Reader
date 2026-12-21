@@ -15,8 +15,10 @@ pub struct AddSubscriptionInput {
     pub folder: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemoveSubscriptionInput {
+    /// The CLI removes immediately by ID. An interactive confirmation always has a revision.
+    pub expected: Option<rssr_domain::FeedRevision>,
     pub feed_id: i64,
     pub purge_entries: bool,
 }
@@ -69,7 +71,7 @@ impl FeedService {
     }
 
     pub async fn remove_subscription(&self, input: RemoveSubscriptionInput) -> Result<()> {
-        self.removal_port.remove_subscription(input.feed_id, input.purge_entries).await
+        self.removal_port.remove_subscription(input).await
     }
 }
 
@@ -152,7 +154,8 @@ mod tests {
     #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
     #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
     impl SubscriptionRemovalPort for RemovalStub {
-        async fn remove_subscription(&self, feed_id: i64, purge_entries: bool) -> Result<()> {
+        async fn remove_subscription(&self, input: crate::RemoveSubscriptionInput) -> Result<()> {
+            let crate::RemoveSubscriptionInput { feed_id, purge_entries, .. } = input;
             self.calls.lock().expect("lock removal calls").push((feed_id, purge_entries));
             Ok(())
         }
@@ -234,7 +237,11 @@ mod tests {
             service(feed_repository, Arc::new(ActivationStub::default()), removal.clone());
 
         service
-            .remove_subscription(RemoveSubscriptionInput { feed_id: 7, purge_entries: true })
+            .remove_subscription(RemoveSubscriptionInput {
+                expected: None,
+                feed_id: 7,
+                purge_entries: true,
+            })
             .await
             .expect("remove subscription");
 

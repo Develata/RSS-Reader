@@ -1,14 +1,9 @@
 mod appearance;
 mod browser;
-mod draft_edits;
-mod draft_projection;
 mod facade;
 pub(crate) mod intent;
-mod numeric_input;
 mod preferences;
-mod request_lifecycle;
 mod save;
-mod save_policy;
 mod session;
 mod sync;
 mod themes;
@@ -18,9 +13,9 @@ use dioxus::prelude::*;
 use self::{
     appearance::{AppearanceSettingsCard, SettingsSaveRegion},
     facade::SettingsPageFacade,
-    save::{SettingsPageSaveSession, SettingsPageSaveState},
+    save::SettingsPageSaveSession,
     session::SettingsPageSession,
-    sync::{SettingsPageSyncSession, SettingsPageSyncState, WebDavSettingsCard},
+    sync::{SettingsPageSyncSession, WebDavSettingsCard},
 };
 use crate::{
     app::AppNav,
@@ -31,22 +26,15 @@ use crate::{
 
 #[component]
 pub fn SettingsPage() -> Element {
-    use_mobile_back_navigation(Some(crate::router::AppRoute::EntriesPage {}));
+    use_mobile_back_navigation(|| false);
 
     let theme = use_context::<ThemeController>();
     let session = SettingsPageSession::new(theme);
-    let save_state = use_signal(SettingsPageSaveState::new);
-    let save_session = SettingsPageSaveSession::new(save_state, session);
-    let sync_state = use_signal(SettingsPageSyncState::new);
+    let save_session = SettingsPageSaveSession::new(session);
     let shell = use_context::<AppShellState>();
-    let sync_session = SettingsPageSyncSession::new(sync_state, session, shell);
-    let facade = SettingsPageFacade::new(
-        session,
-        save_session,
-        save_session.snapshot(),
-        sync_session,
-        sync_session.snapshot(),
-    );
+    let sync_session = SettingsPageSyncSession::new(session, shell);
+    let facade =
+        SettingsPageFacade::new(session, save_session, save_session.snapshot(), sync_session);
     let repository_facade = facade.clone();
 
     // Read at start, and again for every read-only refresh (C4b item 2). While open, the page
@@ -58,7 +46,7 @@ pub fn SettingsPage() -> Element {
         sync_session.load_remote_sync();
     });
     // A saved change schedules a synchronization: follow it (independent review, finding 7).
-    use_reactive_task(save_session.snapshot().pending_save, move |pending| {
+    use_reactive_task(save_session.snapshot().is_pending(), move |pending| {
         if !pending {
             sync_session.load_remote_sync();
         }

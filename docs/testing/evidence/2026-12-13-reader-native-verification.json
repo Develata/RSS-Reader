@@ -1,0 +1,465 @@
+{
+  "date": "2026-12-13",
+  "product": "78ad027e45986ab9cf4e2f55e3be9c7f31cfec87",
+  "acceptanceCommit": "baba899d14dd43e2984461ca1d98b49c107dde46",
+  "scenarioSha256": "f3bc4287ace8ff65df7a69c78b22d8984d350486a0214d6890c4f007548fe3b9",
+  "native": {
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "automation": "macOS window, AX actions, screenshots and independent SQLite reads",
+    "binaries": {
+      "main": {
+        "commit": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+        "sha256": "09d11a9fe9b925f817d40346aac9be3612ad770a6dcf9db481c72203d20c90bd",
+        "navPID": 88280,
+        "bodyPIDs": [
+          89362,
+          89506,
+          89533,
+          89615,
+          89658,
+          89695
+        ],
+        "metadataPID": 88615,
+        "externalPID": 88888,
+        "announcementPID": 89024,
+        "failurePID": 89282,
+        "racePID": 89176,
+        "writeLockSeconds": 2.268
+      },
+      "initial": {
+        "commit": "bc4f9e305ff5abe6a7561ccaaf0e7e5e261992c7",
+        "sha256": "fdf812044ee682f3902f81ba0efeb5f8d3b432cda1a18b4c470bd50632e9ff0b",
+        "navPID": 76456
+      },
+      "baseline": {
+        "commit": "d488d725ca368bd7be4bb71202214c5be6fd7c56",
+        "sha256": "bcc87edc77ce2dbf6fa7c6e06546664bb1b52df0cf10a20c5f3b75dd5b67705c",
+        "navPID": 76063,
+        "bodyPIDs": [
+          78638,
+          78727,
+          78768,
+          78806,
+          78879,
+          78925
+        ],
+        "metadataPID": 79961,
+        "externalPID": 81468,
+        "announcementPID": 77043,
+        "failurePID": 78126,
+        "racePID": 77928,
+        "writeLockSeconds": 1.92
+      },
+      "candidate": {
+        "commit": "78ad027e45986ab9cf4e2f55e3be9c7f31cfec87",
+        "sha256": "a9b790601aaf5486be2d56b44078f03b4a6202358a0732d38ae89c05201f233e",
+        "navPID": 75683,
+        "bodyPIDs": [
+          78209,
+          78297,
+          78347,
+          78415,
+          78478,
+          78560
+        ],
+        "metadataPID": 79814,
+        "externalPID": 81383,
+        "announcementPID": 76965,
+        "failurePID": 78030,
+        "racePID": 77359,
+        "writeLockSeconds": 2.23
+      }
+    },
+    "isolatedProfiles": 37,
+    "fixtureSha256": "d1f329891e216d5d80ac11d67b92b30c151ad9bc337a10b2ffc27733ae2fdc07",
+    "navigation": {
+      "reached": {
+        "previous-feed": 70,
+        "next-feed": 58,
+        "previous-unread": 65,
+        "next-unread": 63
+      },
+      "withoutNextUnread": {
+        "stayed": 7,
+        "readBack": [
+          0,
+          1,
+          0
+        ],
+        "nextFeed": 1,
+        "disabled": true
+      }
+    },
+    "fullPaths": [
+      "main",
+      "baseline",
+      "candidate"
+    ],
+    "bodiesMatchWeb": true,
+    "starredAfterReopen": true,
+    "oldReaderStatusAfterReopen": false,
+    "metadata": {
+      "72": {
+        "text": [
+          "图文 <b>甲</b>",
+          "来源：Alpha",
+          "作者： 作者甲",
+          "发布时间：2026-09-02 20:00 UTC+08:00",
+          "打开原文",
+          "正文"
+        ],
+        "original": [
+          "https://example.invalid/story?q=reader#part"
+        ]
+      },
+      "71": {
+        "text": [
+          "Directory 71 Bravo 09/02",
+          "来源：loopback/directory-contract/2.xml",
+          "发布时间：未知发布时间",
+          "Directory contract reader body."
+        ],
+        "original": []
+      },
+      "70": {
+        "text": [
+          "Directory 70 Charlie 09/02",
+          "来源：未知来源",
+          "发布时间：未知发布时间",
+          "Directory contract reader body."
+        ],
+        "original": []
+      },
+      "69": {
+        "text": [
+          "Directory 69 Delta 09/02",
+          "来源：Delta",
+          "作者：RSSR",
+          "发布时间：2026-09-02 20:00 UTC+08:00",
+          "打开原文",
+          "Directory contract reader body."
+        ],
+        "original": [
+          "loopback/reader.png?from=reader#original"
+        ]
+      }
+    },
+    "viewer": {
+      "alt": "示意图 & 说明",
+      "url": "loopback/reader.png",
+      "focusInside": "关闭图片",
+      "focusAfter": "放大图片：示意图 & 说明"
+    },
+    "externalLink": {
+      "handler": "Google Chrome",
+      "path": "/reader.png?from=reader",
+      "fragment": "#original",
+      "opener": false,
+      "referrer": false,
+      "readerStayedAt": 69
+    },
+    "announcements": {
+      "event": "AXAnnouncementRequested",
+      "countPerBuild": 2,
+      "sourceRole": "AXApplicationStatus",
+      "live": "polite",
+      "atomic": true,
+      "priority": 10,
+      "text": [
+        "已收藏当前文章。",
+        "更改收藏状态失败：数据已被其他操作修改，请重新读取后再试"
+      ],
+      "audioVerified": false
+    },
+    "failedStar": {
+      "storedStarred": false,
+      "shownStarred": false,
+      "body": "正文 甲",
+      "error": "更改收藏状态失败：数据已被其他操作修改，请重新读取后再试"
+    },
+    "revisit": {
+      "initial": "旧版内容",
+      "returned": "重开后的正文",
+      "requests": [
+        {
+          "path": "/old.png",
+          "source": "WebKit",
+          "held": true,
+          "result": "sent"
+        },
+        {
+          "path": "/old.png",
+          "source": "native",
+          "held": true,
+          "result": "sent"
+        }
+      ],
+      "storedBefore": 0,
+      "shownBefore": 0,
+      "storedAfter": 1,
+      "shownAfter": 1,
+      "contentHash": "fixture-new",
+      "readerNotice": false,
+      "shellNotice": "已收藏当前文章。",
+      "dialog": false
+    },
+    "screenshots": {
+      "size": [
+        2560,
+        1864
+      ],
+      "comparisonRectangleXYWH": [
+        12,
+        72,
+        2536,
+        1780
+      ],
+      "perImagePixels": 4514080,
+      "differentPixelsInside": 0,
+      "identicalFilesToCandidate": {
+        "main": 19,
+        "baseline": 21
+      },
+      "candidatePngSha256": {
+        "window/2/reader.png": "877e738a042a0037d167b771b07a2cea086303395b45bc8cb8bd6fcc7bba20d8",
+        "window/3/reader.png": "b660da5f0704f8ca04ff99875154d4b50303e5d37af148b935ce8bbab4025f7e",
+        "window/4/reader.png": "f87429a304584ed5cf23c9fd7007fc8d6770f7fd81f2fe3b0bac83ba3e43dddb",
+        "window/5/reader.png": "0008b6bf872be0eaae9f3c37815b505c6b81dc698bdcacc8c21f9d6f7cd1aeb3",
+        "window/6/reader.png": "bfbc6ef92d1e05f73fec64e5c2faaaa3ed880bba3495c1c9aeab3738f209363e",
+        "window/7/reader.png": "dfd896e6a25fe171907565761fcbfef9bb4b46903e804387b17959ad54b027aa",
+        "window/2/notice.png": "b068401bcba626263bc7e795ebb91b48b3d68760f7a953c4c4817e2e58d71a81",
+        "nav/window/start.png": "bc04cbec1d1c13b8fe1dd3c18f44f696de60ad741fd149041691d0b9b5d34b0a",
+        "nav/window/last-unread.png": "0bc9f0ca886d8169e772ee5fbad9ab7a4396b00ac16719710511ebf017ffa344",
+        "failure/fault/failure.png": "6cfabae742602e939b8ce1113e820e3bac3fa7a21d30711cb167fe1fa3ef85da",
+        "announce/window/notice0.png": "b068401bcba626263bc7e795ebb91b48b3d68760f7a953c4c4817e2e58d71a81",
+        "announce/window/notice1.png": "e03c837dda2b0dd7d088cd103cd40647d04a85d527ee8a14e68ee3a3ea148525",
+        "race/race/first.png": "a4fe2fdea1cee65c793f5516366911cb060e5c26c39a49447cbe9a547d2f253f",
+        "race/race/receipt.png": "af5826267b7fc9adc7eb3ee8d1e1349041acbdefa701c0d2aafafb783ef83038",
+        "race/race/retained.png": "2c91221f17e4fc847715e45d79af0498150f021422773151e859c46db4e2b5a7",
+        "metadata/window/article72.png": "83918a6e3066df5014741d72ba9455f0d997358a524c7723f9d836ffc9db3fff",
+        "metadata/window/viewer.png": "ca67777c49375a517b0547780110313f6826245d045be33885ca6a06e2a5d069",
+        "metadata/window/closed.png": "83918a6e3066df5014741d72ba9455f0d997358a524c7723f9d836ffc9db3fff",
+        "metadata/window/article71.png": "2b3bc8454714f0802af6cbcfa731df97593a4ede6e78f7110fc6fb940638c984",
+        "metadata/window/article70.png": "0fbc05f243f625ce76f7a0a168c4be013483b92ee2140f6879464c0d25268f14",
+        "metadata/window/article69.png": "e5019291ae7910d943e751997ee1c8d5b564fd0468b47d6457636f79037a1035"
+      },
+      "mainPngSha256Exceptions": {
+        "nav/window/start.png": "8329bda7ab7ff808ed26e27809c0401b7d4c7f43fc66ef1a8551bb38e36458fa",
+        "nav/window/last-unread.png": "60b995a5b6a60d35aa294ae12b812eb5c98855b4c830531c39ac1c05011b0a93"
+      },
+      "mainFullFrameDifferences": [
+        {
+          "bounds": [
+            170,
+            22,
+            323,
+            42
+          ],
+          "diff": 762,
+          "label": "nav/window/start",
+          "peak": 2,
+          "pixels": 4771840
+        },
+        {
+          "bounds": [
+            170,
+            22,
+            323,
+            42
+          ],
+          "diff": 762,
+          "label": "nav/window/last-unread",
+          "peak": 2,
+          "pixels": 4771840
+        }
+      ]
+    }
+  },
+  "web": {
+    "browser": "158.0.8127.109",
+    "node": "22.24.0",
+    "playwright": "1.64.1",
+    "builds": {
+      "main": {
+        "build": "dev-9cb28cc3e192",
+        "profile": "debug server",
+        "hostChecksPassed": 8,
+        "sha256": {
+          "js": "9bb5cab49e603689fa0759d88358245fe7e2bbf04f135e210890e1a92e745def",
+          "wasm": "8a171ece97c6aec47531433341efb2fc2854c8b5c6b6cd21478c8930fe9d3b5e",
+          "server": "9247030afc397f7164e93edfbc577e2dc527aea2970de8594f6f68795146dcd1",
+          "fixture": "a6ee4e1f227e89c1cbb846286be94dbc41afc5923471c6ff482ba9eb31245f5a"
+        }
+      },
+      "baseline": {
+        "build": "dev-d488d725ca36",
+        "profile": "release server",
+        "hostChecksPassed": 8,
+        "sha256": {
+          "js": "50d65ef74890f53da4aefca68e557bb3419b8419a2e4f58ccbf4942eea4efc1e",
+          "wasm": "0aa8c9d0cb4cfb1b636f5c13cb704b568fbe3475ac33f55c6adb4779a7ba606c",
+          "server": "e99d853b757861a82eba6d3f1112a8f0629adead4a05a4312bc1801b91b7ea01",
+          "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9"
+        }
+      },
+      "candidate": {
+        "build": "dev-78ad027e4598",
+        "profile": "release server",
+        "hostChecksPassed": 8,
+        "sha256": {
+          "js": "f6d7018050b92aacb15d2c41a5763d0bdb2a202f679bfd70b928653aabea5f87",
+          "wasm": "2ab4fd60db209f0e50fc3642bbc9f736931704292ae9d8359316f2f44e2d5221",
+          "server": "fc8e3cffebcd2bde32553327f4120901bfcad8c449010edfd63d7b269d0c290c",
+          "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9"
+        }
+      },
+      "preview": {
+        "build": "preview-93d148a41f15",
+        "profile": "release server",
+        "hostChecksPassed": 16,
+        "sha256": {
+          "js": "0a6d01326ff2a741d70cb457ccde0dc6456271fd90d412d30270318f87357222",
+          "wasm": "7a0f2e6906cb778faaebceca5ba4fafc783bb72210fc2dc5ac3c486de19ec053",
+          "server": "f56a38fd82e21913d5d3d3471533749c2b74164694bb686f066d47b7b3cae995",
+          "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9"
+        }
+      }
+    },
+    "common": {
+      "revisit": {
+        "visits": [
+          "1",
+          "2",
+          "3"
+        ],
+        "oldImageOpened": false,
+        "currentImageOpened": true,
+        "shell": "已收藏当前文章。",
+        "reader": "已取消收藏当前文章。",
+        "storedStarred": false
+      },
+      "bodies": [
+        {
+          "id": 72,
+          "name": "html",
+          "kind": "html",
+          "text": "正文 甲",
+          "markup": "<p>正文 <strong>甲</strong></p>"
+        },
+        {
+          "id": 72,
+          "name": "text",
+          "kind": "text",
+          "text": "纯文本 <b>字面</b>\n第二行"
+        },
+        {
+          "id": 72,
+          "name": "summary",
+          "kind": "text",
+          "text": "摘要回退"
+        },
+        {
+          "id": 72,
+          "name": "summary-html",
+          "kind": "html",
+          "text": "摘要 乙",
+          "markup": "<p>摘要 <em>乙</em></p>"
+        },
+        {
+          "id": 72,
+          "name": "empty-string",
+          "kind": "text",
+          "text": ""
+        },
+        {
+          "id": 72,
+          "name": "missing",
+          "kind": "text",
+          "text": "暂无正文"
+        }
+      ],
+      "statuses": [
+        {
+          "tone": "info",
+          "text": "",
+          "shown": false
+        },
+        {
+          "tone": "info",
+          "text": "已收藏当前文章。",
+          "shown": false
+        },
+        {
+          "tone": "unknown",
+          "text": "更改收藏状态：与服务器的连接中断，这次操作的结果未知，请刷新查看",
+          "shown": true
+        },
+        {
+          "tone": "error",
+          "text": "文章不存在",
+          "shown": true
+        }
+      ],
+      "viewports": [
+        {
+          "width": 1280,
+          "height": 844,
+          "visits": [
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "visits": [
+            "1",
+            "2",
+            "3"
+          ]
+        }
+      ]
+    },
+    "sameAcrossAll": [
+      "presentation",
+      "metadata",
+      "navigation"
+    ],
+    "matchingHostChecks": [
+      "main",
+      "baseline",
+      "candidate"
+    ],
+    "preview": {
+      "prHead": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+      "buildTree": "93d148a41f15e510b60bb3a7b18325e3f34c414a",
+      "testTree": "82b15c9edcaeabf129bd4231ac10f554e960b3b2",
+      "hostChecksMatchEarlierPreview": true
+    },
+    "control": {
+      "css": "@media (max-width: 400px) { [data-slot=\"reader-body-text\"] { display:none !important; } }",
+      "oldCheck": "passed",
+      "oldViewport": {
+        "width": 1280,
+        "height": 844
+      },
+      "newCheck": "failed",
+      "cause": "text at 390, expected visible, received hidden",
+      "inProduct": false
+    },
+    "toolTests": {
+      "22.24.0": 17,
+      "24.24.0": 17
+    }
+  },
+  "unverified": [
+    "VoiceOver or other actual screen reader audio",
+    "physical keyboard and IME",
+    "native local storage unknown outcome",
+    "non-loopback external navigation",
+    "Windows and Linux GUI",
+    "Android and iOS interaction",
+    "Swift and Kotlin hosts"
+  ]
+}

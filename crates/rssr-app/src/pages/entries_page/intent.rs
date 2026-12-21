@@ -1,110 +1,20 @@
-use rssr_domain::{
-    EntriesWorkspacePatch, EntriesWorkspaceState, EntrySummary, FeedSummary, UserSettings,
-};
+pub(crate) use rssr_presentation::commands::EntriesPageIntent;
+
 #[cfg(test)]
-use rssr_domain::{ReadFilter, StarredFilter};
+use rssr_domain::{EntriesWorkspacePatch, ReadFilter, StarredFilter};
 
-use crate::ui::failure::UiFailure;
-
-#[derive(Debug, Clone)]
-pub(crate) enum EntriesPageIntent {
-    ToggleSelected(i64),
-    TogglePageSelection,
-    /// The host observed a change to the opened subscription or search text after mounting.
-    SearchScopeChanged,
-    ReloadEntries,
-    EntryWriteFinished(i64),
-    SelectionApplied {
-        ids: Vec<i64>,
-        action: rssr_domain::EntryBatchAction,
-        count: u64,
-    },
-    CancelBulk,
-    BulkFailed(UiFailure),
-
-    ApplyLoadedSettings(UserSettings),
-    ApplyLoadedWorkspaceState(EntriesWorkspaceState),
-    PreferencesLoaded,
-    PreferencesUnavailable(UiFailure),
-    /// The read-only refresh's preferences (C4b item 2): the settings apply; the browsing
-    /// preferences only where the page has none of its own unsaved.
-    PreferencesReread {
-        settings: UserSettings,
-        workspace: EntriesWorkspaceState,
-    },
-    /// The read-only refresh's read failed.
-    PreferencesRereadFailed(UiFailure),
-    /// The browsing preferences were saved.
-    WorkspaceSaved(EntriesWorkspaceState),
-    /// A save of the preferences ended with an unknown outcome: what the library holds is not
-    /// known until a read tells again.
-    WorkspaceSaveUnknown,
-    /// A read of the preferences and subscriptions was issued / the latest one answered.
-    BootstrapStarted,
-    BootstrapFinished,
-    SetFeeds(Vec<FeedSummary>),
-    /// 列表查询已发出 / 最新一代查询的结果已落地（成功或失败）。
-    EntriesQueryStarted,
-    EntriesQueryFinished,
-    SetEntries {
-        entries: Vec<EntrySummary>,
-        archived_count: usize,
-        /// More entries matched than the list returns (`rssr_application::MAX_LISTED_ENTRIES`).
-        truncated: bool,
-    },
-    PatchEntryFlags {
-        entry_id: i64,
-        is_read: Option<bool>,
-        is_starred: Option<bool>,
-    },
-    SetStatus {
-        message: String,
-        tone: String,
-    },
-    /// A backend call failed (C4b item 1): a write's failure, kept over later list reads.
-    Failed(UiFailure),
-    /// A read failed (the list, the subscriptions): the next read replaces it.
-    ReadFailed(UiFailure),
-    EditWorkspace(EntriesWorkspacePatch),
-    SetCurrentPage(u32),
-    GoToNextPage,
-    GoToPreviousPage,
+#[cfg(test)]
+pub(super) fn set_read_filter(value: ReadFilter) -> EntriesPageIntent {
+    EntriesPageIntent::EditWorkspace(EntriesWorkspacePatch {
+        read_filter: Some(value),
+        ..Default::default()
+    })
 }
 
-impl EntriesPageIntent {
-    pub(super) fn changes_read(&self) -> bool {
-        matches!(self, Self::PatchEntryFlags { is_read: Some(_), .. })
-    }
-
-    pub(super) fn applied_batch(&self) -> bool {
-        matches!(self, Self::SelectionApplied { .. })
-    }
-
-    #[cfg(test)]
-    pub(super) fn set_read_filter(value: ReadFilter) -> Self {
-        Self::EditWorkspace(EntriesWorkspacePatch {
-            read_filter: Some(value),
-            ..Default::default()
-        })
-    }
-
-    #[cfg(test)]
-    pub(super) fn set_starred_filter(value: StarredFilter) -> Self {
-        Self::EditWorkspace(EntriesWorkspacePatch {
-            starred_filter: Some(value),
-            ..Default::default()
-        })
-    }
-
-    /// The backend failure this intent carries.
-    pub(crate) fn failure(&self) -> Option<&UiFailure> {
-        match self {
-            Self::BulkFailed(failure)
-            | Self::PreferencesUnavailable(failure)
-            | Self::PreferencesRereadFailed(failure)
-            | Self::Failed(failure)
-            | Self::ReadFailed(failure) => Some(failure),
-            _ => None,
-        }
-    }
+#[cfg(test)]
+pub(super) fn set_starred_filter(value: StarredFilter) -> EntriesPageIntent {
+    EntriesPageIntent::EditWorkspace(EntriesWorkspacePatch {
+        starred_filter: Some(value),
+        ..Default::default()
+    })
 }

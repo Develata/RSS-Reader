@@ -475,6 +475,69 @@ async fn selected_archive_is_atomic_and_counts_the_union_with_automatic_archive(
     );
 }
 
+/// A revision covers the one subscription the user saw, even if its row id is later reused.
+#[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+async fn feed_write_preconditions_survive_refresh_but_reject_rename_and_reactivation() {
+    use rssr_application::{
+        ErrorKind, FeedEditService, RemoveSubscriptionInput, SubscriptionRemovalPort, classify,
+    };
+    use rssr_domain::FeedEditRequest;
+    use rssr_infra::store::LibraryWorkspaceEdits;
+
+    let library = Library::memory().await;
+    let feed = library.add_feed("https://example.com/source.xml").await;
+    let service = FeedEditService::new(Arc::new(LibraryWorkspaceEdits::new(library.store.clone())));
+    let original = service.details(feed.id).await.unwrap();
+    let revision = library.feeds.list_summaries().await.unwrap().remove(0).revision;
+    assert_eq!(revision, original.revision);
+    let edit = |expected, name: &str| FeedEditRequest {
+        expected,
+        feed_id: feed.id,
+        url: original.url.clone(),
+        custom_title: Some(name.into()),
+    };
+    let delete = |expected| RemoveSubscriptionInput {
+        feed_id: feed.id,
+        expected: Some(expected),
+        purge_entries: true,
+    };
+
+    library.add_feed("https://example.com/unrelated.xml").await;
+    library.seed(feed.id, vec![library::entry("one")]).await;
+    service.update(edit(revision.clone(), "current")).await.unwrap();
+    let current = service.details(feed.id).await.unwrap();
+    assert_ne!(revision, current.revision);
+    let stale_edit = service.update(edit(revision.clone(), "old draft")).await.unwrap_err();
+    let stale_delete = library.mutations.remove_subscription(delete(revision)).await.unwrap_err();
+    assert_eq!(classify(&stale_edit).kind, ErrorKind::Conflict);
+    assert_eq!(classify(&stale_delete).kind, ErrorKind::Conflict);
+    assert_eq!(service.details(feed.id).await.unwrap(), current);
+    assert_eq!(library.entries.count_entries(&EntryQuery::default()).await.unwrap(), 1);
+
+    library.mutations.remove_subscription(delete(current.revision.clone())).await.unwrap();
+    let missing = service.update(edit(current.revision.clone(), "stale")).await.unwrap_err();
+    assert_eq!(classify(&missing).kind, ErrorKind::Conflict);
+    let readded = library.add_feed(&current.url).await;
+    assert_eq!(readded.id, feed.id);
+    let active = service.details(feed.id).await.unwrap();
+    assert_eq!(active.custom_title, current.custom_title);
+    assert_ne!(active.revision, current.revision);
+    library.seed(feed.id, vec![library::entry("two")]).await;
+    let id = library.entries.list_entries(&EntryQuery::default()).await.unwrap()[0].id;
+    library.entries.set_starred(id, true).await.unwrap();
+    let stale_edit = service.update(edit(current.revision.clone(), "stale")).await.unwrap_err();
+    let stale_delete =
+        library.mutations.remove_subscription(delete(current.revision)).await.unwrap_err();
+    assert_eq!(classify(&stale_edit).kind, ErrorKind::Conflict);
+    assert_eq!(classify(&stale_delete).kind, ErrorKind::Conflict);
+    assert_eq!(service.details(feed.id).await.unwrap(), active);
+    let kept = library.entries.list_entries(&EntryQuery::default()).await.unwrap();
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].id, id);
+    assert!(kept[0].is_starred);
+}
+
 /// URL changes preserve articles, migrate the source filter atomically, and fence old refreshes.
 #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -494,6 +557,7 @@ async fn feed_edit_keeps_identity_and_refuses_duplicate_or_partially_saved_chang
     let old_target = library.refresh.begin_refresh(feed.id, None).await.unwrap().unwrap();
     let service = FeedEditService::new(Arc::new(LibraryWorkspaceEdits::new(library.store.clone())));
     let changed = FeedEditRequest {
+        expected: service.details(feed.id).await.unwrap().revision,
         feed_id: feed.id,
         url: " https://example.com/new.xml#ignored ".into(),
         custom_title: Some("  My source  ".into()),
@@ -520,6 +584,7 @@ async fn feed_edit_keeps_identity_and_refuses_duplicate_or_partially_saved_chang
     let other = library.add_feed("https://example.com/other.xml").await;
     let error = service
         .update(FeedEditRequest {
+            expected: service.details(feed.id).await.unwrap().revision,
             feed_id: feed.id,
             url: other.url.to_string(),
             custom_title: Some("must not apply".into()),
@@ -532,6 +597,7 @@ async fn feed_edit_keeps_identity_and_refuses_duplicate_or_partially_saved_chang
     assert!(
         service
             .update(FeedEditRequest {
+                expected: service.details(feed.id).await.unwrap().revision,
                 feed_id: feed.id,
                 url: "https://example.com/third.xml".into(),
                 custom_title: None

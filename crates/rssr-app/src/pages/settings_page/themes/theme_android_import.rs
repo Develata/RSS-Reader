@@ -6,7 +6,7 @@ use tokio::sync::oneshot;
 #[cfg(target_os = "android")]
 mod bridge;
 #[cfg(target_os = "android")]
-pub(super) use bridge::pick_css_bytes;
+pub(super) use bridge::{pick_css_bytes, reserve_css_import};
 
 type ImportResult = Result<Option<Vec<u8>>, String>;
 
@@ -15,14 +15,14 @@ struct ImportState {
     pending: Option<(i64, oneshot::Sender<ImportResult>)>,
 }
 
-struct ImportRequests(Mutex<ImportState>);
+pub(super) struct ImportRequests(Mutex<ImportState>);
 
 impl ImportRequests {
-    const fn new() -> Self {
+    pub(super) const fn new() -> Self {
         Self(Mutex::new(ImportState { last_id: 0, pending: None }))
     }
 
-    fn begin(&self, cancel: fn(i64)) -> Result<ImportWait<'_>, String> {
+    pub(super) fn begin(&self, cancel: fn(i64)) -> Result<ImportWait<'_>, String> {
         let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         if state.pending.is_some() {
             return Err("已有主题文件正在载入，请先完成或取消系统选择器。".into());
@@ -43,7 +43,7 @@ impl ImportRequests {
         }
     }
 
-    fn complete(&self, id: i64, result: ImportResult) {
+    pub(super) fn complete(&self, id: i64, result: ImportResult) {
         // Wake the Dioxus task after releasing the lock; an old callback cannot take a new slot.
         if let Some(sender) = self.take(id) {
             let _ = sender.send(result);
@@ -51,7 +51,7 @@ impl ImportRequests {
     }
 }
 
-struct ImportWait<'a> {
+pub(super) struct ImportWait<'a> {
     id: i64,
     receiver: oneshot::Receiver<ImportResult>,
     requests: &'a ImportRequests,
@@ -59,6 +59,16 @@ struct ImportWait<'a> {
 }
 
 impl ImportWait<'_> {
+    // Reserve before replacing the page ticket. Submit during the same click,
+    // outside the mutex, so JNI can complete even before the first task poll.
+    pub(super) fn launch(
+        self,
+        open: impl FnOnce(i64) -> anyhow::Result<()>,
+    ) -> impl Future<Output = anyhow::Result<Option<Vec<u8>>>> {
+        let pending = open(self.id).map(|()| self);
+        async move { pending?.receive().await.map_err(anyhow::Error::msg) }
+    }
+
     async fn receive(&mut self) -> ImportResult {
         (&mut self.receiver).await.map_err(|_| "Android 系统选择器未返回导入结果。")?
     }
@@ -80,6 +90,36 @@ mod tests {
     use std::sync::atomic::{AtomicI64, Ordering};
 
     fn no_cancel(_: i64) {}
+
+    #[tokio::test]
+    async fn picker_opens_before_first_poll_and_buffers_an_early_result() {
+        let requests = ImportRequests::new();
+        let opened = std::cell::Cell::new(None);
+        let first = requests.begin(no_cancel).unwrap().launch(|id| {
+            opened.set(Some(id));
+            Ok(())
+        });
+        let id = opened.get().expect("the click must submit before the next Dioxus poll");
+        assert!(requests.begin(no_cancel).is_err());
+        requests.complete(id, Ok(Some(vec![42])));
+        assert_eq!(first.await.unwrap(), Some(vec![42]));
+    }
+
+    #[tokio::test]
+    async fn unpolled_drop_and_launch_failure_free_the_slot_immediately() {
+        static CANCELLED: AtomicI64 = AtomicI64::new(0);
+        let requests = ImportRequests::new();
+        let slot = requests.begin(|id| CANCELLED.store(id, Ordering::SeqCst)).unwrap();
+        drop(slot.launch(|_| Ok(())));
+        assert_eq!(CANCELLED.load(Ordering::SeqCst), 1);
+        let failed = requests.begin(no_cancel).unwrap().launch(|_| anyhow::bail!("launch failed"));
+        let replacement = requests.begin(no_cancel).unwrap().launch(|id| {
+            requests.complete(id, Ok(None));
+            Ok(())
+        });
+        assert_eq!(failed.await.unwrap_err().to_string(), "launch failed");
+        assert_eq!(replacement.await.unwrap(), None);
+    }
 
     #[tokio::test]
     async fn busy_request_does_not_replace_waiter_and_wrong_callback_does_not_finish_it() {

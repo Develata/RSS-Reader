@@ -1,0 +1,275 @@
+{
+  "date": "2026-12-16",
+  "localOnly": true,
+  "artifactRoot": "target/reader-tap-20261216/windows-sync",
+  "reader": {
+    "source": "fcfe1e1bee9fd80960611458dc79649b40fe92f8",
+    "checks": {
+      "W02": 6,
+      "W04": 8
+    },
+    "windowsGrade": "360c6137cccc54f0427f974add7f72dacad200eb4df3ef184132e338d1dbe820",
+    "macGrade": "9b6b8ff30aff6ce2f9e9af0753566ff2fadbb25caf0275f4e3f1474e839856c0",
+    "exit": 1,
+    "WINREADER": {
+      "pid": 20940,
+      "sha256": "d827070c1e5c501b3c94cf27c3657f797cbeaaf7cb3d0024041641f42dd62dc8",
+      "widths": [
+        1280,
+        390
+      ],
+      "logBytes": 1322,
+      "logSha256": "ee9fef0864eeaea40626630c942adb2c2356b97e8ea4c0782b0597faa1f2e824",
+      "scopeWarnings": 0,
+      "refreshWarnings": 6,
+      "webview": "158.0.4370.61",
+      "1280": {
+        "maxReturnDeltaPx": 0.0,
+        "barsDeltaPx": 0.0,
+        "composingUnconsumed": [
+          "ArrowLeft",
+          "ArrowRight",
+          "j",
+          "k",
+          "m",
+          "f"
+        ],
+        "resourcesAfterClose": 0
+      },
+      "390": {
+        "maxReturnDeltaPx": 0.0,
+        "barsDeltaPx": 0.0,
+        "composingUnconsumed": [
+          "ArrowLeft",
+          "ArrowRight",
+          "j",
+          "k",
+          "m",
+          "f"
+        ],
+        "resourcesAfterClose": 0
+      }
+    },
+    "exeSha256": "3f85b77f60706748c669a2febe1788ca71a9531d2da8fd9e6d75b5fc1effdcbd",
+    "env": {
+      "source": "fcfe1e1bee9fd80960611458dc79649b40fe92f8",
+      "exeSha256": "3f85b77f60706748c669a2febe1788ca71a9531d2da8fd9e6d75b5fc1effdcbd",
+      "fixtureSha256": "3d23d843da1bcd7e606aacd464d6ba24a9d115a71ff4b7347aa400461dbcf89e",
+      "appLogSha256": "ee9fef0864eeaea40626630c942adb2c2356b97e8ea4c0782b0597faa1f2e824",
+      "appLogBytes": 1322,
+      "acceptanceSha256": "d827070c1e5c501b3c94cf27c3657f797cbeaaf7cb3d0024041641f42dd62dc8",
+      "gradeSha256": "360c6137cccc54f0427f974add7f72dacad200eb4df3ef184132e338d1dbe820",
+      "debugAssertions": true,
+      "readerHoists": 0,
+      "windows": "11 26300.10248 x64",
+      "node": "22.24.0",
+      "playwright": "1.64.1",
+      "rust": "1.99.1 stable MSVC",
+      "python": "3.15.3",
+      "webview": {
+        "appPid": 20940,
+        "exeMatches": true,
+        "webviewPid": 5256,
+        "parent": 20940,
+        "version": "158.0.4370.61",
+        "profileMatches": true
+      },
+      "window": [
+        {
+          "seconds": 5.65,
+          "appPid": 20940,
+          "foregroundOwned": true,
+          "appKeyboardLayout": "0x8040804"
+        },
+        {
+          "seconds": 13.21,
+          "appPid": 20940,
+          "foregroundOwned": false,
+          "appKeyboardLayout": "0x8040804"
+        }
+      ],
+      "sampledDocumentFocus": {
+        "1280": [
+          50,
+          50
+        ],
+        "390": [
+          103,
+          103
+        ]
+      },
+      "exits": {
+        "regrade": 1,
+        "host": 1
+      }
+    },
+    "zipSha256": "b6fe85d75657d59bd0ba2fd894028288260da6a43f37ae99e6a2a4ee5caee40f",
+    "windowsFullZipSha256": "c415a1f45348e7e8d7e2324feec2cd6d01f4a197acde1c77922c0866a6f3e41b",
+    "windowsFullZipScreenshots": 16,
+    "bundleSha256": "fde97630b29d71d62085dadeb72eae03853372236cd16f616e1307d745a8f6da"
+  },
+  "picker": {
+    "source": "63b104b5c7352601651053985d0770842b698353",
+    "exeSha256": "c9868bbf35dded7f24c9b4a65adccc62cc05ee8325c4d470dd6fdf09d091a943",
+    "attempts": [
+      {
+        "folder": "files-01",
+        "code": "63b104b5c7352601651053985d0770842b698353",
+        "rawSha256": "5bf73e479705e640c31e60f620beb785742af553218c32600bb43a8463ec593b",
+        "macSha256": "68ee081d27db4a04eb8878916ca27cae239d3e3a0a662fb2848e2a4f00a494ef",
+        "rows": {
+          "W01": "missing",
+          "W02": "missing",
+          "W03": "missing",
+          "W04": "missing"
+        },
+        "exit": 1,
+        "exeSha256": "c9868bbf35dded7f24c9b4a65adccc62cc05ee8325c4d470dd6fdf09d091a943",
+        "pid": 11328,
+        "status": "failed",
+        "receiptSha256": "b018819f430d3cc352ce15f983ccb79d6b0b9fe0e137e601f14f338a44a22fbc",
+        "dialogs": 0,
+        "completedChecks": [],
+        "failure": "File picker lost foreground before input",
+        "windowLanguage": "0804",
+        "windowForeground": false,
+        "sqliteUnchanged": true,
+        "process": {
+          "webview": {
+            "pid": 11328,
+            "match": true,
+            "webviewPid": 2300,
+            "parent": 11328,
+            "version": "158.0.4370.61",
+            "profile": true
+          },
+          "appLogSha256": "eb52eb08fe8db41d237d4a6b18251829f0c9c56e30841d2670a9081e4a185f13",
+          "appLogBytes": 1316,
+          "acceptanceSha256": "b018819f430d3cc352ce15f983ccb79d6b0b9fe0e137e601f14f338a44a22fbc",
+          "viewportWidths": [
+            1280
+          ],
+          "independentSqliteRead": {
+            "unchanged": true,
+            "onlyFixtureCss": false,
+            "fixtureCssSha256": "6938850d599a712966704e4aadb166129cff71a049d2e155b1b105be170ff550"
+          }
+        }
+      },
+      {
+        "folder": "files-02",
+        "code": "63b104b5c7352601651053985d0770842b698353",
+        "rawSha256": "03b15bc76286e77bc9a114a1a145e4ef6a6d8036c16778dc86ec6437dfec0d00",
+        "macSha256": "404c68186abcefc372053f94382eb07d3491a4ade47b0bc3cfa6a40e5c71d9cd",
+        "rows": {
+          "W01": "missing",
+          "W02": "missing",
+          "W03": "missing",
+          "W04": "missing"
+        },
+        "exit": 1,
+        "exeSha256": "c9868bbf35dded7f24c9b4a65adccc62cc05ee8325c4d470dd6fdf09d091a943",
+        "pid": 33428,
+        "status": "failed",
+        "receiptSha256": "c2db49a7a3bd27662002757cea7a8b664b0abdc1c30533e47e51139fc26be12b",
+        "dialogs": 0,
+        "completedChecks": [],
+        "failure": "File picker lost foreground before input",
+        "windowLanguage": "0804",
+        "windowForeground": false,
+        "sqliteUnchanged": true,
+        "process": {
+          "webview": {
+            "pid": 33428,
+            "match": true,
+            "webviewPid": 28800,
+            "parent": 33428,
+            "version": "158.0.4370.61",
+            "profile": true
+          },
+          "appLogSha256": "d0337a527535e5c86f50d762b3809a00c6207a98a09207063fe62a2d29d516f8",
+          "appLogBytes": 1316,
+          "acceptanceSha256": "c2db49a7a3bd27662002757cea7a8b664b0abdc1c30533e47e51139fc26be12b",
+          "viewportWidths": [
+            1280
+          ],
+          "independentSqliteRead": {
+            "unchanged": true,
+            "onlyFixtureCss": false,
+            "fixtureCssSha256": "6938850d599a712966704e4aadb166129cff71a049d2e155b1b105be170ff550"
+          }
+        }
+      }
+    ],
+    "interactiveLayoutsVerified": [],
+    "lockedAfterFirstTwo": true,
+    "bundleSha256": "6bfcc82f9b96349de0f3c07c3bf6d29314862e0605a57ff7ff597f75620e54e1",
+    "windowsFailedFullZipSha256": "94e6cb13860e872730fbcd8b5be2ffc613b4c3c6c0245cbdd09428ff8c9df0cf",
+    "failedZipSha256": "01b200fe5c3155649b25eb84c4cbde32c3e8c85af4c4811b6f4ba0553086eea5",
+    "transportDiagnostic": {
+      "sha256": "83adf7820992d08b59d296b480ac5ddec30fd72dedc215b962ba3245bbbee514",
+      "node": "v22.24.0",
+      "pwsh": "5.1.26100.10248",
+      "fixtureSha256": "6938850d599a712966704e4aadb166129cff71a049d2e155b1b105be170ff550",
+      "nativeDialog": false,
+      "checks": [
+        {
+          "test": "backslash",
+          "exit": 0,
+          "utf8Exact": true,
+          "ordinal": true,
+          "read": true
+        },
+        {
+          "test": "slash",
+          "exit": 0,
+          "utf8Exact": true,
+          "ordinal": true,
+          "read": true
+        },
+        {
+          "test": "backslash-U+3001",
+          "exit": 23,
+          "utf8Exact": true,
+          "ordinal": false,
+          "read": false
+        },
+        {
+          "test": "slash-U+3001",
+          "exit": 23,
+          "utf8Exact": true,
+          "ordinal": false,
+          "read": false
+        },
+        {
+          "test": "colon-U+FF1A",
+          "exit": 23,
+          "utf8Exact": true,
+          "ordinal": false,
+          "read": false
+        }
+      ]
+    }
+  },
+  "manual": {
+    "H01": "not run",
+    "H02": "not run",
+    "H03": "not run",
+    "H04": "not run",
+    "H05": "not run",
+    "H06": "not run"
+  },
+  "localChecks": {
+    "matrixTests": 34,
+    "summaryTests": 4,
+    "controlFlowCasesWithDoubles": 8,
+    "definitionCount": 66,
+    "sha256": {
+      "probe-input.ps1": "a3d3d33a4239b1a0f6b6d66e4247f22970047a47dfbaf6da82d8c98fd1352139",
+      "probe-input.log": "fe9a4838ffc6ae3adad70d383b7f1e5129c92f702b19146d83fdf2256fd5deae",
+      "test_ui_feedback_matrix.log": "76d7e38f62335412a82612ec63ef586cb3b02086ce3f5e97e5e22e6e0729a6de",
+      "test_ui_matrix_summary.log": "03e2ce7efb78ca7222db4c9a68781f9953dd3bd674b491cc52a8a4986d74e6f4",
+      "path-red.log": "ec8bd237609930c3a67ed9428ac279757182e9569f6601f78b3480ac91d21eb8"
+    }
+  }
+}

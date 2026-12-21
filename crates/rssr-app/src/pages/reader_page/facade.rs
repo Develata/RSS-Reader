@@ -1,19 +1,19 @@
-use crate::bootstrap::ReaderNavigation;
+use rssr_presentation::reader::{ReaderMessage, ReaderStatus, ReaderTarget, reader_status};
 
-use super::{
-    session::ReaderPageSession,
-    state::{ReaderFlag, ReaderPageState},
-};
+use super::state::{ReaderFlag, ReaderPageState};
 
-#[derive(Clone)]
-pub(crate) struct ReaderPageFacade {
-    session: ReaderPageSession,
-    snapshot: ReaderPageState,
+/// Borrows the current render only. Long-lived handlers capture the session instead.
+pub(super) struct ReaderPageFacade<'a> {
+    snapshot: &'a ReaderPageState,
 }
 
-impl ReaderPageFacade {
+impl<'a> ReaderPageFacade<'a> {
+    pub(super) fn new(snapshot: &'a ReaderPageState) -> Self {
+        Self { snapshot }
+    }
+
     pub(crate) fn positions_ready(&self, entry_id: i64) -> bool {
-        self.load_state(entry_id) == "loaded"
+        self.snapshot.ready(entry_id)
     }
 
     pub(crate) fn load_state(&self, entry_id: i64) -> &'static str {
@@ -22,9 +22,6 @@ impl ReaderPageFacade {
 
     pub(super) fn load_generation(&self) -> u64 {
         self.snapshot.load_generation
-    }
-    pub(crate) fn new(session: ReaderPageSession, snapshot: ReaderPageState) -> Self {
-        Self { session, snapshot }
     }
 
     pub(crate) fn can_write_flag(&self, entry_id: i64, flag: ReaderFlag) -> bool {
@@ -35,24 +32,24 @@ impl ReaderPageFacade {
         self.snapshot.flag_write_pending(flag)
     }
 
-    pub(crate) fn title(&self) -> &str {
-        &self.snapshot.title
+    pub(crate) fn title(&self, entry_id: i64) -> &str {
+        self.snapshot.load(entry_id).title(&self.snapshot.metadata.title)
     }
 
     pub(crate) fn author(&self) -> Option<&str> {
-        self.snapshot.author.as_deref()
+        self.snapshot.metadata.author.as_deref()
     }
 
     pub(crate) fn original_url(&self) -> Option<&str> {
-        self.snapshot.original_url.as_deref()
+        self.snapshot.metadata.original_url.as_deref()
     }
 
     pub(crate) fn source(&self) -> &str {
-        &self.snapshot.source
+        &self.snapshot.metadata.source
     }
 
     pub(crate) fn published_at(&self) -> &str {
-        &self.snapshot.published_at
+        &self.snapshot.metadata.published_at
     }
 
     pub(crate) fn body_text(&self) -> &str {
@@ -63,26 +60,12 @@ impl ReaderPageFacade {
         self.snapshot.body_html.as_deref()
     }
 
-    pub(crate) fn status_message(&self) -> &str {
-        &self.snapshot.status
-    }
-
-    pub(crate) fn status_tone(&self) -> &str {
-        &self.snapshot.status_tone
-    }
-
     pub(crate) fn error(&self) -> Option<&str> {
         self.snapshot.error.as_deref()
     }
 
-    pub(crate) fn error_tone(&self) -> &'static str {
-        self.snapshot.error_tone
-    }
-
-    /// Whether the status is shown on screen (screen readers hear every status): an error, a
-    /// failure or an outcome that may have happened; a plain result is only announced.
-    pub(crate) fn status_shown(&self) -> bool {
-        status_shown(&self.snapshot)
+    pub(crate) fn status(&self) -> ReaderStatus<'_> {
+        present_status(self.snapshot)
     }
 
     pub(crate) fn is_read(&self) -> bool {
@@ -93,40 +76,20 @@ impl ReaderPageFacade {
         self.snapshot.is_starred
     }
 
-    pub(crate) fn navigation_state(&self) -> &ReaderNavigation {
-        &self.snapshot.navigation_state
-    }
-
-    pub(crate) fn previous_entry_target(&self) -> Option<i64> {
-        self.session.previous_entry_target()
-    }
-
-    pub(crate) fn next_entry_target(&self) -> Option<i64> {
-        self.session.next_entry_target()
+    pub(super) fn target(&self, target: ReaderTarget) -> Option<i64> {
+        target.entry_id(&self.snapshot.navigation_state)
     }
 
     pub(crate) fn has_previous_entry_target(&self) -> bool {
-        self.previous_entry_target().is_some()
+        self.target(ReaderTarget::PreviousUnread).is_some()
     }
 
     pub(crate) fn has_next_entry_target(&self) -> bool {
-        self.next_entry_target().is_some()
-    }
-
-    pub(crate) fn read_toggle_icon(&self) -> &'static str {
-        if self.is_read() { "○" } else { "✓" }
-    }
-
-    pub(crate) fn read_toggle_text(&self) -> &'static str {
-        if self.is_read() { "未读" } else { "已读" }
+        self.target(ReaderTarget::NextUnread).is_some()
     }
 
     pub(crate) fn read_state(&self) -> &'static str {
         if self.is_read() { "read" } else { "unread" }
-    }
-
-    pub(crate) fn starred_toggle_icon(&self) -> &'static str {
-        if self.is_starred() { "★" } else { "☆" }
     }
 
     pub(crate) fn starred_state(&self) -> &'static str {
@@ -144,18 +107,11 @@ impl ReaderPageFacade {
     pub(crate) fn body_state(&self) -> &'static str {
         if self.body_html().is_some() { "html" } else { "text" }
     }
-
-    pub(crate) fn toggle_read(&self, via_shortcut: bool) {
-        self.session.toggle_read(via_shortcut);
-    }
-
-    pub(crate) fn toggle_starred(&self, via_shortcut: bool) {
-        self.session.toggle_starred(via_shortcut);
-    }
 }
 
-/// See [`ReaderPageFacade::status_shown`] (C4b item 1: an unknown outcome must be seen).
-pub(crate) fn status_shown(state: &super::state::ReaderPageState) -> bool {
-    let tone = state.status_tone.as_str();
-    state.error.is_some() || tone == "error" || tone == crate::ui::failure::TONE_UNKNOWN
+pub(crate) fn present_status(state: &ReaderPageState) -> ReaderStatus<'_> {
+    reader_status(
+        state.error.as_deref().map(|text| ReaderMessage { text, tone: state.error_tone }),
+        ReaderMessage { text: &state.status, tone: &state.status_tone },
+    )
 }

@@ -236,13 +236,45 @@ pub(crate) fn config_fingerprint(conn: &Connection) -> StoreResult<ConfigFingerp
     Ok(fingerprint_of(&config_rows(conn)?, &settings))
 }
 
+/// Summary, editor and write queries start with this projection. Use the raw
+/// chosen name even if the display label falls back to the refreshed title.
+pub(super) fn revision(row: &Row<'_>) -> rusqlite::Result<rssr_domain::FeedRevision> {
+    Ok(FingerprintFeed {
+        id: row.get(0)?,
+        url: row.get_ref(1)?.as_str()?,
+        generation: row.get(2)?,
+        custom_title: row.get_ref(3)?.as_str_or_null()?,
+        folder: row.get_ref(4)?.as_str_or_null()?,
+    }
+    .revision())
+}
+
+/// Check before touching any rows or documents in the same write transaction.
+/// An edit also needs the previous address to migrate the selected sources.
+pub(super) fn require_revision(
+    conn: &Connection,
+    id: i64,
+    expected: &rssr_domain::FeedRevision,
+    conflict: &'static str,
+) -> StoreResult<String> {
+    let mut statement = conn.prepare_cached(
+        "SELECT id, url, generation, custom_title, folder FROM feeds WHERE id = ?1 AND is_deleted = 0",
+    )?;
+    let mut rows = statement.query([id])?;
+    if let Some(row) = rows.next()?
+        && &revision(row)? == expected
+    {
+        return Ok(row.get(1)?);
+    }
+    Err(DomainError::Conflict(conflict.into()).into())
+}
+
 /// Unread and total counts read `idx_entries_feed_flags` (covering), not every entry row.
 pub(super) fn summaries_sql() -> String {
     // Ordered by the whole title, shown cut (`rssr_domain::listed_title`), as in the browser.
     format!(
-        "SELECT feeds.id,
+        "SELECT feeds.id, feeds.url, feeds.generation, feeds.custom_title, feeds.folder,
                 {},
-                feeds.url,
                 COALESCE(SUM(CASE WHEN entries.is_read = 0 THEN 1 ELSE 0 END), 0),
                 COUNT(entries.id),
                 feeds.last_fetched_at,
@@ -264,19 +296,20 @@ pub(crate) fn list_summaries(conn: &Connection) -> StoreResult<Vec<FeedSummary>>
     let mut summaries = Vec::new();
     while let Some(row) = rows.next()? {
         summaries.push(FeedSummary {
+            revision: revision(row)?,
             id: row.get(0)?,
-            title: row.get(1)?,
-            url: row.get(2)?,
+            title: row.get(5)?,
+            url: row.get(1)?,
             // Counts from COUNT / SUM are never negative.
-            unread_count: row.get::<_, i64>(3)?.unsigned_abs(),
-            entry_count: row.get::<_, i64>(4)?.unsigned_abs(),
+            unread_count: row.get::<_, i64>(6)?.unsigned_abs(),
+            entry_count: row.get::<_, i64>(7)?.unsigned_abs(),
             // A summary is for display: an unreadable time shows as unknown.
-            last_fetched_at: parse_optional_time(row.get(5)?).ok().flatten(),
-            last_success_at: parse_optional_time(row.get(6)?).ok().flatten(),
+            last_fetched_at: parse_optional_time(row.get(8)?).ok().flatten(),
+            last_success_at: parse_optional_time(row.get(9)?).ok().flatten(),
             // The page shows fetch and parse diagnostics; others as a fixed text.
             fetch_error: public_fetch_error(
-                row.get::<_, Option<String>>(8)?.as_deref().and_then(FetchErrorKind::from_stored),
-                row.get(7)?,
+                row.get::<_, Option<String>>(11)?.as_deref().and_then(FetchErrorKind::from_stored),
+                row.get(10)?,
             ),
         });
     }

@@ -1,0 +1,473 @@
+{
+  "date": "2026-12-19",
+  "candidate": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+  "tree": "d82f2c683a875718a5f18230054f0ca44eb1111f",
+  "regressionCommits": [
+    "908e07e0bcabb058dbd5d9683a6f1d5a7b7725a1",
+    "5749f23f31fd4dac9492f6bff114e07e3e6f7a97",
+    "938d7cf99734532f168e9af6a6f0f3e6a1433bc9"
+  ],
+  "remoteAtCheck": {
+    "number": 85,
+    "state": "open",
+    "merged": false,
+    "draft": true,
+    "base_sha": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+    "head": "codex/ui-experience-acceptance",
+    "head_sha": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "merge_commit_sha": "7c2dc3498ca41c8043ca9bcf7e69b0529253cd9d"
+  },
+  "archive": {
+    "file": "RSS-Reader-ce7818ea-android-diagnostics-20261219.zip",
+    "bytes": 6239779,
+    "sha256": "17bc9a10afde278b7a9a4d15ab3adfc1572711eaebad9a588b96b5f3c07110a9",
+    "entries": 318
+  },
+  "offlineReplaySha256": "e71b6ebecb8b573a95952535e526218cb97bb3e32286b6138326b3bd84a9f78a",
+  "fieldTransfer": {
+    "file": "RSS-Reader-ce7818ea-Android-field.zip",
+    "sha256": "bf6c74e3f8418bfc18bf25381d7b825050d899f07e54e3206d367e07797a70dd",
+    "bytes": 37472742
+  },
+  "packages": {
+    "commit": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+    "libmain": "d0d92141fed557cfe3775990ec5d61f34d11e3ccedd260cf83958fef9b96904a",
+    "abi": "arm64-v8a",
+    "packages": {
+      "release": {
+        "id": "io.github.develata.rssreader.fieldce78r8",
+        "label": "RSSR Exit 78",
+        "sha256": "56f7f4b7b6cf3d69359f97a669a7b8ff6144dd0e629fc03aa03d800058df5008",
+        "assets": 2,
+        "debuggable": false
+      },
+      "debug": {
+        "id": "io.github.develata.rssreader.fieldce78",
+        "label": "RSSR Test 78",
+        "sha256": "411b8455654ccce0dfb9fa8a2b5faee4d659c675c73071baf8e169ea9799083f",
+        "assets": 0,
+        "debuggable": true
+      }
+    },
+    "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+  },
+  "productionNameR8": {
+    "apk": "2b095ca0ee4a3c89671802edec82eb225790e32db1be1f509cd988c9e3402252",
+    "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+  },
+  "phone": {
+    "model": "2201123C",
+    "android": "Android 15",
+    "api": 35,
+    "webview": {
+      "package": "com.google.android.webview",
+      "version": "157.0.8103.50"
+    },
+    "screen": {
+      "physicalWidth": 1080,
+      "physicalHeight": 2400,
+      "physicalDensityDpi": 440
+    },
+    "preflightSha256": "fef3582d5fae63ba3349bd162a24d55c0e99e47afffe9afb41f6fe6d86b4bdfd",
+    "install": {
+      "package": "io.github.develata.rssreader.fieldce78r8",
+      "command": "adb install -R --user 0 release.apk",
+      "exitCode": 1,
+      "error": "INSTALL_FAILED_USER_RESTRICTED: Install canceled by user",
+      "toolReportedUtc": "2026-12-19T11:29:13.653Z",
+      "recordedAt": "2026-12-19T11:29:41.132751+00:00",
+      "deviceTimestamp": "unknown",
+      "cause": "unknown",
+      "installerPromptObserved": false
+    },
+    "testPackagesAbsentAfterAttempt": true,
+    "debugAttempted": false,
+    "automated": "blocked",
+    "exitAttempts": 0,
+    "bodyTaps": 0
+  },
+  "emulator": {
+    "api": 35,
+    "webview": "133.0.6943.137",
+    "productionNameRuns": [
+      {
+        "pid": 2427,
+        "task": 8,
+        "mode": "resume-check",
+        "homeNodeCounts": [
+          null,
+          2,
+          34
+        ]
+      },
+      {
+        "pid": 2696,
+        "task": 9,
+        "mode": "rapid",
+        "homeNodeCounts": [
+          2,
+          34
+        ]
+      },
+      {
+        "pid": 2877,
+        "task": 10,
+        "mode": "confirm",
+        "homeNodeCounts": [
+          null,
+          2,
+          34
+        ]
+      },
+      {
+        "pid": 3081,
+        "task": 11,
+        "mode": "resume",
+        "homeNodeCounts": [
+          2,
+          34
+        ]
+      },
+      {
+        "pid": 3303,
+        "task": 12,
+        "mode": "resume-check",
+        "homeNodeCounts": [
+          2,
+          34
+        ]
+      },
+      {
+        "pid": 3534,
+        "task": 13,
+        "mode": "rapid",
+        "homeNodeCounts": [
+          2,
+          34
+        ]
+      },
+      {
+        "pid": 3716,
+        "task": 14,
+        "mode": "confirm",
+        "homeNodeCounts": [
+          2,
+          34
+        ]
+      },
+      {
+        "pid": 3910,
+        "task": 15,
+        "mode": "resume",
+        "homeNodeCounts": [
+          2,
+          34
+        ]
+      },
+      {
+        "pid": 4131,
+        "task": 16,
+        "mode": "resume-check",
+        "homeNodeCounts": [
+          2,
+          34
+        ]
+      },
+      {
+        "pid": 4363,
+        "task": 17,
+        "mode": "rapid",
+        "homeNodeCounts": [
+          2,
+          34
+        ]
+      },
+      {
+        "pid": 4545,
+        "task": 18,
+        "mode": "confirm",
+        "homeNodeCounts": [
+          2,
+          34
+        ]
+      },
+      {
+        "pid": 4731,
+        "task": 19,
+        "mode": "resume",
+        "homeNodeCounts": [
+          2,
+          34
+        ]
+      }
+    ],
+    "isolatedRuns": [
+      {
+        "pid": 5057,
+        "task": 20,
+        "mode": "resume"
+      },
+      {
+        "pid": 5408,
+        "task": 21,
+        "mode": "rapid"
+      },
+      {
+        "pid": 5642,
+        "task": 22,
+        "mode": "confirm"
+      }
+    ],
+    "releaseDriver": [
+      {
+        "directory": "post-driver",
+        "reportSha256": "bdb564c0fd726a0564a90a9219579f98df7681b2e25a6386ff10149b1a0df41f",
+        "pidPair": [
+          8187,
+          8516
+        ],
+        "passed": 3,
+        "homeSamples": {
+          "release-home": [
+            {
+              "nodes": 2,
+              "elapsedMs": 3463
+            },
+            {
+              "nodes": 34,
+              "elapsedMs": 6154
+            }
+          ],
+          "release-resume": [
+            {
+              "nodes": 34,
+              "elapsedMs": 3687
+            }
+          ],
+          "release-relaunch": [
+            {
+              "nodes": 2,
+              "elapsedMs": 3942
+            },
+            {
+              "nodes": 34,
+              "elapsedMs": 6538
+            }
+          ]
+        }
+      },
+      {
+        "directory": "post-driver-final",
+        "reportSha256": "073f023243789c0942b310f6231003100914ad8a01961f28084468c24944787c",
+        "pidPair": [
+          9560,
+          9880
+        ],
+        "passed": 3,
+        "homeSamples": {
+          "release-home": [
+            {
+              "nodes": 2,
+              "elapsedMs": 2732
+            },
+            {
+              "nodes": 34,
+              "elapsedMs": 5213
+            }
+          ],
+          "release-resume": [
+            {
+              "nodes": 34,
+              "elapsedMs": 2304
+            }
+          ],
+          "release-relaunch": [
+            {
+              "nodes": 2,
+              "elapsedMs": 7653
+            },
+            {
+              "nodes": 34,
+              "elapsedMs": 10244
+            }
+          ]
+        }
+      }
+    ],
+    "completedExits": 19,
+    "lateCrashEntries": 0,
+    "unreadyBeforeBack": 0,
+    "touch": {
+      "article": "reader:100",
+      "pid": 5940,
+      "systemPoint": [
+        541,
+        1140
+      ],
+      "systemTrials": 42,
+      "cdpTrials": 18,
+      "counts": {
+        "closed/hidden": 40,
+        "still-open/visible": 3,
+        "overlap/visible": 7,
+        "overlap/hidden": 10,
+        "total": 60,
+        "graded": 31
+      },
+      "byDirectory": {
+        "controls-cdp": {
+          "closed/hidden": 5,
+          "still-open/visible": 1,
+          "total": 6,
+          "graded": 4
+        },
+        "controls-system": {
+          "closed/hidden": 3,
+          "overlap/visible": 1,
+          "overlap/hidden": 2,
+          "total": 6,
+          "graded": 2
+        },
+        "repeat-cdp": {
+          "closed/hidden": 10,
+          "still-open/visible": 2,
+          "total": 12,
+          "graded": 8
+        },
+        "repeat-system": {
+          "closed/hidden": 6,
+          "overlap/visible": 2,
+          "overlap/hidden": 4,
+          "total": 12,
+          "graded": 4
+        },
+        "timing": {
+          "overlap/visible": 3,
+          "overlap/hidden": 2,
+          "closed/hidden": 7,
+          "total": 12,
+          "graded": 7
+        },
+        "observer": {
+          "closed/hidden": 3,
+          "overlap/visible": 1,
+          "overlap/hidden": 2,
+          "total": 6,
+          "graded": 2
+        },
+        "guarded": {
+          "closed/hidden": 6,
+          "total": 6,
+          "graded": 4
+        }
+      },
+      "separatePilot": {
+        "closed/hidden": 2,
+        "still-open/visible": 1,
+        "total": 3,
+        "graded": 2
+      },
+      "pair": [
+        {
+          "path": "observer/trace-02.json",
+          "sha256": "f1da7427798b0edfdc2eb78c02f252c48838c6370b1f54614ad03ec5f404c5e9",
+          "method": "system",
+          "mode": "escape-next-text",
+          "pid": "5940",
+          "before": true,
+          "after": false,
+          "imeLines": 7,
+          "clickMs": 0.0,
+          "clickDeliveryMs": 6.0,
+          "focusFromDownMs": 2.0,
+          "nodeGoneFromDownMs": 192.0,
+          "focus": "INPUT",
+          "searchAtDown": true,
+          "searchAtClick": true,
+          "searchAtEnd": false,
+          "clear": false,
+          "hidden": false,
+          "verdict": "Escape did not restore focus to search before touch",
+          "iconClick": null
+        },
+        {
+          "path": "guarded/trace-02.json",
+          "sha256": "319f28e969b08d39324fd40395feda47d9bcef324e680d793713d1991f9ca97f",
+          "method": "system",
+          "mode": "escape-next-text",
+          "pid": "5940",
+          "before": true,
+          "after": false,
+          "imeLines": 7,
+          "clickMs": 0.0,
+          "clickDeliveryMs": 7.6,
+          "focusFromDownMs": -301.9,
+          "nodeGoneFromDownMs": -153.2,
+          "focus": "toggle-search",
+          "searchAtDown": false,
+          "searchAtClick": false,
+          "searchAtEnd": false,
+          "clear": true,
+          "hidden": true,
+          "verdict": "accepted",
+          "iconClick": null
+        }
+      ]
+    }
+  },
+  "historicalOnly": {
+    "unready": {
+      "pid": 12805,
+      "nodes": [
+        2,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "repeatedXmlSha256": "b9b5d84576f65107fb5b6d3a9bac35b47c8f8f5a694ac5758076b3cb32e5580e",
+      "ready": false,
+      "backSent": false
+    },
+    "oldSource": "3cf8c379b9bb0ba1d34de4eda179f1999f668b6a",
+    "oldFaults": [
+      {
+        "pid": 20213,
+        "thread": "RenderThread",
+        "fault": "0x40",
+        "delayMs": 149
+      },
+      {
+        "pid": 3187,
+        "thread": "Thread-6",
+        "fault": "0x0",
+        "delayMs": 915
+      }
+    ],
+    "source": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+    "sixHostCounts": {
+      "passed": 60
+    },
+    "sixHostProofSha256": "137720e5b94783abe874251e696b080733a4d23d0c057bb32b3e5869e5318467",
+    "unchangedAndroidGradeSha256": "a6c4117ed3cf7516dba66dcbac16da80b18ad1234000f52b7fe1f5674bf0dc21"
+  },
+  "localTests": {
+    "node": 33,
+    "matrix": 35,
+    "summary": 4,
+    "workflowDefinitions": 66,
+    "literalEntries": 74
+  },
+  "manual": {
+    "H01": "not run",
+    "H02": "not run",
+    "H03": "not run",
+    "H04": "not run",
+    "H05": "not run",
+    "H06": "not run"
+  }
+}

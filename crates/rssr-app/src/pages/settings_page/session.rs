@@ -1,20 +1,20 @@
-use super::{
-    draft_edits::Edits,
-    draft_projection::{DraftProjection, ProjectionSource, project_stored},
-    numeric_input::{NumericFeedback, NumericField},
-    request_lifecycle::{
-        LoadProjection, LoadedSettings, SettingsLoadRequest, SettingsRequestLifecycle,
-    },
+use rssr_presentation::settings::{
+    LoadProjection, LoadTicket, LoadedSettings, Notice, NumericField, Projection, PullOutcome,
+    SaveEvent, SaveOutcome, SaveState, SaveTicket, SettingsSession, Submission, ThemeAction,
+    ThemeExport, ThemeImport, ThemeImportTicket, ThemeUpdate,
+    webdav::{Reread, TransferTicket},
 };
+use rssr_presentation::theme::{Preset, PreviewOwner};
 use std::future::Future;
 
 use dioxus::prelude::*;
+#[cfg(test)]
 use rssr_application::SettingsPatch;
 use rssr_domain::UserSettings;
 
-use super::{browser::open_repository_url, intent::SettingsPageIntent, themes::detect_preset_key};
+use super::{browser::open_repository_url, intent::SettingsPageIntent};
 use crate::{
-    theme::{ThemeAppearance, ThemeController},
+    theme::ThemeController,
     ui::{
         AppShellState, SettingsCommand, UiCommand, UiIntent, apply_projected_ui_intents, drafts,
         run_ui_command,
@@ -23,27 +23,14 @@ use crate::{
 
 /// The settings page shows the stored settings with the user's edits on top (B2-D4).
 ///
-/// Each changed field recorded by [`Self::record_draft`] keeps its latest value until a save
-/// stores it, even when the user sets it back to its earlier value.
-/// A save sends exactly these fields; a reply carrying stored settings replaces the rest. The
-/// stored settings are the page's own: the app-wide [`ThemeController`] signal, which startup
-/// and other pages also set whenever their replies arrive, only renders the settings.
+/// The shared session owns the stored baseline and the overlays. ThemeController
+/// remains the application-wide target for stored settings and transient previews.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct SettingsPageSession {
     theme: ThemeController,
-    theme_import_revision: Signal<u64>,
-    numeric_revisions: Signal<[u64; 4]>,
-    numeric_feedback: Signal<NumericFeedback>,
-    preview_owner: u64,
-    /// Explicit CSS preview, or the current stored CSS when none was requested on this page.
-    /// Typing and restoring an editor draft never implicitly apply that draft.
-    preview_css: Signal<Option<String>>,
-    stored: Signal<UserSettings>,
-    edits: Signal<Edits>,
-    /// `stored` with the edits on top; what the form shows.
-    draft: Signal<UserSettings>,
-    requests: Signal<SettingsRequestLifecycle>,
-    preset_choice: Signal<String>,
+    css_editor_revision: Signal<u64>,
+    pub(super) rules: Signal<SettingsSession>,
+    preview_owner: Signal<PreviewOwner>,
     status: Signal<String>,
     status_tone: Signal<String>,
     /// The app's shell, which keeps the edits not stored yet across a reload or a sign-in
@@ -51,70 +38,112 @@ pub(crate) struct SettingsPageSession {
     shell: Option<AppShellState>,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-pub(crate) struct ThemeImportRequest(u64);
-
 impl SettingsPageSession {
-    /// Start at picker opening, before any await. Even a later cancellation supersedes old reads.
-    pub(crate) fn begin_theme_import(mut self) -> ThemeImportRequest {
-        self.theme_import_revision.with_mut(|revision| {
-            *revision = revision.wrapping_add(1);
-            ThemeImportRequest(*revision)
-        })
+    pub(super) fn begin_theme_import(mut self) -> ThemeImportTicket {
+        self.rules.write().begin_theme_import()
     }
 
-    pub(crate) fn invalidate_theme_import(self) {
-        self.begin_theme_import();
+    pub(super) fn is_theme_import_current(self, request: &ThemeImportTicket) -> bool {
+        self.rules.peek().is_theme_import_current(request)
     }
 
-    pub(crate) fn is_theme_import_current(self, request: ThemeImportRequest) -> bool {
-        *self.theme_import_revision.peek() == request.0
+    pub(super) fn finish_theme_import(mut self, request: ThemeImportTicket, result: ThemeImport) {
+        let update = self.rules.write().finish_theme_import(request, result);
+        if let Some(update) = update {
+            self.publish_theme(update);
+        }
     }
 
-    /// Consume admission before validation, status publication, draft changes or persistence.
-    pub(crate) fn complete_theme_import(mut self, request: ThemeImportRequest) -> bool {
-        self.theme_import_revision.with_mut(|revision| {
-            if *revision != request.0 {
-                return false;
+    pub(super) fn begin_theme_export(self) -> Option<ThemeExport> {
+        match self.rules.peek().begin_theme_export() {
+            Ok(job) => Some(job),
+            Err(notice) => {
+                self.set_status(notice.message, notice.tone);
+                None
             }
-            *revision = revision.wrapping_add(1);
-            true
-        })
+        }
     }
 
-    pub(crate) fn set_preset_choice(mut self, value: impl Into<String>) {
-        self.invalidate_theme_import();
-        self.preset_choice.set(value.into());
+    pub(super) fn finish_theme_export(self, job: ThemeExport, result: Result<bool, String>) {
+        if let Some(notice) = self.rules.peek().finish_theme_export(job, result) {
+            self.set_status(notice.message, notice.tone);
+        }
     }
 
+    pub(super) fn css_editor_revision(self) -> u64 {
+        (self.css_editor_revision)()
+    }
+
+    pub(super) fn preset(self) -> Preset {
+        self.rules.read().preset()
+    }
+
+    #[cfg(test)]
+    pub(super) fn select_preset(mut self, preset: Preset) {
+        self.rules.write().select_preset(preset);
+    }
+
+    pub(super) fn custom_css(self) -> String {
+        self.rules.read().draft().custom_css.clone()
+    }
+
+    pub(super) fn set_custom_css(mut self, raw: String) {
+        let changed = self.rules.write().set_custom_css(raw);
+        if changed {
+            self.set_status("", "info");
+            self.publish_draft();
+        }
+    }
+
+    pub(super) fn preview_theme(mut self, action: ThemeAction) {
+        let update = self.rules.write().preview_theme(action);
+        self.publish_theme(update);
+    }
+
+    fn publish_theme(mut self, update: ThemeUpdate) {
+        let notice = match update {
+            ThemeUpdate::Feedback(notice) => notice,
+            ThemeUpdate::Preview { editor_changed, notice } => {
+                if editor_changed {
+                    self.replace_css_editor();
+                    self.publish_draft();
+                }
+                self.refresh_preview();
+                notice
+            }
+        };
+        self.set_status(notice.message, notice.tone);
+    }
+
+    // An external replacement remounts the editor. Typing keeps selection and composition.
+    fn replace_css_editor(&mut self) {
+        self.css_editor_revision.with_mut(|revision| *revision = revision.wrapping_add(1));
+    }
+
+    #[cfg(test)]
     fn numeric_revisions(self) -> [u64; 4] {
-        (self.numeric_revisions)()
+        NumericField::ALL.map(|field| self.rules.peek().field_revision(field))
     }
 
-    pub(super) fn shows_numeric_hint(self, field: NumericField) -> bool {
-        self.numeric_feedback.read().shows_hint(field, self.numeric_revisions())
+    pub(super) fn invalid_numeric_input(self, field: NumericField) -> Option<String> {
+        self.rules.read().invalid_input(field).map(str::to_owned)
     }
 
     /// A draft kept before a reload or a sign-in becomes the pending edits, over the settings the
     /// page then reads; it is not saved by itself (C4b item 4). It leaves the storage only once
     /// the shell has it (review C4B-B-09).
     pub(crate) fn new(theme: ThemeController) -> Self {
-        let stored = use_signal(|| theme.settings.peek().clone());
-        let edits = use_signal(|| Edits::restored(drafts::peek().unwrap_or_default()));
-        let restored = !edits.peek().pending().is_empty();
-        let draft = use_signal(|| edits.peek().over(&stored.peek()));
-        let requests = use_signal(SettingsRequestLifecycle::default);
-        let theme_import_revision = use_signal(|| 0);
-        let numeric_revisions = use_signal(|| [0; 4]);
-        let numeric_feedback = use_signal(NumericFeedback::default);
-        let preview_owner = use_hook(move || theme.begin_preview());
-        let preview_css = use_signal(|| None);
-        use_drop(move || theme.end_preview(preview_owner));
-        let preset_choice = use_signal(|| detect_preset_key(&draft.peek().custom_css).to_string());
+        let rules = use_signal(|| {
+            SettingsSession::new(theme.settings.peek().clone(), drafts::peek().unwrap_or_default())
+        });
+        let css_editor_revision = use_signal(|| 0);
+        let owner = use_hook(move || theme.begin_preview());
+        let preview_owner = use_signal(|| owner.clone());
+        use_drop(move || theme.end_preview(&owner));
         let status = use_signal(|| {
-            if restored {
+            if !rules.peek().pending().is_empty() {
                 let mut message = "已恢复重新加载前未保存的设置修改，尚未保存。".to_string();
-                if edits.peek().pending().custom_css.is_some() {
+                if rules.peek().pending().custom_css.is_some() {
                     message.push_str(" CSS 草稿已恢复，需重新预览。");
                 }
                 message
@@ -125,22 +154,8 @@ impl SettingsPageSession {
         let status_tone = use_signal(|| "info".to_string());
         let shell = try_consume_context::<AppShellState>();
 
-        let session = Self {
-            theme,
-            preview_owner,
-            preview_css,
-            stored,
-            edits,
-            draft,
-            requests,
-            preset_choice,
-            status,
-            status_tone,
-            shell,
-            theme_import_revision,
-            numeric_revisions,
-            numeric_feedback,
-        };
+        let session =
+            Self { theme, preview_owner, rules, status, status_tone, shell, css_editor_revision };
         // The shell now owns any restored edits. Also consume a legacy draft whose only
         // field was retired; it must not stay in storage just because no edits remain.
         use_effect(move || {
@@ -154,111 +169,127 @@ impl SettingsPageSession {
     /// Tells the shell the edits not stored yet, after every change of them (C4b item 4).
     fn publish_draft(self) {
         if let Some(shell) = self.shell {
-            shell.set_settings_draft(self.edits.peek().unsaved());
+            shell.set_settings_draft(self.rules.peek().unsaved());
         }
     }
 
     /// What the form shows (a reactive read).
     pub(crate) fn draft(self) -> UserSettings {
-        (self.draft)()
+        self.rules.read().draft().clone()
     }
 
-    pub(crate) fn edit(self, change: impl FnOnce(&mut UserSettings)) {
-        self.invalidate_theme_import();
-        let mut next = self.draft.peek().clone();
-        change(&mut next);
-        self.record_draft(next);
+    pub(crate) fn edit(mut self, change: impl FnOnce(&mut UserSettings)) {
+        let changed = self.rules.write().edit(change);
+        if changed {
+            self.draft_changed();
+        }
     }
 
     pub(super) fn edit_numeric(mut self, field: NumericField, text: &str) {
-        self.invalidate_theme_import();
-        let revisions = *self.numeric_revisions.peek();
-        let patch = self.numeric_feedback.write().input(field, text, revisions);
-        if let Some(patch) = patch {
-            let next = patch.applied(&self.draft.peek());
-            self.record_draft(next);
+        let changed = self.rules.write().edit_numeric(field, text);
+        if changed {
+            self.draft_changed();
         }
     }
 
-    fn record_draft(mut self, next: UserSettings) {
-        let changed = SettingsPatch::between(&self.draft.peek(), &next);
-        if changed.is_empty() {
-            return;
-        }
-        self.edits.write().record(changed);
-        self.draft.set(next);
-        // A previous save result describes the previous draft, not these newer edits.
+    fn draft_changed(self) {
         self.set_status(String::new(), "info");
         self.publish_draft();
         self.refresh_preview();
     }
 
     fn refresh_preview(self) {
-        let appearance = ThemeAppearance::for_preview(
-            &self.draft.peek(),
-            &self.stored.peek(),
-            self.preview_css.peek().as_deref(),
-        );
-        self.theme.preview(self.preview_owner, appearance);
+        self.theme.preview(&self.preview_owner.peek(), self.rules.peek().appearance());
     }
 
-    pub(crate) fn preview_custom_css(mut self, css: String) {
-        self.preview_css.set(Some(css));
-        self.refresh_preview();
-    }
-
+    #[cfg(test)]
     pub(crate) fn has_unsaved_changes(self) -> bool {
-        self.edits.read().has_unsaved_changes()
+        self.save_state() != SaveState::Clean
     }
 
-    /// The edits a save would send.
+    pub(super) fn save_state(self) -> SaveState {
+        self.rules.read().save_state()
+    }
+
+    #[cfg(test)]
     pub(crate) fn pending_edits(self) -> SettingsPatch {
-        self.edits.peek().pending().clone()
+        self.rules.peek().pending().clone()
     }
 
-    /// Hands the pending edits to a save; call after [`Self::begin_write`] succeeded.
-    pub(crate) fn submit_edits(mut self) -> SettingsPatch {
-        let submitted = self.edits.write().submit();
+    pub(super) fn begin_save(mut self, message: String) -> Result<Submission, Notice> {
+        let preset = self.rules.peek().preset().key();
+        let job = self.rules.write().begin_save(message, preset)?;
         self.publish_draft();
-        submitted
+        Ok(job)
     }
 
-    /// The save failed: what it sent is an edit again, under the ones made since.
-    pub(crate) fn restore_submitted_edits(mut self) {
-        self.edits.write().failed();
+    pub(super) fn finish_save(
+        mut self,
+        ticket: SaveTicket,
+        events: impl IntoIterator<Item = SaveEvent>,
+    ) {
+        let preset = self.rules.peek().preset().key();
+        let result = self.rules.write().finish_save(ticket, events, preset);
+        let Some(result) = result else { return };
         self.publish_draft();
-    }
-
-    /// Starts a write whose reply may carry the stored settings (a save, a pull). Returns false,
-    /// changing nothing, while another write is in flight.
-    pub(crate) fn begin_write(mut self) -> bool {
-        self.requests.write().begin_write()
-    }
-
-    /// Ends the write started by [`Self::begin_write`], after its reply has been applied. A load
-    /// answered meanwhile applies now unless the write stored settings.
-    pub(crate) fn end_write(mut self) {
-        let held_load = self.requests.write().end_write();
-        if let Some(loaded) = held_load {
-            self.apply_load(loaded);
+        match result {
+            SaveOutcome::Saved { projection, message } => {
+                self.publish_projection(projection, true);
+                self.set_status(message, "info");
+            }
+            SaveOutcome::Unsaved { notice, held } => {
+                self.set_status(notice.message, notice.tone);
+                if let Some(loaded) = held {
+                    self.apply_load(loaded);
+                }
+            }
         }
     }
 
-    /// Records that a write stored settings: loads issued before it are stale.
-    fn note_stored(mut self) {
-        self.requests.write().settings_stored();
-    }
-
-    pub(crate) fn preset_choice(self) -> Signal<String> {
-        self.preset_choice
-    }
-
-    pub(crate) fn status_signal(self) -> Signal<String> {
-        self.status
-    }
-
-    pub(crate) fn status_tone_signal(self) -> Signal<String> {
-        self.status_tone
+    /// The original mount can disappear while the shell awaits the result.
+    /// Return only the notice that now belongs to the shell.
+    pub(super) fn finish_transfer(
+        mut self,
+        ticket: TransferTicket,
+        intents: impl IntoIterator<Item = SettingsPageIntent>,
+    ) -> Option<(String, String)> {
+        let mut stored = None;
+        let mut notice = None;
+        for intent in intents {
+            match intent {
+                SettingsPageIntent::SettingsLoaded(settings) => stored = Some(settings),
+                SettingsPageIntent::SetStatus { message, tone } => notice = Some((message, tone)),
+                SettingsPageIntent::Failed(failure) => {
+                    notice = Some((failure.message(), failure.tone().to_string()))
+                }
+            }
+        }
+        let recipient = if self.is_open() {
+            ticket.finish(Some(&mut self.rules.write()), stored)
+        } else {
+            ticket.finish(None, stored)
+        };
+        match recipient {
+            Reread::Shell(settings) => {
+                if let Some(settings) = settings {
+                    self.theme.store(settings);
+                }
+                notice
+            }
+            Reread::Page(outcome) => {
+                match outcome {
+                    Some(PullOutcome::Stored(projection)) => {
+                        self.publish_projection(projection, true)
+                    }
+                    Some(PullOutcome::Unchanged(Some(loaded))) => self.apply_load(loaded),
+                    Some(PullOutcome::Unchanged(None)) | None => {}
+                }
+                if let Some((message, tone)) = notice {
+                    self.set_status(message, tone);
+                }
+                None
+            }
+        }
     }
 
     pub(crate) fn status(self) -> String {
@@ -284,26 +315,26 @@ impl SettingsPageSession {
         mut self,
         execute: impl FnOnce(SettingsCommand) -> F,
     ) {
-        let request = self.requests.write().begin_load(self.theme.stored_count());
+        let request = self.rules.write().begin_load(self.theme.stored_count());
         let loading = execute(SettingsCommand::Load);
         spawn(async move {
             let intents = loading.await;
-            if !self.requests.peek().accepts(request) {
+            if !self.rules.peek().accepts_load(&request) {
                 return;
             }
+            let mut stored = None;
             apply_projected_ui_intents(intents, UiIntent::into_settings_page_intent, |intent| {
                 match intent {
-                    SettingsPageIntent::SettingsLoaded(settings) => {
-                        self.receive_load(request, settings)
-                    }
+                    SettingsPageIntent::SettingsLoaded(settings) => stored = Some(settings),
                     status => self.dispatch(status),
                 }
             });
+            self.receive_load(request, stored);
         });
     }
 
-    fn receive_load(mut self, request: SettingsLoadRequest, settings: UserSettings) {
-        let loaded = self.requests.write().receive_load(request, settings);
+    fn receive_load(mut self, request: LoadTicket, settings: Option<UserSettings>) {
+        let loaded = self.rules.write().finish_load(request, settings);
         if let Some(loaded) = loaded {
             self.apply_load(loaded);
         }
@@ -318,19 +349,14 @@ impl SettingsPageSession {
         match loaded.resolve(self.theme.stored_count()) {
             LoadProjection::Apply(settings) => self.apply_stored_settings(settings),
             LoadProjection::ShowCurrent => {
-                self.show_stored_settings(self.theme.settings.peek().clone());
+                self.show_stored_settings(self.theme.settings.peek().clone(), false);
             }
         }
     }
 
-    /// Applies an intent from a reply other than a load's: statuses, and the settings a pull
-    /// stored.
     pub(crate) fn dispatch(self, intent: SettingsPageIntent) {
         match intent {
-            SettingsPageIntent::SettingsLoaded(settings) => {
-                self.note_stored();
-                self.apply_stored_settings(settings);
-            }
+            SettingsPageIntent::SettingsLoaded(settings) => self.apply_stored_settings(settings),
             SettingsPageIntent::SetStatus { message, tone } => self.set_status(message, tone),
             SettingsPageIntent::Failed(failure) => {
                 self.set_status(failure.message(), failure.tone())
@@ -338,83 +364,28 @@ impl SettingsPageSession {
         }
     }
 
-    /// Settings that were read or pulled are the stored ones; the edits stay on top. The preset
-    /// follows the stored CSS unless the CSS is edited.
     fn apply_stored_settings(self, settings: UserSettings) {
-        self.show_stored_settings(settings.clone());
-        self.theme.store(settings);
+        self.show_stored_settings(settings, true);
     }
 
-    /// The page's view of the stored settings, with the edits on top.
-    fn show_stored_settings(mut self, settings: UserSettings) {
-        let projection = self.project_stored(&settings, ProjectionSource::Stored);
-        self.publish_projection(projection);
-        self.stored.set(settings);
+    fn show_stored_settings(mut self, settings: UserSettings, publish_to_app: bool) {
+        let projection = self.rules.write().show_stored(settings);
+        self.publish_projection(projection, publish_to_app);
+    }
+
+    fn publish_projection(mut self, projection: Projection, publish_to_app: bool) {
+        if projection.css_changed {
+            self.replace_css_editor();
+        }
+        if publish_to_app {
+            self.theme.store(self.rules.peek().stored().clone());
+        }
         self.refresh_preview();
-    }
-
-    fn project_stored(
-        self,
-        settings: &UserSettings,
-        source: ProjectionSource<'_>,
-    ) -> DraftProjection {
-        project_stored(
-            &self.edits.peek(),
-            settings,
-            &self.draft.peek().custom_css,
-            *self.numeric_revisions.peek(),
-            source,
-        )
-    }
-
-    fn publish_projection(mut self, projection: DraftProjection) {
-        self.numeric_revisions.set(projection.numeric_revisions);
-        if projection.invalidate_theme_import {
-            self.invalidate_theme_import();
-        }
-        if projection.refresh_preset {
-            self.preset_choice.set(detect_preset_key(&projection.draft.custom_css).to_string());
-        }
-        if projection.clear_css_preview {
-            self.preview_css.set(None);
-        }
-        self.draft.set(projection.draft);
-    }
-
-    /// A save stored `settings`: its edits are done, the ones made since stay on top. The preset
-    /// follows the stored CSS unless one was chosen during the save. Returns whether edits are
-    /// still pending (even ones whose value is the stored one: the next save sends them).
-    pub(crate) fn apply_saved_settings(
-        mut self,
-        settings: UserSettings,
-        submitted_preset: &str,
-    ) -> bool {
-        self.note_stored();
-        self.edits.write().saved();
-        self.publish_draft();
-        let projection = self.project_stored(
-            &settings,
-            ProjectionSource::Saved {
-                current_preset: self.preset_choice.peek().as_str(),
-                submitted_preset,
-            },
-        );
-        let has_unsaved_edits = !self.edits.peek().pending().is_empty();
-        self.publish_projection(projection);
-        self.stored.set(settings.clone());
-        self.theme.store(settings);
-        self.refresh_preview();
-        has_unsaved_edits
     }
 
     /// Whether the page (this instance) is still open: its state is dropped with it.
     pub(crate) fn is_open(self) -> bool {
         self.status.try_peek().is_ok()
-    }
-
-    /// Applies settings the library stored to the app (its theme), with the page gone.
-    pub(crate) fn store_theme(self, settings: UserSettings) {
-        self.theme.store(settings);
     }
 
     pub(crate) fn set_status(self, message: impl Into<String>, tone: impl Into<String>) {
@@ -452,8 +423,11 @@ mod tests {
             for (text, invalid) in [("", true), (current.as_str(), false)] {
                 let import = page.begin_theme_import();
                 page.edit_numeric(NumericField::RefreshInterval, text);
-                assert!(!page.is_theme_import_current(import));
-                assert_eq!(page.shows_numeric_hint(NumericField::RefreshInterval), invalid);
+                assert!(!page.is_theme_import_current(&import));
+                assert_eq!(
+                    page.invalid_numeric_input(NumericField::RefreshInterval).is_some(),
+                    invalid
+                );
                 assert_eq!(page.draft(), initial);
                 assert!(page.pending_edits().is_empty());
             }
@@ -492,14 +466,13 @@ mod tests {
                 draft.entries_page_size = 0;
                 draft.refresh_interval_minutes = 90;
             });
-            assert!(page.begin_write());
-            let submitted = page.submit_edits();
+            let job = page.begin_save(String::new()).unwrap();
             page.edit(|draft| draft.refresh_interval_minutes = 60);
             let before = page.numeric_revisions();
-            let mut saved = submitted.applied(&UserSettings::default());
+            let mut saved = job.patch.applied(&UserSettings::default());
             saved.entries_page_size = 100;
-            assert!(page.apply_saved_settings(saved, "none"));
-            page.end_write();
+            page.finish_save(job.ticket, [SaveEvent::Stored(saved)]);
+            assert!(page.has_unsaved_changes());
             assert_eq!(page.draft().refresh_interval_minutes, 60);
             assert_eq!(page.draft().entries_page_size, 100);
             assert_eq!(
@@ -520,14 +493,12 @@ mod tests {
         let (dom, page) = setup();
         dom.in_scope(ScopeId::APP, || {
             page.edit(|draft| draft.entries_page_size = 80);
-            assert!(page.begin_write());
-            page.submit_edits();
+            let job = page.begin_save(String::new()).unwrap();
             let before = page.numeric_revisions();
-            let mut requests = page.requests;
+            let mut requests = page.rules;
             let request = requests.write().begin_load(page.theme.stored_count());
-            page.receive_load(request, UserSettings::default());
-            page.restore_submitted_edits();
-            page.end_write();
+            page.receive_load(request, Some(UserSettings::default()));
+            page.finish_save(job.ticket, []);
             assert_eq!(page.draft().entries_page_size, 80);
             assert_eq!(page.numeric_revisions()[2], before[2]);
             assert_eq!(page.pending_edits().entries_page_size, Some(80));
@@ -540,13 +511,21 @@ mod tests {
         dom.in_scope(ScopeId::APP, || {
             page.edit(|draft| draft.entries_page_size = 80);
             let request = page.begin_theme_import();
+            let initial_editor = page.css_editor_revision();
             page.apply_stored_settings(UserSettings {
                 custom_css: "/* remote */".into(),
                 ..Default::default()
             });
-            assert!(!page.complete_theme_import(request));
+            assert!(!page.is_theme_import_current(&request));
+            page.finish_theme_import(request, ThemeImport::Css("/* stale */".into()));
             assert_eq!(page.draft().entries_page_size, 80);
             assert_eq!(page.draft().custom_css, "/* remote */");
+            let projected_editor = page.css_editor_revision();
+            assert_ne!(projected_editor, initial_editor);
+            page.edit(|draft| draft.custom_css = "/* typing */".into());
+            page.apply_stored_settings(UserSettings::default());
+            assert_eq!(page.css_editor_revision(), projected_editor);
+            assert_eq!(page.draft().custom_css, "/* typing */");
         });
     }
 }

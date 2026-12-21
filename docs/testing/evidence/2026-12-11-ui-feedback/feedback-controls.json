@@ -1,0 +1,19 @@
+{
+  "suite": "feedback_oracles",
+  "status": "passed",
+  "results": [
+    {
+      "name": "wrong-message",
+      "pass": true,
+      "rejected": true,
+      "newFeedPersisted": true
+    },
+    {
+      "name": "missing-write",
+      "pass": true,
+      "rejected": true,
+      "newFeedPersisted": false
+    }
+  ],
+  "serverBuild": "dev-7e54d69d94ec"
+}

@@ -8,6 +8,7 @@ import { checkSourceFilterContracts } from './source_filter_contract.mjs';
 
 import {
   clickSelector,
+  closeTestPage,
   connect,
   evaluate,
   navigate,
@@ -411,10 +412,10 @@ async function checkReader(client) {
   assertThat('reader measurements use the loaded fixture content',
     evidence.positionReady === 'true' && evidence.busy === 'false' &&
     evidence.title.startsWith('用于验证 360 像素宽度阅读页标题'), evidence);
-  assertThat('reader bottom bar is fixed beside the page, not inside it',
-    evidence.barPosition === 'fixed' && evidence.barOutsidePage, evidence);
-  assertThat('reader bottom bar sits just above the viewport bottom whatever the article length',
-    evidence.barGap >= 8 && evidence.barGap <= 24, evidence);
+  assertThat('reader dock stays in flow beside the article',
+    evidence.barPosition === 'sticky' && evidence.barOutsidePage, evidence);
+  assertThat('reader dock reaches the viewport edge on long and short articles',
+    Math.abs(evidence.barGap) <= 1, evidence);
   assertThat('the page keeps room below its last control for the bar',
     evidence.lastControl <= evidence.barTop, evidence);
   assertThat('reader title stays inside the viewport', evidence.titleBoundsOk, evidence);
@@ -570,12 +571,17 @@ async function checkPrimaryWorkflow(client) {
     await Promise.all([...document.querySelectorAll('[data-layout="reader-body"] img')].map(image=>image.decode()));
     window.__actionBody = document.querySelector('[data-layout="reader-body"]');
     window.__actionAnchor = window.__actionBody.querySelectorAll('p')[15];
+    window.__actionAnchor.dataset.acceptanceTarget = 'reading-position';
     window.__actionAnchor.scrollIntoView({block:'center',behavior:'instant'});
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     window.__actionPosition = window.__actionAnchor.getBoundingClientRect().top;
     window.__actionScroll = scrollY;
     window.__actionStatus = document.querySelector('[data-page="reader"] [data-layout="status-banner"][role="status"]');
   })()`);
+  if (await evaluate(client, `document.querySelector('[data-page="reader"]').dataset.readerControls === 'hidden'`)) {
+    await tapSelector(client, '[data-acceptance-target="reading-position"]');
+  }
+  await waitFor(client, `document.querySelector('[data-reader-controls="visible"]')`);
   for (const action of ['toggle-starred','mark-read']) {
     const selector = `[data-action="${action}"]`;
     const before = await evaluate(client, `document.querySelector(${JSON.stringify(selector)}).dataset.state`);
@@ -860,7 +866,9 @@ async function checkHomeRefreshAndGestures(client) {
       await selectorExists(client, '[data-page="entries"][data-entry-scope="all"]');
       assertThat(`${destination} to Home only navigates`, requestCount() === initialRequests, {initialRequests, requests: requestCount()});
     }
-    // Exercise the actual toolbar back, not only its geometry.
+    // The Home route mounts before its articles arrive. Wait for the first
+    // usable title in the restored list before testing the reader's Back action.
+    await selectorExists(client, '[data-page="entries"][data-entry-scope="all"][data-position-ready="true"] [data-slot="entry-card-title"]');
     await clickSelector(client, '[data-slot="entry-card-title"]');
     await selectorExists(client, '[data-page="reader"]');
     await clickSelector(client, '[data-nav="back"]');
@@ -927,10 +935,16 @@ async function checkHomeRefreshAndGestures(client) {
     assertThat('pull starting away from top does not refresh', requestCount() === beforePull, {requests: requestCount()});
     await evaluate(client, 'window.scrollTo(0, 0)');
     held = holdFetches();
-    const phase = await touchPull(client, 130);
+    // In-flight feedback covers the title. Use the same exposed target both times.
+    const target = '[data-slot="entry-card-meta"]';
+    const phase = await touchPull(client, 130, target);
     assertThat('top pull arms at threshold', phase === 'armed', {phase});
     await waitFor(client, `document.querySelector('[data-action="activate-home"]').dataset.refreshState === 'refreshing'`);
     await bothHeld(held);
+    const secondPhase = await touchPull(client, 130, target);
+    assertThat('a second pull stays idle during refresh',
+      secondPhase === 'idle' && held.waiting() === 2 && requestCount() === beforePull + 2,
+      {secondPhase, beforePull, requests: requestCount()});
     await clickSelector(client, '[data-action="activate-home"]');
     await sleep(150);
     assertThat('pull and Home share in-flight refresh', requestCount() === beforePull + 2, {beforePull, requests: requestCount()});
@@ -1058,6 +1072,10 @@ async function checkReaderImagesAndSelection(client) {
 }
 
 async function checkImageViewerLifecycle(client) {
+  if (await evaluate(client, `!!document.querySelector('[data-reader-controls="hidden"]')`)) {
+    await key(client, 'Tab', 'Tab');
+    await waitFor(client, `document.querySelector('[data-reader-controls="visible"]')`);
+  }
   await tapSelector(client, '[data-action="activate-home"]');
   await selectorExists(client, '[data-slot="entry-card-title"]');
   // Auto-refresh inserts newer text-only entries. Find the seeded image article
@@ -1507,6 +1525,43 @@ async function checkNavCollapse(client) {
   await setViewport(client, width, height, true, deviceScaleFactor);
 }
 
+// Exercise both sides of cancellation within the same two-second restoration.
+// Disable Chromium's own anchoring so it cannot produce the expected correction.
+async function checkActiveRestoration(client, label, adjacent, centre) {
+  const saved = await evaluate(client, 'scrollTo(0, 2800); scrollY');
+  await clickSelector(client, `[data-nav="${adjacent}"]`);
+  await waitFor(client, `location.pathname !== '/entries/1' && document.querySelector('[data-page="reader"][data-position-ready="true"]') !== null`);
+  const start = await evaluate(client, 'history.back(); performance.now()');
+  const near = async y => Math.abs(await evaluate(client, 'scrollY') - y) < 4;
+  await waitUntil('the original reading position', 5000, async () =>
+    await evaluate(client, `!!document.querySelector('[data-position-key="reader:1"][data-position-ready="true"]')`) && await near(saved));
+  const first = `document.querySelector('[data-layout="reader-body"] p')`;
+  const original = await evaluate(client, 'document.documentElement.style.overflowAnchor');
+  try {
+    await evaluate(client, `document.documentElement.style.overflowAnchor = 'none'; ${first}.style.paddingTop = '120px'`);
+    await waitUntil('correction after layout growth', 2000, () => near(saved + 120));
+    const corrected = await evaluate(client, 'scrollY');
+    assertThat(`${label}: a delayed layout change keeps the anchor in place`, Math.abs(corrected - saved - 120) < 4, {saved, corrected});
+
+    // A hidden paragraph shifts block identities without moving any content.
+    await evaluate(client, `${first}.insertAdjacentHTML('beforebegin', '<p hidden id="missing-anchor"></p>')`);
+    await waitUntil('fallback to the saved coordinate', 2000, () => near(saved));
+    assertThat(`${label}: a missing anchor falls back to the saved coordinate`, await near(saved), {saved});
+
+    await client.send('Input.dispatchMouseEvent', {type:'mouseWheel', ...centre, deltaX:0, deltaY:160});
+    await waitUntil('manual wheel scroll', 2000, () => evaluate(client, `scrollY > ${saved + 100}`));
+    const manual = await evaluate(client, 'scrollY');
+    await evaluate(client, `document.querySelector('#missing-anchor').remove(); ${first}.style.paddingTop = '300px'`);
+    await sleep(350);
+    const {y, elapsed} = await evaluate(client, `({y: scrollY, elapsed: performance.now() - ${start}})`);
+    assertThat(`${label}: user scrolling stops further correction before expiry`,
+      elapsed < 2000 && Math.abs(y - manual) < 4, {manual, y, elapsed});
+  } finally {
+    await evaluate(client, `document.querySelector('#missing-anchor')?.remove(); ${first}.style.removeProperty('padding-top');
+      document.documentElement.style.overflowAnchor = ${JSON.stringify(original)}`);
+  }
+}
+
 async function checkReadingPosition(client) {
   const longBody = Array.from({length: 2000}, (_, i) =>
     `<p>Block ${i}: ${'Reading position performance. '.repeat(12)}</p>`).join('');
@@ -1597,6 +1652,7 @@ async function checkReadingPosition(client) {
       const actual = await scrollY();
       assertThat(`${label}: ${edge} edge is captured`, Math.abs(actual - expected) < 4, {expected, actual});
     }
+    await checkActiveRestoration(client, label, adjacent, centre);
   }
   await setViewport(client, width, height, true, deviceScaleFactor);
 }
@@ -1820,6 +1876,59 @@ async function checkReaderThemeMatrix(client) {
   }
 }
 
+async function checkSubscriptionReceipts(client, feedUrl) {
+  const input = '[data-field="feed-url-input"]';
+  const add = '[data-action="add-feed"]';
+  const choices = '[data-action="select-feed-candidate"]';
+  const site = '/discover/two-feeds.html';
+  const url = path => harness.feeds.base + path;
+  const feeds = async () => (await serverState('/api/v1/feeds')).feeds;
+  const row = `document.querySelector('[data-feed-url="${feedUrl}"]')`;
+  const success = await evaluate(client, `${row}.dataset.lastSuccessAt`);
+  const stored = (await feeds()).find(feed => feed.url === feedUrl);
+  harness.feeds.failNext(new URL(feedUrl).pathname);
+  await evaluate(client, `${row}.querySelector('[data-action="refresh-feed"]').click()`);
+  await waitFor(client, `${row}?.dataset.refreshState === 'failed'`);
+  const failure = await evaluate(client, `(() => {
+    const card = ${row};
+    return {success: card.dataset.lastSuccessAt, attempt: card.dataset.lastFetchedAt,
+      label: card.querySelector('[data-action="refresh-feed"]').title, text: card.innerText};
+  })()`);
+  const failed = (await feeds()).find(feed => feed.url === feedUrl);
+  assertThat('failed refresh preserves the earlier success in the card and server',
+    success && success === failure.success && BigInt(failure.attempt) > BigInt(success) &&
+    failure.text.includes('最近失败') && failure.label.includes('最近尝试') && failure.label.includes('最近成功') &&
+    failure.text.includes(failure.label.replace('刷新来源 · ', '')) && failed.fetch_error && stored.last_success_at &&
+    JSON.stringify(stored.last_success_at) === JSON.stringify(failed.last_success_at), failure);
+
+  const held = harness.feeds.hold(path => path === site);
+  const draft = url('/new/later-draft.xml');
+  try {
+    await fillField(client, input, url(site));
+    await clickSelector(client, add);
+    await waitUntil('discovery at the server', 15000, async () => held.waiting() === 1);
+    await fillField(client, input, draft);
+    await evaluate(client, `document.querySelector('[data-layout="feed-form"]').requestSubmit()`);
+  } finally {
+    held.release();
+  }
+  await waitFor(client, `!document.querySelector('${add}').disabled`);
+  assertThat('a pending discovery ignores a second submit and keeps the new draft',
+    harness.feeds.count(site) === 1 && harness.feeds.count('/new/later-draft.xml') === 0 &&
+    await evaluate(client, `document.querySelector('${input}').value === ${JSON.stringify(draft)} && !document.querySelector('${choices}')`));
+  await fillField(client, input, url(site));
+  await clickSelector(client, add);
+  await waitFor(client, `document.querySelectorAll('${choices}').length === 2 && !document.querySelector('${choices}').disabled`);
+  const review = url('/new/reviews.xml');
+  await evaluate(client, `[...document.querySelectorAll('${choices}')].find(button => button.textContent.includes(${JSON.stringify(review)})).click()`);
+  await waitFor(client, `!!document.querySelector('[data-feed-url="${review}"]') && document.querySelector('${input}').value === ''`);
+  const saved = (await feeds()).map(feed => feed.url);
+  assertThat('only the selected discovery candidate is persisted and fetched once',
+    saved.length === 2 && saved.includes(feedUrl) && saved.includes(review) &&
+    harness.feeds.count('/new/news.xml') === 0 && harness.feeds.count('/new/reviews.xml') === 1, {saved});
+  await captureArtifact(client, 'subscription-receipts');
+}
+
 /// A first run: the server creates the library; the page adds a subscription through the form,
 /// refreshes it and opens its entries.
 async function checkFeedSmoke(client) {
@@ -1839,6 +1948,7 @@ async function checkFeedSmoke(client) {
   })()`, 90000);
   assertThat('the added subscription was fetched when added and when refreshed',
     harness.feeds.count(`/new/${name}.xml`) === 2, {fetches: harness.feeds.count(`/new/${name}.xml`)});
+  await checkSubscriptionReceipts(client, feedUrl);
   await evaluate(client, `${card}.querySelector('[data-nav="feed-entries"]').click()`);
   await selectorExists(client, '[data-page="entries"][data-entry-scope="feed"]', 90000);
   await textShown(client, `Added fixture entry ${name}`, '[data-slot="entry-card-title"]');
@@ -1945,17 +2055,17 @@ async function run() {
     assertThat('browser console has no errors', consoleErrors.length === 0, consoleErrors);
     await writeFile(
       path.join(artifactDir, 'assertions.json'),
-      JSON.stringify({ status: 'pass', assertions, consoleErrors, ignoredConsoleErrors, nativeEvidence }, null, 2),
+      JSON.stringify({ status: 'pass', suite, preset: preset || 'default', serverBuild: harness?.server.buildId, assertions, consoleErrors, ignoredConsoleErrors, nativeEvidence }, null, 2),
       'utf8',
     );
-    if (!nativeTarget) await client.send('Page.close');
+    if (!nativeTarget) await closeTestPage(cdpBase, page.id);
   } catch (error) {
     if (client) await captureArtifact(client, 'failure').catch(() => {});
     await writeFile(
       path.join(artifactDir, 'assertions.json'),
       JSON.stringify(
         {
-          status: 'fail',
+          status: 'fail', suite, preset: preset || 'default', serverBuild: harness?.server.buildId,
           error: error.stack ?? String(error),
           assertions,
           consoleErrors,

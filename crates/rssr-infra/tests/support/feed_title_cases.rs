@@ -133,7 +133,15 @@ pub async fn verify_custom_titles(ports: &Ports<'_>) {
         .await
         .unwrap()
         .feed;
-    ports.removal.remove_subscription(deleted.id, false).await.unwrap();
+    ports
+        .removal
+        .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            feed_id: deleted.id,
+            purge_entries: false,
+            expected: None,
+        })
+        .await
+        .unwrap();
     ports.feeds.upsert_subscriptions(&[subscription(DELETED, Some(""), None)]).await.unwrap();
     assert_eq!(names(ports, deleted.id).await, (None, None));
 

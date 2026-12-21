@@ -341,7 +341,15 @@ async fn old_library_refresh_generation_cannot_commit_after_delete_and_same_url_
         .await
         .unwrap();
 
-    library.mutations.remove_subscription(feed.id, true).await.unwrap();
+    library
+        .mutations
+        .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            feed_id: feed.id,
+            purge_entries: true,
+            expected: None,
+        })
+        .await
+        .unwrap();
     feeds
         .upsert_subscription(&NewFeedSubscription {
             site_url: None,

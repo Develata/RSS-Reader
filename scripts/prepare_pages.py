@@ -4,18 +4,27 @@
 --serve emulates Pages' HTTP 404 fallback for local acceptance, without seed helpers.
 """
 import argparse
+import hashlib
 import http.server
+import json
 from pathlib import Path
 import shutil
+import subprocess
 from urllib.parse import unquote, urlsplit
 
 
-def prepare(public):
+def prepare(public, build_receipt=None):
     index = public / "index.html"
     if not index.is_file() or not any(public.rglob("*.wasm")):
         raise SystemExit("Expected a real dx Web bundle with index.html and WASM")
     shutil.copyfile(index, public / "404.html")
     (public / ".nojekyll").touch()
+    if build_receipt:
+        # dx may retain older hashed assets in incremental builds. The fallback document selects the active bundle.
+        wasm = {p.relative_to(public).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in public.rglob("*.wasm")}
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parents[1], text=True).strip()
+        build_receipt.parent.mkdir(parents=True, exist_ok=True)
+        build_receipt.write_text(json.dumps({"commit": commit, "indexSha256": hashlib.sha256(index.read_bytes()).hexdigest(), "wasm": wasm}) + "\n")
 
 
 def serve(public, base, port, port_file=None):
@@ -59,6 +68,7 @@ def serve(public, base, port, port_file=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("public", type=Path)
+    parser.add_argument("--build-receipt", type=Path, help="record the packaged WASM and commit outside the public directory")
     parser.add_argument("--serve", action="store_true")
     parser.add_argument("--base-path", default="/RSS-Reader")
     parser.add_argument("--port", type=int, default=8093)
@@ -70,4 +80,4 @@ if __name__ == "__main__":
             raise SystemExit("Prepare the Pages bundle before serving it")
         serve(public, args.base_path, args.port, args.port_file)
     else:
-        prepare(public)
+        prepare(public, args.build_receipt)

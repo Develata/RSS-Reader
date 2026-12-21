@@ -12,15 +12,17 @@
 | Dioxus 生命周期与页面命令 | [../directory.rs](../directory.rs) 的 `DirectoryBridge` | `set_page` 仍经 session / intent；保留 epoch / revision 提交顺序 |
 | 点击／键盘归因、测量、实际滚动 | [adapter.js](adapter.js) | 只提供宿主事实和执行能力；不另存业务状态 |
 | 消息解码与通道结束 | [transport.rs](transport.rs) | 区分单条坏消息和传输关闭，不把解码失败当作正常状态 |
-| 可变行高与窗口范围 | [window.rs](window.rs) | 独立 Rust 模型；56px 是未测量估计，不是固定行高 |
+| 可变行高与窗口范围 | [共享窗口](../../../../../rssr-presentation/src/directory/window.rs) | 独立 Rust 模型；56px 是未测量估计，不是固定行高 |
 | 虚拟文章挂载与窗口桥接 | [virtual_articles.rs](virtual_articles.rs)、[window_adapter.js](window_adapter.js) | 复用 `DirectoryModel::resolve_article` 和 `DirectoryArticle`，不复制身份／分页规则 |
 | 箭头、缩进和响应式外观 | [reading-workspace.css](../../../../../../assets/styles/reading-workspace.css) 的 Directory 块 | 保持稳定 `data-layout` / `data-slot`；共享按钮基础样式，目录几何变量仅作用于 rail |
 
 ## 修改时必须守住的关系
 
+- 目录和虚拟窗口的 DOM 清理与 Dioxus 通道结束是两件事。节点消失或窗口过期时，立即停止监听、测量和回焦，丢弃在途回执。等 Rust 的 `null` 停止消息后，脚本才可返回。安装时未找到节点也要等这次停止。
+
 - `DirectoryModel` 的 `page` 与 `entries` 是不同身份：渲染 props 用 Arc 身份比较，交互重置使用较窄的 `DirectoryResetIdentity`，不要把任意 presenter 变化都变成目录重置。
 - `resolve_article` 同时校验全局 `(index, id)`，再计算目标页。过期或越界引用返回 `None`；普通和虚拟分支都跳过它，不能按下标误展示另一篇文章。不要使用窗口内下标计算页码。
-- 阅读顺序由 `groups.rs` 统一负责：时间树的日期下按（全局页号、来源名称、来源 ID）建立页内来源段，目录仅拍平这些段，不维护自己的排序规则。两种模式都必须满足“分支的完整目录顺序 = 各页对应分支阅读顺序依次拼接”；保留所有全局引用。
+- 阅读顺序由[共享分组](../../../../../rssr-presentation/src/article_list/groups.rs)统一负责：时间树的日期下按（全局页号、来源名称、来源 ID）建立页内来源段，目录仅拍平这些段，不维护自己的排序规则。两种模式都必须满足“分支的完整目录顺序 = 各页对应分支阅读顺序依次拼接”；保留所有全局引用。
 - `ArticleBranch` 只是借用两种投影中已有字段的显示描述，不持有状态，不克隆树。分支类型替代语义不明的 `true / false` 参数。
 - 月份／日期标签负责定位；右侧 `entry-directory-branch-toggle` 负责展开。DOM 顺序与视觉、Tab 顺序一致。父级 group toggle 与文章 branch toggle 的行为不同，不合并为一个含糊的动作。
 - `data-directory-kind`、`data-directory-anchor`、`data-directory-group-anchor`、`data-directory-page` 连接视图与 adapter；`aria-expanded` / `aria-controls` 连接控件与文章容器。调整内部类名时保留这些语义接口。

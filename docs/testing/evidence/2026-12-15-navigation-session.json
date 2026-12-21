@@ -1,0 +1,930 @@
+{
+  "date": "2026-12-15",
+  "localOnly": true,
+  "artifactRoot": "target/navigation-session-20261215",
+  "inputs": {
+    "base": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+    "pr85": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "upstreamMerge": "7c2dc3498ca41c8043ca9bcf7e69b0529253cd9d",
+    "start": "3c63086ff2c57541341fac8491f8eaaf6ed7f1a9",
+    "previousBuild": "b0367b4a19725f17b29621514559787cd6678e6d",
+    "code": "1b4d90d3347c7ff615a0f133788b85f048502b7b",
+    "grader": "1b4d90d3347c7ff615a0f133788b85f048502b7b",
+    "libVersions": {
+      "rust": "1.100.1",
+      "dx": "0.7.9",
+      "chrome": "158.0.8127.109",
+      "playwright": "1.64.1"
+    },
+    "stages": [
+      "6f8a076e47dda64ed1e49ea3ede4aaf435a833eb",
+      "eb6b4f3a0833e9510ff9b28f9b622cc3a4dae97e",
+      "1b4d90d3347c7ff615a0f133788b85f048502b7b"
+    ]
+  },
+  "ci": {
+    "apfs-workspace": {
+      "passed": 1436,
+      "failed": 0,
+      "ignored": 6
+    },
+    "mac": {
+      "passed": 172,
+      "failed": 0,
+      "ignored": 1,
+      "scope": "five rustc boundary groups"
+    },
+    "wasm-contract": {
+      "passed": 116,
+      "failed": 0,
+      "ignored": 0
+    },
+    "linux": {
+      "passed": 1601,
+      "failed": 0,
+      "ignored": 7,
+      "scope": "eight packages plus three boundary invocations covering five groups"
+    },
+    "receipts": [
+      "baseline PASS 00:19:03",
+      "adapter PASS 00:26:41",
+      "fast PASS 00:26:55",
+      "android-check PASS 00:26:57",
+      "server PASS 00:27:45",
+      "mac PASS 00:27:48",
+      "mac-lock PASS 00:27:54",
+      "wasm PASS 00:28:12",
+      "mac-window PASS 00:28:18",
+      "pages FAIL 1 00:28:39",
+      "client PASS 00:28:45",
+      "tools PASS 00:29:07",
+      "reader PASS 00:29:40",
+      "linux PASS 00:29:49",
+      "android PASS 00:30:07",
+      "compare PASS 00:30:26",
+      "wasm-contract PASS 00:30:29",
+      "apfs-workspace PASS 00:30:33",
+      "pages-retry FAIL 1 00:30:34",
+      "mac-nav PASS 00:30:37",
+      "tools-volume PASS 00:30:38",
+      "gtk-prepare PASS 00:31:03",
+      "pages-check PASS 00:31:03",
+      "gtk-build PASS 00:32:26",
+      "back FAIL 1 00:32:44",
+      "gtk-nav FAIL 1 00:33:00",
+      "android-stable PASS 00:34:22",
+      "history FAIL 1 00:35:43",
+      "routes FAIL 1 00:36:25",
+      "gtk-nav2 PASS 00:36:28",
+      "stack FAIL 1 00:37:00",
+      "web FAIL 1 00:37:05",
+      "depth FAIL 1 00:37:26",
+      "observed FAIL 1 00:38:02",
+      "traces PASS 00:38:40",
+      "long PASS 00:39:05",
+      "verify-matrix PASS 00:39:13"
+    ],
+    "linuxPackages": [
+      "rssr-domain",
+      "rssr-application",
+      "rssr-presentation",
+      "rssr-api",
+      "rssr-infra",
+      "rssr-cli",
+      "rssr-web",
+      "rssr-app"
+    ],
+    "client": {
+      "result": "passed: startup, home, search, replacement, overlays, history, fallback, exit deadline",
+      "tree": "d055da89fb9a82623be8e74fbca354cd850c5b2c25e5b0d9242e6edbf589aaf4"
+    },
+    "focused": {
+      "baseline": {
+        "app": 56,
+        "presentation": 138,
+        "startup": 3
+      },
+      "adapter": {
+        "app": 46,
+        "presentation": 152,
+        "startup": 3
+      },
+      "navigation": {
+        "newPublicRulesTests": 14,
+        "appCharacterizationAndEditor": 3
+      }
+    },
+    "counting": "Exclude the time-zone subprocess from the two unfiltered Rust totals. Boundary groups and focused runs overlap with the workspace."
+  },
+  "matrix": {
+    "passed": {
+      "web": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "D01",
+        "D02",
+        "D03",
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "X01",
+        "X02",
+        "X03",
+        "E01",
+        "E02",
+        "E03",
+        "X04",
+        "X07",
+        "X05",
+        "X06"
+      ],
+      "pages": [
+        "P01"
+      ],
+      "macos": [
+        "P03",
+        "P04"
+      ],
+      "linux": [
+        "G01",
+        "G02"
+      ],
+      "android": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11"
+      ]
+    },
+    "total": 60,
+    "notRun": {
+      "Windows": [
+        "W01",
+        "W02",
+        "W03",
+        "W04"
+      ],
+      "physicalOrAssistive": [
+        "H03",
+        "H05",
+        "H01",
+        "H06",
+        "H02",
+        "H04"
+      ]
+    },
+    "reports": {
+      "web": {
+        "file": "graded/web.json",
+        "sha256": "6c9e29549d0afc7587cd3ea0c0574200880c0f30ff9fca04f8e4165e79acf743"
+      },
+      "pages": {
+        "file": "graded/pages.json",
+        "sha256": "25eb05ba8d08142a91d86f0e17b4a54927fbf256a0369e219a032af5c0f97763"
+      },
+      "macos": {
+        "file": "graded/macos.json",
+        "sha256": "2f99404befa7980d2146ec94fb000497d0415ead547d7df53e154877ec6fdc5f"
+      },
+      "linux": {
+        "file": "graded/linux.json",
+        "sha256": "3dbe6b477dd07a96eff7b46fcb3d76754a216aebc68b1eb1ae58d2aab0e0bb78"
+      },
+      "android": {
+        "file": "graded/android.json",
+        "sha256": "d43548d2acf848d23f3634e22b7f36e3ae37f86d263092d0b5ca0066a10695cb"
+      }
+    },
+    "sameCandidateReplays": {
+      "web/workspace/reader_host": "replay/reader_host",
+      "web/server/acceptance": "replay/acceptance",
+      "pages": "pages-check"
+    },
+    "noSingleRunClaim": true
+  },
+  "web": {
+    "sha256": {
+      "candidate/public/index.html": "241cd24b11233b4a3ae04795ce1939acd84d3424e5daf12d44fd6e489f4ac5f8",
+      "candidate/public/assets/rssr-app-dxhd2cf408197157c79.js": "8eb5a8847ebc0de3536d72bb52c7536175cb71d89d90db782e56df85044ad668",
+      "candidate/public/assets/rssr-app_bg-dxhbfc877ee1045db8d.wasm": "d2c52a1dda62a1b341aab48ffcc8ee8081e4bb8fe70507749a48c66df4806f69",
+      "ci/release/rssr-web": "ab02043dc85ec3ccdde49cbbdb68f884a10dfe336bdc4311c61ae4de463ccd3b",
+      "ci/release/browser_fixture_library": "804c244adb15412d72c0c4c0405cbca62a4eb87e6cca46c55c786a170b83cbd5"
+    },
+    "default": 419,
+    "amethyst-glass": 198,
+    "theme-matrix": 3,
+    "feed-smoke": 6,
+    "acceptance": {
+      "scenarios": 30,
+      "checks": 142,
+      "long": true
+    },
+    "replay": {
+      "longFirstPassed": 29,
+      "firstFailure": "Error: Timed out waiting for !document.hidden",
+      "repeatedWholeSuite": true,
+      "finalBackgroundChecks": [
+        "in a background tab the request time limit (30 s) still ended the write as unknown",
+        "sent once"
+      ],
+      "readerHostChecks": 16
+    },
+    "nativePreparation": {
+      "matchedPrevious": true,
+      "checks": 13,
+      "patches": 16,
+      "previousSha256": "e71dd9c95578070181a6bbf039690c931f8bf91350cb2ef19a9c3885a347afa1"
+    },
+    "navigation": {
+      "matchedPrevious": true,
+      "widths": [
+        {
+          "width": 1536,
+          "checks": [
+            "startup-last-feed-first-query",
+            "restore-without-opening-search",
+            "modified-composing-plain-escape",
+            "feed-home-navigates",
+            "live-title-before-submit",
+            "collapse-keeps-text-only",
+            "reload-normal-restored",
+            "clear-replaces-typing-does-not",
+            "settings-submit-global-keeps-search",
+            "reader-back",
+            "global-home-single-refresh",
+            "all-empty-search"
+          ],
+          "firstQuery": {
+            "feed_id": 1,
+            "search_title": "Directory 72"
+          },
+          "modified": [
+            "",
+            ""
+          ],
+          "composing": [
+            "Directory 72",
+            "Directory 72"
+          ],
+          "afterEscape": "Directory 72",
+          "jobs": [
+            "/api/v1/jobs/refresh-all"
+          ]
+        },
+        {
+          "width": 390,
+          "checks": [
+            "startup-last-feed-first-query",
+            "restore-without-opening-search",
+            "modified-composing-plain-escape",
+            "feed-home-navigates",
+            "live-title-before-submit",
+            "collapse-keeps-text-only",
+            "reload-normal-restored",
+            "clear-replaces-typing-does-not",
+            "settings-submit-global-keeps-search",
+            "reader-back",
+            "global-home-single-refresh",
+            "all-empty-search"
+          ],
+          "firstQuery": {
+            "feed_id": 1,
+            "search_title": "Directory 72"
+          },
+          "modified": [
+            "",
+            ""
+          ],
+          "composing": [
+            "Directory 72",
+            "Directory 72"
+          ],
+          "afterEscape": "Directory 72",
+          "jobs": [
+            "/api/v1/jobs/refresh-all"
+          ]
+        }
+      ]
+    },
+    "historyObservations": {
+      "matchedPrevious": true,
+      "directFallback": "not observed on either build",
+      "observationMs": 1800,
+      "cases": [
+        {
+          "width": 390,
+          "initial": "feed",
+          "depth": 2,
+          "canGoBack": true,
+          "path": "/feeds/1/entries",
+          "home": "Read / 首页",
+          "before": {
+            "currentIndex": 1,
+            "entries": [
+              "/feeds/1/entries",
+              "/entries/72"
+            ]
+          },
+          "after": {
+            "currentIndex": 0,
+            "entries": [
+              "/feeds/1/entries",
+              "/entries/72"
+            ]
+          }
+        },
+        {
+          "width": 390,
+          "initial": "blank",
+          "depth": 2,
+          "canGoBack": false,
+          "path": "about:blank",
+          "before": {
+            "currentIndex": 1,
+            "entries": [
+              "about:blank",
+              "/entries/72"
+            ]
+          },
+          "after": {
+            "currentIndex": 0,
+            "entries": [
+              "about:blank",
+              "/entries/72"
+            ]
+          }
+        },
+        {
+          "width": 390,
+          "initial": "direct",
+          "depth": 1,
+          "canGoBack": false,
+          "path": "/entries/72",
+          "backCalls": null,
+          "before": {
+            "currentIndex": 0,
+            "entries": [
+              "/entries/72"
+            ]
+          },
+          "after": {
+            "currentIndex": 0,
+            "entries": [
+              "/entries/72"
+            ]
+          },
+          "visibleFallback": false
+        },
+        {
+          "width": 390,
+          "initial": "probe",
+          "depth": 1,
+          "canGoBack": false,
+          "path": "/entries/72",
+          "backCalls": 1,
+          "before": {
+            "currentIndex": 0,
+            "entries": [
+              "/entries/72"
+            ]
+          },
+          "after": {
+            "currentIndex": 0,
+            "entries": [
+              "/entries/72"
+            ]
+          },
+          "visibleFallback": false
+        },
+        {
+          "width": 1536,
+          "initial": "feed",
+          "depth": 2,
+          "canGoBack": true,
+          "path": "/feeds/1/entries",
+          "home": "Read / 首页",
+          "before": {
+            "currentIndex": 1,
+            "entries": [
+              "/feeds/1/entries",
+              "/entries/72"
+            ]
+          },
+          "after": {
+            "currentIndex": 0,
+            "entries": [
+              "/feeds/1/entries",
+              "/entries/72"
+            ]
+          }
+        },
+        {
+          "width": 1536,
+          "initial": "blank",
+          "depth": 2,
+          "canGoBack": false,
+          "path": "about:blank",
+          "before": {
+            "currentIndex": 1,
+            "entries": [
+              "about:blank",
+              "/entries/72"
+            ]
+          },
+          "after": {
+            "currentIndex": 0,
+            "entries": [
+              "about:blank",
+              "/entries/72"
+            ]
+          }
+        },
+        {
+          "width": 1536,
+          "initial": "direct",
+          "depth": 1,
+          "canGoBack": false,
+          "path": "/entries/72",
+          "backCalls": null,
+          "before": {
+            "currentIndex": 0,
+            "entries": [
+              "/entries/72"
+            ]
+          },
+          "after": {
+            "currentIndex": 0,
+            "entries": [
+              "/entries/72"
+            ]
+          },
+          "visibleFallback": false
+        },
+        {
+          "width": 1536,
+          "initial": "probe",
+          "depth": 1,
+          "canGoBack": false,
+          "path": "/entries/72",
+          "backCalls": 1,
+          "before": {
+            "currentIndex": 0,
+            "entries": [
+              "/entries/72"
+            ]
+          },
+          "after": {
+            "currentIndex": 0,
+            "entries": [
+              "/entries/72"
+            ]
+          },
+          "visibleFallback": false
+        }
+      ]
+    }
+  },
+  "pages": {
+    "feeds": 2,
+    "articles": 6,
+    "build": "6562cd42703f40213e8428033b4843dc3c7c82a44216c8a6daa7e75029c0bd77",
+    "firstBrowserFailure": "Error: CDP socket closed while waiting for Runtime.enable#1"
+  },
+  "native": {
+    "macos": {
+      "previousSha256": "b54ed11f20e5bdcf83cea60cab243fca431e6e38a6426afebcd7fa409bd23b11",
+      "currentSha256": "9368f3aa6cd179492a20f4d84acf35a999cbe58f48eb3e0f84b6fcaf49f7fb46",
+      "isolatedLibrary": true,
+      "matchedPrevious": {
+        "status": "passed",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "checks": [
+          "last-feed-before-opening",
+          "global-home-label",
+          "open-remembered",
+          "collapse-retains",
+          "expand",
+          "normal-after-expand",
+          "open-again",
+          "clear-and-replace",
+          "editor-and-list",
+          "close-search",
+          "open-article",
+          "reader-toolbar-back",
+          "back-to-same-list",
+          "relaunch-restores-list",
+          "relaunch-empty-search"
+        ],
+        "stored": {
+          "entry_search": "",
+          "entry_controls_hidden": false
+        }
+      }
+    },
+    "linux": {
+      "previousSha256": "5a712c2ca148f4082f0cf5096695f96e540c5db9a32e90140637db7113eb4d35",
+      "currentSha256": "4bbc234640bb859876d95a0c1f327707d1485e49e0335e85c615c9ebd6d044f5",
+      "isolatedLibrary": true,
+      "matchedPrevious": {
+        "status": "passed",
+        "host": "Linux aarch64 / WebKitGTK",
+        "cases": [
+          {
+            "name": "typed-escape-focus-and-reopen",
+            "status": "passed"
+          },
+          {
+            "name": "collapse-reopen-and-submit",
+            "status": "passed"
+          }
+        ],
+        "typed": [
+          "baseline",
+          "ReadingBaseline87342",
+          "baseline"
+        ],
+        "afterEscape": "",
+        "prefs": {
+          "entry_search": "baseline",
+          "entry_controls_hidden": true
+        }
+      }
+    }
+  },
+  "android": {
+    "device": "Pixel 5 AVD, Android 15 (API 35) default arm64-v8a, 1080x2340, 440 dpi, LatinIME, WebView 124.0.6367.219",
+    "package": {
+      "commit": "1b4d90d3347c7ff615a0f133788b85f048502b7b",
+      "release": {
+        "apk": "9528c1b1a7c4475ef4195fb3d144b9e4c63186d3b8d29a5034016042c87efa58",
+        "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+      },
+      "package": "io.github.develata.rssreader.backpolicytest",
+      "abi": "arm64-v8a",
+      "apk": "2c35e8d1a73bbfc6256dae050493d6f9d9d818ef1ce2ca28bd8e3900ae2a0b19",
+      "lock": "b3ce7f1e2fb3cbbeb17444e41d203fce75f7ad419ef9055e9718b09fc3dc2b2b",
+      "libmain": "698f3aa1dc7dbaeb3e3ad0248c61b39edf7e784e3ced6d59be4656832d61ee14"
+    },
+    "debugPackagingSha256": "3da4dba2f40f3f8cfd1c44642e0f67edc89dd68bfab689eaf2841dfb3ce49a7a",
+    "release": "temporary local signing only",
+    "b07": [
+      "system-picker-cancel-preserves-draft-preview-and-storage",
+      "utf8-bom-crlf-import-previews-exact-text-without-saving",
+      "invalid-utf8-keeps-current-draft-preview-and-storage",
+      "oversize-keeps-current-draft-preview-and-storage",
+      "invalid-css-keeps-current-draft-preview-and-storage",
+      "read-failure-keeps-current-draft-preview-and-storage",
+      "exact-65536-byte-file-is-admitted",
+      "later-edit-rejects-delayed-file-and-feedback",
+      "page-disposal-releases-waiter-and-old-provider-cannot-revive",
+      "explicit-save-persists-only-current-import-and-reopens"
+    ],
+    "b08": {
+      "article": "reader:100",
+      "attempts": 1,
+      "misses": 0,
+      "manualAttempts": 0,
+      "shortTaps": 1,
+      "physicalRootCause": null,
+      "stockCapture": "android/stable/android/reader/acceptance.json",
+      "stockImeLog": "android/emulator3/ime.log",
+      "observed": "The completed run produced one trusted click on a paragraph followed by one transition to hidden.",
+      "timing": "msSinceEsc is the listener time of down, up, click, hidden relative to Escape. PID-scoped IME logs use another clock. No cross-clock offset or independent overlay history inferred.",
+      "focusOrder": "escape, pointerdown, click, toolbar hidden",
+      "traces": [
+        {
+          "status": "passed",
+          "mode": "matrix",
+          "visit": 1,
+          "pid": 2681,
+          "report": "android/stable/android/reader/acceptance.json",
+          "sha256": "57a1e36164477405c05982782eaf65c6c1a051b8e7fd57582202d0d0f7b738e4",
+          "pointCss": [
+            196.55,
+            365.2
+          ],
+          "msSinceEsc": [
+            138.0,
+            151.9,
+            153.4,
+            443.2
+          ],
+          "focus": [
+            "INPUT",
+            "toggle-search",
+            "reader-shortcut-scope",
+            "reader-shortcut-scope"
+          ],
+          "scrollDelta": 0,
+          "scrollAtDown": 1316,
+          "eventTimes": [
+            13218.800000000003,
+            13230.300000000003,
+            13230.300000000003
+          ],
+          "target": "P",
+          "eventDownToClickMs": 11.5,
+          "observedDownToClickMs": 15.4,
+          "transitions": 1,
+          "finalState": "hidden",
+          "animationScale": 0,
+          "searchAtEscapeDownAndClick": [
+            true,
+            false,
+            false
+          ],
+          "selectedAtClick": false,
+          "events": [
+            "start",
+            "escape",
+            "focusout",
+            "focusin",
+            "scroll",
+            "scroll",
+            "pointerdown",
+            "pointerup",
+            "focusout",
+            "focusin",
+            "click",
+            "selectionchange",
+            "data-reader-controls",
+            "end"
+          ]
+        }
+      ],
+      "pidScopedImeEvents": {
+        "onShown": 3,
+        "onHidden": 3
+      }
+    },
+    "homeHintLifetimeMs": 5004.4,
+    "back": [
+      "toolbar-position-and-image-priority-393",
+      "source-directory-and-edit-dismiss-393",
+      "saving-editor-consumes-system-back",
+      "capture-normal",
+      "capture-fail",
+      "capture-hold",
+      "capture-normal",
+      "system-capture-success-failure-timeout-and-merged-input",
+      "route-change-cancels-capture-and-allows-next-return"
+    ],
+    "home": [
+      "home-hint-expires-and-rearms",
+      "home-resume-cancels-exit-and-old-timeout",
+      "home-confirmed-back-removes-activity-and-recents",
+      "launcher-opens-new-task-with-saved-article",
+      "home-two-immediate-system-backs-remove-new-task"
+    ],
+    "keyboard": {
+      "before": true,
+      "typed": "baseline",
+      "after": false,
+      "retained": "baseline",
+      "entries": true,
+      "hints": 0
+    }
+  },
+  "upstreamOnly": {
+    "head": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "pr": 85,
+    "draft": true,
+    "merged": false,
+    "usedForLocalMatrix": false,
+    "runs": [
+      {
+        "id": 48980543156,
+        "name": "CI",
+        "conclusion": "success",
+        "jobSummary": {
+          "id": 48980543156,
+          "count": 19,
+          "passes": 19
+        }
+      },
+      {
+        "id": 48980543158,
+        "name": "Pages demo",
+        "conclusion": "success",
+        "jobSummary": {
+          "id": 48980543158,
+          "count": 2,
+          "passes": 1
+        }
+      }
+    ],
+    "pagesJobs": [
+      [
+        "build",
+        "success"
+      ],
+      [
+        "deploy",
+        "skipped"
+      ]
+    ]
+  },
+  "observations": {
+    "pages": "RSS fetch timeout. Both feeds fetched on retry. Browser transport then closed before the checks. Same bundle passed with the installed Chrome launched directly.",
+    "webMatrix": "First run rejected the reader host path outside target and the background tab did not become visible in time. Replayed only reader_host and the complete long suite with unchanged limits. Other reports remain from the first run.",
+    "search": "Replaced two baseline assumptions. Shift+Escape clears search text in Chrome but retains search mode. The empty-state clear action was visible, the list option was hidden. WebKitGTK cleared the text on plain Escape on both builds. The first GTK assertion expected text retention and the follow-up tree capture failed.",
+    "history": "Playwright starts with about:blank in this environment. A cross-origin replace reached the fixture login. A same-origin setup document and a reset of test-tab history before loading the reader gave a verified one-entry history. The first fallback expectation timed out. Chrome navigation.canGoBack was also false for the blank predecessor. Traces compare visible behavior and observed calls only. Neither build navigated on a one-entry history.",
+    "manual": "No manual device or assistive sign-off. Simulated composition, X11 input and Android AVD runs are automated only."
+  },
+  "localSha256": {
+    "android/emulator3/ime.log": "61727ad5f771eb00d6c434c3d1db0590446ed0a3e31adbea4358eb2d7b4b2f8b",
+    "android/stable/android/back/acceptance.json": "2f6793bfba13ba4f5361a24162a337c7c107f0ab13973fbd1908cc836e73ba9a",
+    "android/stable/android/files/acceptance.json": "6fca0417c1a4e697fe7123432bc219e9a2be882a3abed6b3acfde301b38fc102",
+    "android/stable/android/home/acceptance.json": "dc50faa25d81ebe946b647d7103b8864d977f6fc4368e6df27a1a66361069b91",
+    "android/stable/android/input/acceptance.json": "2507a3e901383f4b582085083402ddd032d6fb645bc1e010ccb086202f9ad253",
+    "android/stable/android/reader/acceptance.json": "57a1e36164477405c05982782eaf65c6c1a051b8e7fd57582202d0d0f7b738e4",
+    "android/stable/android/release-exit/acceptance.json": "029333fda6c43c46e0750bd7c199c58a66bdcaf97966a51d53e6b9c32a37b9c8",
+    "b08.py": "f4c60c55566b9b145a7d53f844b016133f4f7c87a410fd3ded30f32ef586e21c",
+    "back-before/results.json": "e5ab630135cd751e87379bb1c05a6bdf9e16c49235d98a8faf35fe4d30c6d04a",
+    "back-web.cjs": "3f50c8346c7f3e7d24da48ef74350d1bc1ccb7183514cfcbd979ffe4eaf09492",
+    "before/results.json": "abe9e45643e15e69f1588cfe6662413b7ac83bd262a432c50c688d5a39944a5a",
+    "before2/results.json": "b3a54816c58774cc5146e6924f43d110f16d3a5171806f9f1bc43ff1c36743af",
+    "before3/1536-search.png": "df6ab2543ba675d2cdb485fd304624987e68c7224762cdf99c651247f3070511",
+    "before3/390-search.png": "c237291ea421daed503dc3cbf255370ac20ceafbfeca6679366803c989003442",
+    "before3/results.json": "4aac7decc2ce87101158fa4b42b32ed298b4797775fff6e314a0c59e7389f9e2",
+    "ci/adapter.log": "833d8503ffc34997a34d963ffb67370417e3fbbb6226171f2026878342d82038",
+    "ci/adapter.sh": "bccf33f6f04f81f4ffa47fcc4c691c034ad352bedbc4270c6ed89ec7a538c67b",
+    "ci/android-check.log": "3144cc057823eeb731c33bdb42be1a4652d07b3588cf6e671f23f8005eeeeb63",
+    "ci/android-check.sh": "caa8fec34dcc0c6b87a4694562f4eb4c071f0dfd2017fee1869fd30ecc928ef7",
+    "ci/android-stable.log": "c0447eb5be014facc72e9e0c3df01d47c7a56214dbac0d5ea36712ea7bd4fe4c",
+    "ci/android-stable.sh": "ec03e1cba05ff6a065bd2926cf98c4b72f8017f3bea832e2d64fe4cb8268e2b3",
+    "ci/android.log": "b0ea01179e06efb5e2080426903b561dd63b007ab41e70aff5d9b811a9586eb9",
+    "ci/android.sh": "0ea599edc9fb8676e5162af13fb2c073d332106533e5a4c9fbf0ae5ded3e6d56",
+    "ci/apfs-workspace.log": "b022e093dc969b6bf2eaaff5b6bd5ee3e2eb9ffc808ffe01fd76ff0f7613c9ae",
+    "ci/apfs-workspace.sh": "5360360a44d3307f013e78375f79f72e92383ea8cdc57a40804963b50bd91642",
+    "ci/back-web.sh": "4255b44b06f01a9fde3a7c2f8b79d6a5cc9b1d2f7580e83d4f3ed330b9cef10a",
+    "ci/back.log": "ecee95a87bad424fe18c13dfc18d80ca37ce4bc85cd89da9e74a0db9a9fa9063",
+    "ci/back.sh": "039b151673485adc7feb7012ac10d9a71ce3466f5fa579949b8d74bde9986c7f",
+    "ci/baseline.log": "d758ded28adb38fedd9744988e70094fd60184258cd6fc120925f80e9d6e4b0b",
+    "ci/baseline.sh": "61e2d2c3dbbff87d34f196fa2714babdce21e74d13a9fe21ad97dbd0fe92a619",
+    "ci/before2.log": "c57011075694386165ff25e3370cb5d3203fda4ad59cdc17bd5964a78bc26106",
+    "ci/before3.log": "5763297845599b75f498c88629f48c531c2c36c5fe9a4148036cd69d9067bcc2",
+    "ci/client.log": "cfc8cb7796da234ad61a93a7f09e03ba255f2501decfae9e95fde1416967ab01",
+    "ci/client.sh": "e8362b12d0c72c50ddcf2b3cd4c1dbe3c1e3f783bb0d49245ebba69719988c0c",
+    "ci/compare-web.sh": "22ea57de900a34171e6dfac32c9eb5701dfcdac03a5b917e81686849a6c7449c",
+    "ci/compare.log": "5763297845599b75f498c88629f48c531c2c36c5fe9a4148036cd69d9067bcc2",
+    "ci/compare.sh": "f3608293ed50a4a7e51191da863d2591f3ee4ca6ed48f6e574048fae6058daeb",
+    "ci/depth-web.sh": "755bfa8fba8d91e33ab353d4e092569b0ab2a888cc59812ecdbcdab4f7be9d58",
+    "ci/depth.log": "436f441ad2c2e58acbcfd7befd0b7e78b3917381caabba70fef7d2b0c3380ea4",
+    "ci/depth.sh": "49793039022fb24e2acbaeef22658496442e2a4794f0a4fc9a2083a1beadba21",
+    "ci/fast.log": "fd1734fa557ad0e81ac4f32da888ea4fa3b6448cff6a562b76da97e45e3d1cbd",
+    "ci/fast.sh": "f4796cb7bfabedbfe672b7fd66b31419b5f5b5ecbf429d083f83f625a875f9d2",
+    "ci/formal.tree": "175054d87caec4cbe8599aebf739296125204c4ec5f84b7a958e0118cc0ac960",
+    "ci/group-acceptance.log": "e53439654f3afed853b412c028059fe400f542ad3f8a5949efc5f280948b3949",
+    "ci/group-amethyst-glass.log": "3882cb590a3991cf4926a0441aa411829b4a34c3a2d3da158a15e704b44245ec",
+    "ci/group-default.log": "8595e80ecfbf12f4e4e863da771c8e7632726aec42f8adef33e340526dfd37d6",
+    "ci/group-feed-smoke.log": "06861aba9e4a85937e44b9aecdb53ba4d4fdb7a93e554bbd1a4eb2b0aeed8c67",
+    "ci/group-theme-matrix.log": "07e8d67e7dfe8dd73cf5d366f047c0ac7e7b96fc920b30372f333101497d0918",
+    "ci/gtk-build.log": "286bd235687d6c87c96ff2e6e36efe4225da91257b81f610a920f917645347ac",
+    "ci/gtk-build.sh": "fd73c173d27e08494dccaa6eca4b491228930c06a97595c146e3dce3aa889589",
+    "ci/gtk-nav.log": "fa47a5bed9ee0222a0c35969921b6ced06ff60fae4de91dab8f7a8aef0c299eb",
+    "ci/gtk-nav.sh": "94f4b1a74127f6a8f1ce12bb79d92fb7e8b4418f6de0ffafc15cc724abfca7db",
+    "ci/gtk-nav2.log": "6119e0efdf0393be8ea43b80234e200e199c92bd7a6da62d3b4bfcef3f9a9814",
+    "ci/gtk-nav2.sh": "78294a68ca1f6c6af59b4aa486a88d4647cdfd40d9c893d84d3c5073a4f0fe2b",
+    "ci/gtk-prepare.log": "33ed1389fede7e7851c32e28ea56ccd0b1cba0ec19e13cac4832082732e2681d",
+    "ci/gtk-prepare.sh": "c53a84fcac8ffb26812765e4f3a75f082b08e51d6a739d65f6ee4b6bca331877",
+    "ci/gtk.sh": "18023c40dfb0cf2447d64797d1d48a75bcd77a4d3fd1eafe58e4b281d2220c2d",
+    "ci/history-web.sh": "61af39add619fd044d9ecff5ab25da7cd2dcfdf68f35dd4320a23b96fb13edac",
+    "ci/history.log": "f4372e51cf97c7276481c28f410915305252057be852852f47dda1763332ba45",
+    "ci/history.sh": "7d5784908c6f05b97318f97d87df40a618a2aafd9d5661df435e85c45a195ca8",
+    "ci/initial.log": "a59241e0b4cde4e26ff8c8f83a67ba8fd4b699e94af33c66f85158bb2671d988",
+    "ci/linux.log": "bc668f54e567803dddb3f8f5ef63504bd7b0111ecde05534b017833ebe809271",
+    "ci/linux.sh": "0dde1516fd36a52068f952e551829211ec6e124396d1fa2739aa270faa39c448",
+    "ci/long.log": "d8d4d1b659d9799aa44729b23068b12ad2cc38078e6a275bda7da148e6ecd8ff",
+    "ci/long.sh": "63bd31d3b65457c42788f457c197a517be781849bd407b1db35464acb3a2b1ce",
+    "ci/mac-lock.log": "74ab856e7580462517573205d19d919366a814e57b2fb5be6ebea08ca2069dbd",
+    "ci/mac-lock.sh": "42dd50f73d696a6fa874e16aad7f480b3b11f5729c53d43e0f05691273b3188b",
+    "ci/mac-nav.log": "d2fdb8ce47fb01896560debbe0dcf7e6a96bd65cb0241c0b66b5d01e991084b3",
+    "ci/mac-nav.sh": "52a8613413c0191c1cc17f9959ac61927c7e40c768a33aa50be89382bb1b2062",
+    "ci/mac-window.log": "ab07cfe69b317482002920fdb77f193cd41f51e072ca7605b920c0f26eceb2d5",
+    "ci/mac-window.sh": "5b5bf70d4a028240f1ffe0685fd8e1da05055dcc0af0efee0604e17c99aa0189",
+    "ci/mac.log": "b8f8b60b2e3d3c21353fb9abd78851d3ae1b47a649177548d70693fbd4c0aa7d",
+    "ci/mac.sh": "c5556559b99abf73b0f16ac7155faf55b0fb006a32729e70b1cbd1a52b95065a",
+    "ci/observed-web.sh": "b06444f2ff703c82565542dcbdf45ee6ca32fa8be01518f8499843efadc94ba4",
+    "ci/observed.log": "76341513bc34a5b704eb15a36eb2efd8c1658a21885e74394a3a9bf0300f1512",
+    "ci/observed.sh": "886a2f87a2eff4d6dcc79e99efe4ffa88ef1092f8404723f5d85880fe50e2a7f",
+    "ci/pages-check.log": "e8e692c5c5c2d893f8adc7c7015e448d525b1367ecad1d7ac7e104681e7f7997",
+    "ci/pages-check.sh": "7ef7416371f4c8c6193e9e1ccfb9a2654c0b25d4fc402a3f86ce087266ea5de3",
+    "ci/pages-retry.log": "33facffec63f9aed6bc2d78afd35e5132c10b9f011e3dbcffb9d51ab4ebd7e2b",
+    "ci/pages-retry.sh": "6ab4203d3819f5259f9a8338fbd6be28277581a678a10e8baaabf8b6fcb0d920",
+    "ci/pages.log": "1e079b1bad3cb09cb4bf3c3eb17523b055806d92ec8e494295fa322307dff804",
+    "ci/pages.sh": "f9f0e91b2276cb35b32a809c093c12984b78ab72a1a17a3d069e6528b36fbe28",
+    "ci/pages.tree": "ad6b3adc74570b6f6b239b5a74a69ae05f6f595f1c2b6da5a9ee4b34fdb1ac5f",
+    "ci/presentation-final.sh": "361ab1b51e9897719bcdae76e10cc7f3bc4c22c1486326925c72060be3355db4",
+    "ci/reader.log": "14f596412b671ad0ec821ad7d15604f01e82bf697a5d7a9330b91a129049d158",
+    "ci/reader.sh": "d225a14ea88537f5dfb5f0bb84a169ca133928885443450aa65099f10f604b15",
+    "ci/receipts": "83d49d3b14c0426782818852172846f40036a6b7583afdb335853bcc61d9a204",
+    "ci/routes-web.sh": "1fe3f447ee2925b1d836320fd3e4d0284ca8474f3bb2a4ebdb6d4c1277b054b4",
+    "ci/routes.log": "8bfb2d5b6643751ba7884f6c59874b479df3d23ce99c46d57b6c9b7ac74b7d09",
+    "ci/routes.sh": "e07533224b4b09ca2b7a914ad6dbaa132ac30c7941e80c0a60cf3559215d2660",
+    "ci/server.log": "c7ad5ab58e5c34a2868d786fc5be1783e30901837d83fb9bd818141fe28b7e08",
+    "ci/server.sh": "98acb9bb19748322136f1e0e044e07a5ab064677e95515dc006f72e63fbe179d",
+    "ci/shared-clippy.log": "faa45ccebb6e30634503a189295ed35c04a67c92d7c9826c178796341a270ecf",
+    "ci/shared.log": "b0cfac07f80f332ccec0331fbce71ea1ca1aa03f9a550554f9763b1df5d4c7d8",
+    "ci/stack-web.sh": "454ac9363f5558b30c7c8a5913d75815c1a74733223aa43964b4e03d982479cd",
+    "ci/stack.log": "c4e6b27c100e57990ebe8937f811fed4b1e70eee8647c8a52064c6034b82d816",
+    "ci/stack.sh": "bbab162c34409e77d830d522c5c0b657e92df1e95e460c3d812cd1a16faa5d02",
+    "ci/tools-volume.log": "4cf6492e3b1eb67d39716219861537642186389afdbab9e476f559461e4428ae",
+    "ci/tools-volume.sh": "2333ad06947e84492ea029b149ddcbd0eded6255413658b4f3d8bc40ceae4cf5",
+    "ci/tools.log": "e7c11895686b65a594c6bf5641ffccc567822522dfb5b88d40980010b6a2fc05",
+    "ci/tools.sh": "ba92770964bff1aaed3e28b9c6b7ad95df5d7cdc66c6070b59a22b0e24c36495",
+    "ci/traces-web.sh": "c55ed0ac02647ce6a6674cdb5369a8225e13f0cb196248151ebd33cdea6ba851",
+    "ci/traces.log": "68535c0f7d079c3e801bc0a03ff5626d0a79189c37c4442a80c9dc3162cc20af",
+    "ci/traces.sh": "b48d45cc515dfba37ecb1c206018a79925b80e3415fe66806f25d6e12eb135a0",
+    "ci/verify-matrix.log": "b73b941b6354e00e0af9ab0e518b33cff6cd183713d8e54886ddbb3a7c533f71",
+    "ci/verify-matrix.sh": "5d9a880ef198df374177d93c57a991c27938dc1231ffdafa7f38953115cd1178",
+    "ci/wasm-contract.log": "023728009733ed519afc861c8db80ea6d5fe0fe637ff148d16b8fe618a1e1e46",
+    "ci/wasm-contract.sh": "442aaf5a8445cbfcc02ce7624bfcce723eedf718a5fedefab4ef6fc9ebae6cbf",
+    "ci/wasm.log": "b9cf11cc5b437795b4b01b21e5bfbbae86f4cb4756ca7af0d514ae4a7753eed6",
+    "ci/wasm.sh": "9c8dfa867fe5324eccd2e6fae9dac9918b5a48f0d49e4ebd9e1a257305fecd52",
+    "ci/web.log": "4cac52739adf9b1bfb901f2e83de7c4b2f1675346cdf0250268c3d3fd9b1b13b",
+    "ci/web.sh": "d9b476aad4743d7ee2fab466bc7c4fa8f2d02cea1fd4703f231b59ae2da73adb",
+    "ci/workspace-web.log": "4e401179520fee6bf225f4f4950670c4c7029ec7eb992ba8f2d5890c21122270",
+    "client/Cargo.lock": "94c8cd66289398ed2cd637258f59201f9a72e1b5209bc2c4c352fa577435da5a",
+    "client/Cargo.toml": "3a73a867af6be20759535d601e247bf0761d642b868e0151c32464fbbbffb82e",
+    "client/normal.tree": "d055da89fb9a82623be8e74fbca354cd850c5b2c25e5b0d9242e6edbf589aaf4",
+    "client/src/main.rs": "abe0cd33c6644c42a215e15384d941821c28c3719249aa61ca80ac0ca4afbf4c",
+    "current/1536-search.png": "d9e03d38a0667045ab1755e82ce8831c399c9baaa0ef579937ecc3689c96edb5",
+    "current/390-search.png": "c237291ea421daed503dc3cbf255370ac20ceafbfeca6679366803c989003442",
+    "current/results.json": "e0d560ca08cdd373f7c54adc916c108d52d9678ccb217bb4f1fc466e2b187ee4",
+    "depth-before/results.json": "36e8caed4cc4d0bcba73b37ff82c8435e878e512329c681799eb5170d5a35d64",
+    "depth-web-first.cjs": "258b85aef3201749d4c4742a7a9988c45bb771359fb0dd103f0aed89cf0878e7",
+    "desktop/linux/acceptance.json": "7364c312af9eba092cbaeabe67a5946f910c0b5f4892cf0478a67190092c2b93",
+    "gtk-nav2-before/acceptance.json": "82c5cc7dd22292491e004c832da01704b1a4e5c6c96481b8cabdbfdb36def001",
+    "gtk-nav2-current/acceptance.json": "a4a3835bb319164c9275652d7154460d81f667e2c4e820b84ef384e0cfa586d7",
+    "gtk_nav.py": "5569efd3d5ffb20d6ef6f55badbdce4b181cd5b3ea1d4f5051ba703822bf1e8f",
+    "gtk_nav.sh": "5d56808e6a2af427899c2f93c16f8ac4a8c3627e39d9aba112841a136d40ecd3",
+    "gtk_nav_first.py": "1234834ba5bad96c1ffe624e3851d0c5497eba4ec28caa282895396898a1318c",
+    "history-before/results.json": "c781654118a8d8f76d4083c4010e50ac7464fa56060752771df80d7be8ce4d7c",
+    "history-web-first.cjs": "a34ce4edd3b5370c56e77e95ece2047506d00c80a9a50554ebc5903b20906764",
+    "mac/macos/acceptance.json": "2a2f0769a2064f03787862aae901b63e14aec825a19f48e1fdaf0adb9ce1a0fe",
+    "mac-nav-before/acceptance.json": "b810781196403c4cfbcbd9d3e154cd9b4fd834f202f6bf2bc0634c1e66aa7de5",
+    "mac-nav-current/acceptance.json": "d6f06514733adb9f3efcb6657fdcbc1bd9533825fea1ba5dafbd5e45c8a8ba14",
+    "mac_nav.py": "41fbb22ebdd77a3711b3576b089e22a78eb7df7f335442fc7713d69dc609ee3d",
+    "matrix/web/acceptance/assertions.json": "98dfee78e54fd2f22b90f3f49bc166d86e3fbc7fb55bc0f01840c273156aac5b",
+    "matrix/web/amethyst-glass/assertions.json": "2be7bf4a2c332846c3ed7732408f5ef7d1c393d4ac8bd94fd7d6159fb55a87f4",
+    "matrix/web/default/assertions.json": "3e5fa46988c61213f1a1da453a440d756224c70e1aab080e3163b994547c04fe",
+    "matrix/web/feed-smoke/assertions.json": "167ff7eec9ea28bd127cadd82031b6cf43346cbc36d0440a91b2794a38fb3141",
+    "matrix/web/theme-matrix/assertions.json": "c9ae97df5569a91cd0274118f94c8169d4c1d64af19254f31111889e830555c8",
+    "matrix/workflow-results.json": "18d967097b999fd1a30afcdb89cfbc30979758cfbe62bc20d9157d81856da0fd",
+    "matrix/workspace/directory_page_order/acceptance.json": "042ef3f554338e2edecc19a3ad2cb771173d949ca61831e089a90e02a737602f",
+    "matrix/workspace/directory_window/acceptance.json": "444fd2aaf1cff7d4ddba2ffb40ccccdcd838c6d7f9fb5da97dcfcac0b73baa86",
+    "matrix/workspace/directory_window_boundaries/acceptance.json": "f87430839e25c2f0307560ae77e89e2afeb3a4804102bbe76623cd27ab9fac3d",
+    "matrix/workspace/entries_lifecycle/acceptance.json": "b47d663932f47ffe8d12bb02004da018ea2b984f4f0ac84d5342aa63f00c59ab",
+    "matrix/workspace/native_preparation/acceptance.json": "3a8fcb5b5749809ea9e22be0477ed49c27050f28f58bf323d5efeef21d0cb170",
+    "matrix/workspace/workspace/acceptance.json": "629a888b3fb8d4049026e4568998e994dcf689e0e707b1abf48d6cc05aaffd47",
+    "nav-web.cjs": "c4381f185b9225f8fd2d705502387430a546c70561255b54d80766d6e442fb52",
+    "observed-before/results.json": "c802ca63e3ce80e4c9b3d869101c3729ebae87e811f35dc4b20eb97001e10f68",
+    "observed-web-first.cjs": "9ccc2574955e71b60e80857bb9da65c291e92da8e5979fa7d7d2327063b2eaa7",
+    "pages-check/run.gMQ3CV/result.json": "154a39d16c9daf67ed641b32cf67afbb43deaeebed1260e69e6c48f88ebaddaa",
+    "pages-results/run.dNDWCP/result.json": "12582cf6df1234e2162d5441b571c4405fde85b139552f268fd6546551b7f47a",
+    "pr85-files": "efc3cb13e51fe5e3a3738828eb39183325f041a9c30dbb71a651079035e0e38f",
+    "remote-final.txt": "5871b6053600eb990ce74f9e70563a9bdb12469b779434c49f49f3b0eb3bf224",
+    "remote.txt": "5871b6053600eb990ce74f9e70563a9bdb12469b779434c49f49f3b0eb3bf224",
+    "replay/acceptance/assertions.json": "c50967d5c500b0a1edec401cc9e5aad038082b34fb06f77bc6afdb60399dd760",
+    "replay/reader_host/acceptance.json": "fa14c6ae345e3968e3c80921a543a84159bd051fe35f20665c016d038ea2b2ac",
+    "report-base.py": "e18b16562ad49667334024dd87598cc983b634e75c1392a4a4c34d6397f9a6d6",
+    "report-nav.py": "98f89cf3ef44ed23276a73732687c9c132a576ba2201ad60358a165e819cc0f4",
+    "routes-before/results.json": "eae17f66967afdcad42f2c6fceb6b6eed15c186031c8c5b7b08769380981ac07",
+    "routes-web-first.cjs": "969e73e6de15c295318cd73824d653fad859b3335fa23f005bf399ffaf4a223e",
+    "run-stable.sh": "d821b78926590603b91dadc2dfb84fefa5fb075e013063324d88d89c0373e55b",
+    "stack-before/results.json": "08a7a496e0de2ed5789ebc61345469993dbac7b0640b9ef1567bc3f847165c92",
+    "stack-web-first.cjs": "1b71fe584f5555b14d684039f6166526a8213c059a37161b650da3d2cd4c66d1",
+    "traces-before/results.json": "3adcc12837bfe6733caf0a16a98f1ff077678234529a46ba7234a403a0949b6c",
+    "traces-current/results.json": "07f809d6fbaf9b15e12d7b1d0b4cf887a00e86e56a1e990bebcc27a487383a95"
+  }
+}

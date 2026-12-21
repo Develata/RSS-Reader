@@ -282,7 +282,8 @@ mod tests {
     #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
     #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
     impl SubscriptionRemovalPort for RemovalStub {
-        async fn remove_subscription(&self, feed_id: i64, purge_entries: bool) -> Result<()> {
+        async fn remove_subscription(&self, input: crate::RemoveSubscriptionInput) -> Result<()> {
+            let crate::RemoveSubscriptionInput { feed_id, purge_entries, .. } = input;
             self.calls.lock().expect("lock removal calls").push((feed_id, purge_entries));
             Ok(())
         }
@@ -537,7 +538,11 @@ mod tests {
         let workflow = workflow(1, removal.clone());
 
         workflow
-            .remove_subscription(crate::RemoveSubscriptionInput { feed_id: 9, purge_entries: true })
+            .remove_subscription(crate::RemoveSubscriptionInput {
+                expected: None,
+                feed_id: 9,
+                purge_entries: true,
+            })
             .await
             .expect("remove subscription");
 

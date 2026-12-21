@@ -2,6 +2,7 @@ use super::{facade::EntriesPageFacade, intent::EntriesPageIntent, state::EntryGr
 use crate::components::status_banner::StatusBanner;
 use crate::components::{entry_filters::EntryFilters, icon::Icon};
 use dioxus::prelude::*;
+use rssr_presentation::article_list::labels;
 
 pub(super) fn render_entry_controls(
     facade: &EntriesPageFacade,
@@ -18,11 +19,7 @@ pub(super) fn render_entry_controls(
     let time_mode = facade.clone();
     let archive = facade.clone();
     let clear = facade.clone();
-    let count_label = if facade.selected_count() > 0 {
-        format!("已选 {}", facade.selected_count())
-    } else {
-        format!("{} 篇", facade.visible_entries_len())
-    };
+    let count_label = labels::count_label(facade.selected_count(), facade.visible_entries_len());
     rsx! {
         div { class: "entries-toolbar",
             div { class: "entries-toolbar-title",
@@ -48,13 +45,14 @@ pub(super) fn render_entry_controls(
             div { class: "entries-toolbar-actions",
                 { super::bulk::render_bulk_controls(facade) }
                 details { class: "entries-view-options",
+                    onmounted: move |_| super::browser_interactions::bind_view_options(),
                     summary { class: "workspace-icon-button", title: "列表选项", aria_label: "列表选项", Icon { name: "more" } }
                     div { class: "entries-view-options-body",
                         label { input { r#type: "checkbox", checked: facade.show_archived(), onchange: move |event| archive.set_show_archived(event.checked()) } "显示已归档文章" }
                         button { class: "button", "data-variant": "secondary", "data-action": "clear-entry-filters", onclick: move |_| clear.clear_filters(), "清除筛选" }
                     }
                 }
-                button { class: "directory-open-button workspace-icon-button", "data-action": "open-directory", title: "打开目录", aria_label: "打开目录", aria_controls: "reading-directory", aria_expanded: directory_open, disabled: facade.group_nav_items().is_empty(),
+                button { id: "directory-trigger", class: "directory-open-button workspace-icon-button", "data-action": "open-directory", title: "打开目录", aria_label: "打开目录", aria_controls: "reading-directory", aria_expanded: directory_open, disabled: facade.group_nav_items().is_empty(),
                     onclick: move |_| on_open_directory.call(()), Icon { name: "directory" }
                 }
             }
@@ -82,7 +80,7 @@ pub(super) fn render_entry_pagination_controls(facade: &EntriesPageFacade) -> El
     rsx! {
         nav { "data-layout": "entry-pagination", "aria-label": "文章分页",
             div { class: "sr-only", "data-layout": "entry-pagination-summary",
-                "第 {facade.page_start()}-{facade.page_end()} 篇，共 {facade.visible_entries_len()} 篇"
+                {labels::page_summary(facade.page_start(), facade.page_end(), facade.visible_entries_len())}
             }
             div { "data-layout": "entry-pagination-actions",
                 button {

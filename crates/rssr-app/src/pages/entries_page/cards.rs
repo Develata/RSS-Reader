@@ -4,7 +4,8 @@ use dioxus::prelude::*;
 use rssr_domain::EntrySummary;
 use rssr_presentation::article_writes::EntryWriteAvailability;
 
-use crate::{components::icon::Icon, datetime::format_date, router::AppRoute};
+use crate::{components::icon::Icon, router::AppRoute};
+use rssr_presentation::article_list::labels::CardLabels;
 
 use super::{facade::EntriesPageFacade, groups::EntryCardRef, session::EntriesPageSession};
 
@@ -47,7 +48,7 @@ fn render_entry_card(
     let starred_entry = Arc::clone(&entry);
     let id = entry.id;
     let read_icon = if entry.is_read { "check" } else { "circle" };
-    let write_disabled = availability != EntryWriteAvailability::Ready;
+    let labels = CardLabels::for_entry(&entry, availability);
 
     rsx! {
         li {
@@ -60,7 +61,7 @@ fn render_entry_card(
             "data-selected": selected,
             "data-read": entry.is_read,
             label { class: "entry-select-hit", title: "选择文章",
-                input { r#type: "checkbox", class: "entry-select-box", aria_label: "选择文章：{entry.title}",
+                input { r#type: "checkbox", class: "entry-select-box", aria_label: labels.select,
                     "data-action": "select-entry", checked: selected, disabled: bulk_busy,
                     onchange: move |_| session.dispatch(super::intent::EntriesPageIntent::ToggleSelected(id)),
                 }
@@ -73,19 +74,19 @@ fn render_entry_card(
               }
             div { "data-slot": "entry-card-meta",
                 "{entry.feed_title}"
-                if let Some(date) = format_date(entry.published_at) { " · {date}" }
+                if let Some(date) = labels.date { " · {date}" }
               }
             }
-            div { "data-layout": "entry-card-actions", aria_busy: availability == EntryWriteAvailability::Pending,
+            div { "data-layout": "entry-card-actions", aria_busy: labels.busy,
                 button {
                     class: "workspace-icon-button",
                     "data-variant": "secondary",
                     "data-slot": "entry-card-action",
                     "data-action": "mark-read",
-                    aria_label: if entry.is_read { "标为未读" } else { "标为已读" },
-                    title: if entry.is_read { "标为未读" } else { "标为已读" },
+                    aria_label: labels.read,
+                    title: labels.read,
                     aria_pressed: entry.is_read,
-                    disabled: write_disabled,
+                    disabled: labels.disabled,
                     onclick: move |_| {
                         session.toggle_read(id, read_entry.title.clone(), read_entry.is_read);
                     },
@@ -96,10 +97,10 @@ fn render_entry_card(
                     "data-variant": "secondary",
                     "data-slot": "entry-card-action",
                     "data-action": "toggle-starred",
-                    aria_label: if entry.is_starred { "取消收藏" } else { "收藏文章" },
-                    title: if entry.is_starred { "取消收藏" } else { "收藏文章" },
+                    aria_label: labels.star,
+                    title: labels.star,
                     aria_pressed: entry.is_starred,
-                    disabled: write_disabled,
+                    disabled: labels.disabled,
                     onclick: move |_| {
                         session.toggle_starred(
                             id,

@@ -2,7 +2,8 @@
 const trackerKey = '__rssrEntryDirectoryTracker';
 window[trackerKey]?.cleanup();
 const root = document.querySelector('[data-page="entries"]');
-if (!root) return;
+// No DOM work. Keep the native query open for the owning scope’s stop message.
+if (!root) return dioxus.recv();
 const directorySelector = '[data-directory-consumer]';
 let disposed = false, epoch = 0, sequence = 0, inFlight = null;
 let raf = 0, dirty = true, anchors = [], lastPath = '';
@@ -59,7 +60,7 @@ function update() {
     refreshContext();
     const rail = root.querySelector('[data-directory-consumer="rail"]');
     if (rail !== measuredRail) {
-        resizeObserver.disconnect();
+        if (measuredRail) resizeObserver.unobserve(measuredRail);
         measuredRail = rail;
         if (rail) resizeObserver.observe(rail);
     }
@@ -299,7 +300,13 @@ const observer = new MutationObserver(records => {
 observer.observe(root, {subtree: true, childList: true, attributes: true,
     attributeFilter: ['data-directory-epoch','data-directory-revision','data-position-page','data-position-key','data-position-ready',
         'data-directory-collapsed','data-mobile-directory-open']});
-const resizeObserver = new ResizeObserver(() => scheduleUpdate());
+const nav = root.querySelector('[data-layout="app-nav-shell"]');
+const resizeObserver = new ResizeObserver(entries => {
+    if (nav && entries.some(entry => entry.target === nav))
+        root.style.setProperty('--entries-nav-height', nav.offsetHeight + 'px');
+    scheduleUpdate();
+});
+if (nav) resizeObserver.observe(nav);
 listen(window, 'scroll', onScroll, {capture: true, passive: true});
 listen(window, 'resize', () => scheduleUpdate(true), {passive: true});
 for (const name of ['wheel','touchstart','touchmove','pointerdown','keydown']) listen(document, name, noteInput, {capture: true, passive: true});
@@ -308,10 +315,11 @@ listen(root, 'rssr:directory-window-commit', finishCommand);
 window[trackerKey] = {cleanup, scheduleUpdate, whenSettled};
 scheduleUpdate(true);
 try {
-    while (!disposed) {
+    while (true) {
         const command = await dioxus.recv();
         if (!command) { cleanup(); break; }
-        if (disposed) break;
+        // The DOM may retire before a pending reply. Only Rust closes the channel.
+        if (disposed) continue;
         if (command.rejected === true) {
             // This private channel is sequential with one request in flight.
             // A malformed request may have no usable sequence. Drop it once,

@@ -1,0 +1,293 @@
+{
+  "date": "2026-12-13",
+  "main": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+  "baseline": "bc4f9e305ff5abe6a7561ccaaf0e7e5e261992c7",
+  "candidate": "d488d725ca368bd7be4bb71202214c5be6fd7c56",
+  "web": {
+    "chrome": "158.0.8127.109",
+    "identicalFields": [
+      "checks",
+      "navigation",
+      "presentation"
+    ],
+    "originalChecks": 8,
+    "bodies": [
+      {
+        "id": 72,
+        "name": "html",
+        "kind": "html",
+        "text": "正文 甲",
+        "markup": "<p>正文 <strong>甲</strong></p>"
+      },
+      {
+        "id": 72,
+        "name": "text",
+        "kind": "text",
+        "text": "纯文本 <b>字面</b>\n第二行"
+      },
+      {
+        "id": 72,
+        "name": "summary",
+        "kind": "text",
+        "text": "摘要回退"
+      },
+      {
+        "id": 72,
+        "name": "summary-html",
+        "kind": "html",
+        "text": "摘要 乙",
+        "markup": "<p>摘要 <em>乙</em></p>"
+      },
+      {
+        "id": 72,
+        "name": "empty-string",
+        "kind": "text",
+        "text": ""
+      },
+      {
+        "id": 72,
+        "name": "missing",
+        "kind": "text",
+        "text": "暂无正文"
+      }
+    ],
+    "messages": [
+      {
+        "tone": "info",
+        "text": "",
+        "shown": false
+      },
+      {
+        "tone": "info",
+        "text": "已收藏当前文章。",
+        "shown": false
+      },
+      {
+        "tone": "unknown",
+        "text": "更改收藏状态：与服务器的连接中断，这次操作的结果未知，请刷新查看",
+        "shown": true
+      },
+      {
+        "tone": "error",
+        "text": "文章不存在",
+        "shown": true
+      }
+    ],
+    "navigation": [
+      {
+        "width": 1280,
+        "from": 64,
+        "reached": {
+          "previous-feed": 70,
+          "next-feed": 58,
+          "previous-unread": 65,
+          "next-unread": 63,
+          "k": 65,
+          "j": 63,
+          "ArrowLeft": 65,
+          "ArrowRight": 63
+        },
+        "withoutNextUnread": {
+          "stayed": 7,
+          "readBack": [
+            true,
+            false
+          ],
+          "nextFeed": 1
+        }
+      },
+      {
+        "width": 390,
+        "from": 64,
+        "reached": {
+          "previous-feed": 70,
+          "next-feed": 58,
+          "previous-unread": 65,
+          "next-unread": 63,
+          "k": 65,
+          "j": 63,
+          "ArrowLeft": 65,
+          "ArrowRight": 63
+        },
+        "withoutNextUnread": {
+          "stayed": 7,
+          "readBack": [
+            true,
+            false
+          ],
+          "nextFeed": 1
+        }
+      }
+    ],
+    "revisit": {
+      "visits": [
+        "1",
+        "2",
+        "3"
+      ],
+      "oldImageOpened": false,
+      "currentImageOpened": true,
+      "shell": "已收藏当前文章。",
+      "reader": "已取消收藏当前文章。",
+      "storedStarred": false
+    },
+    "presentationViewports": {
+      "original": [
+        1280,
+        844
+      ],
+      "supplemental": [
+        390,
+        844
+      ],
+      "samePresentationAcrossBothBuildsAndSizes": true
+    }
+  },
+  "sha256": {
+    "baseline": {
+      "js": "fee9af063c1996af7c3a43ef7bd8a6c1e2fcaf17a90694230abb4271aa4216ca",
+      "wasm": "07163ece81ec7d56ccc5e137f4133919c6cd3887c8296efff60a09f99274ebdd",
+      "server": "dfc93640b1b00895f29f88252d79865e0652c981442761ec0034f642c6db8187",
+      "macOSDebugApp": "fdf812044ee682f3902f81ba0efeb5f8d3b432cda1a18b4c470bd50632e9ff0b"
+    },
+    "candidate": {
+      "js": "50d65ef74890f53da4aefca68e557bb3419b8419a2e4f58ccbf4942eea4efc1e",
+      "wasm": "0aa8c9d0cb4cfb1b636f5c13cb704b568fbe3475ac33f55c6adb4779a7ba606c",
+      "server": "e99d853b757861a82eba6d3f1112a8f0629adead4a05a4312bc1801b91b7ea01",
+      "macOSDebugApp": "bcc87edc77ce2dbf6fa7c6e06546664bb1b52df0cf10a20c5f3b75dd5b67705c"
+    },
+    "androidSmokeDebugApk": "29779ef1a2b8016c5d2f02a37206174379c2734d3c082c0789abdbff69997faa",
+    "repeatedStockWebWasm": "0aa8c9d0cb4cfb1b636f5c13cb704b568fbe3475ac33f55c6adb4779a7ba606c"
+  },
+  "independentCargo": {
+    "sourceSha256": "8e6fdc92968426226b447fa8f202319efc6fa82b86994959b87b6bdbcf008250",
+    "default": true,
+    "reader-html": true,
+    "defaultNoInfraOrGui": true
+  },
+  "localCI": {
+    "readerBoundaryBefore": 38,
+    "readerBoundaryAfter": 41,
+    "webSuites": 10,
+    "webAssertionsPassed": {
+      "default": 412,
+      "amethyst-glass": 197,
+      "theme-matrix": 3,
+      "feed-smoke": 3
+    },
+    "backupFixturePaddingInterrupted": {
+      "firstWorkspace": 3,
+      "oneThreadRetry": 1,
+      "twoThreadWorkspace": 0
+    },
+    "macOSWorkspace": {
+      "pass": 1400,
+      "fail": 0,
+      "ignored": 6
+    },
+    "ruleBoundaries": {
+      "pass": 178,
+      "fail": 0,
+      "ignored": 1
+    },
+    "linuxPackages": [
+      "rssr-domain",
+      "rssr-application",
+      "rssr-presentation",
+      "rssr-api",
+      "rssr-infra",
+      "rssr-cli",
+      "rssr-web",
+      "rssr-app"
+    ],
+    "wasmBrowser": {
+      "pass": 116,
+      "fail": 0,
+      "ignored": 0
+    },
+    "pages": {
+      "status": "pass",
+      "feeds": 2,
+      "articles": 6,
+      "reloadResets": true
+    },
+    "serverLong": {
+      "scenarios": 30,
+      "checks": 142
+    }
+  },
+  "previewWith85": {
+    "head": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "tree": "5d696ee89ce24e0a7efebcef8f2c9bc8363da903",
+    "serverBuild": "preview-5d696ee89ce2",
+    "readerChecks": [
+      "controls-tap-1280",
+      "controls-scroll-1280",
+      "controls-focus-1280",
+      "controls-content-1280",
+      "navigation-1280",
+      "shortcuts-1280",
+      "writes-1280",
+      "recovery-1280",
+      "controls-tap-390",
+      "controls-scroll-390",
+      "controls-focus-390",
+      "controls-content-390",
+      "navigation-390",
+      "shortcuts-390",
+      "writes-390",
+      "recovery-390"
+    ],
+    "sameNavigationAndPresentation": true,
+    "sha256": {
+      "js": "b82950f3defceec1f36eb82027373409de0e9a94fd75d839c22a42e24b43a491",
+      "wasm": "2472f2952812e695401686767b1f0f36ad4e9ed28f0c3e61180822e622a75705",
+      "server": "a771aee65b164b64857811ad384a934ca73d01428739fc44169d315ff2c2dd5c"
+    }
+  },
+  "isolatedMeasurement": {
+    "metric": "ReaderPageState::clone calls between component entry and rsx creation in each sampled render",
+    "sourceInstrumentation": true,
+    "operations": [
+      "load",
+      "star",
+      "unstar",
+      "next",
+      "back"
+    ],
+    "entryIds": [
+      64,
+      64,
+      64,
+      63,
+      64
+    ],
+    "baseline": [
+      5,
+      5,
+      5,
+      5,
+      5
+    ],
+    "candidate": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "macOS": {
+    "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "isolatedStartupBoth": true,
+    "fixtureEntries": 72,
+    "nativeInteraction": "blocked: screen_locked"
+  },
+  "unverified": [
+    "physical keyboard and IME",
+    "spoken screen reader audio",
+    "Windows or Linux GUI",
+    "Android and iOS interaction",
+    "Swift or Kotlin caller"
+  ]
+}

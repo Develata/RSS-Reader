@@ -9,6 +9,8 @@ pub mod listed;
 pub mod repository;
 pub mod search;
 pub mod settings;
+mod settings_patch;
+pub use settings_patch::SettingsPatch;
 pub mod url_guard;
 pub mod validation;
 pub use url_guard::{
@@ -20,7 +22,7 @@ pub use app_state::{
     AppStateSnapshot, AppStateUpdate, EntriesWorkspacePatch, EntriesWorkspaceState,
     EntryGroupingPreference,
 };
-pub use config_fingerprint::{ConfigFingerprint, FingerprintFeed};
+pub use config_fingerprint::{ConfigFingerprint, FeedRevision, FingerprintFeed};
 pub use entry::{
     ArchiveFilter, Entry, EntryBatchAction, EntryBatchRequest, EntryContent, EntryNavigation,
     EntryQuery, EntryRecord, EntrySummary, MAX_MARK_READ_SELECTION, MarkReadOutcome,

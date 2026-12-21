@@ -16,7 +16,9 @@ mod feed_normalization;
 mod feed_structure;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod fetch;
-#[cfg(feature = "http-backend")]
+// The native unit-test binary owns the poll-cancellation regression. Per-crate
+// CI builds it without the feature normally selected by rssr-web's tests.
+#[cfg(any(feature = "http-backend", all(test, not(target_arch = "wasm32"))))]
 pub mod http_backend;
 pub mod local_backend;
 #[cfg(not(target_arch = "wasm32"))]

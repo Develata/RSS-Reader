@@ -19,8 +19,8 @@
 
 ## 关键变更
 
-- 请求规则逐项匹配 `FeedsCommand`。添加、单来源刷新、配置导入、来源保存由 App 持有。只有来源保存取得与文章列表共用的排序锁。“刷新全部”直接进入 Shell 的手动刷新入口。只有快照完成时才读取发起页的查询代次。[请求规则](../../crates/rssr-app/src/pages/feeds_page/request_policy.rs)
-- 发起页已卸载时，按回执顺序应用每份设置，再发布最后一条全局提示。类型化失败沿用现有错误与结果未知的区分。回执直接遍历一次，重新进入的页面独立持有自己的草稿、候选及提交状态。[离页规则](../../crates/rssr-app/src/pages/feeds_page/off_page.rs) · [生产装配](../../crates/rssr-app/src/pages/feeds_page/session.rs)
+- 请求规则逐项匹配 `FeedsCommand`。添加、单来源刷新、配置导入、来源保存由 App 持有。只有来源保存取得与文章列表共用的排序锁。“刷新全部”直接进入 Shell 的手动刷新入口。只有快照完成时才读取发起页的查询代次。[请求规则](../../crates/rssr-presentation/src/commands/request_policy.rs)
+- 发起页已卸载时，按回执顺序应用每份设置，再发布最后一条全局提示。类型化失败沿用现有错误与结果未知的区分。回执直接遍历一次，重新进入的页面独立持有自己的草稿、候选及提交状态。[离页规则](../../crates/rssr-presentation/src/commands/off_page.rs) · [生产装配](../../crates/rssr-app/src/pages/feeds_page/session.rs)
 - 浏览器夹具提供含两个真实 RSS 发现链接的网页。测试暂缓该页响应，离开订阅页、重新进入并输入另一个地址后再放行。断言全局提示可见、新输入保留、无候选、提交按钮可用，随后从新页面重新提交原地址并核对两个候选 URL。[浏览器场景](../../scripts/browser/rssr_server_acceptance.mjs)
 
 ## 验证与验收

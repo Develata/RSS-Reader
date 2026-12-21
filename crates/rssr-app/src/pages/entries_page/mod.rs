@@ -9,7 +9,7 @@ mod directory;
 mod facade;
 #[cfg(test)]
 mod filter_feedback;
-mod groups;
+use rssr_presentation::article_list::groups;
 pub(crate) mod intent;
 mod presenter;
 mod pull_refresh;
@@ -17,25 +17,27 @@ pub(crate) mod reducer;
 mod request_lifecycle;
 mod session;
 pub(crate) mod state;
-mod write_feedback;
 #[cfg(test)]
 mod write_lifecycle;
 
 use dioxus::prelude::*;
-use rssr_presentation::article_list::{EmptyEntriesReason, FilterFeedback, query_title};
+use rssr_presentation::{
+    article_list::{EmptyEntriesReason, FilterFeedback, labels, query_title},
+    navigation::back::ListOverlay,
+};
 
 use self::cards::render_entry_card_at;
 use self::clock::{current_time_utc, use_sampled_clock};
 use self::controls::{render_entry_controls, render_entry_pagination_controls};
 use self::{
     facade::EntriesPageFacade,
-    presenter::{EntriesDirectoryCache, EntriesPagePresenter, EntriesPresenterInput},
+    presenter::{EntriesDirectoryCache, EntriesPagePresenter},
     session::use_entries_page_session,
 };
 use crate::{
     app::AppNav,
     components::status_banner::StatusBanner,
-    hooks::use_mobile_back_navigation::use_mobile_back_navigation_with_dismiss,
+    hooks::use_mobile_back_navigation::use_mobile_back_navigation,
     router::AppRoute,
     ui::{AppShellState, use_reactive_side_effect, use_reactive_task, use_startup_route_bus},
 };
@@ -73,48 +75,43 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
     let directory_state = use_signal(directory::DirectoryState::default);
     let mut directory_collapsed = use_signal(|| false);
     let mut mobile_directory_open = use_signal(|| false);
+    let narrow_directory = browser_interactions::use_narrow_directory(mobile_directory_open);
     let source_filter_open = use_signal(|| false);
-    let exit_hint = use_mobile_back_navigation_with_dismiss(
-        feed_id.map(|_| AppRoute::FeedsPage {}),
-        move || {
-            let mut source_filter_open = source_filter_open;
-            let mut mobile_directory_open = mobile_directory_open;
-            if *source_filter_open.peek() {
-                source_filter_open.set(false);
-                true
-            } else if *mobile_directory_open.peek() {
-                mobile_directory_open.set(false);
-                true
-            } else {
-                false
-            }
-        },
-    );
-    let mut directory_was_open = use_signal(|| false);
-    use_effect(move || {
-        let open = mobile_directory_open();
-        if open == *directory_was_open.peek() {
-            return;
+    let exit_hint = use_mobile_back_navigation(move || {
+        let mut source = source_filter_open;
+        let mut directory = mobile_directory_open;
+        let top = ListOverlay::top(*source.peek(), *directory.peek());
+        match top {
+            Some(ListOverlay::SourceFilter) => source.set(false),
+            Some(ListOverlay::Directory) => directory.set(false),
+            None => return false,
         }
-        directory_was_open.set(open);
-        let target = if open { "close-directory" } else { "open-directory" };
-        // DOM adapter only moves focus; Rust continues to own open/close and directory state.
-        let _ = document::eval(&format!(
-            "document.querySelector('[data-action={target}]')?.focus({{preventScroll:true}})"
-        ));
+        true
     });
-    use_context_provider(|| directory::DirectoryStore(directory_state));
+    directory::use_directory_store(directory_state);
     let controls = render_entry_controls(
         &facade,
         filters.summary.as_deref(),
         source_filter_open,
-        mobile_directory_open(),
+        if narrow_directory() { mobile_directory_open() } else { !directory_collapsed() },
         EventHandler::new(move |_| {
             directory_collapsed.set(false);
-            mobile_directory_open.set(true);
+            if narrow_directory() {
+                mobile_directory_open.set(true);
+            } else {
+                browser_interactions::focus_directory_control("close-directory");
+            }
         }),
     );
     let pagination = render_entry_pagination_controls(&facade);
+    let rail = rsx! {
+        directory::DirectoryRail { model: facade.directory_model(), grouping_mode: facade.grouping_mode(), modal: mobile_directory_open(),
+            on_close: move |_| {
+                if narrow_directory() { mobile_directory_open.set(false); }
+                else { directory_collapsed.set(true); browser_interactions::focus_directory_control("open-directory"); }
+            }
+        }
+    };
 
     rsx! {
         section {
@@ -151,7 +148,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                         message: facade.status_message().to_string(),
                         tone: facade.status_tone().to_string(),
                         announce: true,
-                        visually_hidden: facade.entries_loaded() && facade.status_tone() == "info",
+                        visually_hidden: labels::announcement_only(facade.entries_loaded(), facade.status_tone()),
                     }
                     if facade.entries_is_empty() {
                         if facade.entries_loaded() {
@@ -250,10 +247,12 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                 }
                 if !facade.group_nav_items().is_empty() {
                     if mobile_directory_open() {
-                        button { class: "directory-backdrop", aria_label: "关闭目录", onclick: move |_| mobile_directory_open.set(false) }
-                    }
-                    directory::DirectoryRail { model: facade.directory_model(), grouping_mode: facade.grouping_mode(),
-                        on_close: move |_| { directory_collapsed.set(true); mobile_directory_open.set(false); } }
+                        crate::components::dialog::Dialog {
+                            id: "directory-dialog", label: "文章目录", opener: "directory-trigger",
+                            on_close: move |_| mobile_directory_open.set(false),
+                            {rail}
+                        }
+                    } else { {rail} }
                 }
             }
         }
@@ -278,9 +277,8 @@ fn use_entries_page_workspace(
     // （只做 Arc 指针拷贝与少量标量）。关键在于它的值没变时，第二个 memo 不会重算，
     // 于是 `SetStatus`（每次切换已读/收藏都会发一条）、`ToggleSelected` 这类与分组
     // 无关的 intent 不再重建两棵分组树。
-    let presenter_input = use_memo(move || {
-        session.with_state(|state| EntriesPresenterInput::from_state(state, feed_id))
-    });
+    let presenter_input =
+        use_memo(move || session.with_state(|state| presenter::from_state(state, feed_id)));
     let directory_cache = use_hook(|| Rc::new(RefCell::new(EntriesDirectoryCache::default())));
     let presenter = use_memo(move || {
         presenter_input.with(|input| {

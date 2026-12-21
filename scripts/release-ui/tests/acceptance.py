@@ -612,6 +612,9 @@ class Acceptance(unittest.TestCase):
         calls = trace.read_text(encoding="utf-8").splitlines()
         # Readiness and all 14 requests must honor the selected caller curl.
         self.assertGreaterEqual(len(calls), 15)
+        for line in calls:
+            self.assertEqual(line.count("\t"), 1, "interleaved curl trace")
+            self.assertTrue(line.split("\t")[1].startswith("[") and line.endswith("]"))
         self.assertEqual(sum('"-D"' in line for line in calls), 14)
         self.assertIn("rssr_web_session", (self.log / "rssr-web.cookies").read_text())
         for name in ["login", "entries", "login-foreign", "login-post", "feeds",

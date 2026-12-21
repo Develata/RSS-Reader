@@ -164,9 +164,22 @@ impl SubscriptionActivationPort for LibraryMutations {
 #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
 #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
 impl SubscriptionRemovalPort for LibraryMutations {
-    async fn remove_subscription(&self, feed_id: i64, purge_entries: bool) -> Result<()> {
+    async fn remove_subscription(
+        &self,
+        input: rssr_application::RemoveSubscriptionInput,
+    ) -> Result<()> {
         self.store
-            .write(move |tx| remove_subscription(tx, feed_id, purge_entries, &now()))
+            .write(move |tx| {
+                if let Some(expected) = &input.expected {
+                    feeds::require_revision(
+                        tx,
+                        input.feed_id,
+                        expected,
+                        "订阅已变更，未删除。请核对最新来源后重新确认。",
+                    )?;
+                }
+                remove_subscription(tx, input.feed_id, input.purge_entries, &now())
+            })
             .await
             .map_err(DomainError::from)
             .context("删除订阅失败")

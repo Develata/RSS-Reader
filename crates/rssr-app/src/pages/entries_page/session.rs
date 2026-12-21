@@ -88,7 +88,7 @@ impl EntriesPageSession {
                         for (message, tone) in intents
                             .into_iter()
                             .filter_map(UiIntent::into_entries_page_intent)
-                            .filter_map(super::write_feedback::notice)
+                            .filter_map(EntriesPageIntent::into_detached_notice)
                         {
                             self.shell.report_job(message, tone);
                         }

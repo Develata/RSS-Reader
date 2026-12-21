@@ -133,3 +133,11 @@ impl BatchWrite {
         })
     }
 }
+
+pub fn selection_applied_message(action: EntryBatchAction, count: u64) -> String {
+    let verb = match action {
+        EntryBatchAction::MarkRead => "标为已读",
+        EntryBatchAction::Archive => "归档",
+    };
+    format!("已{verb} {count} 篇所选文章。")
+}

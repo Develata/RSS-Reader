@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use rssr_api::Backend;
-pub use rssr_domain::EntryNavigation as ReaderNavigation;
 use rssr_infra::{
     local_backend::{LocalBackend, NativeHost, native_local_backend, native_local_backend_in},
     store::{LibraryStore, local::open_local_library},
@@ -26,8 +25,8 @@ pub struct AppServices {
 
 /// Closes this process's library, if it was opened, and waits for its connections to close (the
 /// last one checkpoints the log into the main file). The desktop app calls it as its event loop
-/// ends; the process exits right after, without dropping anything. Android has no such moment:
-/// the system ends the process.
+/// ends. Android must tolerate process death at any time, including a system reclaim without
+/// a final event. It does not rely on exit handlers to persist acknowledged writes.
 #[cfg(not(target_os = "android"))]
 pub fn close_local_library() {
     if let Some(services) = APP_SERVICES.get()

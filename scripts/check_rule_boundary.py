@@ -11,16 +11,18 @@ ROOT = Path(__file__).resolve().parent.parent
 # Each key names the corresponding rssr-app/tests/<name>_rules.rs harness.
 SUITES = {
     "entries": ("rssr-presentation", ("rssr_domain", "rssr_presentation")),
-    "entries_state": (("rssr-api", "rssr-presentation"), ("rssr_api", "rssr_domain", "rssr_presentation", "time")),
-    "feeds": ("rssr-api", ("rssr_api", "rssr_application", "rssr_domain", "url")),
-    "settings": ("rssr-api", ("rssr_api", "rssr_application", "rssr_domain")),
-    "reader": ("rssr-infra", ("rssr_api", "rssr_domain", "rssr_infra", "serde", "url")),
+    "entries_state": ("rssr-presentation/command-types", ("rssr_api", "rssr_domain", "rssr_presentation", "time")),
+    "feeds": ("rssr-presentation/command-types", ("rssr_api", "rssr_application", "rssr_domain", "rssr_presentation", "time", "url")),
+    "settings": ("rssr-presentation/command-types", ("rssr_api", "rssr_application", "rssr_domain", "rssr_presentation")),
+    "reader": ("rssr-presentation/commands", ("rssr_api", "rssr_domain", "rssr_presentation", "serde", "url")),
 }
 
 
 def build_dependencies(package, target):
-    packages = (package,) if isinstance(package, str) else package
-    selection = [arg for name in packages for arg in ("-p", name)]
+    crate, _, feature = package.partition("/")
+    selection = ["-p", crate]
+    if feature:
+        selection.extend(["--features", package])
     build = subprocess.run(
         ["cargo", "build", "--lib", *selection, "--locked", "--target-dir", str(target),
          "--message-format=json-render-diagnostics"],
@@ -46,6 +48,12 @@ def build_dependencies(package, target):
     )
     if forbidden:
         raise RuntimeError(f"UI dependencies in {package}: {forbidden}")
+    if package in ("rssr-presentation", "rssr-presentation/command-types"):
+        forbidden = {"rssr_infra", "rusqlite", "reqwest"}
+        if package == "rssr-presentation":
+            forbidden.update({"rssr_api", "rssr_application", "tokio"})
+        if unexpected := compiled.intersection(forbidden):
+            raise RuntimeError(f"Unexpected {package} dependencies: {sorted(unexpected)}")
     return libraries, directories, compiled
 
 

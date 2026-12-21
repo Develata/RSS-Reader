@@ -156,6 +156,37 @@ def patch_gradle(
         raise RuntimeError(f"android Gradle file not found under {app_module_root}")
 
 
+def keep_reader_activity(activity: ET.Element, main_dir: Path) -> None:
+    # SDK 34's aapt2 does not accept the assetsPaths name or a literal mask here.
+    # Encode only the generated flags plus fontScale and CONFIG_ASSETS_PATHS as
+    # an integer resource. A configuration relaunch tears down Wry's event loop.
+    bits = {
+        "keyboardHidden": 0x0020,
+        "orientation": 0x0080,
+        "screenLayout": 0x0100,
+        "screenSize": 0x0400,
+        "fontScale": 0x40000000,
+        "assetsPaths": 0x80000000,
+    }
+    key = android_attr("configChanges")
+    name = "rssr_activity_config_changes"
+    reference = f"@integer/{name}"
+    resource = main_dir / "res" / "values" / f"{name}.xml"
+    changes = activity.get(key, "")
+    if changes == reference and resource.is_file():
+        return
+    mask = bits["fontScale"] | bits["assetsPaths"]
+    for change in filter(None, changes.split("|")):
+        if change not in bits:
+            raise ValueError(f"unrecognized Dioxus configChanges flag: {change}")
+        mask |= bits[change]
+    values = ET.Element("resources")
+    ET.SubElement(values, "integer", name=name).text = f"0x{mask:08x}"
+    resource.parent.mkdir(parents=True, exist_ok=True)
+    ET.ElementTree(values).write(resource, encoding="utf-8", xml_declaration=True)
+    activity.set(key, reference)
+
+
 def patch_manifest(manifest_path: Path) -> None:
     tree = ET.parse(manifest_path)
     root = tree.getroot()
@@ -165,6 +196,11 @@ def patch_manifest(manifest_path: Path) -> None:
 
     application.set(android_attr("icon"), f"@mipmap/{ICON_NAME}")
     application.set(android_attr("roundIcon"), f"@mipmap/{ROUND_ICON_NAME}")
+
+    activity = application.find("activity[@android:name='dev.dioxus.main.MainActivity']", {"android": ANDROID_NS})
+    if activity is None:
+        raise RuntimeError(f"missing MainActivity in {manifest_path}")
+    keep_reader_activity(activity, manifest_path.parent)
 
     tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
 

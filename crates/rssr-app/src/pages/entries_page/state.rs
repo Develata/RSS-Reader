@@ -194,6 +194,7 @@ mod tests {
         assert_eq!(state.entry_query(None, None, now).feed_ids, None);
 
         state.feeds = std::sync::Arc::new(vec![rssr_domain::FeedSummary {
+            revision: rssr_domain::FeedRevision("fixture".into()),
             id: 7,
             title: "Kept".into(),
             url: "https://example.com/kept.xml".into(),

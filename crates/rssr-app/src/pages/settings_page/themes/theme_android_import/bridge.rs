@@ -8,18 +8,24 @@ use jni::{
 };
 use rssr_domain::settings::MAX_CUSTOM_CSS_BYTES;
 
-use super::{ImportRequests, ImportResult};
+use super::{ImportRequests, ImportResult, ImportWait};
 
 static REQUESTS: ImportRequests = ImportRequests::new();
 
-pub(crate) async fn pick_css_bytes() -> anyhow::Result<Option<Vec<u8>>> {
-    let mut wait = REQUESTS.begin(cancel_picker).map_err(anyhow::Error::msg)?;
-    call_activity(
-        "requestThemeCssImport",
-        "(JI)V",
-        &[JValue::Long(wait.id), JValue::Int(MAX_CUSTOM_CSS_BYTES as jint)],
-    )?;
-    wait.receive().await.map_err(anyhow::Error::msg)
+pub(in super::super) fn reserve_css_import() -> Result<ImportWait<'static>, String> {
+    REQUESTS.begin(cancel_picker)
+}
+
+pub(in super::super) fn pick_css_bytes(
+    slot: ImportWait<'static>,
+) -> impl Future<Output = anyhow::Result<Option<Vec<u8>>>> {
+    slot.launch(|id| {
+        call_activity(
+            "requestThemeCssImport",
+            "(JI)V",
+            &[JValue::Long(id), JValue::Int(MAX_CUSTOM_CSS_BYTES as jint)],
+        )
+    })
 }
 
 fn cancel_picker(id: i64) {

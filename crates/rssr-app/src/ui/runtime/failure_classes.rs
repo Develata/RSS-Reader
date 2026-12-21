@@ -7,6 +7,7 @@
 use std::sync::Arc;
 
 use rssr_api::{BackendError, ErrorCode};
+use rssr_presentation::subscriptions::exchange::{Decision, Format};
 
 use super::execute_ui_command;
 use super::fake_backend::Scripted;
@@ -17,13 +18,14 @@ use crate::pages::feeds_page::{
     intent::FeedsPageIntent, reducer::reduce_feeds_page_intent, state::FeedsPageState,
 };
 use crate::pages::reader_page::{
-    facade::status_shown as reader_status_shown, intent::ReaderPageIntent,
-    reducer::reduce_reader_page_intent, state::ReaderPageState,
+    facade::present_status, intent::ReaderPageIntent, reducer::reduce_reader_page_intent,
+    state::ReaderPageState,
 };
-use crate::ui::commands::{EntriesCommand, FeedsCommand, ReaderCommand, ShellCommand, UiCommand};
+use crate::ui::UiIntent;
 use crate::ui::recovery::{AppRecovery, required};
 use crate::ui::runtime::backend::test_host;
-use crate::ui::{UiIntent, failure::TONE_UNKNOWN};
+use crate::ui::{EntriesCommand, FeedsCommand, ReaderCommand, ShellCommand, UiCommand};
+use rssr_presentation::commands::TONE_UNKNOWN;
 
 /// One class of failure: the error, the status tone it gets, whether its outcome is unknown, and
 /// what it asks of the whole app.
@@ -87,7 +89,9 @@ fn failing(operation: &'static str, class: &Class) -> (Arc<Scripted>, impl Drop)
 /// Runs `command`, checks what it asks of the app, and gives its intents.
 async fn run(command: UiCommand, class: &Class) -> Vec<UiIntent> {
     let intents = execute_ui_command(command).await;
-    assert_eq!(required(&intents), class.app, "{}: what the app must do", class.name);
+    let effects = required(&intents);
+    assert_eq!(effects.reread, class.unknown, "{}: read without replay", class.name);
+    assert_eq!(effects.recovery, class.app, "{}: what the app must do", class.name);
     intents
 }
 
@@ -204,17 +208,22 @@ async fn a_failed_add_keeps_the_typed_address() {
     for class in classes() {
         let (backend, _host) = failing("add_subscription", &class);
         let mut state = FeedsPageState::new();
-        state.feed_url = "https://example.invalid/feed.xml".into();
+        state.discovery.change_draft("https://example.invalid/feed.xml".into());
         let commands = reduce_feeds_page_intent(&mut state, FeedsPageIntent::AddFeedRequested);
-        assert!(state.adding_feed_url.is_some());
+        assert!(state.discovery.pending_token().is_some());
         let [command] = <[UiCommand; 1]>::try_from(commands).expect("one command");
         for intent in run(command, &class).await {
             if let Some(intent) = intent.into_feeds_page_intent() {
                 reduce_feeds_page_intent(&mut state, intent);
             }
         }
-        assert_eq!(state.adding_feed_url, None, "{}: marker released", class.name);
-        assert_eq!(state.feed_url, "https://example.invalid/feed.xml", "{}: draft", class.name);
+        assert_eq!(state.discovery.pending_token(), None, "{}: marker released", class.name);
+        assert_eq!(
+            state.discovery.draft(),
+            "https://example.invalid/feed.xml",
+            "{}: draft",
+            class.name
+        );
         status_is(&state.status, &state.status_tone, &class);
         assert_eq!(backend.calls("add_subscription"), 1, "{}: sent once", class.name);
     }
@@ -230,20 +239,24 @@ async fn a_failed_config_import_keeps_the_text() {
             backend.load_feeds_snapshot().await.expect("snapshot").fingerprint
         };
         let mut state = FeedsPageState::new();
-        state.config_text = "{\"version\":2}".into();
-        state.pending_config_import = true;
-        let command = UiCommand::Feeds(FeedsCommand::ImportConfig {
-            raw: state.config_text.clone(),
-            expected: fingerprint,
-        });
-        for intent in run(command, &class).await {
+        state.exchange.show_snapshot(fingerprint);
+        state.exchange.change_text(Format::Config, "{\"version\":2}".into());
+        assert_eq!(state.exchange.import_config(), Decision::Confirm);
+        let Decision::Run(task) = state.exchange.import_config() else { panic!("expected import") };
+        let ticket = task.ticket();
+        let intents = run(UiCommand::Feeds(FeedsCommand::Exchange(task)), &class).await;
+        assert!(state.exchange.finish(ticket, None));
+        for intent in intents {
             if let Some(intent) = intent.into_feeds_page_intent() {
                 reduce_feeds_page_intent(&mut state, intent);
             }
         }
-        assert!(!state.pending_config_import, "{}: confirmation ended", class.name);
-        assert_eq!(state.config_text, "{\"version\":2}", "{}: draft", class.name);
+        assert!(!state.exchange.importing(Format::Config), "{}: confirmation ended", class.name);
+        assert_eq!(state.exchange.text(Format::Config), "{\"version\":2}", "{}: draft", class.name);
         status_is(&state.status, &state.status_tone, &class);
+        let request = FeedsPageIntent::ImportConfigRequested;
+        assert!(reduce_feeds_page_intent(&mut state, request.clone()).is_empty());
+        assert_eq!(reduce_feeds_page_intent(&mut state, request).len(), 1, "retry confirmed");
     }
 }
 
@@ -253,15 +266,24 @@ async fn a_failed_removal_ends_the_confirmation() {
     for class in classes() {
         let (_backend, _host) = failing("remove_feed", &class);
         let mut state = FeedsPageState::new();
-        state.pending_delete_feed = Some(1);
-        let command =
-            UiCommand::Feeds(FeedsCommand::RemoveFeed { feed_id: 1, feed_title: "订阅".into() });
-        for intent in run(command, &class).await {
+        assert_eq!(
+            state.exchange.remove(1, "订阅", rssr_domain::FeedRevision("fixture".into())),
+            Decision::Confirm
+        );
+        let Decision::Run(task) =
+            state.exchange.remove(1, "订阅", rssr_domain::FeedRevision("fixture".into()))
+        else {
+            panic!("expected delete")
+        };
+        let ticket = task.ticket();
+        let intents = run(UiCommand::Feeds(FeedsCommand::Exchange(task)), &class).await;
+        assert!(state.exchange.finish(ticket, None));
+        for intent in intents {
             if let Some(intent) = intent.into_feeds_page_intent() {
                 reduce_feeds_page_intent(&mut state, intent);
             }
         }
-        assert_eq!(state.pending_delete_feed, None, "{}", class.name);
+        assert_eq!(state.exchange.removing(), None, "{}", class.name);
         status_is(&state.status, &state.status_tone, &class);
     }
 }
@@ -282,6 +304,11 @@ async fn an_unreadable_entry_shows_the_failure() {
         let error = state.error.as_deref().unwrap_or_default();
         assert!(error.contains(&class.error.message), "{}: {error}", class.name);
         assert_eq!(state.error_tone, class.tone, "{}: shown with its tone", class.name);
+        let status = present_status(&state);
+        assert_eq!(status.message.tone, class.tone);
+        assert_eq!(status.announcement(), Some(error));
+        assert!(status.visible());
+        assert!(!status.show_content);
     }
 }
 
@@ -334,6 +361,9 @@ async fn a_failed_flag_change_in_the_reader_is_shown() {
             }
         }
         status_is(&state.status, &state.status_tone, &class);
-        assert!(reader_status_shown(&state), "{}: shown on screen", class.name);
+        let status = present_status(&state);
+        assert!(status.visible(), "{}: shown on screen", class.name);
+        assert_eq!(status.announcement(), Some(state.status.as_str()));
+        assert!(status.show_content);
     }
 }

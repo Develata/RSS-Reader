@@ -514,8 +514,29 @@ async fn every_route_answers_what_the_backend_answers() {
         "opml import",
     );
 
-    direct.remove_feed(feed_a).await.unwrap();
-    assert_eq!(client.ok(Method::DELETE, &protocol::feed(feed_a), None).await, Value::Null);
+    let revision = direct.feed_edit_details(feed_a).await.unwrap().revision;
+    // Neither an outdated client nor a stale view can fall back to an unconditional delete.
+    for (body, expected_status) in [
+        (json!({}), StatusCode::BAD_REQUEST),
+        (json!({"expected": "outdated"}), StatusCode::CONFLICT),
+    ] {
+        let response = client
+            .send(Method::DELETE, &protocol::feed(feed_a), Some(&body), Some(TEST_BUILD))
+            .await;
+        assert_eq!(client.error(response).await.0, expected_status);
+        same(
+            client.get(routes::FEEDS).await,
+            direct.load_feeds_snapshot().await.unwrap(),
+            "preserved",
+        );
+    }
+    direct.remove_feed(feed_a, revision.clone()).await.unwrap();
+    assert_eq!(
+        client
+            .ok(Method::DELETE, &protocol::feed(feed_a), Some(json!({"expected":revision})))
+            .await,
+        Value::Null
+    );
     same(client.get(routes::FEEDS).await, direct.load_feeds_snapshot().await.unwrap(), "after");
     same(
         client.get(&with_json(routes::ENTRIES, "query", &all)).await,

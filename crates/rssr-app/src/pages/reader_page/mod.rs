@@ -1,6 +1,5 @@
 pub(crate) mod facade;
 mod image_viewer;
-mod image_viewer_state;
 pub(crate) mod intent;
 pub(crate) mod reducer;
 mod result_lifecycle;
@@ -10,11 +9,12 @@ pub(crate) mod state;
 mod webview;
 
 use dioxus::prelude::*;
+use rssr_presentation::reader::{ImageViewerState, ReaderAction, ReaderTarget, ToolbarLabels};
 
 use crate::{
     app::AppNav,
-    components::status_banner::StatusBanner,
-    hooks::use_mobile_back_navigation::{navigate_back, use_mobile_back_navigation_with_dismiss},
+    components::{icon::Icon, status_banner::StatusBanner},
+    hooks::use_mobile_back_navigation::use_mobile_back_navigation,
     router::AppRoute,
     ui::{AppShellState, use_reactive_side_effect, use_reactive_task},
 };
@@ -23,28 +23,33 @@ pub(crate) use self::session::ReaderPageSession;
 
 use self::facade::ReaderPageFacade;
 use self::session::dispatch_reader_page_intent;
-use self::shortcuts::use_reader_shortcuts;
+use self::shortcuts::use_reader_actions;
 use self::state::ReaderFlag;
 
 #[component]
 pub fn ReaderPage(entry_id: i64) -> Element {
     let state = use_signal(state::ReaderPageState::new);
     let mut viewer = image_viewer::use_reader_image_viewer(entry_id, state);
-    use_mobile_back_navigation_with_dismiss(Some(AppRoute::EntriesPage {}), move || {
+    let dismiss_image = move || {
         let mut viewer = viewer;
         viewer.write().close()
-    });
+    };
+    use_mobile_back_navigation(dismiss_image);
 
+    let reading_controls = webview::use_reading_controls();
     let navigator = use_navigator();
-    let facade = use_reader_page_workspace(entry_id, state);
-    let previous_facade = facade.clone();
-    let read_facade = facade.clone();
-    let starred_facade = facade.clone();
-    let next_facade = facade.clone();
+    let on_action = use_reader_page_workspace(entry_id, state);
+    let snapshot = state.read();
+    let facade = ReaderPageFacade::new(&snapshot);
+    let status = facade.status();
 
+    let read_icon = if facade.is_read() { "check" } else { "circle" };
+    let title = facade.title(entry_id);
+    let labels = ToolbarLabels::new(facade.is_read(), &snapshot.navigation_state);
     rsx! {
         article {
             class: "reader-page",
+            onmounted: move |_| reading_controls.call(()),
             "data-page": "reader",
             "data-position-key": rssr_presentation::reading_position::reader_key(entry_id),
             "data-reader-generation": "{facade.load_generation()}",
@@ -52,9 +57,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
             "data-layout": "reader-page",
             "data-state": facade.load_state(entry_id),
             aria_busy: facade.load_state(entry_id) == "pending",
-            AppNav { on_back: move |_| {
-                if !viewer.write().close() { navigate_back(navigator, Some(AppRoute::EntriesPage {})); }
-            } }
+            AppNav { consume_back: move |_| dismiss_image() }
             // 快捷键监听整个页面（shortcuts.rs），输入框里的按键不算；阅读区
             // 仍可用 Tab 进入，读屏在这里读出快捷键说明。
             div {
@@ -64,11 +67,12 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                 aria_describedby: "reader-shortcuts-help",
                 tabindex: 0,
             p { id: "reader-shortcuts-help", class: "sr-only",
-                "阅读页可用 J、K 或左右方向键切换未读文章，M 切换已读，F 切换收藏；在输入框里不生效。"
+                "轻点正文可显示或隐藏工具栏，按 Tab 可显示工具栏并移动焦点。阅读页可用 J、K 或左右方向键切换未读文章，M 切换已读，F 切换收藏；在输入框里不生效。"
             }
             header { class: "reader-header", "data-layout": "reader-header",
-                h1 { class: "reader-title", "data-slot": "reader-title", "{facade.title()}" }
+                h1 { class: "reader-title", "data-slot": "reader-title", "{title}" }
             }
+            if facade.positions_ready(entry_id) {
             div { class: "reader-meta-block", "data-layout": "reader-meta-block",
                 p { class: "reader-meta", "data-slot": "reader-meta", "来源：{facade.source()}" }
                 if let Some(author) = facade.author() {
@@ -85,13 +89,14 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                     }
                 }
             }
-            StatusBanner {
-                message: facade.error().unwrap_or_else(|| facade.status_message()).to_string(),
-                tone: (if facade.error().is_some() { facade.error_tone() } else { facade.status_tone() }).to_string(),
-                announce: true,
-                visually_hidden: !facade.status_shown(),
             }
-            if facade.error().is_none() {
+            StatusBanner {
+                message: status.message.text.to_owned(),
+                tone: status.message.tone.to_owned(),
+                announce: true,
+                visually_hidden: !status.visible(),
+            }
+            if status.show_content {
                 div { class: "reader-body", "data-layout": "reader-body", "data-state": "{facade.body_state()}",
                     if let Some(html) = facade.body_html() {
                         div { class: "reader-html", "data-slot": "reader-body-html", dangerous_inner_html: "{html}" }
@@ -100,7 +105,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                     }
                 }
                 div { class: "reader-pagination reader-pagination--context inline-actions", "data-layout": "reader-pagination", "data-context": "feed",
-                    if let Some(previous_feed_entry_id) = facade.navigation_state().previous_feed_entry_id {
+                    if let Some(previous_feed_entry_id) = facade.target(ReaderTarget::PreviousInFeed) {
                         button {
                             class: "button inline-actions__item",
                             "data-variant": "secondary",
@@ -109,7 +114,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                             "上一篇同订阅文章"
                         }
                     }
-                    if let Some(next_feed_entry_id) = facade.navigation_state().next_feed_entry_id {
+                    if let Some(next_feed_entry_id) = facade.target(ReaderTarget::NextInFeed) {
                         button {
                             class: "button inline-actions__item",
                             "data-variant": "secondary",
@@ -122,22 +127,19 @@ pub fn ReaderPage(entry_id: i64) -> Element {
             }
             }
         }
-        // 底栏固定在视口底部，位置不随文章长短变化；放在 article 之外：有的主题给阅读页加了
-        // backdrop-filter，会让里面的 fixed 定位相对于阅读页而不是视口。
+        // Keep viewport controls outside the themed article's containing block.
         if facade.error().is_none() {
             nav { class: "reader-bottom-bar", "data-layout": "reader-bottom-bar", "aria-label": "阅读快捷操作",
                 button {
                     class: "reader-bottom-bar__button",
                     disabled: !facade.has_previous_entry_target(),
-                    title: if facade.has_previous_entry_target() { "上一篇未读文章（K 或 ←）" } else { "此方向没有未读文章" },
+                    title: labels.previous_title,
                     "data-state": "{facade.previous_entry_state()}",
                     "data-nav": "previous-unread-entry",
                     onclick: move |_| {
-                        if let Some(target) = previous_facade.previous_entry_target() {
-                            navigator.push(AppRoute::ReaderPage { entry_id: target });
-                        }
+                        on_action(ReaderAction::Navigate(ReaderTarget::PreviousUnread));
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", "‹" }
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", Icon { name: "chevron-left" } }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
                         "上一未读"
                         span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "（K）" }
@@ -147,14 +149,17 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                     class: "reader-bottom-bar__button",
                     disabled: !facade.can_write_flag(entry_id, ReaderFlag::Read),
                     aria_busy: facade.flag_write_pending(ReaderFlag::Read),
+                    aria_pressed: facade.is_read(),
+                    aria_label: ToolbarLabels::READ_NAME,
+                    title: labels.read_title,
                     "data-state": "{facade.read_state()}",
                     "data-action": "mark-read",
                     onclick: move |_| {
-                        read_facade.toggle_read(false);
+                        on_action(ReaderAction::Toggle(ReaderFlag::Read));
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", "{facade.read_toggle_icon()}" }
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", Icon { name: read_icon } }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
-                        "{facade.read_toggle_text()}"
+                        "{labels.read}"
                         span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "（M）" }
                     }
                 }
@@ -166,26 +171,24 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                     "data-action": "toggle-starred",
                     aria_pressed: facade.is_starred(),
                     onclick: move |_| {
-                        starred_facade.toggle_starred(false);
+                        on_action(ReaderAction::Toggle(ReaderFlag::Starred));
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", "{facade.starred_toggle_icon()}" }
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", Icon { name: "star", filled: facade.is_starred() } }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
-                        "收藏"
+                        {ToolbarLabels::STAR}
                         span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "（F）" }
                     }
                 }
                 button {
                     class: "reader-bottom-bar__button",
                     disabled: !facade.has_next_entry_target(),
-                    title: if facade.has_next_entry_target() { "下一篇未读文章（J 或 →）" } else { "此方向没有未读文章" },
+                    title: labels.next_title,
                     "data-state": "{facade.next_entry_state()}",
                     "data-nav": "next-unread-entry",
                     onclick: move |_| {
-                        if let Some(target) = next_facade.next_entry_target() {
-                            navigator.push(AppRoute::ReaderPage { entry_id: target });
-                        }
+                        on_action(ReaderAction::Navigate(ReaderTarget::NextUnread));
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", "›" }
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", Icon { name: "chevron-right" } }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
                         "下一未读"
                         span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "（J）" }
@@ -193,7 +196,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                 }
             }
         }
-        if let image_viewer_state::ImageViewerState::Open(image) = viewer() {
+        if let ImageViewerState::Open(image) = viewer() {
             image_viewer::ReaderImageViewer { image, on_close: move |_| { viewer.write().close(); } }
         }
     }
@@ -202,9 +205,9 @@ pub fn ReaderPage(entry_id: i64) -> Element {
 fn use_reader_page_workspace(
     entry_id: i64,
     state: Signal<state::ReaderPageState>,
-) -> ReaderPageFacade {
+) -> impl Fn(ReaderAction) + Copy + 'static {
     let session = ReaderPageSession::new(entry_id, state);
-    use_reader_shortcuts(session);
+    let on_action = use_reader_actions(session);
     use_reactive_task(entry_id, move |_| {
         session.load();
     });
@@ -217,10 +220,11 @@ fn use_reader_page_workspace(
         }
     });
 
-    let snapshot = session.snapshot();
-    let should_localize_assets = snapshot.body_html.is_some()
-        && snapshot.error.is_none()
-        && !snapshot.asset_localization_requested;
+    let should_localize_assets = state.with(|snapshot| {
+        snapshot
+            .load(entry_id)
+            .should_localize(snapshot.body_html.is_some(), snapshot.asset_localization_requested)
+    });
 
     use_reactive_side_effect(
         (entry_id, should_localize_assets),
@@ -235,5 +239,5 @@ fn use_reader_page_workspace(
         },
     );
 
-    ReaderPageFacade::new(session, snapshot)
+    on_action
 }

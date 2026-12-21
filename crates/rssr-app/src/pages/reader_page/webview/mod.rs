@@ -7,7 +7,8 @@ use dioxus::prelude::*;
 
 use crate::ui::reader_shortcuts;
 
-use super::image_viewer_state::ReaderImageActivation;
+mod image_activation;
+pub(super) use image_activation::ReaderImageActivation;
 
 // Keep cancellation in the owning Dioxus scope, including a scope dropped while
 // its receive task is waiting. The task itself keeps its existing scope lifetime.
@@ -20,6 +21,14 @@ fn use_listener_cleanup() -> Rc<Cell<Option<document::Eval>>> {
         }
     });
     bridge
+}
+
+/// Reading gestures only change the current document's presentation.
+pub(super) fn use_reading_controls() -> Callback<()> {
+    let bridge = use_listener_cleanup();
+    use_callback(move |()| {
+        bridge.set(Some(document::eval(include_str!("reading_controls.js"))));
+    })
 }
 
 pub(super) fn use_image_activations(on_image: Callback<ReaderImageActivation>) {

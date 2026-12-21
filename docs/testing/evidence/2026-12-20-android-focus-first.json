@@ -1,0 +1,784 @@
+{
+  "date": "2026-12-20",
+  "captured": "2026-12-20 +08:00",
+  "candidate": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+  "tree": "d82f2c683a875718a5f18230054f0ca44eb1111f",
+  "base": "b5787ae62a56b10d0f19c195c7f1f94ae4ddf907",
+  "regressionCommits": [
+    "a2c82cbe7281a4d70c239a0652f22769c59aab9b",
+    "c10381baf7241b0b874ec3174cce453dabc688f2",
+    "88499aec64f4b146b0a1e6d782927a386f693cd8",
+    "02823ec3c6b94b2875ce8fe30e1e31cceba5ab3a",
+    "90e76c6e2cecc7cece0840824f14c3cdfbccac0b",
+    "35b0956163e712d0911d774bbe20efaa025bd22a"
+  ],
+  "harness": "35b0956163e712d0911d774bbe20efaa025bd22a",
+  "package": {
+    "name": "RSS-Reader-ce7818ea-android-focus-first-20261220.zip",
+    "bytes": 9109938,
+    "sha256": "2af7cad7b05f1c69dc887fe33c49cbef4049b97972583865d4263986c0fd72de",
+    "files": 290,
+    "checksums": 289,
+    "verdictSha256": "10e00159d170a82c9b8cd3be9f9cd2f9a691aebb4ef8c1c9d33e120e05b2de78",
+    "replay": "byte-identical"
+  },
+  "windowsArchives": [
+    {
+      "name": "rssr-focusfirst.tar.gz",
+      "sha256": "43be6820a931cee5532908d5e7a32f92449112504803b73cd98e69a68269423d",
+      "entries": 15,
+      "bytes": 25991
+    },
+    {
+      "name": "rssr-fresh.tar.gz",
+      "sha256": "c3f0a847750048c58167d9455d63fd66961e75a8fadbf4b24e6b168cd4b32154",
+      "entries": 8,
+      "bytes": 5733
+    },
+    {
+      "name": "rssr-freshok.tar.gz",
+      "sha256": "8c018d9a9a0c10c18f640342b139189e5ce0ab7f2e1dcf56ba902a5334ba5699",
+      "entries": 25,
+      "bytes": 24913
+    },
+    {
+      "name": "rssr-edgeok.tar.gz",
+      "sha256": "76f3407f774a1699431db32f81463d6484e3b3ed418522a5cc10c2e6783de990",
+      "entries": 13,
+      "bytes": 23869
+    }
+  ],
+  "libmain": "d0d92141fed557cfe3775990ec5d61f34d11e3ccedd260cf83958fef9b96904a",
+  "apks": {
+    "matrix/release": "2b095ca0ee4a3c89671802edec82eb225790e32db1be1f509cd988c9e3402252",
+    "matrix/host": "2ae8a8f4a1d8d88ab318fc45780b211b7ee488369fd1748a4fd12f83c803bdad",
+    "field/debug": "411b8455654ccce0dfb9fa8a2b5faee4d659c675c73071baf8e169ea9799083f",
+    "field/release": "56f7f4b7b6cf3d69359f97a669a7b8ff6144dd0e629fc03aa03d800058df5008",
+    "fresh/release": "c1b94793e13e482454b9c20e57adcd2b46cccb3922050d2a8a35289ff544a47e"
+  },
+  "r8Mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb",
+  "checks": {
+    "baselineNode22": 43,
+    "baselineMatrix": 49,
+    "node22": 48,
+    "node24": 65,
+    "matrix": 52,
+    "summary": 4,
+    "androidBundle": 3
+  },
+  "phone": {
+    "model": "2201123C",
+    "android": 15,
+    "api": 35,
+    "webview": "157.0.8103.50",
+    "node": "22.24.0",
+    "playwright": "1.64.1",
+    "fresh": {
+      "install": "Performing Streamed Install\r\nSuccess",
+      "apk": "c1b94793e13e482454b9c20e57adcd2b46cccb3922050d2a8a35289ff544a47e",
+      "pid": "11464",
+      "task": 7013,
+      "earlyMs": [
+        914,
+        1260
+      ],
+      "earlyHash": "55ea035432638ceedf81e8bb16b199dcdbbc2dbffb49b0af4066a67e1caf47c5",
+      "firstTreeMs": [
+        1893,
+        4358
+      ],
+      "emptyTreeMs": [
+        6184,
+        8584
+      ],
+      "firstError": "home not ready before Back",
+      "readyTrees": 9,
+      "exit": {
+        "pid": 11464,
+        "task": 7013,
+        "exitInfoSha256": "2717876a2f37a2c658f111e313d8680beb30940d1b1fcd675a964caa28213de4"
+      },
+      "gapMs": 2550,
+      "lateMs": 3533,
+      "hintHash": "e3ca5d6ede6fdd1b1f493f105363ab82ab88fc6f196869f571e56bfe9553b8e4",
+      "visualByWindows": "early and home-9 independently reviewed. Single title, single toolbar, 0 articles, complete no-subscriptions message, no hint. follow byte-identical. home-6 differs at top only, excluded from visual judgement.",
+      "rapid": "not run: exit destination was not launcher"
+    },
+    "firstAttempt": "INSTALL_FAILED_USER_RESTRICTED",
+    "installedPackage": "io.github.develata.rssreader.freshce78v2",
+    "gesturePackage": "io.github.develata.rssreader.fieldce78",
+    "observer": "200596ccc9ad191ddc5f58b62df22e59fa110e63e93523d58c5506f7664f7ace",
+    "article": "reader:100",
+    "paragraph": 9,
+    "width": 392,
+    "plannedGroups": {
+      "A": "immediate",
+      "B": "first viewport recovery",
+      "E": "separate immediate controls"
+    },
+    "trials": [
+      {
+        "trial": "F1",
+        "pid": "4375",
+        "query": "zh",
+        "mode": "edit",
+        "arm": "A",
+        "focusToRemovalMs": 44.3,
+        "removalToDownMs": 7.3,
+        "deliveryToHiddenMs": 439,
+        "ime": "hiding",
+        "aimY": 247.9,
+        "touchY": [
+          247.9,
+          247.9,
+          248
+        ],
+        "hits": [
+          false,
+          false,
+          false
+        ],
+        "focusFirstTap": false,
+        "contracted": false,
+        "strictNonempty": false,
+        "resizeMinusClickMs": -21.5,
+        "readback": true,
+        "scrollDelta": 0,
+        "bars": "visible to hidden once"
+      },
+      {
+        "trial": "F2",
+        "pid": "4375",
+        "query": "zh",
+        "mode": "unchanged",
+        "arm": "B",
+        "focusToRemovalMs": 41.0,
+        "removalToDownMs": 6.6,
+        "deliveryToHiddenMs": 431,
+        "ime": "hiding",
+        "aimY": 546.09,
+        "touchY": [
+          546.09,
+          546.09,
+          546
+        ],
+        "hits": [
+          true,
+          true,
+          true
+        ],
+        "focusFirstTap": true,
+        "contracted": false,
+        "strictNonempty": false,
+        "resizeMinusClickMs": -18.2,
+        "readback": true,
+        "scrollDelta": 0,
+        "bars": "visible to hidden once"
+      },
+      {
+        "trial": "F3",
+        "pid": "4375",
+        "query": "zh",
+        "mode": "edit",
+        "arm": "B",
+        "focusToRemovalMs": 42.0,
+        "removalToDownMs": 13.1,
+        "deliveryToHiddenMs": 447,
+        "ime": "hiding",
+        "aimY": 546.09,
+        "touchY": [
+          546.09,
+          546.09,
+          546
+        ],
+        "hits": [
+          true,
+          true,
+          true
+        ],
+        "focusFirstTap": true,
+        "contracted": false,
+        "strictNonempty": false,
+        "resizeMinusClickMs": -27.0,
+        "readback": true,
+        "scrollDelta": 0,
+        "bars": "visible to hidden once"
+      },
+      {
+        "trial": "F4",
+        "pid": "4375",
+        "query": "zh",
+        "mode": "unchanged",
+        "arm": "A",
+        "focusToRemovalMs": 38.3,
+        "removalToDownMs": 7.7,
+        "deliveryToHiddenMs": 448,
+        "ime": "hiding",
+        "aimY": 247.9,
+        "touchY": [
+          247.9,
+          247.9,
+          248
+        ],
+        "hits": [
+          false,
+          false,
+          false
+        ],
+        "focusFirstTap": false,
+        "contracted": false,
+        "strictNonempty": false,
+        "resizeMinusClickMs": -21.4,
+        "readback": true,
+        "scrollDelta": 0,
+        "bars": "visible to hidden once"
+      },
+      {
+        "trial": "F5",
+        "pid": "4375",
+        "query": "latin",
+        "mode": "edit",
+        "arm": "A",
+        "focusToRemovalMs": 34.4,
+        "removalToDownMs": 8.8,
+        "deliveryToHiddenMs": 480,
+        "ime": "hiding",
+        "aimY": 247.9,
+        "touchY": [
+          247.9,
+          247.9,
+          248
+        ],
+        "hits": [
+          false,
+          false,
+          false
+        ],
+        "focusFirstTap": false,
+        "contracted": false,
+        "strictNonempty": false,
+        "resizeMinusClickMs": 6.8,
+        "readback": true,
+        "scrollDelta": 0,
+        "bars": "visible to hidden once"
+      },
+      {
+        "trial": "F6",
+        "pid": "4375",
+        "query": "latin",
+        "mode": "unchanged",
+        "arm": "B",
+        "focusToRemovalMs": 34.8,
+        "removalToDownMs": 10.3,
+        "deliveryToHiddenMs": 431,
+        "ime": "hiding",
+        "aimY": 546.09,
+        "touchY": [
+          546.09,
+          546.09,
+          546
+        ],
+        "hits": [
+          true,
+          true,
+          true
+        ],
+        "focusFirstTap": true,
+        "contracted": false,
+        "strictNonempty": false,
+        "resizeMinusClickMs": -21.4,
+        "readback": true,
+        "scrollDelta": 0,
+        "bars": "visible to hidden once"
+      },
+      {
+        "trial": "F7",
+        "pid": "4375",
+        "query": "latin",
+        "mode": "edit",
+        "arm": "B",
+        "focusToRemovalMs": -4.2,
+        "removalToDownMs": 55.6,
+        "deliveryToHiddenMs": 449,
+        "ime": "hiding",
+        "aimY": 546.09,
+        "touchY": [
+          546.09,
+          546.09,
+          546
+        ],
+        "hits": [
+          true,
+          true,
+          true
+        ],
+        "focusFirstTap": false,
+        "contracted": false,
+        "strictNonempty": false,
+        "resizeMinusClickMs": -23.1,
+        "readback": true,
+        "scrollDelta": 0,
+        "bars": "visible to hidden once"
+      },
+      {
+        "trial": "F8",
+        "pid": "4375",
+        "query": "latin",
+        "mode": "unchanged",
+        "arm": "A",
+        "focusToRemovalMs": 30.1,
+        "removalToDownMs": 13.8,
+        "deliveryToHiddenMs": 462,
+        "ime": "hiding",
+        "aimY": 247.9,
+        "touchY": [
+          546.09,
+          546.09,
+          248
+        ],
+        "hits": [
+          true,
+          true,
+          false
+        ],
+        "focusFirstTap": false,
+        "contracted": true,
+        "strictNonempty": false,
+        "resizeMinusClickMs": 8.1,
+        "readback": true,
+        "scrollDelta": 0,
+        "bars": "visible to hidden once"
+      },
+      {
+        "trial": "E1",
+        "pid": "4375",
+        "query": "latin",
+        "mode": "edit",
+        "arm": "A",
+        "focusToRemovalMs": 29.8,
+        "removalToDownMs": 10.7,
+        "deliveryToHiddenMs": 448,
+        "ime": "hiding",
+        "aimY": 247.9,
+        "touchY": [
+          247.9,
+          247.9,
+          248
+        ],
+        "hits": [
+          false,
+          false,
+          false
+        ],
+        "focusFirstTap": false,
+        "contracted": false,
+        "strictNonempty": false,
+        "resizeMinusClickMs": -6.7,
+        "readback": true,
+        "scrollDelta": 0,
+        "bars": "visible to hidden once"
+      },
+      {
+        "trial": "E2",
+        "pid": "4375",
+        "query": "latin",
+        "mode": "unchanged",
+        "arm": "A",
+        "focusToRemovalMs": 34.4,
+        "removalToDownMs": 14.4,
+        "deliveryToHiddenMs": 478,
+        "ime": "hiding",
+        "aimY": 247.9,
+        "touchY": [
+          247.9,
+          247.9,
+          248
+        ],
+        "hits": [
+          false,
+          false,
+          false
+        ],
+        "focusFirstTap": false,
+        "contracted": false,
+        "strictNonempty": false,
+        "resizeMinusClickMs": -26.0,
+        "readback": true,
+        "scrollDelta": 0,
+        "bars": "visible to hidden once"
+      },
+      {
+        "trial": "E3",
+        "pid": "4375",
+        "query": "zh",
+        "mode": "edit",
+        "arm": "A",
+        "focusToRemovalMs": 30.9,
+        "removalToDownMs": 18.3,
+        "deliveryToHiddenMs": 443,
+        "ime": "hiding",
+        "aimY": 247.9,
+        "touchY": [
+          247.9,
+          247.9,
+          248
+        ],
+        "hits": [
+          false,
+          false,
+          false
+        ],
+        "focusFirstTap": false,
+        "contracted": false,
+        "strictNonempty": false,
+        "resizeMinusClickMs": -8.3,
+        "readback": true,
+        "scrollDelta": 0,
+        "bars": "visible to hidden once"
+      },
+      {
+        "trial": "E4",
+        "pid": "4375",
+        "query": "zh",
+        "mode": "unchanged",
+        "arm": "A",
+        "focusToRemovalMs": 28.8,
+        "removalToDownMs": 6.7,
+        "deliveryToHiddenMs": 463,
+        "ime": "hiding",
+        "aimY": 247.9,
+        "touchY": [
+          247.9,
+          247.9,
+          248
+        ],
+        "hits": [
+          false,
+          false,
+          false
+        ],
+        "focusFirstTap": false,
+        "contracted": false,
+        "strictNonempty": false,
+        "resizeMinusClickMs": 7.5,
+        "readback": true,
+        "scrollDelta": 0,
+        "bars": "visible to hidden once"
+      },
+      {
+        "trial": "E5",
+        "pid": "4375",
+        "query": "latin",
+        "mode": "edit",
+        "arm": "A",
+        "focusToRemovalMs": 44.6,
+        "removalToDownMs": 9.4,
+        "deliveryToHiddenMs": 430,
+        "ime": "hiding",
+        "aimY": 247.9,
+        "touchY": [
+          247.9,
+          247.9,
+          248
+        ],
+        "hits": [
+          false,
+          false,
+          false
+        ],
+        "focusFirstTap": false,
+        "contracted": false,
+        "strictNonempty": false,
+        "resizeMinusClickMs": -22.0,
+        "readback": true,
+        "scrollDelta": 0,
+        "bars": "visible to hidden once"
+      },
+      {
+        "trial": "E6",
+        "pid": "4375",
+        "query": "latin",
+        "mode": "unchanged",
+        "arm": "A",
+        "focusToRemovalMs": 35.7,
+        "removalToDownMs": 7.6,
+        "deliveryToHiddenMs": 449,
+        "ime": "hiding",
+        "aimY": 247.9,
+        "touchY": [
+          247.9,
+          247.9,
+          248
+        ],
+        "hits": [
+          false,
+          false,
+          false
+        ],
+        "focusFirstTap": false,
+        "contracted": false,
+        "strictNonempty": false,
+        "resizeMinusClickMs": -17.0,
+        "readback": true,
+        "scrollDelta": 0,
+        "bars": "visible to hidden once"
+      }
+    ]
+  },
+  "emulator": {
+    "api": 35,
+    "system": "AE3A.240806.019/12368160",
+    "hwui": "e166a4efe521d3a1f3d351ad8c5a2b6496bb97695924cfb65f1aca40959fbe96",
+    "runs": [
+      {
+        "run": "api124",
+        "provider": "124.0.6367.219",
+        "renderer": "swangle",
+        "releasePids": [
+          2470,
+          2866
+        ],
+        "earlyMs": [
+          501,
+          614
+        ],
+        "screen": "repeated-title",
+        "image": "506b797938b79a924d95c243b285491f91da69ba90ed85c7c479461e86a7b518",
+        "trees": [
+          [
+            null,
+            727,
+            2668
+          ],
+          [
+            2,
+            3298,
+            5219
+          ],
+          [
+            33,
+            5683,
+            7603
+          ]
+        ],
+        "matrix": {
+          "B08": 5,
+          "B09": 3,
+          "B10": 3,
+          "B11": 2
+        },
+        "debugPids": [
+          3202,
+          3464
+        ]
+      },
+      {
+        "run": "api133",
+        "provider": "133.0.6943.137",
+        "renderer": "swangle",
+        "releasePids": [
+          2440,
+          2822
+        ],
+        "earlyMs": [
+          536,
+          663
+        ],
+        "screen": "repeated-title",
+        "image": "b06d1e0319736e1e225480ef13ef1cc6d4a2ac03e9e8f6bbdeb1194be8aae4e5",
+        "trees": [
+          [
+            2,
+            814,
+            8785
+          ],
+          [
+            34,
+            9551,
+            11469
+          ]
+        ],
+        "matrix": {
+          "B08": 5,
+          "B09": 3,
+          "B10": 3,
+          "B11": 2
+        },
+        "debugPids": [
+          3149,
+          3423
+        ]
+      },
+      {
+        "run": "host124",
+        "provider": "124.0.6367.219",
+        "renderer": "host",
+        "releasePids": [
+          2330,
+          2750
+        ],
+        "earlyMs": [
+          430,
+          582
+        ],
+        "screen": "empty-library",
+        "image": "97a41e87ddb175442fb8b54b9f5e5f52cf4dc969d32b902e05bffeeda1842cea",
+        "trees": [
+          [
+            2,
+            760,
+            7745
+          ],
+          [
+            33,
+            8637,
+            10617
+          ]
+        ]
+      },
+      {
+        "run": "host133",
+        "provider": "133.0.6943.137",
+        "renderer": "host",
+        "releasePids": [
+          2501,
+          2930
+        ],
+        "earlyMs": [
+          548,
+          852
+        ],
+        "screen": "empty-library",
+        "image": "346a9de5b60d2419aef6c8f40e414fcf345e270f98501d98357aeca4cb96eeaa",
+        "trees": [
+          [
+            null,
+            1054,
+            3015
+          ],
+          [
+            2,
+            3799,
+            10866
+          ],
+          [
+            34,
+            11460,
+            13418
+          ]
+        ]
+      },
+      {
+        "run": "explicit124",
+        "provider": "124.0.6367.219",
+        "renderer": "swangle",
+        "releasePids": [
+          2319,
+          2734
+        ],
+        "earlyMs": [
+          574,
+          740
+        ],
+        "screen": "repeated-title",
+        "image": "fc59b62f07c7b667a0e22b261285dc5bee61867aa266508c08f813ff696386d6",
+        "trees": [
+          [
+            null,
+            864,
+            3080
+          ],
+          [
+            2,
+            3935,
+            5937
+          ],
+          [
+            33,
+            6528,
+            8474
+          ]
+        ]
+      },
+      {
+        "run": "finalsoft133",
+        "provider": "133.0.6943.137",
+        "renderer": "swangle",
+        "releasePids": [
+          2416,
+          2812
+        ],
+        "earlyMs": [
+          634,
+          858
+        ],
+        "screen": "repeated-title",
+        "image": "ab6e79472708e3005367974d0a4257ceab320fbc5bfd00c29f4047c5023a5933",
+        "trees": [
+          [
+            2,
+            1001,
+            8317
+          ],
+          [
+            34,
+            9079,
+            11049
+          ]
+        ]
+      },
+      {
+        "run": "finalhost133",
+        "provider": "133.0.6943.137",
+        "renderer": "host",
+        "releasePids": [
+          2441,
+          2813
+        ],
+        "earlyMs": [
+          676,
+          926
+        ],
+        "screen": "empty-library",
+        "image": "5e19ed00569a0e070237f5d2e6ba850c377077c637eb5f3834c68c773871beb6",
+        "trees": [
+          [
+            2,
+            1087,
+            3349
+          ],
+          [
+            34,
+            4130,
+            6163
+          ]
+        ]
+      }
+    ]
+  },
+  "replayOnly": {
+    "faults": [
+      {
+        "pid": 20213,
+        "fortify": 0,
+        "tid": 20227,
+        "thread": "RenderThread",
+        "address": "0x40",
+        "frame": "#00 pc 00000000004e57f8  /system/lib64/libhwui.so (android::uirenderer::WebViewFunctorManager::destroyFunctor(int)+76) (BuildId: ef1b07470a106b29f768d74baf71122d)"
+      },
+      {
+        "pid": 3187,
+        "fortify": 2,
+        "tid": 3204,
+        "thread": "Thread-6",
+        "address": "0x0",
+        "frame": "#00 pc 0000000004e9b5ac  /product/app/webview/webview.apk!libwebviewchromium.so (offset 0xd18000) (BuildId: ded47e362d7d55aec5351e475b8df0a6ef4b81a0)"
+      }
+    ],
+    "collapsedPid": 12805
+  },
+  "manual": {
+    "executed": 0,
+    "total": 6
+  }
+}

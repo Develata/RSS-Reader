@@ -1,3 +1,4 @@
+use rssr_presentation::article_list::labels::loaded_status;
 use std::sync::Arc;
 
 use rssr_domain::EntriesWorkspacePatch;
@@ -47,7 +48,8 @@ pub(super) fn reduce_with_workspace_write(
             state.reload_revision = state.reload_revision.wrapping_add(1);
             state.flags_revision = state.flags_revision.wrapping_add(1);
             state.selection.remove_applied(ids);
-            let message = super::write_feedback::selection_applied_message(action, count);
+            let message =
+                rssr_presentation::article_writes::selection_applied_message(action, count);
             state.bulk_notice = Some(message.clone());
             state.status = message;
             state.status_tone = "success".into();
@@ -101,8 +103,9 @@ pub(super) fn reduce_with_workspace_write(
         EntriesPageIntent::BootstrapFinished => state.bootstrap_in_flight = false,
         EntriesPageIntent::PreferencesLoaded => {
             if matches!(state.preferences_load, PreferencesLoadState::Unavailable { .. }) {
-                state.status = format!("共 {} 篇文章。", state.entries.len());
-                state.status_tone = "info".to_string();
+                let (text, tone) = loaded_status(state.entries.len(), None);
+                state.status = text;
+                state.status_tone = tone.to_owned();
             }
             state.preferences_load = PreferencesLoadState::Loaded;
         }
@@ -123,24 +126,22 @@ pub(super) fn reduce_with_workspace_write(
             state.archived_count = archived_count;
             state.entries_truncated = truncated;
             let count = state.entries.len();
-            if state.status_kept {
-                // A later read cannot turn an uncertain write into a success receipt.
-            } else if let PreferencesLoadState::Unavailable { message, tone } =
-                &state.preferences_load
-            {
-                state.status = format!("{message}；文章偏好暂不保存，共 {count} 篇文章。");
-                state.status_tone = tone.to_string();
-            } else {
-                state.status = format!("共 {count} 篇文章。");
-                state.status_tone = "info".to_string();
-            }
-            // The bulk mark-read's own notice, unless a later status replaced it (review
-            // C4B-B-04).
-            if !state.status_kept
-                && let Some(message) = state.bulk_notice.take()
-            {
-                state.status = message;
-                state.status_tone = "success".into();
+            // A later read cannot turn an uncertain write into a success receipt.
+            if !state.status_kept {
+                let unavailable = match &state.preferences_load {
+                    PreferencesLoadState::Unavailable { message, tone } => {
+                        Some((message.as_str(), *tone))
+                    }
+                    _ => None,
+                };
+                // Prefer the bulk operation's own notice, unless a later
+                // status superseded it (review C4B-B-04).
+                let (text, tone) = match state.bulk_notice.take() {
+                    Some(message) => (message, "success"),
+                    None => loaded_status(count, unavailable),
+                };
+                state.status = text;
+                state.status_tone = tone.to_owned();
             }
             clamp_current_page(state);
         }
@@ -243,7 +244,7 @@ mod tests {
     use rssr_domain::{EntrySummary, ReadFilter, StarredFilter};
 
     use super::super::{
-        intent::EntriesPageIntent,
+        intent::{self, EntriesPageIntent},
         state::{EntriesPageState, EntryGroupingMode},
     };
     use super::reduce_entries_page_intent;
@@ -288,10 +289,7 @@ mod tests {
         assert!(state.selection.ids().is_empty());
         reduce_entries_page_intent(&mut state, EntriesPageIntent::TogglePageSelection);
         assert_eq!(state.selection.ids().iter().copied().collect::<Vec<_>>(), vec![3, 4]);
-        reduce_entries_page_intent(
-            &mut state,
-            EntriesPageIntent::set_read_filter(ReadFilter::UnreadOnly),
-        );
+        reduce_entries_page_intent(&mut state, intent::set_read_filter(ReadFilter::UnreadOnly));
         assert!(state.selection.ids().is_empty());
     }
 
@@ -437,7 +435,7 @@ mod tests {
 
         reduce_entries_page_intent(
             &mut state,
-            EntriesPageIntent::set_starred_filter(rssr_domain::StarredFilter::StarredOnly),
+            intent::set_starred_filter(rssr_domain::StarredFilter::StarredOnly),
         );
 
         assert_eq!(state.current_page, FIRST_PAGE_NUMBER);
@@ -625,10 +623,7 @@ mod tests {
     #[test]
     fn a_reread_keeps_preferences_the_page_has_not_saved() {
         let mut state = loaded_page(ReadFilter::All);
-        reduce_entries_page_intent(
-            &mut state,
-            EntriesPageIntent::set_read_filter(ReadFilter::ReadOnly),
-        );
+        reduce_entries_page_intent(&mut state, intent::set_read_filter(ReadFilter::ReadOnly));
         reread(&mut state, ReadFilter::UnreadOnly, 3);
         assert_eq!(state.browsing.read_filter, ReadFilter::ReadOnly);
         assert_eq!(
@@ -665,10 +660,7 @@ mod tests {
 
         let mut chosen = EntriesPageState::new();
         unavailable(&mut chosen);
-        reduce_entries_page_intent(
-            &mut chosen,
-            EntriesPageIntent::set_read_filter(ReadFilter::ReadOnly),
-        );
+        reduce_entries_page_intent(&mut chosen, intent::set_read_filter(ReadFilter::ReadOnly));
         reread(&mut chosen, ReadFilter::UnreadOnly, 3);
         assert!(chosen.preferences_load.is_loaded(), "ready again (review C4B-B-R2-06)");
         assert_eq!(chosen.browsing.read_filter, ReadFilter::ReadOnly, "the user's filters stay");

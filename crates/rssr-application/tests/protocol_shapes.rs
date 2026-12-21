@@ -23,6 +23,7 @@ where
 #[test]
 fn times_are_rfc3339_and_counts_are_numbers() {
     let summary = FeedSummary {
+        revision: rssr_domain::FeedRevision("fixture".into()),
         id: 7,
         title: "Feed".into(),
         url: "https://example.com/feed.xml".into(),
@@ -35,6 +36,7 @@ fn times_are_rfc3339_and_counts_are_numbers() {
     roundtrip(
         &summary,
         json!({
+            "revision": "fixture",
             "id": 7,
             "title": "Feed",
             "url": "https://example.com/feed.xml",

@@ -619,8 +619,10 @@ async fn load_feeds_snapshot(ctx: Ctx) -> Answer {
 async fn remove_feed(ctx: Ctx, path: PathParam, request: Request) -> Answer {
     let feed_id = ctx.path_id(path)?;
     let slots = ctx.admit()?;
-    ctx.no_body(request).await?;
-    Ok(ctx.run(slots, move |backend| async move { backend.remove_feed(feed_id).await }).await)
+    let protocol::RemoveFeed { expected } = ctx.json(request).await?;
+    Ok(ctx
+        .run(slots, move |backend| async move { backend.remove_feed(feed_id, expected).await })
+        .await)
 }
 
 async fn export_config_json(ctx: Ctx) -> Answer {

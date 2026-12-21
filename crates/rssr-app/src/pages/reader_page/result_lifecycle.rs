@@ -6,22 +6,21 @@ use super::{
     state::{ReaderFlag, ReaderPageState},
 };
 
-#[derive(Debug, PartialEq, Eq)]
-pub(super) enum FlagWriteDelivery {
-    FinishVisit(ReaderFlag),
-    NotifyShellAndReread,
-}
+use rssr_presentation::reader::ReaderVisit;
+pub(super) use rssr_presentation::reader::{FlagWriteDelivery, RereadPlan};
 
 pub(super) struct ReaderResultScope {
-    entry_id: i64,
-    load_generation: u64,
+    visit: ReaderVisit,
     reread_generation: Option<u64>,
 }
 
 impl ReaderResultScope {
     /// Loads capture after BeginLoading; other commands share the current visit.
     pub(super) fn capture(entry_id: i64, state: &ReaderPageState) -> Self {
-        Self { entry_id, load_generation: state.load_generation, reread_generation: None }
+        Self {
+            visit: ReaderVisit { entry_id, generation: state.load_generation },
+            reread_generation: None,
+        }
     }
 
     /// Capture after RereadIssued. A later refresh or applied flag write also retires this read.
@@ -30,9 +29,7 @@ impl ReaderResultScope {
     }
 
     pub(super) fn is_current(&self, state: &ReaderPageState) -> bool {
-        state.current_entry_id == self.entry_id
-            && state.load_generation == self.load_generation
-            && self.reread_generation.is_none_or(|generation| generation == state.reread_generation)
+        state.visit().accepts(self.visit, self.reread_generation, state.reread_generation)
     }
 
     /// A confirmed write outlives its page. Only the issuing visit can release its flag.
@@ -41,11 +38,7 @@ impl ReaderResultScope {
         current: Option<&ReaderPageState>,
         flag: ReaderFlag,
     ) -> FlagWriteDelivery {
-        if current.is_some_and(|state| self.is_current(state)) {
-            FlagWriteDelivery::FinishVisit(flag)
-        } else {
-            FlagWriteDelivery::NotifyShellAndReread
-        }
+        self.visit.flag_write_delivery(current.map(ReaderPageState::visit), flag)
     }
 
     pub(super) fn complete<I: IntoIterator<Item = ReaderPageIntent>>(
@@ -60,26 +53,8 @@ impl ReaderResultScope {
     }
 }
 
-/// A read-only refresh must not clear a readable body, localize images again on recovery,
-/// or race the initial load. The adapter executes the chosen branch in its existing task scope.
-#[derive(Debug, PartialEq, Eq)]
-pub(super) enum RereadPlan {
-    Ignore,
-    RecoverLoad,
-    AfterLoad,
-    ReadFlagsAndNeighbours,
-}
-
 pub(super) fn plan_reread(entry_id: i64, state: &ReaderPageState) -> RereadPlan {
-    if state.current_entry_id != entry_id {
-        RereadPlan::Ignore
-    } else if state.error.is_some() {
-        RereadPlan::RecoverLoad
-    } else if !state.content_loaded {
-        RereadPlan::AfterLoad
-    } else {
-        RereadPlan::ReadFlagsAndNeighbours
-    }
+    state.load(entry_id).reread()
 }
 
 #[cfg(test)]
@@ -173,7 +148,7 @@ mod tests {
         reduce(&mut state, first);
         apply(&mut state, intents);
         assert!(state.content_loaded);
-        assert_eq!(state.title, "Current");
+        assert_eq!(state.metadata.title, "Current");
         assert!(state.is_read, "the flag patch follows the loaded content");
         assert!(state.asset_localization_requested);
         assert_eq!(state.status, "ready");
@@ -230,7 +205,7 @@ mod tests {
             assert_eq!(state, before);
             let intents = current.complete(&state, [loaded(1, "Current success")]);
             apply(&mut state, intents);
-            assert_eq!(state.title, "Current success");
+            assert_eq!(state.metadata.title, "Current success");
         }
     }
 

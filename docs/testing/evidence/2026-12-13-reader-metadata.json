@@ -1,0 +1,432 @@
+{
+  "date": "2026-12-13",
+  "main": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+  "baseline": "d488d725ca368bd7be4bb71202214c5be6fd7c56",
+  "candidate": "78ad027e45986ab9cf4e2f55e3be9c7f31cfec87",
+  "web": {
+    "chrome": "158.0.8127.109",
+    "identicalOnExtendedSuite": [
+      "browser",
+      "checks",
+      "presentation",
+      "navigation",
+      "metadata"
+    ],
+    "originalChecks": 8,
+    "excludedKeyInitialScrollY": {
+      "baselineOriginal": {
+        "1280": [
+          100
+        ],
+        "390": [
+          0
+        ]
+      },
+      "baselineExtended": {
+        "1280": [
+          0
+        ],
+        "390": [
+          0
+        ]
+      },
+      "candidateExtended": {
+        "1280": [
+          0
+        ],
+        "390": [
+          0
+        ]
+      }
+    },
+    "metadata": [
+      {
+        "width": 1280,
+        "id": 72,
+        "heading": " 图文 <b>甲</b> ",
+        "source": "Alpha",
+        "author": "作者：  作者甲  ",
+        "timestamp": "发布时间：2026-09-02 20:00 UTC+08:00",
+        "viewer": {
+          "sameSource": true,
+          "alt": "示意图 & 说明",
+          "focusRestored": true
+        },
+        "original": "https://example.invalid/story?q=reader#part"
+      },
+      {
+        "width": 1280,
+        "id": 71,
+        "heading": "Directory 71 Bravo 09/02",
+        "source": "feed URL",
+        "author": null,
+        "timestamp": "发布时间：未知发布时间",
+        "original": null
+      },
+      {
+        "width": 1280,
+        "id": 70,
+        "heading": "Directory 70 Charlie 09/02",
+        "source": null,
+        "author": null,
+        "timestamp": "发布时间：未知发布时间",
+        "original": null
+      },
+      {
+        "width": 1280,
+        "id": 69,
+        "heading": "Directory 69 Delta 09/02",
+        "source": "Delta",
+        "author": "作者：RSSR",
+        "timestamp": "发布时间：2026-09-02 20:00 UTC+08:00",
+        "popup": {
+          "noOpener": true,
+          "referrer": ""
+        },
+        "original": "local popup"
+      },
+      {
+        "width": 390,
+        "id": 72,
+        "heading": " 图文 <b>甲</b> ",
+        "source": "Alpha",
+        "author": "作者：  作者甲  ",
+        "timestamp": "发布时间：2026-09-02 20:00 UTC+08:00",
+        "viewer": {
+          "sameSource": true,
+          "alt": "示意图 & 说明",
+          "focusRestored": true
+        },
+        "original": "https://example.invalid/story?q=reader#part"
+      },
+      {
+        "width": 390,
+        "id": 71,
+        "heading": "Directory 71 Bravo 09/02",
+        "source": "feed URL",
+        "author": null,
+        "timestamp": "发布时间：未知发布时间",
+        "original": null
+      },
+      {
+        "width": 390,
+        "id": 70,
+        "heading": "Directory 70 Charlie 09/02",
+        "source": null,
+        "author": null,
+        "timestamp": "发布时间：未知发布时间",
+        "original": null
+      },
+      {
+        "width": 390,
+        "id": 69,
+        "heading": "Directory 69 Delta 09/02",
+        "source": "Delta",
+        "author": "作者：RSSR",
+        "timestamp": "发布时间：2026-09-02 20:00 UTC+08:00",
+        "popup": {
+          "noOpener": true,
+          "referrer": ""
+        },
+        "original": "local popup"
+      }
+    ],
+    "navigation": [
+      {
+        "width": 1280,
+        "from": 64,
+        "reached": {
+          "previous-feed": 70,
+          "next-feed": 58,
+          "previous-unread": 65,
+          "next-unread": 63,
+          "k": 65,
+          "j": 63,
+          "ArrowLeft": 65,
+          "ArrowRight": 63
+        },
+        "withoutNextUnread": {
+          "stayed": 7,
+          "readBack": [
+            true,
+            false
+          ],
+          "nextFeed": 1
+        }
+      },
+      {
+        "width": 390,
+        "from": 64,
+        "reached": {
+          "previous-feed": 70,
+          "next-feed": 58,
+          "previous-unread": 65,
+          "next-unread": 63,
+          "k": 65,
+          "j": 63,
+          "ArrowLeft": 65,
+          "ArrowRight": 63
+        },
+        "withoutNextUnread": {
+          "stayed": 7,
+          "readBack": [
+            true,
+            false
+          ],
+          "nextFeed": 1
+        }
+      }
+    ],
+    "presentation": {
+      "revisit": {
+        "visits": [
+          "1",
+          "2",
+          "3"
+        ],
+        "oldImageOpened": false,
+        "currentImageOpened": true,
+        "shell": "已收藏当前文章。",
+        "reader": "已取消收藏当前文章。",
+        "storedStarred": false
+      },
+      "bodies": [
+        {
+          "id": 72,
+          "name": "html",
+          "kind": "html",
+          "text": "正文 甲",
+          "markup": "<p>正文 <strong>甲</strong></p>"
+        },
+        {
+          "id": 72,
+          "name": "text",
+          "kind": "text",
+          "text": "纯文本 <b>字面</b>\n第二行"
+        },
+        {
+          "id": 72,
+          "name": "summary",
+          "kind": "text",
+          "text": "摘要回退"
+        },
+        {
+          "id": 72,
+          "name": "summary-html",
+          "kind": "html",
+          "text": "摘要 乙",
+          "markup": "<p>摘要 <em>乙</em></p>"
+        },
+        {
+          "id": 72,
+          "name": "empty-string",
+          "kind": "text",
+          "text": ""
+        },
+        {
+          "id": 72,
+          "name": "missing",
+          "kind": "text",
+          "text": "暂无正文"
+        }
+      ],
+      "statuses": [
+        {
+          "tone": "info",
+          "text": "",
+          "shown": false
+        },
+        {
+          "tone": "info",
+          "text": "已收藏当前文章。",
+          "shown": false
+        },
+        {
+          "tone": "unknown",
+          "text": "更改收藏状态：与服务器的连接中断，这次操作的结果未知，请刷新查看",
+          "shown": true
+        },
+        {
+          "tone": "error",
+          "text": "文章不存在",
+          "shown": true
+        }
+      ]
+    },
+    "presentationViewports": {
+      "original": [
+        1280,
+        844
+      ],
+      "supplemental": [
+        390,
+        844
+      ],
+      "identicalAcrossBothBuildsAndSizes": true
+    }
+  },
+  "sha256": {
+    "baseline": {
+      "js": "50d65ef74890f53da4aefca68e557bb3419b8419a2e4f58ccbf4942eea4efc1e",
+      "wasm": "0aa8c9d0cb4cfb1b636f5c13cb704b568fbe3475ac33f55c6adb4779a7ba606c",
+      "server": "e99d853b757861a82eba6d3f1112a8f0629adead4a05a4312bc1801b91b7ea01",
+      "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9",
+      "macOSDebugApp": "bcc87edc77ce2dbf6fa7c6e06546664bb1b52df0cf10a20c5f3b75dd5b67705c"
+    },
+    "candidate": {
+      "js": "f6d7018050b92aacb15d2c41a5763d0bdb2a202f679bfd70b928653aabea5f87",
+      "wasm": "2ab4fd60db209f0e50fc3642bbc9f736931704292ae9d8359316f2f44e2d5221",
+      "server": "fc8e3cffebcd2bde32553327f4120901bfcad8c449010edfd63d7b269d0c290c",
+      "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9",
+      "macOSDebugApp": "a9b790601aaf5486be2d56b44078f03b4a6202358a0732d38ae89c05201f233e"
+    },
+    "androidSmokeDebugApk": "2cb95fc639f54ffda48e0a3ebfe33baef544c686d90c876afdccd59b37b1f60e"
+  },
+  "independentCargo": {
+    "sourceSha256": "352b695a434cdeaff4abc2e0398330bea9bf091d07c4f91ba3a3ee6690937350",
+    "default": true,
+    "reader-html": true,
+    "defaultNoInfraOrGui": true,
+    "defaultNormalPackagesIncludingRoot": 59,
+    "sameDefaultPackages": true
+  },
+  "imageViewerCloneProbe": {
+    "srcBytes": 1048598,
+    "clones": 100,
+    "distinctFromOriginalBefore": 100,
+    "distinctFromOriginalAfter": 0
+  },
+  "macOS": {
+    "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "isolatedStartupBoth": true,
+    "fixtureEntries": 72,
+    "readBackEntryIds": [
+      70,
+      71,
+      72
+    ],
+    "nativeInteraction": "blocked: screen_locked"
+  },
+  "unverified": [
+    "macOS window interaction",
+    "physical keyboard and IME",
+    "spoken screen reader audio",
+    "native external handler",
+    "Windows or Linux GUI",
+    "Android and iOS interaction",
+    "Swift or Kotlin caller"
+  ],
+  "previewWith85": {
+    "head": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "tree": "93d148a41f15e510b60bb3a7b18325e3f34c414a",
+    "serverBuild": "preview-93d148a41f15",
+    "readerChecks": [
+      "controls-tap-1280",
+      "controls-scroll-1280",
+      "controls-focus-1280",
+      "controls-content-1280",
+      "navigation-1280",
+      "shortcuts-1280",
+      "writes-1280",
+      "recovery-1280",
+      "controls-tap-390",
+      "controls-scroll-390",
+      "controls-focus-390",
+      "controls-content-390",
+      "navigation-390",
+      "shortcuts-390",
+      "writes-390",
+      "recovery-390"
+    ],
+    "sameMetadataNavigationAndPresentation": true,
+    "sha256": {
+      "js": "0a6d01326ff2a741d70cb457ccde0dc6456271fd90d412d30270318f87357222",
+      "wasm": "7a0f2e6906cb778faaebceca5ba4fafc783bb72210fc2dc5ac3c486de19ec053",
+      "server": "f56a38fd82e21913d5d3d3471533749c2b74164694bb686f066d47b7b3cae995",
+      "fixture": "3e7a2c84d5729a9b9f32d1b1e6c41eadd6d337a23c2619c74eef384a509900b9"
+    }
+  },
+  "localCI": {
+    "readerBoundaryBefore": 41,
+    "readerBoundaryAfter": 45,
+    "commandTranscriptUnchanged": true,
+    "webSuites": 10,
+    "webAssertionsPassed": {
+      "default": 412,
+      "amethyst-glass": 197,
+      "theme-matrix": 3,
+      "feed-smoke": 3
+    },
+    "linuxPackages": [
+      "rssr-domain",
+      "rssr-application",
+      "rssr-presentation",
+      "rssr-api",
+      "rssr-infra",
+      "rssr-cli",
+      "rssr-web",
+      "rssr-app"
+    ],
+    "wasmBrowser": {
+      "pass": 116,
+      "fail": 0,
+      "ignored": 0
+    },
+    "testTools": {
+      "nodeTests": 17,
+      "actionlint": "1.7.12",
+      "releaseUiAcceptance": 27
+    },
+    "previousWorkspaceAttempts": [
+      {
+        "stoppedAt": "test_backup_process",
+        "fixturePaddingInterrupted": 3
+      },
+      {
+        "cliBackupPassed": 4,
+        "stoppedAt": "test_library_backup",
+        "fixtureSeedInterrupted": 3
+      },
+      {
+        "cliFixturePaddingInterrupted": 3,
+        "status": "stopped redundant serial attempt after isolated workspace passed"
+      }
+    ],
+    "isolatedCliBackup": {
+      "pass": 4,
+      "fail": 0,
+      "ignored": 0
+    },
+    "isolatedLibraryBackupOrdinaryTemp": {
+      "pass": 16,
+      "fail": 3,
+      "stage": "seed entries"
+    },
+    "isolatedAPFSBackup": {
+      "library": 19,
+      "cli": 4,
+      "sameBinaries": true,
+      "scratchImageDetached": true
+    },
+    "macOSWorkspaceTemporaryAPFS": {
+      "pass": 1408,
+      "fail": 0,
+      "ignored": 6
+    },
+    "ruleBoundaries": {
+      "pass": 182,
+      "fail": 0,
+      "ignored": 1
+    },
+    "pages": {
+      "status": "pass",
+      "feeds": 2,
+      "articles": 6,
+      "reloadResets": true
+    },
+    "serverLong": {
+      "scenarios": 30,
+      "checks": 142
+    }
+  }
+}

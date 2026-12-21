@@ -1,11 +1,11 @@
+mod adapter;
 mod session;
-mod state;
 
 use dioxus::prelude::*;
 
 pub(crate) use self::session::SettingsPageSyncSession;
-pub(crate) use self::state::SettingsPageSyncState;
 use super::facade::SettingsPageFacade;
+use rssr_presentation::settings::webdav::{Card, Edit, Profile};
 
 /// The eye of a password field: open while the password is shown, struck through while hidden.
 #[component]
@@ -33,17 +33,21 @@ fn PasswordEye(shown: bool) -> Element {
 
 #[component]
 pub(crate) fn WebDavSettingsCard(facade: SettingsPageFacade) -> Element {
+    facade.with_webdav(|card| render_card(&facade, card))
+}
+
+fn render_card(facade: &SettingsPageFacade, card: &Card) -> Element {
     let endpoint_facade = facade.clone();
     let username_facade = facade.clone();
     let password_facade = facade.clone();
     let toggle_password_facade = facade.clone();
-    let password_visible = facade.is_password_visible();
+    let pull_facade = facade.clone();
+    let password_visible = card.password_visible();
+    let (variant, state) =
+        if card.confirming() { ("danger", "confirm") } else { ("secondary", "idle") };
     let push_facade = facade.clone();
     let save_sync_facade = facade.clone();
     let clear_sync_facade = facade.clone();
-    let saved = facade.saved_remote_sync();
-    let problem = facade.remote_sync_problem();
-    let attention = if facade.remote_sync_needs_attention() { "invalid" } else { "idle" };
     let clear_damaged_facade = facade.clone();
 
     rsx! {
@@ -51,13 +55,13 @@ pub(crate) fn WebDavSettingsCard(facade: SettingsPageFacade) -> Element {
             div { "data-slot": "settings-card-header",
                 h2 { "data-slot": "card-title", "WebDAV 配置交换" }
             }
-            if let Some(problem) = problem {
+            if let Profile::Damaged(_) = card.profile() {
                 div { "data-layout": "settings-card-section", "data-section": "webdav-auto-sync",
                     div { "data-slot": "settings-card-section-header",
                         h3 { "data-slot": "settings-card-section-title", "自动同步" }
                     }
                     p { "data-slot": "page-intro", "data-state": "invalid", "data-field": "webdav-sync-status",
-                        "保存的自动同步设置无法读取：{problem}"
+                        {card.profile().description()}
                     }
                     div { class: "inline-actions", "data-layout": "settings-card-actions",
                         button {
@@ -69,18 +73,18 @@ pub(crate) fn WebDavSettingsCard(facade: SettingsPageFacade) -> Element {
                         }
                     }
                 }
-            } else if let Some((endpoint, status)) = saved {
+            } else if let Profile::Saved {status, attention, ..} = card.profile() {
                 div { "data-layout": "settings-card-section", "data-section": "webdav-auto-sync",
                     div { "data-slot": "settings-card-section-header",
                         h3 { "data-slot": "settings-card-section-title", "自动同步" }
                     }
                     p { "data-slot": "page-intro", "data-field": "webdav-saved-endpoint",
-                        "已记住 {endpoint}。启动后和修改配置后自动同步；两边都改过时不会自动处理，需要手动上传或下载。"
+                        {card.profile().description()}
                     }
                     if !status.is_empty() {
                         p {
                             "data-slot": "page-intro",
-                            "data-state": "{attention}",
+                            "data-state": if *attention { "invalid" } else { "idle" },
                             "data-field": "webdav-sync-status",
                             "{status}"
                         }
@@ -108,9 +112,9 @@ pub(crate) fn WebDavSettingsCard(facade: SettingsPageFacade) -> Element {
                                 name: "webdav_endpoint",
                                 class: "text-input",
                                 "data-field": "webdav-endpoint",
-                                value: "{facade.endpoint()}",
+                                value: "{card.input().endpoint()}",
                                 placeholder: "https://example.com/dav/path/",
-                                oninput: move |event| endpoint_facade.set_endpoint(event.value())
+                                oninput: move |event| endpoint_facade.edit_webdav(Edit::Endpoint(event.value()))
                             }
                             p { "data-slot": "page-intro",
                                 "Endpoint 只填文件夹地址，配置保存为其中的 rss-reader.json；需要登录的 WebDAV 服务，在下面填写用户名和密码，任何字符都不必转义。不记住时只保存在当前会话；记住后以明文保存在本机数据目录（自托管 Web 为服务器数据目录），不会写入配置包。"
@@ -126,8 +130,8 @@ pub(crate) fn WebDavSettingsCard(facade: SettingsPageFacade) -> Element {
                                 autocomplete: "username",
                                 autocapitalize: "off",
                                 spellcheck: "false",
-                                value: "{facade.username()}",
-                                oninput: move |event| username_facade.set_username(event.value())
+                                value: "{card.input().username()}",
+                                oninput: move |event| username_facade.edit_webdav(Edit::Username(event.value()))
                             }
                         }
                         div { "data-slot": "settings-form-grid-item",
@@ -142,24 +146,24 @@ pub(crate) fn WebDavSettingsCard(facade: SettingsPageFacade) -> Element {
                                     autocomplete: "current-password",
                                     autocapitalize: "off",
                                     spellcheck: "false",
-                                    value: "{facade.password()}",
-                                    oninput: move |event| password_facade.set_password(event.value())
+                                    value: "{card.input().password()}",
+                                    oninput: move |event| password_facade.edit_webdav(Edit::Password(event.value()))
                                 }
                                 button {
                                     r#type: "button",
                                     "data-action": "toggle-password-visibility",
                                     "data-state": if password_visible { "shown" } else { "hidden" },
-                                    aria_label: if password_visible { "隐藏密码" } else { "显示密码" },
-                                    title: if password_visible { "隐藏密码" } else { "显示密码" },
+                                    aria_label: card.password_toggle_label(),
+                                    title: card.password_toggle_label(),
                                     aria_pressed: if password_visible { "true" } else { "false" },
                                     aria_controls: "settings-webdav-password",
-                                    onclick: move |_| toggle_password_facade.toggle_password_visible(),
+                                    onclick: move |_| toggle_password_facade.edit_webdav(Edit::TogglePassword),
                                     PasswordEye { shown: password_visible }
                                 }
                             }
                         }
                     }
-                    if facade.remote_sync_available() {
+                    if matches!(card.profile(), Profile::Unsaved) {
                         div { class: "inline-actions", "data-layout": "settings-card-actions",
                             button {
                                 class: "button inline-actions__item",
@@ -186,14 +190,14 @@ pub(crate) fn WebDavSettingsCard(facade: SettingsPageFacade) -> Element {
                     }
                     button {
                         class: "button inline-actions__item",
-                        "data-variant": "{facade.remote_pull_button_variant()}",
-                        "data-state": "{facade.remote_pull_state()}",
+                        "data-variant": "{variant}",
+                        "data-state": "{state}",
                         "data-action": "pull-webdav",
-                        onclick: move |_| facade.pull(),
-                        "{facade.remote_pull_button_label()}"
+                        onclick: move |_| pull_facade.pull(),
+                        "{card.download_label()}"
                     }
                 }
-                if facade.is_remote_pull_pending() {
+                if card.confirming() {
                     p { "data-slot": "confirm-hint",
                         "WebDAV 下载配置会覆盖当前订阅集合，并清理缺失订阅的本地文章；再次点击「确认下载并覆盖」才会执行。"
                     }

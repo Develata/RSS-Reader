@@ -1,0 +1,290 @@
+{
+  "date": "2026-12-13",
+  "baseline": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+  "candidate": "bc4f9e305ff5abe6a7561ccaaf0e7e5e261992c7",
+  "pr85": {
+    "head": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+    "dryMergeTree": "fe8df17f79242ce41062f8b548b60f8e4d7801b6",
+    "testedTogether": false
+  },
+  "web": {
+    "chrome": "158.0.8127.109",
+    "node": "22.24.0",
+    "playwright": "1.64.1",
+    "readerHostChecksPerBuild": 8,
+    "checksIdenticalWithMatchedServerProfile": true,
+    "presentationIdenticalIncludingReleaseServer": true,
+    "revisit": {
+      "visits": [
+        "1",
+        "2",
+        "3"
+      ],
+      "oldImageOpened": false,
+      "currentImageOpened": true,
+      "shell": "已收藏当前文章。",
+      "reader": "已取消收藏当前文章。",
+      "storedStarred": false
+    },
+    "bodies": [
+      {
+        "id": 72,
+        "name": "html",
+        "kind": "html",
+        "text": "正文 甲",
+        "markup": "<p>正文 <strong>甲</strong></p>"
+      },
+      {
+        "id": 72,
+        "name": "text",
+        "kind": "text",
+        "text": "纯文本 <b>字面</b>\n第二行"
+      },
+      {
+        "id": 72,
+        "name": "summary",
+        "kind": "text",
+        "text": "摘要回退"
+      },
+      {
+        "id": 72,
+        "name": "summary-html",
+        "kind": "html",
+        "text": "摘要 乙",
+        "markup": "<p>摘要 <em>乙</em></p>"
+      },
+      {
+        "id": 72,
+        "name": "empty-string",
+        "kind": "text",
+        "text": ""
+      },
+      {
+        "id": 72,
+        "name": "missing",
+        "kind": "text",
+        "text": "暂无正文"
+      }
+    ],
+    "statuses": [
+      {
+        "tone": "info",
+        "text": "",
+        "shown": false
+      },
+      {
+        "tone": "info",
+        "text": "已收藏当前文章。",
+        "shown": false
+      },
+      {
+        "tone": "unknown",
+        "text": "更改收藏状态：与服务器的连接中断，这次操作的结果未知，请刷新查看",
+        "shown": true
+      },
+      {
+        "tone": "error",
+        "text": "文章不存在",
+        "shown": true
+      }
+    ]
+  },
+  "sha256": {
+    "baseline": {
+      "webWasm": "8a171ece97c6aec47531433341efb2fc2854c8b5c6b6cd21478c8930fe9d3b5e",
+      "webJS": "9bb5cab49e603689fa0759d88358245fe7e2bbf04f135e210890e1a92e745def",
+      "debugServer": "9247030afc397f7164e93edfbc577e2dc527aea2970de8594f6f68795146dcd1",
+      "macOSDebugApp": "09d11a9fe9b925f817d40346aac9be3612ad770a6dcf9db481c72203d20c90bd"
+    },
+    "candidate": {
+      "webWasm": "07163ece81ec7d56ccc5e137f4133919c6cd3887c8296efff60a09f99274ebdd",
+      "webJS": "fee9af063c1996af7c3a43ef7bd8a6c1e2fcaf17a90694230abb4271aa4216ca",
+      "debugServer": "dfc93640b1b00895f29f88252d79865e0652c981442761ec0034f642c6db8187",
+      "macOSDebugApp": "fdf812044ee682f3902f81ba0efeb5f8d3b432cda1a18b4c470bd50632e9ff0b",
+      "releaseServer": "93f1e48b81ab2d1a0cc3f1f94364e6b9c2e611f96b8321d5f3444f7c53b768e3",
+      "androidCiDebugApk": "3249abc48edba574de75caed7562af279fc52cb2fdfb7e0b1ee1f2487500d875"
+    }
+  },
+  "macOS": {
+    "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "isolatedBodiesMatchingWeb": 6,
+    "afterStar": {
+      "ordinary": "已收藏当前文章。",
+      "reopenedStarred": true,
+      "oldNoticeOnReopen": false
+    },
+    "writeError": {
+      "storedStarred": false,
+      "shownStarred": false,
+      "body": "正文 甲",
+      "error": "更改收藏状态失败：数据已被其他操作修改，请重新读取后再试"
+    },
+    "failureScreenshotSha256": "15df008da23a4926f33eb311fbaec37c05fe7af6ce4c3df918b9d9293ed6ef9a",
+    "revisit": {
+      "requests": [
+        {
+          "path": "/old.png",
+          "source": "WebKit",
+          "held": true,
+          "result": "sent"
+        },
+        {
+          "path": "/old.png",
+          "source": "native",
+          "held": true,
+          "result": "sent"
+        }
+      ],
+      "passed": true,
+      "initial": "旧版内容",
+      "returned": "重开后的正文",
+      "storedBefore": 0,
+      "shownBefore": 0,
+      "storedAfter": 1,
+      "shownAfter": 1,
+      "contentHash": "fixture-new",
+      "html": "<p>重开后的正文</p>",
+      "readerNotice": false,
+      "shellNotice": "已收藏当前文章。",
+      "dialog": false,
+      "heldWriteSeconds": {
+        "baseline": 8.481,
+        "candidate": 6.436
+      }
+    },
+    "windowComparison": {
+      "pixelsPerSample": 4514080,
+      "differentPixelsAndMaxChannelDelta": {
+        "html": [
+          0,
+          0
+        ],
+        "notice": [
+          0,
+          0
+        ],
+        "text": [
+          0,
+          0
+        ],
+        "summary": [
+          0,
+          0
+        ],
+        "summary-html": [
+          0,
+          0
+        ],
+        "empty-string": [
+          14856,
+          2
+        ],
+        "missing": [
+          0,
+          0
+        ]
+      }
+    },
+    "announcementRequestsOnBothBuilds": [
+      {
+        "event": "AXAnnouncementRequested",
+        "priority": 10,
+        "subrole": "AXApplicationStatus",
+        "live": "polite",
+        "atomic": true,
+        "sourceText": "已收藏当前文章。"
+      },
+      {
+        "event": "AXAnnouncementRequested",
+        "priority": 10,
+        "subrole": "AXApplicationStatus",
+        "live": "polite",
+        "atomic": true,
+        "sourceText": "更改收藏状态失败：数据已被其他操作修改，请重新读取后再试"
+      }
+    ]
+  },
+  "externalRustClient": {
+    "sourceSha256": "21dfaecf64b1f9d5dd8b0aa49dbb98e2c6ebb46b062fa03535e1d6ed122238ef",
+    "manifestSha256": "5a7c13c3a9e162a2def1e53a78afab5e6f2760436014f61da9f858f2334371df",
+    "default": "directory, reader status",
+    "reader-html": "directory, reader status, 6 bodies, relative image",
+    "guiDependencies": false,
+    "rootPatches": [
+      "url",
+      "html5ever"
+    ]
+  },
+  "localCI": {
+    "macOSWorkspace": {
+      "passed": 1394,
+      "failed": 0,
+      "ignored": 6
+    },
+    "ruleBoundaries": {
+      "passed": 175,
+      "failed": 0,
+      "ignored": 1
+    },
+    "linuxPackages": [
+      "rssr-domain",
+      "rssr-application",
+      "rssr-presentation",
+      "rssr-api",
+      "rssr-infra",
+      "rssr-cli",
+      "rssr-web",
+      "rssr-app"
+    ],
+    "wasmBrowser": {
+      "passed": 116,
+      "failed": 0,
+      "ignored": 0
+    },
+    "playwrightGroups": [
+      "response_probe",
+      "reader_host",
+      "workspace",
+      "entries_lifecycle",
+      "directory_window",
+      "directory_window_boundaries",
+      "directory_window_review",
+      "directory_page_order",
+      "native_preparation",
+      "transport"
+    ],
+    "webAssertionsPassed": {
+      "default": 412,
+      "amethyst-glass": 197,
+      "theme-matrix": 3,
+      "feed-smoke": 3
+    },
+    "defaultBeforeSerialRun": [
+      {
+        "after": 146,
+        "error": "Error: Timed out waiting for CDP response Input.dispatchTouchEvent#560"
+      },
+      {
+        "after": 149,
+        "error": "Error: Timed out waiting for CDP response Input.dispatchTouchEvent#636"
+      }
+    ],
+    "pagesSmoke": {
+      "status": "pass",
+      "feeds": 2,
+      "articles": 6,
+      "reloadResets": true
+    },
+    "serverLong": {
+      "passedScenarios": 30,
+      "passedChecks": 142
+    }
+  },
+  "unverified": [
+    "spoken screen reader output",
+    "macOS unknown outcome",
+    "Windows and Linux desktop UI",
+    "Android and iOS interaction",
+    "Swift and Kotlin consumers"
+  ]
+}

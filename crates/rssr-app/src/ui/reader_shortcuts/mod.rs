@@ -1,6 +1,2 @@
-//! Shared Reader input rules and their current host projection.
-//! Page session/router assembly stays in `pages::reader_page::shortcuts`.
-mod policy;
+//! WebView projection of the shared reader shortcuts for both listeners.
 pub(crate) mod webview;
-
-pub(crate) use policy::{ReaderShortcut, resolve};

@@ -1,0 +1,333 @@
+// Replay the collector with system_server and app output on different channels.
+// The Python matrix tests separately check the verdict for each captured exit.
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const {launchHome, emptyInstall, packageFlags} = require('./android_release_home.cjs');
+const {expectTaskRemoved, captureFault} = require('./android_task_state.cjs');
+
+const pkg = 'io.github.develata.rssreader';
+const pid = 3187;
+const start = `am_proc_start: [0,${pid},10148,${pkg},next-top-activity]`;
+const finish = `wm_finish_activity: [0,102410162,12,${pkg}/dev.dioxus.main.MainActivity,finish-activity]`;
+const crash = `am_crash: [553,0,${pkg},818462276,Native crash,Segmentation fault,unknown,0,0]`;
+const death = `am_proc_died: [0,${pid},${pkg},905,19]`;
+const fatal = '12-18 00:59:11.861  3187  3204 F libc    : Fatal signal 11 (SIGSEGV) in tid 3204 (Thread-6)';
+const previousExit = `timestamp=2026-12-18 00:58:59.811 pid=2968 realUid=10148\n  process=${pkg} reason=1 (EXIT_SELF) status=0`;
+
+const clean = `timestamp=2026-12-18 00:59:11.954 pid=${pid} realUid=10148\n  process=${pkg} reason=1 (EXIT_SELF) status=0`;
+
+async function collect(events, info, native, debuggerd) {
+  let samples = 0;
+  const shell = (...args) => {
+    if (args[0] === 'dumpsys') {
+      if (args[2] === 'activities') {
+        return 'ACTIVITY MANAGER ACTIVITIES\ntopResumedActivity=ActivityRecord{abc u0 com.android.launcher3/.Home t7}';
+      }
+      if (args[2] === 'recents') return 'ACTIVITY MANAGER RECENT TASKS';
+      assert.deepEqual(args, ['dumpsys', 'activity', 'exit-info', pkg]);
+      // The task has gone, but the new ApplicationExitInfo arrives later.
+      const previous = 'ApplicationExitInfo #1:\n  ' + previousExit;
+      return ++samples === 1 ? previous : 'ApplicationExitInfo #0:\n  ' + info + '\n' + previous;
+    }
+    assert.equal(args[0], 'logcat');
+    assert.equal(samples, 2, 'wait for this exit before capturing the logs');
+    if (args.includes('events')) {
+      assert.ok(!args.some(arg => arg.startsWith('--pid')));
+      return [crash, start, finish, crash.replace(pkg, pkg + '.other'), ...events, death]
+        .map(line => '12-18 00:59:11.954   553  3412 I ' + line).join('\r\n');
+    }
+    if (args.includes('DEBUG:F')) {
+      assert.ok(args.includes('crash') && !args.includes('--pid=' + pid));
+      if (debuggerd instanceof Error) throw debuggerd;
+      return debuggerd;
+    }
+    assert.ok(args.includes('crash') && args.includes('--pid=' + pid));
+    return '--------- beginning of crash\r\n' + native;
+  };
+  const result = await expectTaskRemoved(shell, pkg, pid);
+  return result.processExit;
+}
+
+test('a late native crash retains both system and app evidence after task removal', async () => {
+  const info = `timestamp=2026-12-18 00:59:11.954 pid=${pid} realUid=10148\n  process=${pkg} reason=5 (APP CRASH(NATIVE)) status=11`;
+  assert.deepEqual(await collect([crash], info, fatal), {
+    pid, events: [start, finish, crash, death], exitInfo: info, crash: fatal,
+  });
+});
+
+test('a zero exit code does not suppress a destroyed mutex report', async () => {
+  const fortify = '12-18 00:59:10.946  3187  3252 F libc    : FORTIFY: pthread_mutex_lock called on a destroyed mutex';
+  assert.deepEqual(await collect([], clean, fortify), {
+    pid, events: [start, finish, death], exitInfo: clean, crash: fortify,
+  });
+});
+
+test('old and unrelated crashes do not attach to a clean exit', async () => {
+  assert.deepEqual(await collect([], clean, ''), {
+    pid, events: [start, finish, death], exitInfo: clean, crash: '',
+  });
+});
+
+test('the reporter PID differs from the faulting app for both native exit signatures', async () => {
+  for (const [thread, addr, frame] of [
+    ['RenderThread', '40', '/system/lib64/libhwui.so (android::uirenderer::WebViewFunctorManager::destroyFunctor(int)+76)'],
+    ['Thread-6', '0', '/product/app/webview/webview.apk!libwebviewchromium.so (offset 0xd18000)'],
+  ]) {
+    const signal = fatal.replace(' in tid', ', code 1 (SEGV_MAPERR), fault addr 0x' + addr + ' in tid')
+      .replace('Thread-6', thread) + ', pid 3187 (elata.rssreader)';
+    const log = '12-18 00:59:11.949  3407  3407 F DEBUG   : ';
+    const head = log + 'pid: 3187, tid: 3204, name: ' + thread + '  >>> ' + pkg + ' <<<';
+    const error = log + 'signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x' + addr.padStart(16, '0');
+    const top = log + '      #00 pc 00000000004e57f8  ' + frame;
+    const dump = [head, error, top].join('\n');
+    const run = lines => {
+      const record = {crash: signal};
+      captureFault(() => lines, pkg, pid, record);
+      return record.nativeFault;
+    };
+    const result = await collect([crash], clean, signal,
+      [dump, signal, head, error, top.replaceAll('3407', '3550').replace(frame, 'foreign'), top].join('\r\n'));
+    assert.equal(result.nativeFault.tid, 3204);
+    assert.equal(result.nativeFault.thread, thread);
+    assert.equal(result.nativeFault.frame, '#00 pc 00000000004e57f8  ' + frame);
+    assert.equal(result.crash, signal);
+    for (const other of [dump.replace('tid: 3204', 'tid: 3205'), dump.replace(pkg, pkg + '.other'),
+      dump.replace('pid: 3187', 'pid: 3188'), dump.replace(error, error + '1'),
+      dump.replace(error, ''), dump.replace(top, head.replace(pkg, 'other') + '\n' + top)]) {
+      assert.equal(run(signal + '\n' + other), undefined);
+    }
+    assert.equal(run(dump + '\n' + signal), undefined);
+    const missing = await collect([crash], clean, signal, Error('log unavailable'));
+    assert.equal(missing.crash, signal);
+    assert.match(missing.nativeFaultError, /unavailable/);
+  }
+});
+
+const component = pkg + '/dev.dioxus.main.MainActivity';
+const root = '<node package="' + pkg + '" class="android.webkit.WebView" />';
+const title = '<node package="' + pkg + '" content-desc="文章" bounds="[178,378][310,474]" />';
+const empty = '<node package="' + pkg + '" text="还没有订阅，前往订阅页添加订阅并刷新。" bounds="[46,787][1034,925]" />';
+const oldHint = '<node package="' + pkg + '" text="再按一次返回键退出" />';
+const foreign = '<node package="other" text="文章" />';
+
+test('fresh install checks retained packages and the exact user before touching the emulator', () => {
+  const lookup = (user, list) => (...args) => {
+    if (args.join(' ') === 'am get-current-user') return user;
+    assert.deepEqual(args, ['pm', 'list', 'packages', '-u', pkg]);
+    return list;
+  };
+  const debug = 'package:' + pkg + '.backpolicytest';
+  assert.deepEqual(emptyInstall(lookup('0', debug), pkg), {user: 0, previous: []});
+  assert.throws(() => emptyInstall(lookup('0', debug + '\r\npackage:' + pkg), pkg), /retained/);
+  assert.throws(() => emptyInstall(lookup('10', ''), pkg), /user/);
+  assert.throws(() => emptyInstall(lookup('0', 'Error: service unavailable'), pkg), /package list/);
+});
+
+test('fresh launch flags belong to one installed owner and must change on first launch', () => {
+  const owner = '    User 0: ceDataInode=413 installed=true hidden=false stopped=true notLaunched=true';
+  const other = owner.replace('User 0:', 'User 10:');
+  const running = owner.replace('stopped=true notLaunched=true', 'stopped=false notLaunched=false');
+  const read = data => packageFlags((...args) => {
+    assert.deepEqual(args, ['dumpsys', 'package', pkg]);
+    return data;
+  }, pkg);
+  assert.deepEqual(read(other + '\n' + owner), {stopped: true, notLaunched: true});
+  assert.deepEqual(read(running + '\n' + other), {stopped: false, notLaunched: false});
+  for (const data of [other, owner + '\n' + running, owner.replace('installed=true', 'installed=false'),
+    owner.replace('notLaunched=true', ''), owner.replace('stopped=true', 'stopped=unknown')]) {
+    assert.throws(() => read(data));
+  }
+});
+
+function startup(trees, options = {}) {
+  const calls = [], files = {}, record = {};
+  let reads = 0, screens = 0;
+  const adb = (target, cmd, ...args) => {
+    calls.push([target, cmd, ...args].join(' '));
+    if (cmd === 'am') return 'Status: ok\nLaunchState: COLD';
+    if (cmd === 'pidof') return String(reads && options.replace ? 5000 : pid);
+    if (cmd === 'dumpsys') {
+      if (args[0] === 'window') return 'mCurrentFocus=Window{ab u0 ' +
+        ((reads && options.lost) || (screens && options.lostDuringScreen) ? 'other/.Home' : component) + '}';
+      if (args[1] === 'activities') return 'ACTIVITY MANAGER ACTIVITIES\ntopResumedActivity=ActivityRecord{abc u0 '
+        + component + ' t12}\n* Hist #0: ActivityRecord{abc u0 ' + component + ' t12}';
+      if (args[1] === 'recents') return 'ACTIVITY MANAGER RECENT TASKS\n* Recent #0: Task{a #12 A=10148:' + pkg + '}';
+      if (args[1] === 'exit-info') return 'ApplicationExitInfo #0:\n  ' + previousExit;
+    }
+    if (cmd === 'ps') return '1234 com.android.webview:sandboxed_process0\n533 unrelated';
+    if (cmd === 'logcat') {
+      assert.ok(args.includes('--pid=' + pid));
+      return args.includes('crash') ? fatal : 'Loading com.android.webview';
+    }
+    if (cmd === 'uiautomator' && trees[reads] === null) {
+      reads++;
+      return 'ERROR: null root node returned by UiTestAutomationBridge.\r\n';
+    }
+    if (cmd === 'uiautomator' || cmd === 'rm') return '';
+    if (cmd === 'cat') {
+      const xml = trees[reads++];
+      if (xml instanceof Error) throw xml;
+      assert.notEqual(xml, undefined, 'unexpected extra read');
+      return '<hierarchy>' + xml + '</hierarchy>';
+    }
+    assert.fail('unexpected command ' + calls.at(-1));
+  };
+  const run = () => launchHome({adb, pkg, label: 'test', record, intervalMs: 0, timeoutMs: options.timeoutMs ?? 1000,
+    freshInstall: options.early,
+    write: (file, bytes) => { files[file] = bytes; },
+    screen: () => { screens++; calls.push('screen'); if (options.screenError) throw Error('frame unavailable'); return 'png'; }});
+  return {run, calls, files, record};
+}
+
+test('pre-tree frame and first unready XML are distinct observations of one cold start', async () => {
+  const {run, calls, files, record} = startup([root, title + empty], {early: true});
+  await run();
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+  assert.ok(calls.indexOf('screen') < calls.findIndex(x => x.startsWith('shell uiautomator')));
+  assert.equal(files['test-early.png'], 'png');
+  assert.equal(record.earlyFrame.file, 'test-early.png');
+  assert.equal(record.firstFrame.file, 'test-first.png');
+  let end = 0;
+  for (const sample of [record.earlyFrame, ...record.samples]) {
+    assert.ok(sample.beginMs >= end && sample.elapsedMs >= sample.beginMs);
+    end = sample.elapsedMs;
+  }
+});
+
+test('failed early capture keeps the same launch, lost foreground saves no image', async () => {
+  const missing = startup([title + empty], {early: true, screenError: true});
+  await missing.run();
+  assert.match(missing.record.earlyFrame.error, /frame unavailable/);
+  assert.equal(missing.calls.filter(x => x.startsWith('shell am start')).length, 1);
+  const lost = startup([title], {early: true, lostDuringScreen: true});
+  await assert.rejects(lost.run, /lost focus/);
+  assert.deepEqual(lost.files, {});
+  assert.equal(lost.record.samples.length, 0);
+});
+
+test('a fresh library can already have a title while still preparing the reading view', async () => {
+  const loading = '<node package="' + pkg + '" text="正在准备你的阅读入口…" bounds="[46,787][1034,925]" />';
+  const {run, calls, record} = startup([
+    title + loading, title + empty.replace(pkg, 'other'), title + empty.replace('925', '787'),
+    title + empty + loading, root.replace('/>', '>' + root + title + empty + '</node>'),
+  ], {early: true});
+  await run();
+  assert.deepEqual(record.samples.map(s => s.home), [false, false, false, false, true]);
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+});
+
+test('one launch waits through a WebView shell, foreign text and a stale hint without sending Back', async () => {
+  const {run, calls, files, record} = startup([root, '', foreign, title + oldHint, title]);
+  assert.equal((await run()).foregroundTask, 12);
+  assert.equal(record.launch.pid, String(pid));
+  assert.deepEqual(record.samples.map(s => [s.nodes, s.webview, s.home, s.hint]), [
+    [1, true, false, false], [0, false, false, false], [0, false, false, false], [2, false, true, true], [1, false, true, false],
+  ]);
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+  assert.equal(new Set(calls.filter(x => x.startsWith('exec-out cat'))).size, 5);
+  assert.equal(files['test-first.xml'], '<hierarchy>' + root + '</hierarchy>');
+  assert.equal(files['test.xml'], '<hierarchy>' + title + '</hierarchy>');
+  assert.ok(!record.failure);
+});
+
+test('unready first launch preserves the screen, task and original PID logs before teardown', async () => {
+  const {run, files, record} = startup([root + foreign], {timeoutMs: 0});
+  await assert.rejects(run(), /home not ready/);
+  assert.equal(record.samples.length, 1);
+  assert.equal(record.failure.task.foregroundTask, 12);
+  assert.equal(record.failure.crash, fatal);
+  assert.equal(record.failure.exitInfo, '');
+  assert.match(record.failure.main, /webview/);
+  assert.deepEqual(record.failure.processes, ['1234 com.android.webview:sandboxed_process0']);
+  assert.equal(files['test-failure.png'], 'png');
+});
+
+test('replacement or loss of focus after the dump cannot certify the first launch or capture another screen', async () => {
+  for (const options of [{replace: true}, {lost: true}]) {
+    const {run, files, record} = startup([title], options);
+    await assert.rejects(run(), /PID changed|lost focus/);
+    assert.equal(record.failure.crash, fatal);
+    assert.ok(!files['test-failure.png']);
+  }
+});
+
+test('failed diagnostics cannot hide a transport error or cause a second launch', async () => {
+  const error = Error('offline');
+  const {run, calls, record} = startup([error], {screenError: true});
+  await assert.rejects(run(), e => e === error);
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+  assert.match(record.failure.errors.screen, /frame unavailable/);
+  assert.equal(record.failure.crash, fatal);
+});
+
+test('a missing Android root is recorded without reading a stale file or resending the intent', async () => {
+  const {run, calls, record} = startup([null, root, title]);
+  await run();
+  assert.equal(record.samples[0].unavailable, 'null-root');
+  assert.equal(record.samples[1].home, false);
+  assert.equal(record.samples[2].home, true);
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+  assert.equal(calls.filter(x => x.startsWith('exec-out cat')).length, 2);
+  assert.equal(calls.filter(x => x.startsWith('shell rm')).length, 3);
+});
+
+test('a collapsed main or title is not a ready home, even if a later frame is painted', async () => {
+  const main = '<node package="' + pkg + '" resource-id="main" bounds="[22,158][1061,158]" />';
+  const flat = title.replace('[310,474]', '[310,378]');
+  const {run, calls, files, record} = startup([root + main, flat, title]);
+  await run();
+  assert.deepEqual(record.samples.map(s => s.home), [false, false, true]);
+  assert.equal(record.samples[0].mainBounds, '[22,158][1061,158]');
+  assert.equal(files['test-first.png'], 'png');
+  assert.equal(record.firstFrame.file, 'test-first.png');
+  assert.ok(record.firstFrame.elapsedMs >= record.samples[0].elapsedMs);
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+});
+
+test('a missing first frame cannot cause a relaunch or save another foreground window', async () => {
+  const cold = startup([root, title], {screenError: true});
+  await cold.run();
+  assert.match(cold.record.firstFrame.error, /frame unavailable/);
+  assert.ok(!cold.files['test-first.png']);
+  const lost = startup([root, title], {lostDuringScreen: true});
+  await assert.rejects(lost.run, /lost focus/);
+  assert.ok(!Object.keys(lost.files).some(file => file.endsWith('.png')));
+  assert.equal(lost.calls.filter(x => x.startsWith('shell am start')).length, 1);
+  const ready = startup([title]);
+  await ready.run();
+  assert.equal(ready.record.firstFrame, undefined);
+});
+
+test('a later collapsed main keeps its own tree and frame before recovery', async () => {
+  const main = '<node package="' + pkg + '" resource-id="main" bounds="[22,158][1061,158]" />';
+  const {run, files, record, calls} = startup([root, root + main, root + main + title, title]);
+  await run();
+  assert.equal(files['test-first.xml'], '<hierarchy>' + root + '</hierarchy>');
+  assert.equal(files['test-collapsed.xml'], '<hierarchy>' + root + main + '</hierarchy>');
+  assert.equal(files['test.xml'], '<hierarchy>' + title + '</hierarchy>');
+  assert.equal(record.collapsedFrame.sample, 1);
+  assert.equal(record.collapsedFrame.file, 'test-collapsed.png');
+  assert.equal(files[record.collapsedFrame.file], 'png');
+  assert.equal(record.samples.length, 4);
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+});
+
+test('a stranded task still preserves both native crash signatures and the task failure', async () => {
+  for (const thread of ['Thread-6', 'RenderThread']) {
+    const report = {};
+    const shell = (...args) => {
+      if (args[1] === 'activity' && args[2] === 'activities') return 'ACTIVITY MANAGER ACTIVITIES\n' +
+        'topResumedActivity=ActivityRecord{ab u0 ' + component + ' t12}';
+      if (args[1] === 'activity' && args[2] === 'recents') return 'ACTIVITY MANAGER RECENT TASKS';
+      if (args.includes('exit-info')) return 'ApplicationExitInfo #0: ' + clean;
+      if (args.includes('events')) return [start, finish, crash].join('\n');
+      assert.ok(args.includes('--pid=' + pid));
+      return fatal.replace('Thread-6', thread);
+    };
+    await assert.rejects(expectTaskRemoved(shell, pkg, pid, {report, timeoutMs: 10}), /reader|activity/i);
+    assert.equal(report.exitFailure.foreground, component);
+    assert.equal(report.exitFailure.processExit.pid, pid);
+    assert.ok(report.exitFailure.processExit.crash.endsWith('(' + thread + ')'));
+    assert.deepEqual(report.exitFailure.processExit.events, [start, finish, crash]);
+  }
+});

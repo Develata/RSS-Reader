@@ -195,28 +195,13 @@ impl<H: LocalHost> LocalBackend<H> {
         &self.inner.host
     }
 
-    /// The display names of failed subscriptions, read once after the refresh; a failure to
-    /// read them only leaves the names out (the address is shown instead). Only the failures a
-    /// result can list ([`rssr_application::MAX_LISTED_FAILURES`]) are named (review C3-R1 F08).
-    async fn named(&self, mut failures: Vec<RefreshFailureItem>) -> Vec<RefreshFailureItem> {
-        failures.truncate(rssr_application::MAX_LISTED_FAILURES);
-        if failures.is_empty() {
-            return failures;
+    /// The caller has already applied the UI listing limit.
+    async fn name_failures(&self, failures: &mut [RefreshFailureItem]) {
+        if let Err(error) =
+            self.inner.use_cases.feeds_snapshot_service.name_refresh_failures(failures).await
+        {
+            tracing::warn!(error = %format!("{error:#}"), "读取订阅名称失败");
         }
-        match self.inner.use_cases.feeds_snapshot_service.load_snapshot().await {
-            Ok(snapshot) => {
-                let names = snapshot
-                    .feeds
-                    .into_iter()
-                    .map(|feed| (feed.id, feed.title))
-                    .collect::<std::collections::HashMap<_, _>>();
-                for failure in &mut failures {
-                    failure.name = names.get(&failure.feed_id).cloned();
-                }
-            }
-            Err(error) => tracing::warn!(error = %format!("{error:#}"), "读取订阅名称失败"),
-        }
-        failures
     }
 
     async fn handle_refresh_all_outcome(
@@ -224,7 +209,7 @@ impl<H: LocalHost> LocalBackend<H> {
         outcome: RefreshAllOutcome,
     ) -> RefreshAllExecutionOutcome {
         // Only the failures a result can list are built (review C3-R2 R2-03).
-        let summary = outcome.summary_listing(rssr_application::MAX_LISTED_FAILURES);
+        let mut summary = outcome.summary_listing(rssr_application::MAX_LISTED_FAILURES);
         for feed in outcome.feeds {
             match feed.result {
                 RefreshFeedResult::Updated { localization_entries, .. } => {
@@ -239,11 +224,12 @@ impl<H: LocalHost> LocalBackend<H> {
                 }
             }
         }
+        self.name_failures(&mut summary.failures).await;
         RefreshAllExecutionOutcome::bounded(
             summary.inserted_count,
             summary.total_count as u64,
             summary.failed_count as u64,
-            self.named(summary.failures).await,
+            summary.failures,
         )
     }
 
@@ -255,7 +241,7 @@ impl<H: LocalHost> LocalBackend<H> {
     ) -> RefreshFeedExecutionOutcome {
         let inserted_count = outcome.inserted_count();
         // Built within the bounds of a result (review C3-R4 R4-04).
-        let failure = outcome.bounded_failure_summary();
+        let mut failure = outcome.bounded_failure_summary();
         match outcome.result {
             RefreshFeedResult::Updated { localization_entries, .. } => {
                 self.inner.host.feed_refreshed(outcome.feed_id, localization_entries);
@@ -265,7 +251,7 @@ impl<H: LocalHost> LocalBackend<H> {
                 tracing::warn!(feed_id = outcome.feed_id, error = %message, "刷新订阅失败");
             }
         }
-        let failure = self.named(failure.into_iter().collect()).await.pop();
+        self.name_failures(failure.as_mut_slice()).await;
         RefreshFeedExecutionOutcome {
             inserted_count,
             failure: failure.map(RefreshFailureItem::bounded),
@@ -849,11 +835,19 @@ impl<H: LocalHost> Backend for LocalBackend<H> {
         Ok(self.handle_refresh_feed_outcome(outcome).await)
     }
 
-    async fn remove_feed(&self, feed_id: i64) -> BackendResult<()> {
+    async fn remove_feed(
+        &self,
+        feed_id: i64,
+        expected: rssr_domain::FeedRevision,
+    ) -> BackendResult<()> {
         self.inner
             .use_cases
             .subscription_workflow
-            .remove_subscription(RemoveSubscriptionInput { feed_id, purge_entries: true })
+            .remove_subscription(RemoveSubscriptionInput {
+                feed_id,
+                purge_entries: true,
+                expected: Some(expected),
+            })
             .await?;
         self.config_may_have_changed();
         Ok(())
@@ -1388,8 +1382,11 @@ mod tests {
         assert_eq!(error.code, ErrorCode::InvalidInput);
         assert!(error.message.starts_with("文章页每页数量"), "{}", error.message);
 
-        let error = backend.remove_feed(999).await.unwrap_err();
-        assert_eq!(error.code, ErrorCode::NotFound);
+        let error = backend
+            .remove_feed(999, rssr_domain::FeedRevision("unknown".into()))
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, ErrorCode::Conflict);
         let error = backend.refresh_feed(999).await.unwrap_err();
         assert_eq!(error.code, ErrorCode::NotFound);
 

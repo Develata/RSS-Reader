@@ -95,12 +95,12 @@ fn hardcoded_color_violations(name: &str, css: &str) -> Vec<String> {
                 !lower[start + prefix.len()..].trim_start().starts_with("from var(")
             })
         });
-        let has_hex_color = line.char_indices().any(|(byte_index, character)| {
-            character == '#'
-                && line[byte_index + 1..]
-                    .chars()
-                    .next()
-                    .is_some_and(|next| next.is_ascii_hexdigit())
+        let has_hex_color = line.match_indices('#').any(|(offset, _)| {
+            let token = line[offset + 1..]
+                .split(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '-')
+                .next()
+                .unwrap_or_default();
+            matches!(token.len(), 3 | 4 | 6 | 8) && token.bytes().all(|b| b.is_ascii_hexdigit())
         });
         if has_color_function || has_hex_color {
             violations.push(format!("{name}:{}: {}", index + 1, line.trim()));
@@ -115,7 +115,10 @@ fn relative_token_colors_are_not_literal_palette_values() {
         hardcoded_color_violations("test", "background: rgb(from var(--panel-strong) r g b / 1);")
             .is_empty()
     );
-    for literal in ["rgb(255 255 255)", "rgb(from white r g b)", "#ffffff"] {
+    assert!(hardcoded_color_violations("test", "#directory-dialog { padding: 0; }").is_empty());
+    for literal in
+        ["#a3f", "#1234", "#ffeeddcc", "rgb(255 255 255)", "rgb(from white r g b)", "#ffffff"]
+    {
         assert_eq!(hardcoded_color_violations("test", literal).len(), 1);
     }
 }

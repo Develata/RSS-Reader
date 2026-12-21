@@ -28,6 +28,7 @@ pub(super) fn completion_intents(
 #[cfg(test)]
 mod tests {
     use super::super::{
+        intent,
         reducer::reduce_entries_page_intent,
         state::{EntriesPageState, PreferencesLoadState},
     };
@@ -197,10 +198,7 @@ mod tests {
             for failed in [false, true] {
                 let mut lifecycle = ListRequests::default();
                 let mut state = ready_state();
-                reduce_entries_page_intent(
-                    &mut state,
-                    EntriesPageIntent::set_read_filter(read_filter),
-                );
+                reduce_entries_page_intent(&mut state, intent::set_read_filter(read_filter));
                 let request = lifecycle
                     .begin_query(
                         state.preferences_load.can_load_entries(),

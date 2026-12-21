@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use rssr_domain::{ReadFilter, StarredFilter};
 use std::collections::BTreeSet;
 
-use rssr_presentation::article_list::{Selection, SourceFilterDraft};
+use rssr_presentation::article_list::{Selection, SourceFilterDraft, labels};
 
 #[component]
 pub fn EntryFilters(
@@ -44,7 +44,7 @@ fn FilterButton(
     onclick: EventHandler<MouseEvent>,
 ) -> Element {
     rsx! { button { r#type: "button", class: "workspace-icon-button filter-icon", title: label, aria_label: label, aria_pressed: active,
-    onclick, Icon { name: icon, filled } } }
+    onclick, Icon { name: icon, filled } span { class: "filter-label", aria_hidden: "true", "{label}" } } }
 }
 
 #[component]
@@ -62,6 +62,7 @@ fn SourceChooser(
             draft.write().reconcile(urls);
         }
     });
+    let caption = labels::source_caption(selected_feed_urls.len());
     let selection = draft.read().selection();
     let all_selected = selection == Selection::All;
     let open_urls = all_urls.clone();
@@ -69,12 +70,12 @@ fn SourceChooser(
     let apply_urls = all_urls.clone();
     let selected_count = draft.read().selected_count();
     crate::ui::use_reactive_side_effect(
-        (open(), all_selected, selected_count),
-        move |(open, all, count)| {
+        (open(), selection, selected_count),
+        move |(open, selection, _)| {
             if open {
                 // `indeterminate` is a DOM property, not an HTML attribute. Rust
                 // owns the selection; this adapter only projects its mixed state.
-                let mixed = !all && count > 0;
+                let mixed = selection == Selection::Partial;
                 let _ = document::eval(&format!(
                     "const checkbox = document.getElementById('source-filter-all'); if (checkbox) checkbox.indeterminate = {mixed};"
                 ));
@@ -83,10 +84,10 @@ fn SourceChooser(
     );
     rsx! {
         button { id: "source-filter-trigger", r#type: "button", class: "source-filter-trigger", aria_haspopup: "dialog", aria_expanded: open(),
-            aria_label: if selected_feed_urls.is_empty() { "筛选来源：全部来源".to_string() } else { format!("筛选来源：已选 {} 个", selected_feed_urls.len()) },
-            title: "筛选来源", "data-action": "open-source-filter",
+            aria_label: labels::source_filter_name(&caption),
+            title: "筛选来源", "data-active": !selected_feed_urls.is_empty(), "data-action": "open-source-filter",
             onclick: move |_| { draft.set(SourceFilterDraft::begin(open_urls.clone(), &applied_urls)); open.set(true); },
-            span { if selected_feed_urls.is_empty() { "全部来源" } else { "…" } }
+            span { "{caption}" }
             Icon { name: "chevron-down" }
         }
         if open() {
@@ -100,7 +101,7 @@ fn SourceChooser(
                     input { id: "source-filter-all", r#type: "checkbox", checked: all_selected,
                         aria_checked: selection.aria_checked(),
                         aria_label: "全部来源", onchange: move |_| draft.write().toggle_all() }
-                    span { "全部来源" } small { "已选 {selected_count}" }
+                    span { "全部来源" } small { {labels::selected_count_label(selected_count)} }
                 }
                 div { class: "source-choices",
                     for (id, title, url, unread) in available_sources.iter().filter(|(_, title, url, _)| draft.read().matches(title, url)) {
@@ -108,7 +109,7 @@ fn SourceChooser(
                           rsx! { label { key: "{id}", class: "source-choice", "data-layout": "entry-filters-source-chip",
                             input { r#type: "checkbox", checked, aria_label: "{title}", aria_describedby: "source-unread-{id}", "data-field": "entry-source-filter", onchange: move |event| draft.write().set_selected(&url, event.checked()) }
                             span { "{title}" }
-                            small { id: "source-unread-{id}", "data-slot": "entry-filters-source-unread-count", aria_label: "未读 {unread} 篇", "· {unread}" }
+                            small { id: "source-unread-{id}", "data-slot": "entry-filters-source-unread-count", aria_label: labels::unread_description(*unread), "· {unread}" }
                           } }
                         }
                     }

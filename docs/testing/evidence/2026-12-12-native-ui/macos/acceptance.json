@@ -1,0 +1,17 @@
+{
+  "suite": "macos_wkwebview",
+  "commit": "03456cdd354382219445d96d4aac2c341ef68c43",
+  "binarySha256": "85ab290ffc33f4e8f463c94fbd0606f1b2c28cfe2e88388b865f04c41722b70b",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "status": "passed",
+  "cases": [
+    {
+      "name": "directory-modal",
+      "status": "passed"
+    },
+    {
+      "name": "theme-persistence",
+      "status": "passed"
+    }
+  ]
+}

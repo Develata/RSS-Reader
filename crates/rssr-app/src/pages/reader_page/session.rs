@@ -3,7 +3,7 @@ use std::future::Future;
 use dioxus::prelude::*;
 
 use crate::ui::{ReaderCommand, UiCommand, UiIntent, run_ui_command};
-use rssr_domain::EntryNavigation as ReaderNavigation;
+use rssr_presentation::reader::ReaderTarget;
 
 use super::{
     intent::ReaderPageIntent,
@@ -23,24 +23,20 @@ pub(super) fn dispatch_reader_page_intent(
 pub(crate) struct ReaderPageSession {
     entry_id: i64,
     state: Signal<ReaderPageState>,
-    owner: ScopeId,
 }
 
 impl ReaderPageSession {
     pub(crate) fn new(entry_id: i64, state: Signal<ReaderPageState>) -> Self {
-        Self { entry_id, state, owner: dioxus::core::current_scope_id() }
+        Self { entry_id, state }
     }
 
-    pub(crate) fn snapshot(self) -> ReaderPageState {
+    #[cfg(test)]
+    fn snapshot(self) -> ReaderPageState {
         (self.state)()
     }
 
-    pub(crate) fn previous_entry_target(self) -> Option<i64> {
-        previous_entry_target(self.state.read().navigation_state)
-    }
-
-    pub(crate) fn next_entry_target(self) -> Option<i64> {
-        next_entry_target(self.state.read().navigation_state)
+    pub(super) fn target(self, target: ReaderTarget) -> Option<i64> {
+        self.state.with_peek(|state| target.entry_id(&state.navigation_state))
     }
 
     pub(crate) fn load(self) {
@@ -133,38 +129,19 @@ impl ReaderPageSession {
         }));
     }
 
-    /// The reader's buttons and shortcuts toggle: they ask for the opposite of what it shows.
-    pub(crate) fn toggle_read(self, via_shortcut: bool) {
-        let Some(read) = self.known_flags(ReaderFlag::Read).map(|(read, _)| !read) else { return };
-        self.spawn_flag_write(
-            ReaderFlag::Read,
-            UiCommand::Reader(ReaderCommand::SetRead {
-                entry_id: self.entry_id,
-                read,
-                via_shortcut,
-            }),
-        );
-    }
-
-    pub(crate) fn toggle_starred(self, via_shortcut: bool) {
-        let Some(starred) = self.known_flags(ReaderFlag::Starred).map(|(_, starred)| !starred)
-        else {
+    /// Recheck the live state. The other input path may already have issued a write.
+    pub(super) fn toggle(self, flag: ReaderFlag, via_shortcut: bool) {
+        let entry_id = self.entry_id;
+        let Some(value) = self.state.with_peek(|state| state.toggle_value(entry_id, flag)) else {
             return;
         };
-        self.spawn_flag_write(
-            ReaderFlag::Starred,
-            UiCommand::Reader(ReaderCommand::SetStarred {
-                entry_id: self.entry_id,
-                starred,
-                via_shortcut,
-            }),
-        );
-    }
-
-    /// 已读与收藏，只在它们是这篇文章存储里的值时给出；加载中按下的切换不发出。
-    fn known_flags(self, flag: ReaderFlag) -> Option<(bool, bool)> {
-        let state = self.state.peek();
-        state.can_write_flag(self.entry_id, flag).then_some((state.is_read, state.is_starred))
+        let command = match flag {
+            ReaderFlag::Read => ReaderCommand::SetRead { entry_id, read: value, via_shortcut },
+            ReaderFlag::Starred => {
+                ReaderCommand::SetStarred { entry_id, starred: value, via_shortcut }
+            }
+        };
+        self.spawn_flag_write(flag, UiCommand::Reader(command));
     }
 
     /// User-confirmed flag writes belong to the app. Reading and automatic image
@@ -180,25 +157,29 @@ impl ReaderPageSession {
                 .await
                 .into_iter()
                 .filter_map(UiIntent::into_reader_page_intent);
-            let delivery = scope.flag_write_delivery(self.state.try_peek().ok().as_deref(), flag);
-            match delivery {
-                FlagWriteDelivery::FinishVisit(flag) => {
-                    dioxus::core::Runtime::current().in_scope(self.owner, || {
-                        for intent in intents {
-                            dispatch_reader_page_intent(self.state, intent);
-                        }
-                        dispatch_reader_page_intent(
-                            self.state,
-                            ReaderPageIntent::FlagWriteFinished(flag),
-                        );
-                    });
-                }
-                FlagWriteDelivery::NotifyShellAndReread => {
-                    for (message, tone) in intents.filter_map(ReaderPageIntent::into_shell_notice) {
-                        shell.report_job(message, tone);
+            // Even the liveness check reads a page-owned signal. Scope IDs can be reused;
+            // the original signal and visit generation still decide whether to deliver.
+            let detached =
+                dioxus::core::Runtime::current().in_scope(self.state.origin_scope(), || {
+                    let delivery =
+                        scope.flag_write_delivery(self.state.try_peek().ok().as_deref(), flag);
+                    let FlagWriteDelivery::FinishVisit(flag) = delivery else {
+                        return Some(intents);
+                    };
+                    for intent in intents {
+                        dispatch_reader_page_intent(self.state, intent);
                     }
-                    shell.reread_now();
+                    dispatch_reader_page_intent(
+                        self.state,
+                        ReaderPageIntent::FlagWriteFinished(flag),
+                    );
+                    None
+                });
+            if let Some(intents) = detached {
+                for (message, tone) in intents.filter_map(ReaderPageIntent::into_shell_notice) {
+                    shell.report_job(message, tone);
                 }
+                shell.reread_now();
             }
         });
     }
@@ -219,18 +200,11 @@ impl ReaderPageSession {
     }
 }
 
-fn previous_entry_target(navigation: ReaderNavigation) -> Option<i64> {
-    navigation.previous_unread_entry_id
-}
-
-fn next_entry_target(navigation: ReaderNavigation) -> Option<i64> {
-    navigation.next_unread_entry_id
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::pages::reader_page::{intent::ReaderPageIntent, state::ReaderPageLoadedContent};
+    use rssr_domain::EntryNavigation as ReaderNavigation;
     use tokio::sync::oneshot;
 
     #[derive(Clone, Copy)]
@@ -268,12 +242,38 @@ mod tests {
         rsx! {}
     }
 
+    // Debug builds report a hoist even when try_peek succeeds and the UI looks correct.
+    #[derive(Clone, Default)]
+    struct Hoists(std::sync::Arc<std::sync::atomic::AtomicUsize>);
+
+    impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for Hoists {
+        fn on_event(
+            &self,
+            event: &tracing::Event<'_>,
+            _: tracing_subscriber::layer::Context<'_, S>,
+        ) {
+            if event.metadata().target() == "dioxus_signals::warnings::__copy_value_hoisted" {
+                self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
+    }
+
     async fn until_write(dom: &mut VirtualDom, mut done: impl FnMut() -> bool) {
+        use tracing_subscriber::layer::SubscriberExt;
+        let hoists = Hoists::default();
+        let _guard =
+            tracing::subscriber::set_default(tracing_subscriber::registry().with(hoists.clone()));
         for _ in 0..150 {
             let _ = tokio::time::timeout(std::time::Duration::from_millis(20), dom.wait_for_work())
                 .await;
             dom.render_immediate_to_vec();
-            if dom.in_scope(ScopeId::APP, &mut done) {
+            assert_eq!(
+                hoists.0.load(std::sync::atomic::Ordering::Relaxed),
+                0,
+                "reader signal escaped its owning scope"
+            );
+            // Test observations must not read the child signal from the app scope either.
+            if done() {
                 return;
             }
         }
@@ -297,10 +297,7 @@ mod tests {
             dom.rebuild_in_place();
             let probe = dom.in_scope(ScopeId::APP, consume_context::<WriteProbe>);
             let session = probe.session.peek().unwrap();
-            let toggle = |shortcut| match flag {
-                ReaderFlag::Read => session.toggle_read(shortcut),
-                ReaderFlag::Starred => session.toggle_starred(shortcut),
-            };
+            let toggle = |shortcut| session.toggle(flag, shortcut);
             let body = session.snapshot().body_text;
             dom.in_scope(probe.scope.peek().unwrap(), || {
                 // Both entry points can run before the next render.
@@ -336,19 +333,19 @@ mod tests {
             (consume_context::<WriteProbe>(), consume_context::<crate::ui::AppShellState>())
         });
         let first = probe.session.peek().unwrap();
-        dom.in_scope(probe.scope.peek().unwrap(), || first.toggle_starred(false));
+        dom.in_scope(probe.scope.peek().unwrap(), || first.toggle(ReaderFlag::Starred, false));
         until_write(&mut dom, || hold.waiting() == 1).await;
         dom.in_scope(ScopeId::APP, || probe.visible.set(false));
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || probe.visible.set(true));
         dom.render_immediate_to_vec();
         let next = probe.session.peek().unwrap();
-        dom.in_scope(probe.scope.peek().unwrap(), || next.toggle_starred(false));
+        dom.in_scope(probe.scope.peek().unwrap(), || next.toggle(ReaderFlag::Starred, false));
         until_write(&mut dom, || hold.waiting() == 2).await;
         hold.release();
         until_write(&mut dom, || shell.job_notice().is_some()).await;
         assert!(next.snapshot().flag_write_pending(ReaderFlag::Starred));
-        dom.in_scope(probe.scope.peek().unwrap(), || next.toggle_starred(true));
+        dom.in_scope(probe.scope.peek().unwrap(), || next.toggle(ReaderFlag::Starred, true));
         assert_eq!(backend.calls("set_entry_starred"), 2);
         hold.release();
         until_write(&mut dom, || !next.snapshot().flag_write_pending(ReaderFlag::Starred)).await;
@@ -376,9 +373,9 @@ mod tests {
             let session = probe.session.peek().unwrap();
             dom.in_scope(probe.scope.peek().unwrap(), || {
                 if operation == "set_entry_read" {
-                    session.toggle_read(false);
+                    session.toggle(ReaderFlag::Read, false);
                 } else {
-                    session.toggle_starred(false);
+                    session.toggle(ReaderFlag::Starred, false);
                 }
             });
             until_write(&mut dom, || hold.waiting() == 1).await;
@@ -403,6 +400,34 @@ mod tests {
     }
 
     #[tokio::test(flavor = "current_thread")]
+    async fn a_flag_reply_after_unmount_only_notifies_the_shell() {
+        use crate::ui::runtime::{backend::test_host, fake_backend::Scripted};
+        let backend = Scripted::over_new_library();
+        let hold = backend.hold("set_entry_read");
+        backend.fail_once(
+            "set_entry_read",
+            rssr_api::BackendError::new(rssr_api::ErrorCode::Network, "detached mark"),
+        );
+        let _host = test_host::install(backend.clone());
+        let mut dom = VirtualDom::new(write_test_app);
+        dom.rebuild_in_place();
+        let (mut probe, shell) = dom.in_scope(ScopeId::APP, || {
+            (consume_context::<WriteProbe>(), consume_context::<crate::ui::AppShellState>())
+        });
+        let page = probe.session.peek().unwrap();
+        dom.in_scope(probe.scope.peek().unwrap(), || page.toggle(ReaderFlag::Read, true));
+        until_write(&mut dom, || hold.waiting() == 1).await;
+        dom.in_scope(ScopeId::APP, || probe.visible.set(false));
+        dom.render_immediate_to_vec();
+        assert!(page.state.try_peek().is_err());
+        hold.release();
+        until_write(&mut dom, || shell.job_notice().is_some()).await;
+        assert!(shell.job_notice().unwrap().message.contains("detached mark"));
+        assert_eq!(backend.calls("set_entry_read"), 1);
+        assert_eq!(hold.abandoned(), 0);
+    }
+
+    #[tokio::test(flavor = "current_thread")]
     async fn closing_the_app_ends_reader_flag_waits() {
         use crate::ui::runtime::{backend::test_host, fake_backend::Scripted};
         let backend = Scripted::over_new_library();
@@ -412,7 +437,7 @@ mod tests {
         dom.rebuild_in_place();
         let probe = dom.in_scope(ScopeId::APP, consume_context::<WriteProbe>);
         let session = probe.session.peek().unwrap();
-        dom.in_scope(probe.scope.peek().unwrap(), || session.toggle_starred(false));
+        dom.in_scope(probe.scope.peek().unwrap(), || session.toggle(ReaderFlag::Starred, false));
         until_write(&mut dom, || hold.waiting() == 1).await;
         drop(dom);
         assert_eq!(hold.abandoned(), 1);
@@ -462,7 +487,7 @@ mod tests {
         });
         dom.render_immediate_to_vec();
         dom.in_scope(ScopeId::APP, || {
-            assert_eq!(session.snapshot().title, "Intermediate B");
+            assert_eq!(session.snapshot().metadata.title, "Intermediate B");
             session.spawn_load(async { loaded(1, "Latest A") });
         });
         dom.render_immediate_to_vec();
@@ -474,7 +499,7 @@ mod tests {
     #[test]
     fn older_load_cannot_replace_the_same_entry_after_round_trip() {
         let state = round_trip_with_delayed_result(loaded(1, "Original A"), true);
-        assert_eq!(state.title, "Latest A");
+        assert_eq!(state.metadata.title, "Latest A");
         assert_eq!(state.body_text.as_ref(), "Latest A body");
     }
 
@@ -498,7 +523,7 @@ mod tests {
             ],
             false,
         );
-        assert_eq!(state.title, "Latest A");
+        assert_eq!(state.metadata.title, "Latest A");
         assert!(state.status.is_empty());
         assert!(state.error.is_none());
         assert!(!state.is_read);
@@ -531,7 +556,7 @@ mod tests {
         dom.in_scope(ScopeId::APP, || {
             let state = session.snapshot();
             assert!(state.is_read);
-            assert_eq!(state.title, "Current");
+            assert_eq!(state.metadata.title, "Current");
             assert_eq!(state.body_text.as_ref(), "Current body");
         });
     }
@@ -607,7 +632,7 @@ mod tests {
             let state = session.snapshot();
             assert!(state.is_read && state.is_starred);
             assert_eq!(state.navigation_state.next_unread_entry_id, Some(5));
-            assert_eq!(state.title, before.title);
+            assert_eq!(state.metadata, before.metadata);
             assert_eq!(state.body_text, before.body_text);
             assert!(state.asset_localization_requested);
             assert_eq!(state.load_generation, before.load_generation);
@@ -761,7 +786,7 @@ mod tests {
         }
         assert_eq!(backend.calls("load_reader_entry"), 1, "the refresh followed the load");
         dom.in_scope(ScopeId::APP, || {
-            assert_eq!(session.snapshot().title, "Current", "the body stays");
+            assert_eq!(session.snapshot().metadata.title, "Current", "the body stays");
             assert!(!session.snapshot().reread_wanted);
         });
     }

@@ -1,22 +1,15 @@
-mod commands;
 pub(crate) mod drafts;
 pub(crate) mod failure;
 mod helpers;
 pub(crate) mod reader_shortcuts;
 pub(crate) mod reading_position;
 pub(crate) mod recovery;
-pub(crate) mod remote_sync_text;
 pub(crate) mod runtime;
 mod shell;
 pub(crate) mod shell_browser;
 mod shell_prefs;
-mod shell_state;
-mod snapshot;
 
 pub(crate) use self::{
-    commands::{
-        EntriesCommand, FeedsCommand, ReaderCommand, SettingsCommand, ShellCommand, UiCommand,
-    },
     helpers::{apply_projected_ui_intents, use_reactive_side_effect, use_reactive_task},
     recovery::run_ui_command,
     runtime::execute_ui_command,
@@ -25,5 +18,7 @@ pub(crate) use self::{
         use_reread_triggers, use_startup_route_bus,
     },
     shell_browser::wait_for_refresh_feedback,
-    snapshot::UiIntent,
+};
+pub(crate) use rssr_presentation::commands::{
+    EntriesCommand, FeedsCommand, ReaderCommand, SettingsCommand, ShellCommand, UiCommand, UiIntent,
 };

@@ -10,7 +10,13 @@
 | 内置主题收敛与「外观」 | [默认主题并入 Midnight 深色、Amethyst 补全、三套预设下线](./2026-11-02-two-complete-themes.md) |
 | Linux 滚轮失效与滚动卡顿 | [根元素 overscroll、主题光晕与 WebKitGTK 平滑滚动](./2026-11-02-linux-wheel-scroll-lag.md) |
 | Settings 主题导入与预览宿主入口 | [只读评估：无实际复用阻碍，未改代码](./2026-11-02-settings-theme-host-assessment.md) |
-| Settings 规则边界与 PR #60 | [复审、Web 补验与主线核验](./2026-10-31-settings-review-merge.md)、[规则独立编译与装配保持](./2026-10-31-settings-rule-boundary.md) |
+| 阅读器标记回执与搜索后点按 | [六端矩阵重判、首启 OCR 与发版条件](./2026-12-20-matrix-preflight.md) · [搜索先回焦命中、真机全新安装及渲染对照](./2026-12-20-android-focus-first.md) · [非空搜索时序、真机严格命中与启动首帧](./2026-12-20-android-nonempty.md) · [输入法收起期间的正文触摸与启动、退出取证](./2026-12-19-android-ime-window.md) · [小米真机退出、启动与 B08 复判](./2026-12-19-android-phone.md) · [真机安装受阻、首次启动与搜索后点按](./2026-12-19-android-startup-touch.md) · [双版本 WebView 退出、B08 与六端 60/60](./2026-12-18-webview-exit-six-hosts.md) · [Android 退出崩溃、回归与搜索时序](./2026-12-17-android-exit-lifecycle.md) · [六端 60/60、搜索回焦与 Android 退出异常](./2026-12-17-six-hosts-b08.md) · [Windows 中英文文件选择与阅读器复验](./2026-12-17-windows-file-picker.md) · [Dioxus 作用域与 Android B08 对照](./2026-12-16-reader-scope-b08.md) |
+| 原生共享逻辑 13 项复核 | [六端本地自动化 60/60，人工 0/6](./2026-12-16-presentation-matrix-replay.md) · [Windows 原生实测](./2026-12-15-windows-shared-closeout.md) · [逐项实现与分端证据](./2026-12-15-presentation-finish.md) |
+| 共享命令执行与页面结果分派 | [开库错误、启动目的地、只读调用轨迹与跨端对照](./2026-12-15-command-session.md) |
+| 全局刷新、重读、通知与恢复 | [共享规则、启动下载去重与跨端实测](./2026-12-15-shell-session.md) |
+| 首页、搜索首帧、启动目标与返回 | [共享导航、跨端对照与 Web 历史边界](./2026-12-15-navigation-session.md) |
+| WebDAV 下载确认、档案读写与离页反馈 | [共享会话与跨端验收](./2026-12-14-webdav-session.md) |
+| Settings 规则边界与 PR #60 | [设置会话与 Android 资源变更](./2026-12-14-activity-settings-session.md)、 [复审、Web 补验与主线核验](./2026-10-31-settings-review-merge.md)、[规则独立编译与装配保持](./2026-10-31-settings-rule-boundary.md) |
 | README 当前界面与 PR #59 | [真实 Web 截图、附件、GC 与主线核验](./2026-10-31-readme-media.md) |
 | Reader 读取恢复提示修复与 PR #57 | [主线核验与工作区保全](./2026-10-31-reader-recovery-merge.md)、[旧错误残留的复现、修复与故障回归](./2026-10-31-reader-reread-recovery.md) |
 | main 补充测试与 Windows 实际宿主 | [1149 项 Rust 回归、Web/Windows 实测及测试输入隔离](./2026-10-31-main-regression.md) |
@@ -30,10 +36,10 @@
 | CI 算力与时长 | [纯文档跳过、wasm 契约合并、web-ui 重分配与 apt 缓存](./2026-11-12-ci-cost.md) |
 | 当前阶段、分支与文档收口 | [13 个已合并本地分支清理](./2026-10-31-local-branch-cleanup.md)、[此前分支与工作树清理](./2026-10-30-branch-consolidation.md)、[前一轮文档整合](./2026-10-29-consolidation.md)、[当前待办](../maintenance-backlog.md) |
 | 当前原生控件评估与 PR #47 整合 | [主题选择实际宿主评估](./2026-10-30-native-theme-selector-assessment.md)、[App 设置读取生命周期与 PR #46](./2026-10-30-shell-settings-lifecycle.md) |
-| 原生返回策略 | [Windows / Android 实际宿主验收](./2026-10-30-native-back-validation.md)、[返回导航与退出提示提取](./2026-10-29-native-back-policy.md)、[E 盘接续与背景交接](./2026-10-29-pr40-worktree-handoff.md)、[本批范围评估](./2026-10-29-native-preparation-next-batch.md) |
+| 原生返回策略 | [六端矩阵重判、首启 OCR 与发版条件](./2026-12-20-matrix-preflight.md) · [搜索先回焦命中、真机全新安装及渲染对照](./2026-12-20-android-focus-first.md) · [非空搜索时序、真机严格命中与启动首帧](./2026-12-20-android-nonempty.md) · [输入法收起期间的正文触摸与启动、退出取证](./2026-12-19-android-ime-window.md) · [小米真机退出、启动与 B08 复判](./2026-12-19-android-phone.md) · [真机安装受阻、首次启动与搜索后点按](./2026-12-19-android-startup-touch.md) · [双版本 WebView 退出、B08 与六端 60/60](./2026-12-18-webview-exit-six-hosts.md) · [Android 退出崩溃、回归与搜索时序](./2026-12-17-android-exit-lifecycle.md) · [Windows / Android 实际宿主验收](./2026-10-30-native-back-validation.md)、[返回导航与退出提示提取](./2026-10-29-native-back-policy.md)、[E 盘接续与背景交接](./2026-10-29-pr40-worktree-handoff.md)、[本批范围评估](./2026-10-29-native-preparation-next-batch.md) |
 | PR #40 主线整合 | [main CI 与 Docker 核验](./2026-10-29-pr40-main-ci-docker.md)、[最终审查与合并回执](./2026-10-29-pr40-final-review-merge.md)、[逐字段保存、原生适配与验收](./2026-10-29-pr40-main-integration.md)、[最新主线与原生复验](./2026-10-29-pr40-directory-order-integration.md)、[CI 等待边界](./2026-10-29-pr40-ci-wait-boundaries.md) |
 | 目录滚动突跳与顺序模型 | [分页与分组一致性修正](./2026-10-29-directory-reading-order.md)、[Windows 原生复测](./2026-10-29-directory-native-verification.md) |
-| 主题预览与设计细节 | [设计审查改进与验收](./2026-10-29-design-refinements.md)、[原始审查依据](./2026-10-29-design-audit.md) |
+| 主题预览与设计细节 | [共享预览与主题文件验收](./2026-12-14-theme-session.md)、[设计审查改进与验收](./2026-10-29-design-refinements.md)、[原始审查依据](./2026-10-29-design-audit.md) |
 | 订阅与设置顶部层级 | [导航与独立主面板统一](./2026-10-29-secondary-page-surfaces.md) |
 | 2026-10-29 | [目录入口、固定标题与 Penpot 同步](./2026-10-29-directory-toolbar-sticky-header.md) |
 | 正文性能与后台图片调度 | [PR 与 CI 验收](./2026-10-29-parse-image-pr-ci.md)、[实现及证据](./2026-10-28-parse-image-performance.md)、[长期预算契约](../design/reader-processing-budgets.md) |
@@ -48,6 +54,14 @@
 
 | 日期 | 记录 |
 | --- | --- |
+| 2026-12-20 | [六端矩阵重判、首启 OCR 与发版条件](./2026-12-20-matrix-preflight.md) · [搜索先回焦命中、真机全新安装及渲染对照](./2026-12-20-android-focus-first.md) · [非空搜索时序、真机严格命中与启动首帧](./2026-12-20-android-nonempty.md) |
+| 2026-12-19 | [输入法收起期间的正文触摸与启动、退出取证](./2026-12-19-android-ime-window.md) · [小米真机退出、启动与 B08 复判](./2026-12-19-android-phone.md) · [真机安装受阻、首次启动与搜索后点按](./2026-12-19-android-startup-touch.md) |
+| 2026-12-18 | [双版本 WebView 退出、B08 与六端 60/60](./2026-12-18-webview-exit-six-hosts.md) |
+| 2026-12-17 | [Android 退出崩溃、回归与搜索时序](./2026-12-17-android-exit-lifecycle.md) · [六端 60/60、搜索回焦与 Android 退出异常](./2026-12-17-six-hosts-b08.md) · [Windows 文件名框识别、中英文路径与原生套件复验](./2026-12-17-windows-file-picker.md) |
+| 2026-12-16 | [Windows 阅读器与文件路径](./2026-12-16-windows-reader-input.md) · [阅读器作用域和 Android B08](./2026-12-16-reader-scope-b08.md) · [共享逻辑六端证据回收与 Mac 独立重判](./2026-12-16-presentation-matrix-replay.md) |
+| 2026-12-15 | [Windows WebView2 与系统文件面板验收](./2026-12-15-windows-shared-closeout.md) · [第 13 项与全表复核](./2026-12-15-presentation-finish.md) · [共享逻辑第 12 项 · 命令执行与页面结果分派](./2026-12-15-command-session.md) · [共享逻辑第 11 项 · 全局刷新、重读、通知与恢复](./2026-12-15-shell-session.md) · [共享逻辑第 10 项 · 导航、搜索、启动与返回](./2026-12-15-navigation-session.md) |
+| 2026-12-14 | [共享逻辑第 9 项 · WebDAV 设置与同步交互](./2026-12-14-webdav-session.md) · [共享逻辑第 8 项 · 主题预览、预设与文件操作](./2026-12-14-theme-session.md) · [共享逻辑第 7 项 · 设置草稿、保存与 Android 资源重建](./2026-12-14-activity-settings-session.md) · [共享逻辑与 #85 本地整合、订阅冲突及 Android 复验](./2026-12-14-shared-ui85-integration.md) · [共享逻辑第 6 项 · 删除确认、配置导入与 OPML](./2026-12-14-subscription-exchange.md) · [共享逻辑第 6 项 · 订阅发现、编辑与刷新](./2026-12-14-subscription-operations.md) · [共享逻辑第 5 项 · 阅读位置、快捷键与下拉刷新](./2026-12-14-reading-input.md) |
+| 2026-12-13 | [阅读器第 4 项本地验收 · macOS 实窗与正式 Web 双视口](./2026-12-13-reader-native-verification.md) · [正文和状态消息](./2026-12-13-reader-body-status.md) · [阅读动作与访问归属](./2026-12-13-reader-actions.md) · [文章信息、原文与图片查看](./2026-12-13-reader-metadata.md) |
 | 2026-12-06 | [列表往返 PR 合并、共享文章写入与浏览偏好队列、离页回执归属](./2026-12-06-article-write-queues.md) |
 | 2026-12-06 | [目录 PR 合并、列表筛选与勾选、正文返回位置的共享 Rust 规则](./2026-12-06-list-reader-return.md) |
 | 2026-12-05 | [文章目录定位与重置共享库、第三页返回焦点和 macOS 原生窗口验收](./2026-12-05-shared-directory-navigation.md) |

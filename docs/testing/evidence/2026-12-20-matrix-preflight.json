@@ -1,0 +1,458 @@
+{
+  "date": "2026-12-20",
+  "scope": "local",
+  "candidate": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+  "tree": "d82f2c683a875718a5f18230054f0ca44eb1111f",
+  "captureDriver": "e0ca8e8f6e49433dcda2dcc56edc903b6d75a685",
+  "matrixReporter": "6e6c72c3d20c2647722dd2534bf82503b3df5f7a",
+  "oldArchiveSha256": "fbff0df69262054caaa737db1d8df6681023744ee306adb4e75fe5a48ae457ca",
+  "oldReportSha256": "7f44400f3f85e2ea5a9cd24f4395cc94acf78a406f7ec56a32962edf0ea594ec",
+  "beforeRefresh": {
+    "counts": {
+      "passed": 57,
+      "invalid": 3
+    },
+    "invalid": {
+      "B09": [
+        "ANDROIDREL"
+      ],
+      "B10": [
+        "ANDROIDREL"
+      ],
+      "B11": [
+        "ANDROIDREL"
+      ]
+    },
+    "missingField": "launches"
+  },
+  "automated": {
+    "hosts": {
+      "android": {
+        "mode": "rerun",
+        "passed": 11,
+        "checks": 34,
+        "workflows": {
+          "B01": 3,
+          "B02": 2,
+          "B03": 3,
+          "B04": 1,
+          "B05": 1,
+          "B06": 1,
+          "B07": 10,
+          "B08": 5,
+          "B09": 3,
+          "B10": 3,
+          "B11": 2
+        },
+        "receiptSha256": "906a69509b8483916bdd8011fcf8dd6b4001fc291e870bba16b516daffb7716e"
+      },
+      "linux": {
+        "mode": "replay",
+        "passed": 2,
+        "checks": 2,
+        "workflows": {
+          "G01": 1,
+          "G02": 1
+        },
+        "receiptSha256": "09473c089430d177244d43433f3d97675e8a5e38f466243ffb9f1dbcb74f9379"
+      },
+      "macos": {
+        "mode": "replay",
+        "passed": 2,
+        "checks": 2,
+        "workflows": {
+          "P03": 1,
+          "P04": 1
+        },
+        "receiptSha256": "2eb7783fe6804955c1c176dc977327bffe9f8f06a8435e40cbe3c9b38c8b6b72"
+      },
+      "pages": {
+        "mode": "replay",
+        "passed": 1,
+        "checks": 4,
+        "workflows": {
+          "P01": 4
+        },
+        "receiptSha256": "bd634e48fe7fe27d10b7cb4b6dda448cfa0d394de755d96fe44a988185e9fbc0"
+      },
+      "web": {
+        "mode": "replay",
+        "passed": 40,
+        "checks": 204,
+        "workflows": {
+          "A01": 2,
+          "A02": 5,
+          "A03": 5,
+          "A04": 4,
+          "F01": 5,
+          "F02": 2,
+          "F03": 4,
+          "F04": 5,
+          "F05": 5,
+          "F06": 4,
+          "L01": 6,
+          "L02": 5,
+          "L03": 6,
+          "L04": 51,
+          "L05": 5,
+          "D01": 3,
+          "D02": 4,
+          "D03": 4,
+          "R01": 5,
+          "R02": 6,
+          "R03": 4,
+          "R04": 2,
+          "R05": 4,
+          "R06": 4,
+          "R07": 4,
+          "S01": 5,
+          "S02": 5,
+          "S03": 3,
+          "S04": 1,
+          "S05": 1,
+          "X01": 4,
+          "X02": 3,
+          "X03": 2,
+          "E01": 5,
+          "E02": 8,
+          "E03": 7,
+          "X04": 1,
+          "X07": 1,
+          "X05": 3,
+          "X06": 1
+        },
+        "receiptSha256": "5027faec38d8f40196fb20eb09d88fec915071305ad57890e8ce2cb9baeac4a6"
+      },
+      "windows": {
+        "mode": "replay",
+        "passed": 4,
+        "checks": 21,
+        "workflows": {
+          "W01": 4,
+          "W02": 6,
+          "W03": 3,
+          "W04": 8
+        },
+        "receiptSha256": "41dfad158e4d2a1e47b8d76bb4218d6a25dedfe9856ab771b2bffa0890314fd9"
+      }
+    },
+    "passed": 60,
+    "checks": 267,
+    "summarySha256": "d9dceb057deed13aace8da6d85525cf3d696814fc80567be2d7f5e7993ce4450"
+  },
+  "manual": {
+    "H01": "not-run",
+    "H02": "not-run",
+    "H03": "not-run",
+    "H04": "not-run",
+    "H05": "not-run",
+    "H06": "not-run"
+  },
+  "android": {
+    "api": 35,
+    "abi": "arm64-v8a",
+    "webView": "124.0.6367.219",
+    "gpu": "host",
+    "debugApk": "2ae8a8f4a1d8d88ab318fc45780b211b7ee488369fd1748a4fd12f83c803bdad",
+    "localR8Apk": "2b095ca0ee4a3c89671802edec82eb225790e32db1be1f509cd988c9e3402252",
+    "r8Mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb",
+    "firstInstallScreen": "empty-library",
+    "launches": {
+      "release-home": {
+        "pid": "5868",
+        "state": "COLD",
+        "samples": [
+          {
+            "elapsedMs": 5694,
+            "nodes": 2,
+            "ready": false
+          },
+          {
+            "elapsedMs": 9519,
+            "nodes": 33,
+            "ready": true
+          }
+        ]
+      },
+      "release-resume": {
+        "pid": "5868",
+        "state": "HOT",
+        "samples": [
+          {
+            "elapsedMs": 3788,
+            "nodes": 33,
+            "ready": true
+          }
+        ]
+      },
+      "release-relaunch": {
+        "pid": "6218",
+        "state": "COLD",
+        "samples": [
+          {
+            "elapsedMs": 9598,
+            "nodes": 2,
+            "ready": false
+          },
+          {
+            "elapsedMs": 13371,
+            "nodes": 33,
+            "ready": true
+          }
+        ]
+      }
+    },
+    "exits": [
+      {
+        "suite": "home",
+        "pid": 3261,
+        "task": 11,
+        "exitInfoSha256": "be7b98483829643fe1162ee1a4b36942e389a9140d16cfbecff2f04367160a28",
+        "exit": "EXIT_SELF 0",
+        "lateCrash": false
+      },
+      {
+        "suite": "home",
+        "pid": 3523,
+        "task": 12,
+        "exitInfoSha256": "6be974d8ffca869f601ebd4d90e1329f7d2830ff2ac5ea0bce97334f8d1fdd8d",
+        "exit": "EXIT_SELF 0",
+        "lateCrash": false
+      },
+      {
+        "suite": "release-exit",
+        "pid": 5868,
+        "task": 15,
+        "exitInfoSha256": "12e0e5d4f2460e0ea7acca8f9be360c5f78674245ed411d264f171294e5ddca9",
+        "exit": "EXIT_SELF 0",
+        "lateCrash": false
+      },
+      {
+        "suite": "release-exit",
+        "pid": 6218,
+        "task": 16,
+        "exitInfoSha256": "595224b9c1afe88b445bd8232db439df7dcabcb645bd67853faa0af3547cbf25",
+        "exit": "EXIT_SELF 0",
+        "lateCrash": false
+      }
+    ],
+    "b08": {
+      "tap": "PASS",
+      "strictDown": false,
+      "ime": "hidden",
+      "queryAtEscape": "empty",
+      "strictNonempty": false,
+      "focusFirstTap": false,
+      "composingAtEscape": false,
+      "searchAtEnd": false,
+      "offsets": [
+        0,
+        0,
+        0
+      ],
+      "hits": [
+        true,
+        true,
+        true
+      ],
+      "closedAtDelivery": true,
+      "searchAtFocus": true,
+      "expandedAtFocus": "true",
+      "focusToRemovalMs": 14.5,
+      "removalToDownMs": 22.4,
+      "focusToDownMs": 36.9,
+      "contracted": false,
+      "deliveryLagMs": 16.4,
+      "requestToDeliveryMs": 52,
+      "deliveryToHiddenMs": -31
+    }
+  },
+  "phoneSupplement": {
+    "archive": "1935a4998cb79a67df56162e51c12631d6c680ca28f65c19f08ba2bbc2cb46ff",
+    "apk": "411b8455654ccce0dfb9fa8a2b5faee4d659c675c73071baf8e169ea9799083f",
+    "pid": "4375",
+    "observer": "200596ccc9ad191ddc5f58b62df22e59fa110e63e93523d58c5506f7664f7ace",
+    "rows": [
+      {
+        "trial": "P1",
+        "preKey": "raf",
+        "case": "zh",
+        "sentMs": 0.1248,
+        "focusToRemovalMs": 34.8,
+        "removalToDownMs": 11.0,
+        "deliveryToHiddenMs": 463,
+        "sha256": "49d25b04d39f24886d0dc2d1c894d1da82826d30dacc942d27cb6dbf6fbf8f9c"
+      },
+      {
+        "trial": "P2",
+        "preKey": "plain",
+        "case": "zh",
+        "sentMs": 0.0382,
+        "focusToRemovalMs": 42.2,
+        "removalToDownMs": 5.0,
+        "deliveryToHiddenMs": 466,
+        "sha256": "66b3def3948276bbbfd28a45669603c92b9c678ea3d3294a4884e5ed42e04226"
+      },
+      {
+        "trial": "P3",
+        "preKey": "raf",
+        "case": "latin",
+        "sentMs": 0.0437,
+        "focusToRemovalMs": 43.1,
+        "removalToDownMs": 9.7,
+        "deliveryToHiddenMs": 428,
+        "sha256": "a2168633ec76ff176fd26b4d09ae38352e5b3accae23e07786b9e00e88ca2913"
+      },
+      {
+        "trial": "P4",
+        "preKey": "plain",
+        "case": "latin",
+        "sentMs": 0.0489,
+        "focusToRemovalMs": 37.6,
+        "removalToDownMs": 5.0,
+        "deliveryToHiddenMs": 431,
+        "sha256": "1b61eb43a7443e8c4929f9e63266e23917f79465bbc4af249f09e482e6d5934e"
+      },
+      {
+        "trial": "P5",
+        "preKey": "plain",
+        "case": "zh",
+        "sentMs": 0.0314,
+        "focusToRemovalMs": 33.6,
+        "removalToDownMs": 10.2,
+        "deliveryToHiddenMs": 447,
+        "sha256": "87035d9b2a3e619cc930a7edf682cc68f4dac9a4733addfc07b66f7e5bd83852"
+      },
+      {
+        "trial": "P6",
+        "preKey": "raf",
+        "case": "zh",
+        "sentMs": 0.0442,
+        "focusToRemovalMs": 45.6,
+        "removalToDownMs": 6,
+        "deliveryToHiddenMs": 449,
+        "sha256": "8803bfb72883f0902d96bf885412dfb6bf181073bcf0a4d319d06ee2e8ce2716"
+      },
+      {
+        "trial": "P7",
+        "preKey": "plain",
+        "case": "latin",
+        "sentMs": 0.0368,
+        "focusToRemovalMs": 49.6,
+        "removalToDownMs": 3.9,
+        "deliveryToHiddenMs": 444,
+        "sha256": "50263dbb7e4626767f5241bc8daca88c34c1cf9feed6442df7a94eb8fc77c773"
+      },
+      {
+        "trial": "P8",
+        "preKey": "raf",
+        "case": "latin",
+        "sentMs": 0.028,
+        "focusToRemovalMs": 39.1,
+        "removalToDownMs": 4.6,
+        "deliveryToHiddenMs": 443,
+        "sha256": "2eeb8d3e8ae7105df1d1aee13585e1e99200c763360234dcac75795d506331b8"
+      }
+    ],
+    "model": "2201123C",
+    "api": 35,
+    "webView": "157.0.8103.50",
+    "attempts": 8,
+    "focusBeforeRemoval": 8,
+    "hiding": 8,
+    "contractedAtDown": 0,
+    "hitsOnIntendedParagraph": 0,
+    "strictNonemptyFocusFirst": 0,
+    "otherParagraphSingleHide": 8,
+    "readbackAndZeroScrollDelta": 8,
+    "aimOffsetCssPx": 298.18,
+    "downOffsetCssPx": 0
+  },
+  "pairedEmulatorsSupplement": {
+    "sw124": {
+      "pid": "2390",
+      "task": 8,
+      "webViewSha256": "2f9ce8436a2653a766f9a91c738e8604f780c2ba42ec05f2a62cf8563dcd69d9",
+      "systemBothSha256": "2b6df2c7d000dff13918b36811120d0ae0810bd9ad6a26976ad6da85654129ca",
+      "titleNodes": 1
+    },
+    "hw124": {
+      "pid": "2338",
+      "task": 8,
+      "webViewSha256": "2f9ce8436a2653a766f9a91c738e8604f780c2ba42ec05f2a62cf8563dcd69d9",
+      "systemBothSha256": "ed511acc7973a6515ff2d35c34f8c10863e143638a1bf26600b0547daf53b741",
+      "titleNodes": 1
+    },
+    "vkoff": {
+      "pid": "2355",
+      "task": 8,
+      "webViewSha256": "2f9ce8436a2653a766f9a91c738e8604f780c2ba42ec05f2a62cf8563dcd69d9",
+      "systemBothSha256": "f8585570e970d29426b5a7897b2606944a9779c702b123b53b908b2cc416bda7",
+      "titleNodes": 1
+    },
+    "lvp": {
+      "pid": "2333",
+      "task": 8,
+      "webViewSha256": "2f9ce8436a2653a766f9a91c738e8604f780c2ba42ec05f2a62cf8563dcd69d9",
+      "systemBothSha256": "b6a3d776112bd06df90ffb639a12707c11c3268ee3edcab64cc596facc9b484b",
+      "titleNodes": 1
+    }
+  },
+  "releaseUiMinimum": {
+    "wasm-check": "passed",
+    "app-tests": {
+      "passed": 459,
+      "ignored": 2
+    },
+    "host-contracts": {
+      "passed": 19,
+      "ignored": 0
+    },
+    "web-tests": {
+      "passed": 104,
+      "ignored": 0
+    }
+  },
+  "zip": {
+    "name": "RSS-Reader-ce7818ea-matrix-20261220.zip",
+    "sha256": "943fb9b52f30c5f43ddd5c607f5afb85fc83bc51cb705c62c9dd157c6fa3f6bf",
+    "entries": 175,
+    "bytes": 9840756,
+    "manifest": "2d6bc1fe4cdf55f706bfc429b5309c3d36502d2a6fe1d9b1e6c097af8e5d7ea4"
+  },
+  "remote": {
+    "pr": {
+      "baseRefOid": "9cb28cc3e192769e950a8b9516ff87fe902bd7ec",
+      "headRefOid": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+      "isDraft": true,
+      "mergeStateStatus": "CLEAN",
+      "mergeable": "MERGEABLE",
+      "mergedAt": null,
+      "number": 85,
+      "state": "OPEN"
+    },
+    "mergeCandidate": "7c2dc3498ca41c8043ca9bcf7e69b0529253cd9d",
+    "prCi": {
+      "conclusion": "success",
+      "headSha": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+      "status": "completed",
+      "success": 19,
+      "totalJobs": 19
+    },
+    "prPages": {
+      "conclusion": "success",
+      "headSha": "e605263ef1a8f17f1ee10b7fb02551263d3d4cc7",
+      "status": "completed"
+    },
+    "latestRelease": {
+      "isDraft": false,
+      "isPrerelease": false,
+      "publishedAt": "2026-11-13T13:56:48Z",
+      "tagName": "v0.2.4",
+      "url": "https://github.com/Develata/RSS-Reader/releases/tag/v0.2.4"
+    },
+    "workspaceVersionCounts": {
+      "0.2.4": 8
+    }
+  }
+}

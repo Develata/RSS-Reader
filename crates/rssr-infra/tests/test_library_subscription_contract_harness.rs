@@ -180,7 +180,11 @@ async fn subscription_contract_remove_purges_entries_soft_deletes_feed_and_clear
 
     fixture
         .workflow
-        .remove_subscription(RemoveSubscriptionInput { feed_id: feed.id, purge_entries: true })
+        .remove_subscription(RemoveSubscriptionInput {
+            expected: None,
+            feed_id: feed.id,
+            purge_entries: true,
+        })
         .await
         .expect("remove subscription");
 
@@ -230,6 +234,7 @@ async fn subscription_contract_remove_preserves_other_last_opened_feed() {
     fixture
         .workflow
         .remove_subscription(RemoveSubscriptionInput {
+            expected: None,
             feed_id: removed_feed.id,
             purge_entries: false,
         })

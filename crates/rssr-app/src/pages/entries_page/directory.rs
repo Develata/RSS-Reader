@@ -12,7 +12,6 @@ use rssr_presentation::directory::{JumpPage, JumpProgress};
 mod transport;
 mod view;
 mod virtual_articles;
-mod window;
 pub(super) use view::DirectoryRail;
 
 // Project the Rust transitions once. A committed DOM page must be observed even
@@ -33,7 +32,14 @@ fn adapter_script() -> String {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct DirectoryStore(pub(super) Signal<DirectoryState>);
+struct DirectoryStore(Signal<DirectoryState>);
+
+pub(super) fn use_directory_store(state: Signal<DirectoryState>) {
+    use_context_provider(|| DirectoryStore(state));
+    // A viewport change can move the rail into a modal. Keep measured article heights
+    // with the page so reopening restores the same logical row.
+    use_context_provider(virtual_articles::Cache::default);
+}
 
 #[component]
 pub(super) fn DirectoryBridge(
@@ -97,12 +103,10 @@ mod tests {
     #[test]
     fn reset_identity_ignores_feed_summary_but_tracks_page_and_directory_structure() {
         use crate::pages::entries_page::{
-            groups::EntryGroupNavItem, presenter::EntriesPresenterInput, state::EntriesPageState,
+            groups::EntryGroupNavItem, presenter::from_state, state::EntriesPageState,
         };
-        let presenter = EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(
-            &EntriesPageState::new(),
-            None,
-        ));
+        let presenter =
+            EntriesPagePresenter::from_input(&from_state(&EntriesPageState::new(), None));
         let identity = |presenter: &EntriesPagePresenter| {
             DirectoryModel::new(Arc::clone(&presenter.directory_page), Arc::default())
                 .reset_identity("all".into())
@@ -125,13 +129,9 @@ mod tests {
     }
 
     fn article_model(page_size: usize) -> DirectoryModel {
-        use crate::pages::entries_page::{
-            presenter::EntriesPresenterInput, state::EntriesPageState,
-        };
-        let mut presenter = EntriesPagePresenter::from_input(&EntriesPresenterInput::from_state(
-            &EntriesPageState::new(),
-            None,
-        ));
+        use crate::pages::entries_page::{presenter::from_state, state::EntriesPageState};
+        let mut presenter =
+            EntriesPagePresenter::from_input(&from_state(&EntriesPageState::new(), None));
         Arc::make_mut(&mut presenter.directory_page).page_size = page_size;
         let entries = (1..=5)
             .map(|id| {

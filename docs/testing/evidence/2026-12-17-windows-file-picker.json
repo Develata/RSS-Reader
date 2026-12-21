@@ -1,0 +1,316 @@
+{
+  "date": "2026-12-17",
+  "localOnly": true,
+  "platform": "windows",
+  "source": "6cf33d4d77effdc9ffc282608dcce91fe6a049d7",
+  "environment": {
+    "windows": "11 26300.10251 x64",
+    "rust": "1.99.1 MSVC",
+    "node": "22.24.0",
+    "playwright": "1.64.1",
+    "python": "3.15.3",
+    "debugAssertions": true,
+    "exeSha256": "ce734b85b2fa7b47be0408fbb8535457de59e79e68c5056e8870008244fa046a",
+    "fixtureSha256": "cbf678ace38bdeef1d30257660fa295a8adc5c38aaeb5022e406a40608a4c56d"
+  },
+  "windowsRawZipSha256": "5b1487d109018dc2977ed8314f80b446538a1ca69fd6e8b3f50e32684597ce6a",
+  "windowsFullZipSha256": "dcd5c4ad7835b31c00f26d94bb73e20a261e1933f5643af7f76e10724e7769cf",
+  "windowsFullZipLocation": "Windows host only",
+  "macReplayZip": {
+    "name": "RSS-Reader-Windows-input-6cf33d4d.zip",
+    "sha256": "ac1927b57ff6070c7970a11e50cacd7f5ebb7bb1351de6f401e08cfae65ae9e8"
+  },
+  "gradeComparison": "Windows host and Windows regrade identical. Mac matched after CRLF to LF.",
+  "selectedRuns": [
+    {
+      "attempt": "files-01",
+      "windowsGradeSha256": "055bdeab6fefea3cd804cb45c5984dc5b843f2267f2cb23a5b53b1f3f1e22be0",
+      "macGradeSha256": "5cd24174b7979081cfe2c6b0ba44b20d435bfaf48a5bfd5dbddcf58222fec560",
+      "exits": {
+        "regrade": 1,
+        "host": 1
+      },
+      "rows": {
+        "W01": "missing",
+        "W02": "missing",
+        "W03": "passed",
+        "W04": "missing"
+      },
+      "passedChecks": {
+        "W03": 3
+      },
+      "files": {
+        "status": "passed",
+        "pid": 11088,
+        "webviewPid": 24208,
+        "version": "159.0.4402.55",
+        "acceptanceSha256": "3d461f28f291fa907696870b616d0483098da78bdc46a3ad0922aed34b4e0c1b",
+        "logSha256": "a161d665630858976fe43525255942b8df95812d27a52de1b9192b68fd3ee019",
+        "widths": [
+          1280
+        ],
+        "sqlite": {
+          "unchanged": false,
+          "onlyFixtureCss": true,
+          "fixtureCssSha256": "6938850d599a712966704e4aadb166129cff71a049d2e155b1b105be170ff550"
+        },
+        "checks": [
+          "cancel-keeps-draft-and-library",
+          "select-preview-save-reopen",
+          "departure-discards-only-unsaved-draft"
+        ],
+        "dialogs": [
+          {
+            "pid": 11088,
+            "closed": true,
+            "dialog": "打开",
+            "action": "cancel"
+          },
+          {
+            "path": "C:\\rssr-6cf33d4d\\target\\files-01\\processes\\files\\RSS Reader 中文 + (sample).css",
+            "dialog": "打开",
+            "fieldClass": "Edit",
+            "closed": true,
+            "pid": 11088,
+            "inputLanguage": "0809",
+            "action": "select",
+            "controlId": 1148
+          }
+        ],
+        "filePath": "C:\\rssr-6cf33d4d\\target\\files-01\\processes\\files\\RSS Reader 中文 + (sample).css",
+        "foregroundReadings": [
+          "0809",
+          "0809"
+        ],
+        "screenshotCountForRun": 6
+      }
+    },
+    {
+      "attempt": "full-01",
+      "windowsGradeSha256": "f9b493f20c0a5da86452a901a0aecc659c909d09075b043b9506739c05a59c53",
+      "macGradeSha256": "277d6f6aff974935c63e1dab3dc4ee474bf61d822f91078d21d902c3e2513976",
+      "exits": {
+        "regrade": 0,
+        "host": 0
+      },
+      "rows": {
+        "W01": "passed",
+        "W02": "passed",
+        "W03": "passed",
+        "W04": "passed"
+      },
+      "passedChecks": {
+        "W01": 4,
+        "W02": 6,
+        "W03": 3,
+        "W04": 8
+      },
+      "back": {
+        "status": "passed",
+        "pid": 5692,
+        "webviewPid": 13560,
+        "version": "159.0.4402.55",
+        "acceptanceSha256": "5ad8863123485ac1080f074683c7e8cd5dabd1e3a5de0dca64a97f89e28fb922",
+        "logSha256": "a66e32b8ad1fa4203e8c89ce106ea129e3f8db0b4b2d372875aa7d63fb0fa122",
+        "widths": [
+          1280,
+          390
+        ],
+        "1280": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "390": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "files": {
+        "status": "passed",
+        "pid": 22572,
+        "webviewPid": 18820,
+        "version": "159.0.4402.55",
+        "acceptanceSha256": "b7022ce7da248bb872cb7e4f337834e961777771478e536d0749eaf9b09d4d53",
+        "logSha256": "deefb9246973380f76f822930a95b58b8e5681871162d19b5fb7e49dddff3ce2",
+        "widths": [
+          1280
+        ],
+        "sqlite": {
+          "unchanged": false,
+          "onlyFixtureCss": true,
+          "fixtureCssSha256": "6938850d599a712966704e4aadb166129cff71a049d2e155b1b105be170ff550"
+        },
+        "checks": [
+          "cancel-keeps-draft-and-library",
+          "select-preview-save-reopen",
+          "departure-discards-only-unsaved-draft"
+        ],
+        "dialogs": [
+          {
+            "pid": 22572,
+            "closed": true,
+            "dialog": "打开",
+            "action": "cancel"
+          },
+          {
+            "path": "C:\\rssr-6cf33d4d\\target\\full-01\\processes\\files\\RSS Reader 中文 + (sample).css",
+            "dialog": "打开",
+            "fieldClass": "Edit",
+            "closed": true,
+            "pid": 22572,
+            "inputLanguage": "0804",
+            "action": "select",
+            "controlId": 1148
+          }
+        ],
+        "filePath": "C:\\rssr-6cf33d4d\\target\\full-01\\processes\\files\\RSS Reader 中文 + (sample).css",
+        "foregroundReadings": [
+          "0809",
+          "0809",
+          "0804"
+        ],
+        "inputLanguageRequest": {
+          "t": 77.035,
+          "pid": 22572,
+          "hwnd": 2295778,
+          "tid": 9712,
+          "verifiedFilenameChild": 983458,
+          "request": "0804",
+          "posted": true
+        },
+        "screenshotCountForRun": 28
+      },
+      "reader": {
+        "status": "passed",
+        "pid": 30224,
+        "webviewPid": 22176,
+        "version": "159.0.4402.55",
+        "acceptanceSha256": "42455fe0230f824467c9033aec5c590cb9ba76dceca89c4ea3810a2490048284",
+        "logSha256": "36b2abaf6c177c4e8f01b4f41321f87238faa52b46bad475a21d6ee5d34da27f",
+        "widths": [
+          1280,
+          390
+        ],
+        "scopeWarnings": 0,
+        "refreshWarnings": 6,
+        "1280": {
+          "maxReturnDeltaPx": 0.0,
+          "barsDeltaPx": 0.0,
+          "composingKeys": [
+            "ArrowLeft",
+            "ArrowRight",
+            "j",
+            "k",
+            "m",
+            "f"
+          ],
+          "resourcesAfterClose": 0
+        },
+        "390": {
+          "maxReturnDeltaPx": 0.0,
+          "barsDeltaPx": 0.0,
+          "composingKeys": [
+            "ArrowLeft",
+            "ArrowRight",
+            "j",
+            "k",
+            "m",
+            "f"
+          ],
+          "resourcesAfterClose": 0
+        }
+      }
+    }
+  ],
+  "previousDriver": {
+    "source": "63b104b5c7352601651053985d0770842b698353",
+    "rawZipSha256": "01f97fba0ef9a85ccc67718d9ada1bf03704b5cf6618bbb939da4c43ecc4de1f",
+    "windowsFullZipSha256": "739fd2bf01895d432d8310f6660bae7b6f52f1908961b52243dee3dece0f3e30",
+    "priorForegroundFailures": "2026-12-16-windows-reader-input.json",
+    "unlockedAttempts": [
+      {
+        "attempt": "files-03",
+        "pid": 31084,
+        "language": "0804",
+        "acceptanceSha256": "ad494d136f5157d857f8cb9702d18c6ced7e2c0084d4427c3880994fefdcba98",
+        "windowsGradeSha256": "f56cf14fb0d46037798a484bb92c9c9855b32dbc9131ff5c20d9bf239d3abd1f",
+        "macGradeSha256": "30b82372d7a8290d72221671753cb0b7f7cd986347f64a55682cd6f47cf68b8e",
+        "suiteStatus": "failed",
+        "W03": "missing",
+        "failedBeforeWrite": "Expected the focused file name edit in the candidate dialog",
+        "completed": [
+          "cancel-keeps-draft-and-library"
+        ],
+        "sqliteUnchanged": true,
+        "focusedControlClasses": [
+          "Edit",
+          "Edit"
+        ],
+        "uiaType": "ControlType.Pane",
+        "valuePattern": false
+      },
+      {
+        "attempt": "files-04",
+        "pid": 29692,
+        "language": "0804",
+        "acceptanceSha256": "67f0892068fdd303d02a4c540361ddd66030a7ccfdfeb66a58c171885a84d264",
+        "windowsGradeSha256": "d769fbaaa4feb13cc55d4775884cfd980a7e688fcec805124235ba7e19198576",
+        "macGradeSha256": "1233fac7f23e4bd21fcecbea32289ed50d205ac7c9343a308004273f4635a269",
+        "suiteStatus": "failed",
+        "W03": "missing",
+        "failedBeforeWrite": "Expected the focused file name edit in the candidate dialog",
+        "completed": [
+          "cancel-keeps-draft-and-library"
+        ],
+        "sqliteUnchanged": true,
+        "focusedControlClasses": [
+          "Edit",
+          "ComboBoxEx32"
+        ],
+        "uiaType": "ControlType.Pane",
+        "valuePattern": false
+      },
+      {
+        "attempt": "files-05",
+        "pid": 4324,
+        "language": "0809",
+        "acceptanceSha256": "51df31b0e43aabee28a4f6e3f45d6910ed35463fc248fe0974104261f78050e9",
+        "windowsGradeSha256": "c3b5a3d1e628474246a96fce3f43407d13993e935ba33c7dcc689b9e63861ce4",
+        "macGradeSha256": "1b241eb55a745068a52e2c7445c368e96d9d676b8d4a830d307ba3d010297a52",
+        "suiteStatus": "failed",
+        "W03": "missing",
+        "failedBeforeWrite": "Expected the focused file name edit in the candidate dialog",
+        "completed": [
+          "cancel-keeps-draft-and-library"
+        ],
+        "sqliteUnchanged": true,
+        "focusedControlClasses": [
+          "Edit"
+        ],
+        "uiaType": "ControlType.Pane",
+        "valuePattern": false
+      }
+    ]
+  },
+  "checks": {
+    "matrixTests": 34,
+    "summaryTests": 4,
+    "mockPickerCases": 18,
+    "receiptCounterexamples": 7
+  },
+  "limits": [
+    "One extra page sample ended with its test host. Required checks and independent SQLite reads succeeded.",
+    "Both languages were observed at selection. The cancel dialogs used 0809.",
+    "Fixture feed refresh warnings retained. Online refresh not tested."
+  ],
+  "manual": {
+    "H01": "not run",
+    "H02": "not run",
+    "H03": "not run",
+    "H04": "not run",
+    "H05": "not run",
+    "H06": "not run"
+  }
+}

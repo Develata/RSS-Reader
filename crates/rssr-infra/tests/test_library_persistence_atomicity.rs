@@ -85,7 +85,15 @@ async fn activation_port_captures_generation_and_rejects_active_duplicate() {
         .expect_err("active duplicate must be rejected under the activation lock");
     assert!(duplicate.to_string().contains("已订阅"));
 
-    library.mutations.remove_subscription(first.feed.id, false).await.unwrap();
+    library
+        .mutations
+        .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            feed_id: first.feed.id,
+            purge_entries: false,
+            expected: None,
+        })
+        .await
+        .unwrap();
     let reactivated = library.mutations.activate_subscription(subscription).await.unwrap();
     assert_eq!(reactivated.feed.id, first.feed.id);
     assert_eq!(reactivated.generation, 1);
@@ -99,7 +107,15 @@ async fn active_subscription_lookup_normalizes_url_and_ignores_tombstones() {
     let equivalent = Url::parse("https://example.com:443/feed.xml#fragment").unwrap();
 
     assert!(library.feeds.has_active_subscription_url(&equivalent).await.unwrap());
-    library.mutations.remove_subscription(feed.id, false).await.unwrap();
+    library
+        .mutations
+        .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            feed_id: feed.id,
+            purge_entries: false,
+            expected: None,
+        })
+        .await
+        .unwrap();
     assert!(!library.feeds.has_active_subscription_url(&equivalent).await.unwrap());
 }
 
@@ -123,7 +139,15 @@ async fn index_delete_failure_rolls_back_tombstone_and_entries() {
         )
         .await;
 
-    library.mutations.remove_subscription(feed.id, true).await.expect_err("forced failure");
+    library
+        .mutations
+        .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            feed_id: feed.id,
+            purge_entries: true,
+            expected: None,
+        })
+        .await
+        .expect_err("forced failure");
 
     assert!(library.feeds.get_feed(feed.id).await.unwrap().is_some());
     assert_eq!(entry_count(&library).await, 1);
@@ -151,7 +175,15 @@ async fn content_cleanup_failure_does_not_expose_half_deleted_subscription() {
         )
         .await;
 
-    library.mutations.remove_subscription(feed.id, true).await.expect_err("forced failure");
+    library
+        .mutations
+        .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            feed_id: feed.id,
+            purge_entries: true,
+            expected: None,
+        })
+        .await
+        .expect_err("forced failure");
 
     assert!(library.feeds.get_feed(feed.id).await.unwrap().is_some(), "still subscribed");
     assert_eq!(entry_count(&library).await, 1);
@@ -159,7 +191,15 @@ async fn content_cleanup_failure_does_not_expose_half_deleted_subscription() {
     assert_eq!(orphan_body_count(&library).await, 0);
 
     library.exec("DROP TRIGGER fail_content_delete").await;
-    library.mutations.remove_subscription(feed.id, true).await.unwrap();
+    library
+        .mutations
+        .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            feed_id: feed.id,
+            purge_entries: true,
+            expected: None,
+        })
+        .await
+        .unwrap();
     assert!(library.feeds.get_feed(feed.id).await.unwrap().is_none());
     assert_eq!(entry_count(&library).await, 0);
     assert_eq!(body_count(&library).await, 0, "the retried removal purges every body");
@@ -176,7 +216,15 @@ async fn reactivation_after_purge_starts_without_old_entries_or_bodies() {
     library.seed(feed.id, vec![entry("one")]).await;
     let stale_target = library.refresh.begin_refresh(feed.id, None).await.unwrap().unwrap();
 
-    library.mutations.remove_subscription(feed.id, true).await.unwrap();
+    library
+        .mutations
+        .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            feed_id: feed.id,
+            purge_entries: true,
+            expected: None,
+        })
+        .await
+        .unwrap();
     assert_eq!(orphan_body_count(&library).await, 0);
 
     let reactivated = library
@@ -206,7 +254,15 @@ async fn orphan_cleanup_preserves_non_purge_deleted_feed_content() {
     let feed = add_feed(&library, "https://example.com/keep-content.xml").await;
     library.seed(feed.id, vec![entry("one")]).await;
 
-    library.mutations.remove_subscription(feed.id, false).await.unwrap();
+    library
+        .mutations
+        .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            feed_id: feed.id,
+            purge_entries: false,
+            expected: None,
+        })
+        .await
+        .unwrap();
 
     assert_eq!(entry_count(&library).await, 1);
     assert_eq!(body_count(&library).await, 1);
@@ -362,7 +418,15 @@ async fn deleted_feed_rejects_late_metadata_update() {
     let library = Library::memory().await;
     let feed = add_feed(&library, "https://example.com/metadata-race.xml").await;
     let target = library.refresh.begin_refresh(feed.id, None).await.unwrap().unwrap();
-    library.mutations.remove_subscription(feed.id, false).await.unwrap();
+    library
+        .mutations
+        .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            feed_id: feed.id,
+            purge_entries: false,
+            expected: None,
+        })
+        .await
+        .unwrap();
 
     let error = library
         .refresh
@@ -403,7 +467,15 @@ async fn deleted_feed_rejects_late_index_upsert() {
     let library = Library::memory().await;
     let feed = add_feed(&library, "https://example.com/race.xml").await;
     let target = library.refresh.begin_refresh(feed.id, None).await.unwrap().unwrap();
-    library.mutations.remove_subscription(feed.id, true).await.unwrap();
+    library
+        .mutations
+        .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            feed_id: feed.id,
+            purge_entries: true,
+            expected: None,
+        })
+        .await
+        .unwrap();
 
     let error = library
         .refresh
@@ -438,7 +510,11 @@ async fn unreadable_app_state_does_not_block_subscription_removal() {
 
     library
         .mutations
-        .remove_subscription(feed.id, true)
+        .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            feed_id: feed.id,
+            purge_entries: true,
+            expected: None,
+        })
         .await
         .expect("removing a subscription must not depend on parsing the app state");
     assert!(library.feeds.get_feed(feed.id).await.expect("get feed").is_none());
@@ -454,7 +530,14 @@ async fn an_app_state_read_failure_rolls_the_removal_back() {
     library.seed(feed.id, vec![entry("kept")]).await;
     library.exec("ALTER TABLE app_settings RENAME TO app_settings_unavailable").await;
 
-    let removed = library.mutations.remove_subscription(feed.id, true).await;
+    let removed = library
+        .mutations
+        .remove_subscription(rssr_application::RemoveSubscriptionInput {
+            feed_id: feed.id,
+            purge_entries: true,
+            expected: None,
+        })
+        .await;
     assert!(removed.is_err(), "a storage failure is not an unreadable document");
     library.exec("ALTER TABLE app_settings_unavailable RENAME TO app_settings").await;
     assert!(library.feeds.get_feed(feed.id).await.unwrap().is_some());

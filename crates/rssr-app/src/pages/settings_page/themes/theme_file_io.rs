@@ -1,15 +1,17 @@
-#[cfg(not(target_arch = "wasm32"))]
-pub(super) async fn pick_css_file_contents() -> anyhow::Result<Option<String>> {
-    #[cfg(target_os = "android")]
-    {
-        super::theme_android_import::pick_css_bytes().await?.map(decode_css_file).transpose()
-    }
+use rssr_presentation::theme::{BomPolicy, decode_css_file};
 
-    #[cfg(not(target_os = "android"))]
-    {
-        let file = rfd::AsyncFileDialog::new().add_filter("CSS", &["css"]).pick_file().await;
-        read_css_file_selection(file).await
-    }
+#[cfg(target_os = "android")]
+pub(super) fn pick_css_file_contents(
+    slot: super::theme_android_import::ImportWait<'static>,
+) -> impl Future<Output = anyhow::Result<Option<String>>> {
+    let pending = super::theme_android_import::pick_css_bytes(slot);
+    async move { pending.await?.map(decode_native_css).transpose() }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+pub(super) async fn pick_css_file_contents() -> anyhow::Result<Option<String>> {
+    let file = rfd::AsyncFileDialog::new().add_filter("CSS", &["css"]).pick_file().await;
+    read_css_file_selection(file).await
 }
 
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -17,11 +19,12 @@ async fn read_css_file_selection(file: Option<rfd::FileHandle>) -> anyhow::Resul
     let Some(file) = file else { return Ok(None) };
     // rfd::FileHandle::read panics on I/O errors; the page needs a recoverable failure.
     let bytes = tokio::fs::read(file.path()).await?;
-    decode_css_file(bytes).map(Some)
+    decode_native_css(bytes).map(Some)
 }
 
-fn decode_css_file(bytes: Vec<u8>) -> anyhow::Result<String> {
-    String::from_utf8(bytes).map_err(|err| anyhow::anyhow!("CSS 文件不是有效 UTF-8：{err}"))
+#[cfg(not(target_arch = "wasm32"))]
+fn decode_native_css(bytes: Vec<u8>) -> anyhow::Result<String> {
+    decode_css_file(bytes, BomPolicy::Preserve).map_err(anyhow::Error::msg)
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -35,12 +38,7 @@ pub(super) async fn read_css_file_in_browser(
     // The existing gloo reader reports error events and aborts when the page task is dropped.
     // Read bytes first so malformed UTF-8 cannot silently become replacement characters.
     let bytes = gloo_file::futures::read_as_bytes(&gloo_file::Blob::from(file.clone())).await?;
-    let mut raw = decode_css_file(bytes)?;
-    // Preserve FileReader::readAsText's handling of the optional UTF-8 BOM on Web.
-    if raw.starts_with('\u{feff}') {
-        raw.drain(..3);
-    }
-    Ok(raw)
+    decode_css_file(bytes, BomPolicy::StripOne).map_err(anyhow::Error::msg)
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -135,20 +133,24 @@ mod tests {
     use super::*;
     use std::{
         path::PathBuf,
-        time::{SystemTime, UNIX_EPOCH},
+        sync::atomic::{AtomicUsize, Ordering},
     };
 
     struct Fixture(PathBuf);
 
     impl Fixture {
         fn new() -> Self {
-            let dir = std::env::temp_dir().join(format!(
-                "rssr-theme-file-{}-{}",
-                std::process::id(),
-                SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
-            ));
-            std::fs::create_dir(&dir).unwrap();
-            Self(dir)
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            loop {
+                let id = NEXT.fetch_add(1, Ordering::Relaxed);
+                let dir = std::env::temp_dir()
+                    .join(format!("rssr-theme-file-{}-{id}", std::process::id()));
+                match std::fs::create_dir(&dir) {
+                    Ok(()) => return Self(dir),
+                    Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => panic!("create theme file fixture: {error}"),
+                }
+            }
         }
 
         fn file(&self) -> PathBuf {

@@ -1,7 +1,8 @@
 // Host measurements/input only. Rust chooses variable-height ranges and targets.
 const root = document.getElementById(windowId);
 const rail = root?.closest('[data-directory-consumer="rail"]');
-if (!root || !rail) return;
+// No DOM work. Keep the native query open for the owning scope’s stop message.
+if (!root || !rail) return dioxus.recv();
 const heading = rail.querySelector('.directory-heading-row');
 function viewport() {
     const r = rail.getBoundingClientRect(), edge = r.top + rail.clientTop;
@@ -125,12 +126,12 @@ root.__rssrVirtualWindow = {
 root.dispatchEvent(new Event('rssr:directory-window-commit', {bubbles: true}));
 schedule();
 try {
-    while (!disposed) {
+    while (true) {
         const command = await dioxus.recv();
         // recv can resume after a filter/page change retired this DOM window.
         // Check ownership again before applying any old geometry or focus.
-        if (!current()) { cleanup(); break; }
         if (!command) { cleanup(); break; }
+        if (!current()) { cleanup(); continue; }
         if (command.rejected) {
             inFlight?.resolve?.(false); inFlight = null; reply = null; signature = ''; sendNext(); continue;
         }

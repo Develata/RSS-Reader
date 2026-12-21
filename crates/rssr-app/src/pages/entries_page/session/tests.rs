@@ -1,3 +1,4 @@
+use super::super::intent;
 use super::*;
 use crate::ui::UiIntent;
 use rssr_domain::{
@@ -338,7 +339,7 @@ async fn pending_preferences_survive_unmount_and_precede_later_workspace_writes(
         EntriesWorkspaceState { starred_filter: StarredFilter::StarredOnly, ..first.clone() };
     choose(&mut dom, session, &first);
     dom.in_scope(ScopeId::APP, || {
-        session.dispatch(EntriesPageIntent::set_starred_filter(final_choice.starred_filter))
+        session.dispatch(intent::set_starred_filter(final_choice.starred_filter))
     });
     for _ in 0..100 {
         let _ =
@@ -519,7 +520,7 @@ fn query_cannot_restore_flags_or_rows_from_before_a_completed_write() {
             );
             session.dispatch(EntriesPageIntent::PreferencesLoaded);
             if unread_only {
-                session.dispatch(EntriesPageIntent::set_read_filter(ReadFilter::UnreadOnly));
+                session.dispatch(intent::set_read_filter(ReadFilter::UnreadOnly));
             }
             for intent in loaded(1).into_iter().filter_map(UiIntent::into_entries_page_intent) {
                 session.dispatch(intent);
@@ -654,7 +655,7 @@ fn a_write_during_a_query_supersedes_it_even_when_the_entry_newly_matches() {
     });
     dom.render_immediate_to_vec();
     dom.in_scope(ScopeId::APP, || {
-        session.dispatch(EntriesPageIntent::set_starred_filter(StarredFilter::StarredOnly));
+        session.dispatch(intent::set_starred_filter(StarredFilter::StarredOnly));
         session.spawn_entries_query(async { stale_receiver.await.expect("stale result") });
         session.dispatch(EntriesPageIntent::PatchEntryFlags {
             entry_id: 1,
@@ -757,6 +758,7 @@ fn first_query_waits_for_all_preferences_and_source_mapping() {
             ..EntriesWorkspaceState::default()
         }),
         EntriesPageIntent::SetFeeds(vec![FeedSummary {
+            revision: rssr_domain::FeedRevision("fixture".into()),
             id: 7,
             title: "Selected source".into(),
             url: "https://example.com/selected".into(),
@@ -853,6 +855,7 @@ fn bootstrap_loaded(feed_id: i64, page_size: u32) -> Vec<UiIntent> {
             ..EntriesWorkspaceState::default()
         }),
         EntriesPageIntent::SetFeeds(vec![FeedSummary {
+            revision: rssr_domain::FeedRevision("fixture".into()),
             id: feed_id,
             title: format!("Source {feed_id}"),
             url,
@@ -1021,7 +1024,7 @@ async fn only_preferences_the_user_changed_are_saved() {
         session
     });
     let save = |workspace: &EntriesWorkspaceState| {
-        session.dispatch(EntriesPageIntent::set_read_filter(workspace.read_filter))
+        session.dispatch(intent::set_read_filter(workspace.read_filter))
     };
     dom.in_scope(ScopeId::APP, || {
         session.dispatch(EntriesPageIntent::PreferencesReread {
@@ -1077,7 +1080,7 @@ async fn a_reread_issued_before_a_save_landed_does_not_undo_it() {
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
         // A focus: the re-read reads the store before the save below.
         session.spawn_bootstrap(|_| async { receiver.await.expect("the early re-read") });
-        session.dispatch(EntriesPageIntent::set_read_filter(ReadFilter::UnreadOnly));
+        session.dispatch(intent::set_read_filter(ReadFilter::UnreadOnly));
         session
     });
     for _ in 0..100 {
@@ -1133,7 +1136,7 @@ async fn a_choice_made_during_a_save_is_saved_after_it() {
     });
     let save = |workspace: &EntriesWorkspaceState| {
         dom.in_scope(ScopeId::APP, || {
-            session.dispatch(EntriesPageIntent::set_read_filter(workspace.read_filter))
+            session.dispatch(intent::set_read_filter(workspace.read_filter))
         })
     };
     save(&second);
@@ -1196,9 +1199,7 @@ fn page_with_preferences(
 
 /// Choose the fixture's read filter through the same intent as the toolbar.
 fn choose(dom: &mut VirtualDom, session: EntriesPageSession, workspace: &EntriesWorkspaceState) {
-    dom.in_scope(ScopeId::APP, || {
-        session.dispatch(EntriesPageIntent::set_read_filter(workspace.read_filter))
-    })
+    dom.in_scope(ScopeId::APP, || session.dispatch(intent::set_read_filter(workspace.read_filter)))
 }
 
 async fn until_saves_end(

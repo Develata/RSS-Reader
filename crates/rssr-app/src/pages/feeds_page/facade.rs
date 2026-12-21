@@ -1,11 +1,15 @@
 use rssr_domain::FeedSummary;
+use rssr_presentation::subscriptions::exchange::{Confirmation, Format};
+use rssr_presentation::subscriptions::{FeedEditState, RefreshSummary, labels::RowLabels};
+use std::rc::Rc;
 
 use super::{session::FeedsPageSession, state::FeedsPageState};
 
 #[derive(Clone, PartialEq)]
 pub(crate) struct FeedsPageFacade {
     session: FeedsPageSession,
-    snapshot: FeedsPageState,
+    // Every row and callback of this render shares the same immutable snapshot.
+    snapshot: Rc<FeedsPageState>,
 }
 
 impl FeedsPageFacade {
@@ -15,17 +19,8 @@ impl FeedsPageFacade {
     pub(crate) fn edit_open(&self) -> bool {
         self.snapshot.edit.feed_id().is_some()
     }
-    pub(crate) fn edit_details(&self) -> Option<&rssr_domain::FeedEditDetails> {
-        self.snapshot.edit.details()
-    }
-    pub(crate) fn edit_busy(&self) -> bool {
-        self.snapshot.edit.is_busy()
-    }
-    pub(crate) fn edit_saving(&self) -> bool {
-        self.snapshot.edit.is_saving()
-    }
-    pub(crate) fn edit_error(&self) -> Option<&str> {
-        self.snapshot.edit.error()
+    pub(super) fn editor(&self) -> &FeedEditState {
+        &self.snapshot.edit
     }
     pub(crate) fn edit_close(&self) {
         self.session.dispatch_intent(super::intent::FeedsPageIntent::EditClosed);
@@ -49,15 +44,11 @@ impl FeedsPageFacade {
         self.snapshot.archived_count
     }
     pub(crate) fn new(session: FeedsPageSession, snapshot: FeedsPageState) -> Self {
-        Self { session, snapshot }
+        Self { session, snapshot: Rc::new(snapshot) }
     }
 
     pub(super) fn feed_candidates(&self) -> &[rssr_application::FeedDiscoveryCandidate] {
-        self.snapshot
-            .feed_candidates
-            .as_ref()
-            .map(|(_, candidates)| candidates.as_slice())
-            .unwrap_or(&[])
+        self.snapshot.discovery.candidates()
     }
     pub(super) fn select_feed_candidate(&self, index: usize) {
         self.session.dispatch_intent(super::intent::FeedsPageIntent::SelectFeedCandidate(index));
@@ -66,11 +57,11 @@ impl FeedsPageFacade {
         self.session.dispatch_intent(super::intent::FeedsPageIntent::CancelFeedCandidates);
     }
     pub(crate) fn feed_url(&self) -> &str {
-        &self.snapshot.feed_url
+        self.snapshot.discovery.draft()
     }
 
     pub(crate) fn is_adding_feed(&self) -> bool {
-        self.snapshot.adding_feed_url.is_some()
+        self.snapshot.discovery.pending_token().is_some()
     }
 
     pub(crate) fn is_refreshing(&self) -> bool {
@@ -82,7 +73,7 @@ impl FeedsPageFacade {
     }
 
     pub(crate) fn config_text(&self) -> &str {
-        &self.snapshot.config_text
+        self.snapshot.exchange.text(Format::Config)
     }
 
     pub(crate) fn set_config_text(&self, value: String) {
@@ -90,43 +81,56 @@ impl FeedsPageFacade {
     }
 
     pub(crate) fn opml_text(&self) -> &str {
-        &self.snapshot.opml_text
+        self.snapshot.exchange.text(Format::Opml)
     }
 
     pub(crate) fn set_opml_text(&self, value: String) {
         self.session.set_opml_text(value);
     }
 
-    pub(crate) fn is_config_import_pending(&self) -> bool {
-        self.snapshot.pending_config_import
+    pub(crate) fn is_confirming_config_import(&self) -> bool {
+        self.snapshot.exchange.confirmation() == Some(Confirmation::ImportConfig)
+    }
+
+    pub(crate) fn is_importing(&self, format: Format) -> bool {
+        self.snapshot.exchange.importing(format)
+    }
+    pub(crate) fn is_exporting(&self, format: Format) -> bool {
+        self.snapshot.exchange.exporting(format)
     }
 
     pub(crate) fn config_import_button_variant(&self) -> &'static str {
-        if self.is_config_import_pending() { "danger" } else { "secondary" }
+        if self.is_confirming_config_import() { "danger" } else { "secondary" }
     }
 
     pub(crate) fn config_import_button_label(&self) -> &'static str {
-        if self.is_config_import_pending() { "确认覆盖导入" } else { "导入配置" }
+        self.snapshot.exchange.config_import_label()
     }
 
     pub(crate) fn config_import_state(&self) -> &'static str {
-        if self.is_config_import_pending() { "confirm" } else { "idle" }
+        if self.is_importing(Format::Config) {
+            "pending"
+        } else if self.is_confirming_config_import() {
+            "confirm"
+        } else {
+            "idle"
+        }
     }
 
     pub(crate) fn is_delete_pending_for(&self, feed_id: i64) -> bool {
-        self.session.is_delete_pending_for(feed_id)
+        self.snapshot.exchange.confirmation() == Some(Confirmation::Remove(feed_id))
     }
 
     pub(crate) fn is_removing_feed(&self, feed_id: i64) -> bool {
-        self.snapshot.removing_feed == Some(feed_id)
+        !rssr_presentation::subscriptions::row_available(feed_id, self.snapshot.exchange.removing())
     }
 
     pub(crate) fn is_delete_busy(&self) -> bool {
-        self.snapshot.removing_feed.is_some()
+        self.snapshot.exchange.removing().is_some()
     }
 
-    pub(crate) fn empty_feeds_message(&self) -> &'static str {
-        "还没有订阅，先添加一个 feed URL。"
+    pub(super) fn add_label(&self) -> &'static str {
+        self.snapshot.discovery.add_label()
     }
 
     pub(crate) fn feeds_list_state(&self) -> &'static str {
@@ -141,14 +145,8 @@ impl FeedsPageFacade {
         }
     }
 
-    pub(crate) fn remove_feed_button_label(&self, feed_id: i64) -> &'static str {
-        if self.is_removing_feed(feed_id) {
-            "正在删除…"
-        } else if self.is_delete_pending_for(feed_id) {
-            "确认删除"
-        } else {
-            "删除订阅"
-        }
+    pub(super) fn row_labels(&self, feed: &FeedSummary, refresh: &RefreshSummary) -> RowLabels {
+        self.snapshot.exchange.row_labels(feed, refresh)
     }
 
     pub(crate) fn remove_feed_state(&self, feed_id: i64) -> &'static str {
@@ -209,8 +207,13 @@ impl FeedsPageFacade {
         self.session.refresh_feed(feed_id, feed_title);
     }
 
-    pub(crate) fn remove_feed(&self, feed_id: i64, feed_title: String) {
-        self.session.remove_feed(feed_id, feed_title);
+    pub(crate) fn remove_feed(
+        &self,
+        feed_id: i64,
+        feed_title: String,
+        revision: rssr_domain::FeedRevision,
+    ) {
+        self.session.remove_feed(feed_id, feed_title, revision);
     }
 
     pub(crate) fn cancel_remove_feed(&self, feed_id: i64) {

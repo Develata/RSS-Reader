@@ -1,9 +1,9 @@
-use super::{
-    image_viewer_state::{ImageViewerState, ReaderImage, ReaderImageActivation},
-    state::ReaderPageState,
-    webview,
-};
+use std::sync::Arc;
+
 use dioxus::prelude::*;
+use rssr_presentation::reader::{ImageViewerState, ReaderImage};
+
+use super::{state::ReaderPageState, webview};
 
 pub(super) fn use_reader_image_viewer(
     entry_id: i64,
@@ -15,14 +15,12 @@ pub(super) fn use_reader_image_viewer(
             state.write().close();
         }
     });
-    let on_image = use_callback(move |activation: ReaderImageActivation| {
-        let image = reader.with_peek(|reader| {
-            (reader.load_state(entry_id) == "loaded")
-                .then(|| activation.into_current_image(reader.load_generation))
-                .flatten()
+    let on_image = use_callback(move |activation: webview::ReaderImageActivation| {
+        let next = reader.with_peek(|reader| {
+            activation.into_viewer(reader.load(entry_id), reader.load_generation)
         });
-        if let Some(image) = image {
-            state.write().open(image);
+        if let Some(viewer) = next {
+            state.set(viewer);
         }
     });
     webview::use_image_activations(on_image);
@@ -30,7 +28,7 @@ pub(super) fn use_reader_image_viewer(
 }
 
 #[component]
-pub(super) fn ReaderImageViewer(image: ReaderImage, on_close: EventHandler<()>) -> Element {
+pub(super) fn ReaderImageViewer(image: Arc<ReaderImage>, on_close: EventHandler<()>) -> Element {
     let on_mounted = webview::use_image_dialog(on_close);
     rsx! {
         dialog {
@@ -42,7 +40,7 @@ pub(super) fn ReaderImageViewer(image: ReaderImage, on_close: EventHandler<()>) 
                 "×"
             }
             div { "data-layout": "reader-image-viewport",
-                img { src: image.src, alt: image.alt }
+                img { src: "{image.src}", alt: "{image.alt}" }
             }
         }
     }
