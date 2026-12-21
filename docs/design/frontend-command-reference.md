@@ -139,6 +139,8 @@ Android 外壳通过 `OnBackPressedDispatcher` 将系统返回及其单调时间
 
 `library.sqlite3` 的增量迁移 `0002_manual_archive.sql` 增加 `entries.is_archived`；`custom_title` 使用 v0.2 基线既有字段。已发布基线与根目录 v0.1 历史迁移保持原样。原生、正式 Web 与 Pages 共用 SQL 事务；批量写入仅处理已验证的显式 ID，单次提交失败整批回滚。来源编辑保持 feed ID，地址变化时清除旧缓存验证器并提升 generation，迟到的旧刷新不能覆盖新地址；工作区已选 URL 同步迁移。配置格式未增字段：JSON `title` 和 OPML 显示名导入时作为自定义名，刷新不会覆盖；导入不覆盖已有的远端原名，新导入来源在抓取前不伪造远端原名。重新导入后仍可用“使用原名”恢复已有远端名称。
 
+阅读快照 `GET /api/v1/entries/{entry_id}` 接受可选的 JSON 数组查询参数 `feeds`，只限定上下未读。省略为全部，空数组无目标。
+
 新增同版本 HTTP 路由 `POST /api/v1/entries/batch`、`GET /api/v1/feeds/{feed_id}`、`PATCH /api/v1/feeds/{feed_id}`，沿用认证、CSRF、build ID、请求体上限与统一错误处理。`LocalBackend` 和 `HttpBackend` 实现同一接口；未新增 crate 或扩大配置同步范围。
 
 ### 订阅相关
@@ -189,7 +191,7 @@ App 任务的回执只交给发起它的页面实例。若该实例已卸载，�
 
 动态操作结果使用持续挂载的 `StatusBanner` live region：`role="status"`、`aria-live="polite"`、`aria-atomic="true"`。空消息区域保留在可访问树中但不占布局空间；加载/成功/错误更新文本时不抢焦点。静态空列表或归档说明不参与播报。颜色状态继续使用 `data-state="info|success|error"`，不把错误色自动映射成打断式通知。
 
-Reader 的收藏 / 已读成功反馈通过按钮状态和 `sr-only` live region 呈现，正文不因成功提示重排；错误仍为可见状态条。标记命令携带目标值（`SetRead` / `SetStarred`），结果区分已改变、本来就是与文章不存在；文章不存在时以错误色调的可见状态条提示。上一 / 下一未读按钮及方向快捷键只选择未读目标，无目标时按钮禁用并提供 title 说明；同订阅文章导航沿用独立按钮，不作为未读操作的回退。
+Reader 的收藏 / 已读成功反馈通过按钮状态和 `sr-only` live region 呈现，正文不因成功提示重排；错误仍为可见状态条。标记命令携带目标值（`SetRead` / `SetStarred`），结果区分已改变、本来就是与文章不存在；文章不存在时以错误色调的可见状态条提示。上一 / 下一未读按钮及方向快捷键按进入阅读时的来源范围选择未读目标。单源限定本源，多选取并集，未指定来源时为全部。切篇与标记回读沿用范围，搜索词、收藏等不额外限定未读导航，无目标时按钮禁用并提供 title 说明；同订阅文章导航沿用独立按钮，不作为未读操作的回退。
 
 用户触发的已读／收藏写入由 App 持有，返回列表不会取消。回执仍校验原来的 `entry_id + load_generation`；原访问结束后仅显示全局结果并触发当前页面重新读取，不把旧结果写入新访问。关闭 App 结束客户端等待，未知结果不自动重试。正文读取与自动图片本地化仍随阅读页结束。
 
@@ -300,7 +302,7 @@ WebDAV 卡片只接受一种填法：Endpoint 只填文件夹地址（带凭据�
 
 ## 页面级接口
 
-路由为 `/`（启动路由）、`/entries`、`/feeds`、`/feeds/:feed_id/entries`、`/entries/:entry_id`（阅读）、`/settings`；不存在 `/reader/:id` 路由。
+路由为 `/`（启动路由）、`/entries`、`/feeds`、`/feeds/:feed_id/entries`、`/entries/:entry_id`（全部来源阅读）、`/entries/:entry_id/from/:sources`（限定来源，使用点分隔的正整数 ID，保留历史记录与重载范围）、`/settings`；不存在 `/reader/:id` 路由。
 
 页面级作用域应长期保持稳定：
 
