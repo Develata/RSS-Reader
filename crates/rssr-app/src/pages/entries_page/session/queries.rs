@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 use rssr_domain::EntryQuery;
 use rssr_presentation::article_list::QueryCompletion;
 use std::future::Future;
+use std::sync::Arc;
 
 impl EntriesPageSession {
     pub(crate) fn bootstrap(self) {
@@ -65,21 +66,28 @@ impl EntriesPageSession {
         let key = self.state.peek().position_key(self.feed_id, query.search_title.as_deref());
         let return_page =
             crate::ui::reading_position::initial_list_page(&key, self.state.peek().entries_loaded);
+        // Use the actual query. The workspace can change again before these rows arrive.
+        let sources = match query.feed_id {
+            Some(id) => Some(Arc::<[i64]>::from([id])),
+            None => query.feed_ids.as_deref().map(Arc::from),
+        };
         self.spawn_entries_query_with_return(
             run_ui_command(UiCommand::Entries(EntriesCommand::LoadEntries { query })),
             return_page,
+            sources,
         );
     }
 
     #[cfg(test)]
     pub(super) fn spawn_entries_query(self, query: impl Future<Output = Vec<UiIntent>> + 'static) {
-        self.spawn_entries_query_with_return(query, None);
+        self.spawn_entries_query_with_return(query, None, None);
     }
 
     pub(super) fn spawn_entries_query_with_return(
         mut self,
         query: impl Future<Output = Vec<UiIntent>> + 'static,
         return_page: Option<u32>,
+        sources: Option<Arc<[i64]>>,
     ) {
         let request = self.state.with_peek(|state| {
             self.requests.with_mut(|requests| {
@@ -106,7 +114,16 @@ impl EntriesPageSession {
                 completion,
                 intents.into_iter().filter_map(UiIntent::into_entries_page_intent),
             ) {
-                self.dispatch(intent);
+                if matches!(intent, EntriesPageIntent::SetEntries { .. }) {
+                    // Only accepted row replacements publish a new scope. A failed,
+                    // superseded or invalidated read leaves the old links intact.
+                    self.state.with_mut(|state| {
+                        state.listed_feed_ids = sources.clone();
+                        super::super::reducer::reduce_entries_page_intent(state, intent);
+                    });
+                } else {
+                    self.dispatch(intent);
+                }
             }
             self.dispatch(EntriesPageIntent::EntriesQueryFinished);
         });

@@ -81,17 +81,57 @@ exports.readerNavigation = async ({page, server}) => {
   await ready(72);
   await expect(nav('previous-unread')).toBeDisabled();
 
-  await page.goto(server.origin + '/entries');
+  await page.locator('[data-action="activate-home"]').click();
+  await expect(card(71)).toHaveAttribute('href', '/entries/71');
   await page.locator('[data-action="open-source-filter"]').click();
   await page.locator('#source-filter-all').uncheck();
   for (const name of ['Alpha', 'Charlie']) {
     await page.getByRole('checkbox', {name, exact:true}).check();
   }
+  // The old list stays interactive while the new filter's real HTTP read is pending.
+  const list = '**/api/v1/entries?*';
+  let request;
+  await page.route(list, route => { request = route; }, {times:1});
   await page.locator('[data-action="apply-source-filter"]').click();
+  await expect.poll(() => Boolean(request)).toBe(true);
+  try {
+    await expect(card(71)).toHaveAttribute('href', '/entries/71');
+    await expect(card(72)).toHaveAttribute('href', '/entries/72');
+  } finally {
+    await request.continue();
+  }
   await expect(card(71)).toHaveCount(0);
+  await expect(card(72)).toHaveAttribute('href', '/entries/72/from/1.3');
   await card(72).click();
   await ready(72);
+  // Skip the list in both directions, keeping the same mounted router and article.
+  // Wait for the actual read, not just the address or the already visible title.
+  const jump = async (delta, suffix, feeds, target) => {
+    const loaded = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname === '/api/v1/entries/72' &&
+        url.searchParams.get('feeds') === JSON.stringify(feeds);
+    });
+    await page.evaluate(n => history.go(n), delta);
+    await expect(page).toHaveURL(server.origin + '/entries/72/from/' + suffix);
+    const response = await loaded;
+    assert.equal(response.status(), 200);
+    const snapshot = await response.json();
+    assert.deepEqual(snapshot.feeds, feeds);
+    assert.equal(snapshot.navigation.next_unread_entry_id, target);
+    await ready(72);
+    await expect(nav('next-unread')).toBeEnabled();
+  };
+  await jump(-2, '1', [1], 66);
+  await jump(2, '1.3', [1,3], 70);
   await nav('next-unread').click();
+  await ready(70);
+  await expect(page).toHaveURL(server.origin + '/entries/70/from/1.3');
+  await jump(-3, '1', [1], 66);
+  await page.keyboard.press('j');
+  await ready(66);
+  await expect(page).toHaveURL(server.origin + '/entries/66/from/1');
+  await page.goto(server.origin + '/entries/70/from/1.3');
   await ready(70);
   await page.reload();
   await ready(70);
@@ -105,6 +145,19 @@ exports.readerNavigation = async ({page, server}) => {
   await ready(66);
   await page.keyboard.press('ArrowLeft');
   await ready(70);
+
+  // Exercise a lost query with an actual unscoped 200 response. An older
+  // server that ignores feeds responds in exactly this shape.
+  await page.route('**/api/v1/entries/72?feeds=*', route => {
+    const url = new URL(route.request().url());
+    url.search = '';
+    return route.continue({url:url.href});
+  }, {times:1});
+  await page.goto(server.origin + '/entries/72/from/1');
+  const error = reader.locator('[data-layout="status-banner"][data-state="error"]');
+  await expect(error).toBeVisible();
+  await expect(error).toContainText('未确认所选订阅来源');
+  await expect(nav('next-unread')).toHaveCount(0);
   await open(72);
   await nav('next-unread').click();
   await ready(71);

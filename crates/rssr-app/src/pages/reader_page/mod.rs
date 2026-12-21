@@ -33,8 +33,14 @@ pub fn ReaderPage(entry_id: i64) -> Element {
 
 #[component]
 pub fn ScopedReaderPage(entry_id: i64, sources: ReaderSources) -> Element {
-    // A changed source set starts a new visit even for the very same article.
-    rsx! { ReaderView { key: "{sources}", entry_id, sources } }
+    // Dioxus diffs keys on a list of siblings, not a standalone component.
+    // Remount the visit (including tasks and signals) when history changes
+    // sources, while keeping ordinary article changes within the same scope.
+    rsx! {
+        for scope in [sources] {
+            ReaderView { key: "{scope}", entry_id, sources: scope }
+        }
+    }
 }
 
 #[component]

@@ -61,10 +61,7 @@ impl EntriesPageFacade {
         snapshot: Arc<EntriesPageState>,
         presenter: Arc<EntriesPagePresenter>,
     ) -> Self {
-        let reader_sources = snapshot
-            .list_context(session.feed_id())
-            .reader_feeds(&snapshot.feeds)
-            .map(|ids| crate::router::ReaderSources(ids.into()));
+        let reader_sources = snapshot.listed_feed_ids.clone().map(crate::router::ReaderSources);
         Self { ui, session, snapshot, presenter, reader_sources }
     }
 
