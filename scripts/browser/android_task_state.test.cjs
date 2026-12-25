@@ -104,6 +104,50 @@ test('the reporter PID differs from the faulting app for both native exit signat
   }
 });
 
+test('native graphics evidence belongs to the faulting thread before the exact signal', () => {
+  for (const [tid, thread, addr, lib] of [
+    [3204, 'Thread-6', '0', 'libwebviewchromium.so'],
+    [3227, 'RenderThread', '40', 'libhwui.so'],
+  ]) {
+    const signal = `12-18 00:59:11.861  ${pid}  ${tid} F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x${addr} in tid ${tid} (${thread}), pid ${pid} (elata.rssreader)`;
+    const prefix = '12-18 00:59:11.949  3407  3407 F DEBUG   : ';
+    const dump = [signal, prefix + `pid: ${pid}, tid: ${tid}, name: ${thread}  >>> ${pkg} <<<`,
+      prefix + 'signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x' + addr,
+      prefix + '    #00 pc 00000000004e57f8  /lib/' + lib + ' (BuildId: abcd1234)'].join('\n');
+    const log = `12-18 00:59:10.950  ${pid}  ${tid} E chromium: [ERROR:test] `;
+    const error = log + 'eglMakeCurrent failed with error EGL_BAD_ACCESS';
+    const messages = [
+      error.replace('12-18', '12-17'), error.replace('10.950', '09.860'),
+      error.replace('10.950', '11.861'), error.replace('10.950', '11.862'), error.replace('3187', '3188'),
+      error.replace(String(tid), '1122'), error.replace('E chromium', 'I RustStdoutStderr'),
+      log + 'private data',
+    ];
+    if (thread === 'Thread-6') messages.push(
+      log.replace('10.950', '10.949') + 'eglMakeCurrent: Context can only be current on one thread',
+      error, log + 'SkiaRenderer detected lost context.');
+    const record = {crash: signal};
+    captureFault((...args) => {
+      if (args.includes('crash')) return dump;
+      assert.ok(args.includes('main') && args.includes('--pid=' + pid));
+      return messages.join('\r\n');
+    }, pkg, pid, record);
+    assert.deepEqual(record.nativeFault.graphics, thread === 'Thread-6' ? [
+      {kind: 'context-busy', beforeSignalMs: 912},
+      {kind: 'egl-bad-access', beforeSignalMs: 911},
+      {kind: 'skia-context-lost', beforeSignalMs: 911},
+    ] : []);
+    assert.ok(!JSON.stringify(record).includes('private data'));
+    const unavailable = {crash: signal};
+    captureFault((...args) => {
+      if (args.includes('crash')) return dump;
+      throw Error('private data');
+    }, pkg, pid, unavailable);
+    assert.equal(unavailable.nativeFault.frame, record.nativeFault.frame);
+    assert.equal(unavailable.nativeFault.graphics, null);
+    assert.ok(!JSON.stringify(unavailable).includes('private data'));
+  }
+});
+
 const component = pkg + '/dev.dioxus.main.MainActivity';
 const root = '<node package="' + pkg + '" class="android.webkit.WebView" />';
 const title = '<node package="' + pkg + '" content-desc="文章" bounds="[178,378][310,474]" />';

@@ -41,6 +41,37 @@ function crashLog(shell, pid) {
     .split(/\r?\n/).filter(line => !line.startsWith('--------- beginning of ')).join('\n').trim();
 }
 
+// Keep a bounded timeline, never raw main-buffer text. Chromium can mirror
+// the same diagnostics on the Rust logging thread. Do not join those copies.
+function graphicsBeforeSignal(shell, pid, tid, fatal) {
+  const stamp = /^(\d\d-\d\d) (\d\d:\d\d:\d\d\.\d{3})\s+(\d+)\s+(\d+)\s+/;
+  const end = fatal.match(stamp);
+  if (!end || end[3] !== String(pid) || end[4] !== tid) return null;
+  const time = clock => Date.parse('2000-01-01T' + clock + 'Z');
+  const until = time(end[2]);
+  if (!Number.isFinite(until)) return null;
+  const markers = [];
+  try {
+    const log = shell('logcat', '-b', 'main', '-d', '--pid=' + pid, '-v', 'threadtime', '-s', 'chromium:E');
+    for (const line of log.split(/\r?\n/)) {
+      const at = line.match(stamp);
+      if (!at || at[1] !== end[1] || at[3] !== end[3] || at[4] !== tid) continue;
+      const beforeSignalMs = until - time(at[2]);
+      if (!(beforeSignalMs > 0 && beforeSignalMs <= 2000)) continue;
+      const message = line.slice(at[0].length);
+      if (!/^E chromium\s*:/.test(message)) continue;
+      let kind;
+      if (message.includes('eglMakeCurrent: Context can only be current on one thread')) kind = 'context-busy';
+      else if (message.includes('eglMakeCurrent failed with error EGL_BAD_ACCESS')) kind = 'egl-bad-access';
+      else if (message.includes('SkiaRenderer detected lost context')) kind = 'skia-context-lost';
+      if (kind) markers.push({kind, beforeSignalMs});
+    }
+  } catch {
+    return null;
+  }
+  return markers;
+}
+
 // debuggerd writes the stack under its own PID. Start at the exact application
 // fatal line (including timestamp), then follow only that crash's reporter.
 function nativeFault(shell, pkg, pid, crash) {
@@ -72,7 +103,8 @@ function nativeFault(shell, pkg, pid, crash) {
       matchedSignal = true;
     }
     if (/^#00 pc /.test(message)) {
-      if (matchedSignal) return {tid: Number(tid), thread, address, frame: message};
+      if (matchedSignal) return {tid: Number(tid), thread, address, frame: message,
+        graphics: graphicsBeforeSignal(shell, pid, tid, fatal)};
       return;
     }
   }
