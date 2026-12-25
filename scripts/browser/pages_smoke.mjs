@@ -16,8 +16,11 @@ const direct = `${base}/entries/2?pages-smoke=1`;
 const snapshot = JSON.parse(await readFile(process.env.PAGES_SNAPSHOT_PATH ?? 'assets/pages-demo/snapshot.json', 'utf8'));
 const entries = snapshot.feeds.flatMap(({ feed }) => feed.entries);
 assert.ok(entries.length >= 2, 'the demo needs real articles for its direct reader link');
-assert.equal((await fetch(`${base}/`)).status, 200);
-assert.equal((await fetch(direct)).status, 404, 'simulate real Pages deep-link status');
+const home = await fetch(`${base}/`);
+const fallback = await fetch(direct);
+assert.equal(home.status, 200);
+assert.equal(fallback.status, 404, 'simulate real Pages deep-link status');
+assert.equal(await fallback.text(), await home.text(), 'deep links must serve the same document as the home page');
 const client = connect((await newPage()).webSocketDebuggerUrl);
 let indexSha256, wasmSha256, wasmPath;
 const cases = [];
@@ -41,7 +44,7 @@ client.on('Network.responseReceived', ({ response, type }) => {
   const expectedFallback = response.status === 404 && type === 'Document'
     && url.origin === route.origin && url.pathname.startsWith(new URL(base).pathname + '/entries/');
   const sourceImage = type === 'Image' && url.origin !== route.origin;
-  if (response.status >= 400 && !expectedFallback && !sourceImage && !response.url.endsWith('/favicon.ico')) {
+  if (response.status >= 400 && !expectedFallback && !sourceImage) {
     failures.push({ url: response.url, status: response.status, type });
   }
 });
@@ -101,6 +104,11 @@ try {
   await client.send('Network.setCacheDisabled', { cacheDisabled: true });
   await client.send('Page.navigate', { url: direct });
   await waitFor(`!!document.querySelector('[data-slot="reader-body-html"]')`, loadTimeoutMs);
+  const icons = await evaluate(client, `Array.from(document.querySelectorAll('link[rel~="icon"]'), link => link.href)`);
+  assert.deepEqual(icons, [`${base}/favicon.ico`], 'the Pages icon must resolve under the deployment prefix');
+  const icon = await fetch(icons[0], { redirect: 'error' });
+  assert.equal(icon.status, 200, 'Pages icon must be served');
+  assert.deepEqual(Buffer.from(await icon.arrayBuffer()), await readFile('icons/icon.ico'), 'Pages icon must match the app icon');
   assert.match(await evaluate(client, 'document.body.textContent'), /公开静态演示/);
   assert.ok((await evaluate(client, 'document.body.textContent')).includes(entries[1].title), 'reader shows the fetched RSS title');
   assert.ok(await evaluate(client, `document.querySelector('[data-slot="reader-body-html"]').textContent.trim().length > 100`), 'real article body renders');
