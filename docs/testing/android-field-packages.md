@@ -41,3 +41,17 @@ python3 scripts/native_ui/android_field_device.py \
 ```
 
 仅在新包首次部署时加 `--first-install`，更新时改用 `--upgrade-from "$PREVIOUS_APK_SHA256"`。二者互斥。设备报告的旧版本、用户、包名、旧包字节摘要不符或新包证书不对均拒绝更新。确认安装完成后读回 SHA-256 和版本，结果为 verified 才可开始测试。安装返回不明时先只读复查，禁止重复提交。复用 Tap 时还需确认测试资料库的来源和内容，应用更新不提供全新安装证据。
+
+## B08 专项的正文变更检查
+
+只在隔离 Tap 上用 `scripts/browser/android_search_guard.cjs` 做搜索层移除时的快速检查。
+对预先选定的段落调用 `paragraph.evaluateHandle(watchSearchBody)`，将返回的句柄传入页内的移除观察器。
+在该回调中同步读取一次 `guard.finish()`，将 `!stable` 作为拦截理由。在 finally 内调用
+`guard.cancel()` 并释放句柄，避免提前离页后遗留观察器。
+不要为读取结果额外往返一次 CDP。只记录已交付、待处理和同值写入的数量，不导出属性内容。
+
+除仍连接、处在原正文且位于目标段落外的图片重复写入已有属性外，任何正文变更都阻止点按。
+四个可比较属性是 `tabindex`、`role`、`data-action` 和 `aria-label`。逐条比较旧值和最终值，
+缺少旧值、旧值为空、先改再还原、属性更名和子树变化都不能放行。正文稳定只是其中一项条件，还须原文、
+焦点、输入状态、覆盖层、选区、滚动、段落与行框、触点均符合原检查。不能补点或改换段落。
+严格窗口仍由同一条原始回执上的 `focusFirstTap && strictNonempty` 判定，未发送的点按单列。
