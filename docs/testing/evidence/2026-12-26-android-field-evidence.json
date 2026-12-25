@@ -1,0 +1,458 @@
+{
+  "source": "67fb63a091eb875ba3a8923547bea8c5dce340e2",
+  "packages": {
+    "commit": "3231b623afc468486e51793d2f2c4d7fb96df1f5",
+    "libmain": "99e80f609dbb842a92f605e3d2a1852db044364470af99ddab5acb058f3afdef",
+    "abi": "arm64-v8a",
+    "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb",
+    "apks": {
+      "tap": {
+        "package": "io.github.develata.rssreader.tap1a0c",
+        "versionCode": 98768,
+        "certificate": "d65e75a7cbb4a1b7416cceada31f41eaad51d63f3da273981072563ae26ff749",
+        "sha256": "9f30745b64e51c0d322a15079201d46c4fb00214c4e9f76e5054c8fcfde2131e"
+      },
+      "cold": {
+        "package": "io.github.develata.rssreader.cold0a01",
+        "versionCode": 98768,
+        "certificate": "3e34537a02d9c417d560f69de8b2c425e198930e7546138e0747a144a137dc52",
+        "sha256": "8775128562785194d504ac3f899714b3a77d315615e04495319806251a9ee87a"
+      }
+    }
+  },
+  "emulator": {
+    "android": 15,
+    "webView": "124.0.6367.219",
+    "events": "WebView CDP",
+    "tapAttempts": [
+      {
+        "id": "A1",
+        "traceSha256": "31baf60434a749bc6a08e1e1c4d157a89ee66586a3154ec34c063d23ff8a13cd",
+        "composing": false,
+        "queryLength": 2,
+        "dispatch": "failed",
+        "bodyGuard": {
+          "delivered": 0,
+          "pending": 16,
+          "repeated": 16,
+          "stable": true
+        },
+        "observedDown": false
+      },
+      {
+        "id": "A2",
+        "traceSha256": "9a550b81752fa918defa5483b73c33cc7ed24456f21a5e31d9e6be3164adfae8",
+        "composing": false,
+        "queryLength": 2,
+        "dispatch": "sent",
+        "bodyGuard": {
+          "delivered": 0,
+          "pending": 16,
+          "repeated": 16,
+          "stable": true
+        },
+        "observedDown": true,
+        "tap": "PASS",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "ime": "hiding",
+        "contracted": false,
+        "focusToRemovalMs": 10.5,
+        "removalToDownMs": 1.2,
+        "deliveryLagMs": 21.9,
+        "viewportAtEscape": 754.1818237304688,
+        "viewportAtDown": 754.1818237304688
+      },
+      {
+        "id": "A3",
+        "traceSha256": "c663d336b00cb38b4f34251a725a45e70ca5efab11cdc7c12d8154990061b418",
+        "composing": true,
+        "queryLength": 4,
+        "dispatch": "not sent",
+        "bodyGuard": null,
+        "observedDown": false
+      },
+      {
+        "id": "A4",
+        "traceSha256": "2d4ff35ebede4e8beb3fe24a30773b0ca2c66da85f9988916b4a88b1b9adbba0",
+        "composing": false,
+        "queryLength": 2,
+        "dispatch": "sent",
+        "bodyGuard": {
+          "delivered": 0,
+          "pending": 16,
+          "repeated": 16,
+          "stable": true
+        },
+        "observedDown": true,
+        "tap": "PASS",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "ime": "hiding",
+        "contracted": false,
+        "focusToRemovalMs": 12.0,
+        "removalToDownMs": 1.5,
+        "deliveryLagMs": 31.3,
+        "viewportAtEscape": 754.1818237304688,
+        "viewportAtDown": 754.1818237304688
+      },
+      {
+        "id": "A5",
+        "traceSha256": "cdbb85ac1af3a5a3e417c526e196a43329b9f35e409ce43723438c20278eca32",
+        "composing": true,
+        "queryLength": 4,
+        "dispatch": "not sent",
+        "bodyGuard": null,
+        "observedDown": false
+      },
+      {
+        "id": "A6",
+        "traceSha256": "2ef99c58bcc78d0174d2808d65a51f63d36fc80c6f6f4006a340783310a09418",
+        "composing": false,
+        "queryLength": 5,
+        "dispatch": "sent",
+        "bodyGuard": {
+          "delivered": 0,
+          "pending": 16,
+          "repeated": 16,
+          "stable": true
+        },
+        "observedDown": true,
+        "tap": "PASS",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "ime": "hiding",
+        "contracted": false,
+        "focusToRemovalMs": 33.6,
+        "removalToDownMs": 5.2,
+        "deliveryLagMs": 11.1,
+        "viewportAtEscape": 754.1818237304688,
+        "viewportAtDown": 754.1818237304688
+      },
+      {
+        "id": "A7",
+        "traceSha256": "66cc2514ecc9ec6edc44341f8ec6c99975e72cf34e8c4e4dd8815affc48e22b2",
+        "composing": false,
+        "queryLength": 2,
+        "dispatch": "sent",
+        "bodyGuard": {
+          "delivered": 0,
+          "pending": 16,
+          "repeated": 16,
+          "stable": true
+        },
+        "observedDown": true,
+        "tap": "PASS",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "ime": "hiding",
+        "contracted": false,
+        "focusToRemovalMs": 20.1,
+        "removalToDownMs": 24.1,
+        "deliveryLagMs": 2.4,
+        "viewportAtEscape": 754.1818237304688,
+        "viewportAtDown": 754.1818237304688
+      },
+      {
+        "id": "A8",
+        "traceSha256": "352096a035feebb3d52233606353fef38123ef62ea433c09144fd69bdf782f06",
+        "composing": false,
+        "queryLength": 5,
+        "dispatch": "sent",
+        "bodyGuard": {
+          "delivered": 0,
+          "pending": 16,
+          "repeated": 16,
+          "stable": true
+        },
+        "observedDown": true,
+        "tap": "PASS",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "ime": "hiding",
+        "contracted": false,
+        "focusToRemovalMs": 13.7,
+        "removalToDownMs": 1.7,
+        "deliveryLagMs": 22.7,
+        "viewportAtEscape": 754.1818237304688,
+        "viewportAtDown": 754.1818237304688
+      },
+      {
+        "id": "A9",
+        "traceSha256": "e8fbfce5b51fbe7bd33e471ff162e4d3c1c9d7e1a09b6bedb7ade305fc84b084",
+        "composing": false,
+        "queryLength": 2,
+        "dispatch": "sent",
+        "bodyGuard": {
+          "delivered": 0,
+          "pending": 16,
+          "repeated": 16,
+          "stable": true
+        },
+        "observedDown": true,
+        "tap": "PASS",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "ime": "hiding",
+        "contracted": false,
+        "focusToRemovalMs": 21.3,
+        "removalToDownMs": 6.6,
+        "deliveryLagMs": 182.3,
+        "viewportAtEscape": 754.1818237304688,
+        "viewportAtDown": 754.1818237304688
+      },
+      {
+        "id": "A10",
+        "traceSha256": "b33a23f0a8c651fe708936cd0c5e83d651d1f08771c466ed2f0905797b9caf82",
+        "composing": false,
+        "queryLength": 5,
+        "dispatch": "sent",
+        "bodyGuard": {
+          "delivered": 0,
+          "pending": 16,
+          "repeated": 16,
+          "stable": true
+        },
+        "observedDown": true,
+        "tap": "PASS",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "ime": "hiding",
+        "contracted": false,
+        "focusToRemovalMs": 13.8,
+        "removalToDownMs": 2.4,
+        "deliveryLagMs": 21.7,
+        "viewportAtEscape": 754.1818237304688,
+        "viewportAtDown": 754.1818237304688
+      },
+      {
+        "id": "A11",
+        "traceSha256": "1474d25e58709d45db0541a430beb7a47532138cbae926422198a3b73ef191cd",
+        "composing": false,
+        "queryLength": 5,
+        "dispatch": "sent",
+        "bodyGuard": {
+          "delivered": 0,
+          "pending": 16,
+          "repeated": 16,
+          "stable": true
+        },
+        "observedDown": true,
+        "tap": "PASS",
+        "focusFirstTap": true,
+        "strictNonempty": false,
+        "ime": "hiding",
+        "contracted": false,
+        "focusToRemovalMs": 98.8,
+        "removalToDownMs": 2.5,
+        "deliveryLagMs": 1.5,
+        "viewportAtEscape": 754.1818237304688,
+        "viewportAtDown": 754.1818237304688
+      }
+    ],
+    "coldExitRecords": [
+      {
+        "pid": 2354,
+        "task": 8,
+        "exitInfoSha256": "3b31710f969975436eb034c217fdf41b8cc1f09099d3d4a12602a9ac0d7a86ae",
+        "recheckDelayMs": 1502,
+        "homeSha256": "1dcb146b569bfc279ec67170414001e4c59f5e6e155563f2e8412e1ad3b71ac3"
+      },
+      {
+        "pid": 2730,
+        "task": 9,
+        "exitInfoSha256": "cc35f6801ba7cfc05a2433dd9aa3a4508d2b8bc7c04219e54c3b43bfca7b0ae9",
+        "recheckDelayMs": 1505,
+        "homeSha256": "1dcb146b569bfc279ec67170414001e4c59f5e6e155563f2e8412e1ad3b71ac3"
+      },
+      {
+        "pid": 3058,
+        "task": 10,
+        "exitInfoSha256": "d05b193ab01174a381629ca8dbbb06aa4967f1a7983fbc7ca279aadb912f97d8",
+        "recheckDelayMs": 1502,
+        "homeSha256": "1dcb146b569bfc279ec67170414001e4c59f5e6e155563f2e8412e1ad3b71ac3"
+      },
+      {
+        "pid": 3389,
+        "task": 11,
+        "exitInfoSha256": "3b9ca0ffd2184ef70cc25f5ccf3eab226b6c26d45d90fc6fa2c7b86324786275",
+        "recheckDelayMs": 1502,
+        "homeSha256": "1dcb146b569bfc279ec67170414001e4c59f5e6e155563f2e8412e1ad3b71ac3"
+      }
+    ],
+    "coldBatches": [
+      "previous collector × 2",
+      "updated collector × 2"
+    ]
+  },
+  "historicalPhone": {
+    "model": "2201123C",
+    "webview": "Current WebView package (name, version): (com.google.android.webview, 157.0.8103.50)",
+    "tap": {
+      "versionCode": 98768,
+      "source": "3231b623afc468486e51793d2f2c4d7fb96df1f5",
+      "tapSha256": "9f30745b64e51c0d322a15079201d46c4fb00214c4e9f76e5054c8fcfde2131e",
+      "trials": [
+        {
+          "label": "Q1",
+          "sha256": "a76a53dd2c6a9906ad8949645d71c0db1bebff3912ced4fbba5aec13a69dd5c3",
+          "verdict": "PASS",
+          "strictNonempty": false,
+          "focusFirst": true,
+          "ime": "hiding",
+          "contracted": false
+        },
+        {
+          "label": "Q2",
+          "sha256": "3bd11e3487fac7f9983f8ebb52fca7785b302fda0c5dcb190756491f807d8b6b",
+          "verdict": "PASS",
+          "strictNonempty": false,
+          "focusFirst": true,
+          "ime": "hiding",
+          "contracted": false
+        },
+        {
+          "label": "Q3",
+          "sha256": "65ff5b9e21c78f6674dd3b786ef4fc5e105d8a1aa165edbe8ced27972427ae52",
+          "verdict": "PASS",
+          "strictNonempty": false,
+          "focusFirst": true,
+          "ime": "hiding",
+          "contracted": false
+        },
+        {
+          "label": "Q4",
+          "sha256": "412f4c91b93812605e82255c4a6b0179b4e25e30bd354147d9b015521b1a9751",
+          "verdict": "PASS",
+          "strictNonempty": false,
+          "focusFirst": true,
+          "ime": "hiding",
+          "contracted": false
+        },
+        {
+          "label": "Q5",
+          "sha256": "66462c796b4143a5d59d929a97c91a2f05f1d5ae597f3dde86143bf51b946ecb",
+          "verdict": "PASS",
+          "strictNonempty": false,
+          "focusFirst": true,
+          "ime": "hiding",
+          "contracted": false
+        },
+        {
+          "label": "Q6",
+          "sha256": "bf980e088158662026cb0bfa1eb7421d711d37dc00e0d4140a84a993a3a63e67",
+          "verdict": "PASS",
+          "strictNonempty": false,
+          "focusFirst": true,
+          "ime": "hiding",
+          "contracted": false
+        },
+        {
+          "label": "Q7",
+          "sha256": "63f34f3540afc998c1848ec36b3b7fb5a7a7658a882bf9d154ae144d913341e1",
+          "verdict": "PASS",
+          "strictNonempty": false,
+          "focusFirst": true,
+          "ime": "hiding",
+          "contracted": false
+        },
+        {
+          "label": "Q8",
+          "sha256": "30cbc4802aca04d37d22e34891d32f61bb39377543614cecbc00ea25274e5bd3",
+          "verdict": "PASS",
+          "strictNonempty": false,
+          "focusFirst": true,
+          "ime": "hiding",
+          "contracted": false
+        },
+        {
+          "label": "D1",
+          "sha256": "e8d48035e4ef099b3636395c885c3d6027802610177aa30de7819f8d58fb3596",
+          "verdict": "not sent",
+          "strictNonempty": false,
+          "focusFirst": false,
+          "ime": "unknown",
+          "contracted": null
+        },
+        {
+          "label": "M1",
+          "sha256": "64287cc462e27dae7b9f5c08a8fe1cd1e3f86b264dd16a4e6927616e2c61132a",
+          "verdict": "not sent",
+          "strictNonempty": false,
+          "focusFirst": false,
+          "ime": "unknown",
+          "contracted": null
+        }
+      ]
+    },
+    "coldExitRecords": [
+      {
+        "pid": 27739,
+        "task": 7028,
+        "exitInfoSha256": "1608b7c40c40059697fa27db8d5ba2fb6f8701b9466ff5a5e05cf371169b6ae2",
+        "elapsedRecheckMs": 3357,
+        "backGapMs": 2364
+      },
+      {
+        "pid": 16254,
+        "task": 7029,
+        "exitInfoSha256": "0515042ba524d96e86154a191caeaf9b89af43e40333a89f6b11019b0b7194b9",
+        "recheckDelayMs": 1511,
+        "homeSha256": "489ff6b357b046a4cc5f4d4a2b929c6cea7d96040cac2b029f4441640db886c8"
+      },
+      {
+        "pid": 27666,
+        "task": 7030,
+        "exitInfoSha256": "b19d28bf8c6fcbdb2dd3be81163e5e6a8a3a3db385740f3dcd343c07bf799020",
+        "recheckDelayMs": 1501,
+        "homeSha256": "489ff6b357b046a4cc5f4d4a2b929c6cea7d96040cac2b029f4441640db886c8"
+      }
+    ],
+    "archives": {
+      "fix": "830deb5b55181017e89190cf28a0dcf44410fcd28b3c1419742d19c867485931",
+      "diag": "fc258a543c8d1deed9199bf44868f0861cd81b92197d85547cdc2115837c5a8d",
+      "m1": "4e2ce40dcf603120f4cd6fdf24df75b19ccc5160b4d103794e5bac60cad380e3",
+      "owner": "df6795f782e4239cf29ae389f0bc8319c2391a595fd3b3546d2359b96f9f19bd"
+    }
+  },
+  "historicalNativeFaults": [
+    {
+      "pid": 20213,
+      "tid": 20227,
+      "thread": "RenderThread",
+      "address": "0x40",
+      "frame": "#00 pc 00000000004e57f8  /system/lib64/libhwui.so (android::uirenderer::WebViewFunctorManager::destroyFunctor(int)+76) (BuildId: ef1b07470a106b29f768d74baf71122d)",
+      "graphics": null
+    },
+    {
+      "pid": 3187,
+      "tid": 3204,
+      "thread": "Thread-6",
+      "address": "0x0",
+      "frame": "#00 pc 0000000004e9b5ac  /product/app/webview/webview.apk!libwebviewchromium.so (offset 0xd18000) (BuildId: ded47e362d7d55aec5351e475b8df0a6ef4b81a0)",
+      "graphics": [
+        {
+          "kind": "context-busy",
+          "beforeSignalMs": 912
+        },
+        {
+          "kind": "egl-bad-access",
+          "beforeSignalMs": 911
+        },
+        {
+          "kind": "skia-context-lost",
+          "beforeSignalMs": 911
+        }
+      ]
+    }
+  ],
+  "historicalFaultZipSha256": "fbff0df69262054caaa737db1d8df6681023744ee306adb4e75fe5a48ae457ca",
+  "manualNotRun": [
+    "H01",
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06"
+  ]
+}
