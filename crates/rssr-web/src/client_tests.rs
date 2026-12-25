@@ -307,9 +307,6 @@ async fn every_job_through_the_client_answers_what_the_backend_answers() {
     assert!(error.request_id.is_some(), "the job's error carries the request id");
 }
 
-/// The session's rules seen from the client: without a session every request, the CSRF token
-/// first, is `unauthenticated`; a page of another build reads but cannot write; the
-/// localization cut off by the server's limit is `outcome_unknown` (design review C4D-R1 B1).
 #[tokio::test]
 async fn a_scoped_reader_never_accepts_a_legacy_or_different_scope() {
     // A v0.3 server ignores the query and sends a perfectly valid global snapshot.
@@ -340,6 +337,9 @@ async fn a_scoped_reader_never_accepts_a_legacy_or_different_scope() {
     }
 }
 
+/// The session's rules seen from the client: without a session every request, the CSRF token
+/// first, is `unauthenticated`; a page of another build reads but cannot write; the
+/// localization cut off by the server's limit is `outcome_unknown` (design review C4D-R1 B1).
 #[tokio::test]
 async fn the_client_sees_the_servers_rules() {
     let feeds = FeedServer::start().await;

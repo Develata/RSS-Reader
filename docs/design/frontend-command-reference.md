@@ -141,7 +141,7 @@ Android 外壳通过 `OnBackPressedDispatcher` 将系统返回及其单调时间
 
 `library.sqlite3` 的增量迁移 `0002_manual_archive.sql` 增加 `entries.is_archived`；`custom_title` 使用 v0.2 基线既有字段。已发布基线与根目录 v0.1 历史迁移保持原样。原生、正式 Web 与 Pages 共用 SQL 事务；批量写入仅处理已验证的显式 ID，单次提交失败整批回滚。来源编辑保持 feed ID，地址变化时清除旧缓存验证器并提升 generation，迟到的旧刷新不能覆盖新地址；工作区已选 URL 同步迁移。配置格式未增字段：JSON `title` 和 OPML 显示名导入时作为自定义名，刷新不会覆盖；导入不覆盖已有的远端原名，新导入来源在抓取前不伪造远端原名。重新导入后仍可用“使用原名”恢复已有远端名称。
 
-阅读快照 `GET /api/v1/entries/{entry_id}` 接受可选的 JSON 数组查询参数 `feeds`，只限定上下未读。省略为全部，空数组无目标。
+阅读快照 `GET /api/v1/entries/{entry_id}` 接受可选的 JSON 数组查询参数 `feeds`，只限定上下未读。省略 `feeds` 时按全部来源读取，即使请求带有其他参数。显式空数组表示没有未读目标。空值、重复的 `feeds` 或无效数组会报错。整个查询串仍受 4 KiB 上限约束。
 
 新增同版本 HTTP 路由 `POST /api/v1/entries/batch`、`GET /api/v1/feeds/{feed_id}`、`PATCH /api/v1/feeds/{feed_id}`，沿用认证、CSRF、build ID、请求体上限与统一错误处理。`LocalBackend` 和 `HttpBackend` 实现同一接口；未新增 crate 或扩大配置同步范围。
 

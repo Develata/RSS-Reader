@@ -158,7 +158,15 @@ exports.readerNavigation = async ({page, server}) => {
   await expect(error).toBeVisible();
   await expect(error).toContainText('未确认所选订阅来源');
   await expect(nav('next-unread')).toHaveCount(0);
+  // An intermediary may append an unrelated parameter to an ordinary read.
+  // Change only the outgoing URL and use the real server response.
+  let appended = false;
+  await page.route('**/api/v1/entries/72', route => {
+    appended = true;
+    return route.continue({url:route.request().url() + '?_=1'});
+  }, {times:1});
   await open(72);
+  assert.ok(appended);
   await nav('next-unread').click();
   await ready(71);
   reports.at(-1).sources = {single:[72,66,72], multiple:[72,70,66,70,72,66,70], direct:[72,71]};
