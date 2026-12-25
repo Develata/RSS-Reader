@@ -15,7 +15,6 @@
 
 无需 `gh-pages` 分支、Jekyll、`_config.yml` 或将产物提交到 docs。
 无需为了发布而修改仓库默认 `Dioxus.toml`：本地、Docker 和 rssr-web 保持根路径构建。
-本补丁不修改仓库在线设置，也不触发部署。
 
 ## 构建与路由
 
@@ -23,7 +22,7 @@
 cargo run --locked -p rssr-infra --example pages_snapshot
 dx build --platform web --package rssr-app --release --locked \
   --features pages-demo --base-path /RSS-Reader --debug-symbols false
-python3 scripts/prepare_pages.py target/dx/rssr-app/release/web/public
+python3 scripts/prepare_pages.py target/dx/rssr-app/release/web/public --base-path /RSS-Reader
 PAGES_BASE_PATH=/RSS-Reader bash scripts/test_pages.sh
 ```
 
@@ -36,7 +35,11 @@ Dioxus 0.7.9 的 `--base-path` 同时控制资源前缀和 WebHistory。
 release 的路由前缀来自编译配置；改 base path 必须重新构建，不能只改 HTML。
 不要使用 hash router：当前阅读器自身使用 hash 定位正文。
 
-准备脚本只把生成的 `index.html` 原样复制为 `404.html`，另加 `.nojekyll`。
+准备脚本将仓库的 `icons/icon.ico` 作为 `favicon.ico` 放入发布目录，在首页声明
+带部署前缀的图标地址，再将首页原样复制为 `404.html` 并添加 `.nojekyll`。
+构建、打包和验收应使用同一个路径。工作流通过 `PAGES_BASE_PATH` 传入，
+根路径部署使用空字符串。项目页和文章深链接都应请求 `/RSS-Reader/favicon.ico`，
+根路径部署才请求 `/favicon.ico`。验收会核对 HTTP 状态和图标内容。
 直接访问 `/RSS-Reader/entries/2` 时，Pages 返回这个相同的 WASM 启动页，
 浏览器仍保留原 URL，Dioxus 按前缀后的 `/entries/2` 渲染阅读器。
 **首次直达深链接仍返回 HTTP 404**，这不是服务端 rewrite；站内跳转不需请求页面。

@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { connect, newPage, evaluate, sleep } from './cdp_session.mjs';
 import { pointerClick, fillField } from './server_page.mjs';
 
-const base = process.env.PAGES_TEST_BASE ?? 'http://127.0.0.1:8093/RSS-Reader';
+const base = (process.env.PAGES_TEST_BASE ?? 'http://127.0.0.1:8093/RSS-Reader').replace(/\/$/, '');
+const { origin, pathname } = new URL(base);
+const prefix = pathname.replace(/\/$/, '');
 const loadTimeoutMs = Number(process.env.PAGES_LOAD_TIMEOUT_MS ?? '30000');
 assert.ok(Number.isSafeInteger(loadTimeoutMs) && loadTimeoutMs > 0 && loadTimeoutMs <= 300000,
   'PAGES_LOAD_TIMEOUT_MS must be an integer from 1 to 300000');
@@ -16,8 +18,11 @@ const direct = `${base}/entries/2?pages-smoke=1`;
 const snapshot = JSON.parse(await readFile(process.env.PAGES_SNAPSHOT_PATH ?? 'assets/pages-demo/snapshot.json', 'utf8'));
 const entries = snapshot.feeds.flatMap(({ feed }) => feed.entries);
 assert.ok(entries.length >= 2, 'the demo needs real articles for its direct reader link');
-assert.equal((await fetch(`${base}/`)).status, 200);
-assert.equal((await fetch(direct)).status, 404, 'simulate real Pages deep-link status');
+const home = await fetch(`${base}/`);
+const fallback = await fetch(direct);
+assert.equal(home.status, 200);
+assert.equal(fallback.status, 404, 'simulate real Pages deep-link status');
+assert.equal(await fallback.text(), await home.text(), 'deep links must serve the same document as the home page');
 const client = connect((await newPage()).webSocketDebuggerUrl);
 let indexSha256, wasmSha256, wasmPath;
 const cases = [];
@@ -37,11 +42,10 @@ client.on('Network.responseReceived', ({ response, type }) => {
   // Dioxus normalizes away the query before reload. Pages returns the same
   // expected document 404 for both URLs; failed assets must still be reported.
   const url = new URL(response.url);
-  const route = new URL(direct);
   const expectedFallback = response.status === 404 && type === 'Document'
-    && url.origin === route.origin && url.pathname.startsWith(new URL(base).pathname + '/entries/');
-  const sourceImage = type === 'Image' && url.origin !== route.origin;
-  if (response.status >= 400 && !expectedFallback && !sourceImage && !response.url.endsWith('/favicon.ico')) {
+    && url.origin === origin && url.pathname.startsWith(prefix + '/entries/');
+  const sourceImage = type === 'Image' && url.origin !== origin;
+  if (response.status >= 400 && !expectedFallback && !sourceImage) {
     failures.push({ url: response.url, status: response.status, type });
   }
 });
@@ -50,12 +54,12 @@ client.on('Network.loadingFailed', (event) => {
 });
 client.on('Network.requestWillBeSent', ({ request, requestId, type }) => {
   requests.set(requestId, { url: request.url, type });
-  if (/^https?:/.test(request.url) && new URL(request.url).origin !== new URL(base).origin) {
+  if (/^https?:/.test(request.url) && new URL(request.url).origin !== origin) {
     // RSS article images can be remote; they are distinct from fetching feeds or executing code.
     if (type === 'Image') externalImages.set(requestId, request.url);
     else network.push(request.url);
   } else if (['Fetch', 'XHR'].includes(type) && /^https?:/.test(request.url)
-      && !['/assets/', '/wasm/'].some(prefix => new URL(request.url).pathname.startsWith(new URL(base).pathname + prefix))) {
+      && !['/assets/', '/wasm/'].some(dir => new URL(request.url).pathname.startsWith(prefix + dir))) {
     network.push(request.url);
   }
 });
@@ -101,6 +105,11 @@ try {
   await client.send('Network.setCacheDisabled', { cacheDisabled: true });
   await client.send('Page.navigate', { url: direct });
   await waitFor(`!!document.querySelector('[data-slot="reader-body-html"]')`, loadTimeoutMs);
+  const icons = await evaluate(client, `Array.from(document.querySelectorAll('link[rel~="icon"]'), link => link.href)`);
+  assert.deepEqual(icons, [`${base}/favicon.ico`], 'the Pages icon must resolve under the deployment prefix');
+  const icon = await fetch(icons[0], { redirect: 'error' });
+  assert.equal(icon.status, 200, 'Pages icon must be served');
+  assert.deepEqual(Buffer.from(await icon.arrayBuffer()), await readFile('icons/icon.ico'), 'Pages icon must match the app icon');
   assert.match(await evaluate(client, 'document.body.textContent'), /公开静态演示/);
   assert.ok((await evaluate(client, 'document.body.textContent')).includes(entries[1].title), 'reader shows the fetched RSS title');
   assert.ok(await evaluate(client, `document.querySelector('[data-slot="reader-body-html"]').textContent.trim().length > 100`), 'real article body renders');
@@ -115,8 +124,8 @@ try {
   assert.ok(startup.wasmMemoryBytes.length > 0, 'measure the instantiated SQLite/WASM module');
   const wasmUrls = [...new Set(startup.resources.map(item => item.name).filter(name => new URL(name).pathname.endsWith('.wasm')))];
   assert.equal(wasmUrls.length, 1, 'one loaded Pages WASM');
-  assert.equal(new URL(wasmUrls[0]).origin, new URL(base).origin);
-  wasmPath = new URL(wasmUrls[0]).pathname.slice(new URL(base).pathname.replace(/\/$/, '').length + 1);
+  assert.equal(new URL(wasmUrls[0]).origin, origin);
+  wasmPath = new URL(wasmUrls[0]).pathname.slice(prefix.length + 1);
   indexSha256 = await responseDigest(direct, 'Document');
   wasmSha256 = await responseDigest(wasmUrls[0], 'Fetch');
   cases.push({ name: 'deep-link-reader', status: 'passed' });
@@ -135,7 +144,7 @@ try {
   cases.push({ name: 'favorite-reload-reset', status: 'passed' });
   // Real navigation must keep the prefix; a second home click invokes the guarded refresh.
   await pointerClick(client, '[data-action="activate-home"]');
-  await waitFor(`location.pathname === ${JSON.stringify(new URL(base).pathname.replace(/\/$/, '') + '/entries')}`);
+  await waitFor(`location.pathname === ${JSON.stringify(prefix + '/entries')}`);
   await waitFor(`!!document.querySelector('[data-page="entries"] [data-action="activate-home"]')`);
   await pointerClick(client, '[data-action="activate-home"]');
   await waitFor(`document.body.textContent.includes('静态演示已禁用此网络操作')`);
