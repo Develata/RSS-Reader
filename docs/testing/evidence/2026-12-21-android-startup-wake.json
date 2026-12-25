@@ -1,0 +1,812 @@
+{
+  "build": {
+    "commit": "7d087c74857ee838970357eadcb48a289ecdc04f",
+    "release": {
+      "apk": "0a30a1da8f03944bd8cda86aa1115d04a37bd822770623c7c25887f84c3deca3",
+      "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+    },
+    "package": "io.github.develata.rssreader.backpolicytest",
+    "abi": "arm64-v8a",
+    "apk": "6eda0c9f73fe0fa993d27cba932ce46fd26969cbc9b2f0ae77f6212383c3d1fa",
+    "lock": "fdd96b7467f3cc2750cdcd6db87fb7555984056d66103d61eec3c02f4058c214",
+    "libmain": "ec0173578dd341c210456c362a5c2e5a7c396d5102b56f7edf4ce3eeb2d0ed30"
+  },
+  "platform": {
+    "emulator": "Android 15 arm64 API 35",
+    "webview": "124.0.6367.219",
+    "manual": "not run"
+  },
+  "baseline": {
+    "commit": "c5a6ee57615f45eb0ec2d7b4a9ba6c003a26582e"
+  },
+  "simulatedOverlap": {
+    "hold0": {
+      "pid": "13253",
+      "apk": "c781f590727584d9815261e859907a9bc779082d5a421a1db676f9d6e2abff97",
+      "whiteFrameSha256": "8e73276c8beb1838509ef1fd9c03b200e0557120a0fc579a8ad5313537ce0fdf",
+      "xmlSha256": "d9bd8500f1b888836bc71399160043f4def1dac1c2b35f812718ece3a3d07f95",
+      "logSha256": "12188885d721ae5b64fc76110e7e766c0e98c0367ea0ac79de75f1a1036071fd",
+      "stalledDocumentMs": 52226.8,
+      "initialChildren": 0,
+      "connected": true,
+      "queuedBytesBatches": 0,
+      "firstContentCheckAfterWakeMs": 48.9,
+      "childrenAfter": 5,
+      "emptyHomeVerified": true,
+      "utc": {
+        "focus": "12:18:26.903157",
+        "firstUserEvent": "12:19:17.592748",
+        "root": "12:19:17.592944",
+        "opening": "12:19:17.609458",
+        "opened": "12:19:17.651786"
+      }
+    },
+    "hold0b": {
+      "pid": "13514",
+      "apk": "c781f590727584d9815261e859907a9bc779082d5a421a1db676f9d6e2abff97",
+      "whiteFrameSha256": "697922cc6b441e8e11948a2d5ec2faf74dba7d7153fbe73d4ccb8669d1928af1",
+      "xmlSha256": "d9bd8500f1b888836bc71399160043f4def1dac1c2b35f812718ece3a3d07f95",
+      "logSha256": "83267666e4e5a7459fe6becb3565035eef9016734740f3c45ffe6a1f3dd96a23",
+      "stalledDocumentMs": 52295.8,
+      "initialChildren": 0,
+      "connected": true,
+      "queuedBytesBatches": 0,
+      "firstContentCheckAfterWakeMs": 162.8,
+      "childrenAfter": 5,
+      "emptyHomeVerified": true,
+      "utc": {
+        "focus": "12:19:53.851148",
+        "firstUserEvent": "12:20:44.569470",
+        "root": "12:20:44.569641",
+        "opening": "12:20:44.588705",
+        "opened": "12:20:44.590400"
+      }
+    }
+  },
+  "regressions": {
+    "before": {
+      "build": {
+        "commit": "2992013f54a89a49fb29d9ec970f61fbd6ab6aee",
+        "apk": "0af584f88cfb3dfcff23f15e51b6959156f9906578c86eeb5f6fa26a9284e569"
+      },
+      "status": "failed",
+      "sha256": "f4a9e5cf7e5a7bea62e79c6ea922155c624b6815921dbcab26bca7501d096158",
+      "launches": [
+        {
+          "pid": 19625,
+          "label": "first",
+          "order": [
+            "hold",
+            "focus",
+            "initialize",
+            "release"
+          ],
+          "samples": 18,
+          "ready": false,
+          "elapsedMs": 47428
+        }
+      ],
+      "error": "first: home not ready after 18 samples",
+      "method": "development-only 1750ms fixed delay"
+    },
+    "overlap": {
+      "build": {
+        "commit": "7d087c74857ee838970357eadcb48a289ecdc04f",
+        "apk": "83d271e7360fb723ca4472d182d7c6b8aa9134c435b235fafb938f65f3d44fa6"
+      },
+      "status": "passed",
+      "sha256": "9cb721da9783404adcbb5513a6f2cb4e29998c5bd0096398ef98280bb415c825",
+      "launches": [
+        {
+          "pid": 19065,
+          "label": "first",
+          "order": [
+            "hold",
+            "focus",
+            "initialize",
+            "release"
+          ],
+          "samples": 2,
+          "ready": true,
+          "elapsedMs": 10894,
+          "exit": {
+            "pid": 19065,
+            "task": 93,
+            "exitInfoSha256": "b4dd20cff0569c09d26890183caeaf13946294eae73f7ca45fbb44f89631f49e"
+          }
+        },
+        {
+          "pid": 19320,
+          "label": "relaunch",
+          "order": [
+            "hold",
+            "focus",
+            "initialize",
+            "release"
+          ],
+          "samples": 2,
+          "ready": true,
+          "elapsedMs": 5868,
+          "exit": {
+            "pid": 19320,
+            "task": 94,
+            "exitInfoSha256": "c5150cca2e6e6d86809baa2465357f3ae8e0703cb20268bf6b0a00fd960c7f5a"
+          }
+        }
+      ],
+      "method": "development-only 1750ms fixed delay"
+    },
+    "before-final": {
+      "build": {
+        "commit": "2992013f54a89a49fb29d9ec970f61fbd6ab6aee",
+        "apk": "0af584f88cfb3dfcff23f15e51b6959156f9906578c86eeb5f6fa26a9284e569"
+      },
+      "status": "failed",
+      "sha256": "f2d0d71256731b776828fed678983e1917630fb6e96bca8072f4c161adc94384",
+      "launches": [
+        {
+          "pid": 24383,
+          "label": "first",
+          "order": [
+            "hold",
+            "focus",
+            "initialize",
+            "release"
+          ],
+          "samples": 15,
+          "ready": false,
+          "elapsedMs": 46907
+        }
+      ],
+      "error": "first: home not ready after 15 samples",
+      "method": "development-only 1750ms fixed delay"
+    },
+    "overlap-final": {
+      "build": {
+        "commit": "7d087c74857ee838970357eadcb48a289ecdc04f",
+        "apk": "83d271e7360fb723ca4472d182d7c6b8aa9134c435b235fafb938f65f3d44fa6"
+      },
+      "status": "failed",
+      "sha256": "2d074ffb40bce52c4e3f0054d3a89634e04cebd8725c34dbfbbaf12ba52bdb4c",
+      "launches": [
+        {
+          "pid": 23837,
+          "label": "first",
+          "order": [
+            "hold",
+            "initialize",
+            "focus",
+            "release"
+          ],
+          "samples": 3,
+          "ready": true,
+          "elapsedMs": 17634,
+          "exit": {
+            "pid": 23837,
+            "task": 113,
+            "exitInfoSha256": "e5fc59921ff289ae28c8ac790b26663835d4049168965d97f54715a77b8e38c7"
+          }
+        },
+        {
+          "pid": 24116,
+          "label": "relaunch",
+          "order": null,
+          "samples": 2,
+          "ready": true,
+          "elapsedMs": 17453
+        }
+      ],
+      "error": "focus and initialize did not overlap the held poll",
+      "window": "second launch received both events after delay ended",
+      "method": "development-only 1750ms fixed delay"
+    },
+    "latched-old": {
+      "build": {
+        "commit": "2992013f54a89a49fb29d9ec970f61fbd6ab6aee",
+        "apk": "b1447aa069f719065ed4069b5010e4bd126c8af66e2670c3016ee2e8524a16c4"
+      },
+      "status": "failed",
+      "sha256": "207dca6abc87db4a7a5d82ce82be1ad14c9268c854135b3f0f53105095dcd094",
+      "launches": [
+        {
+          "pid": 25041,
+          "label": "first",
+          "order": [
+            "hold",
+            "focus",
+            "initialize",
+            "release"
+          ],
+          "samples": 17,
+          "ready": false,
+          "elapsedMs": 51834
+        }
+      ],
+      "error": "first: home not ready after 17 samples",
+      "method": "two separate post-dispatch signals"
+    },
+    "latched": {
+      "build": {
+        "commit": "7d087c74857ee838970357eadcb48a289ecdc04f",
+        "apk": "2a5b1cc6db58acb48d22942fca8a7d9ac4e278af16e0a34b15524a69fd5f4d97"
+      },
+      "status": "passed",
+      "sha256": "073527d0bb0928e1c117d3f823227aec03aa906e943282724fb78fd37ae60c77",
+      "launches": [
+        {
+          "pid": 25770,
+          "label": "first",
+          "order": [
+            "hold",
+            "initialize",
+            "focus",
+            "release"
+          ],
+          "samples": 2,
+          "ready": true,
+          "elapsedMs": 9298,
+          "exit": {
+            "pid": 25770,
+            "task": 117,
+            "exitInfoSha256": "10f6a2a150df6e10cc7b859690f645e8620b0c095efb2061ecbae1d4c4ef66c0"
+          }
+        },
+        {
+          "pid": 26021,
+          "label": "relaunch",
+          "order": [
+            "hold",
+            "focus",
+            "initialize",
+            "release"
+          ],
+          "samples": 2,
+          "ready": true,
+          "elapsedMs": 12692,
+          "exit": {
+            "pid": 26021,
+            "task": 118,
+            "exitInfoSha256": "32c25481dafd69708590a0c78130dfb761237d70bebe5459becfd531406f71a8"
+          }
+        }
+      ],
+      "method": "two separate post-dispatch signals"
+    }
+  },
+  "stress": {
+    "base": {
+      "pkg": "io.github.develata.rssreader.backpolicytest",
+      "hash": "a01b274dcc5ec01d853393c40b55a0bb6a996de828328df35ecbbd8b37f29565",
+      "verifiedExitPids": [
+        1838,
+        2029,
+        2192,
+        2354,
+        2511,
+        2657,
+        2812,
+        2962,
+        3111,
+        3256,
+        3404,
+        3547,
+        3697,
+        3841,
+        3989,
+        4133,
+        4281,
+        4429,
+        4585,
+        4728,
+        4876,
+        5020,
+        5173,
+        5316
+      ],
+      "resumedBeforeExit": 0,
+      "resultsSha256": "be2372bd1c4839aa49475a734770db4d930e764a00cb98980d5b8778b93f58c0"
+    },
+    "r8base": {
+      "pkg": "io.github.develata.rssreader",
+      "hash": "7a7d7803561732a242d313ffd4ed6f15fc1ddde075c71978f863b88c0741cf39",
+      "verifiedExitPids": [
+        5548,
+        5690,
+        5836,
+        5978,
+        6125,
+        6266,
+        6414,
+        6555,
+        6701,
+        6842,
+        6989,
+        7130,
+        7276,
+        7418,
+        7564,
+        7706,
+        7852,
+        7993,
+        8139,
+        8280,
+        8432,
+        8574,
+        8720,
+        8863,
+        9009,
+        9150
+      ],
+      "resumedBeforeExit": 0,
+      "resultsSha256": "2fae8e7a3779a5fe0cb6e76b5cd361815819bfa61f4348b21648b8983dd26798"
+    },
+    "tree1": {
+      "pkg": "io.github.develata.rssreader.backpolicytest",
+      "hash": "a01b274dcc5ec01d853393c40b55a0bb6a996de828328df35ecbbd8b37f29565",
+      "verifiedExitPids": [
+        9361,
+        9585,
+        9750,
+        9967,
+        10128,
+        10346,
+        10509,
+        10735,
+        10898,
+        11119,
+        11282,
+        11499,
+        11661,
+        11880,
+        12042,
+        12260,
+        12421,
+        12638,
+        12799,
+        13016
+      ],
+      "resumedBeforeExit": 10,
+      "resultsSha256": "46d0502e44938e14a476b3ae20883f0200a2529281656328908587e6326e2bbd"
+    },
+    "wake1": {
+      "pkg": "io.github.develata.rssreader",
+      "hash": "9baabd7fb00315d46ca77e49f7e24c746475e569b08cd6ac4275dedebe992e9d",
+      "verifiedExitPids": [
+        13778,
+        13934,
+        14089,
+        14240,
+        14396,
+        14547
+      ],
+      "resumedBeforeExit": 0,
+      "resultsSha256": "5ef9b36494b65f35f5d4b993812e5b049b633b56ca1f075168c287ddbc3fae84"
+    },
+    "r8normal": {
+      "pkg": "io.github.develata.rssreader",
+      "hash": "0a30a1da8f03944bd8cda86aa1115d04a37bd822770623c7c25887f84c3deca3",
+      "verifiedExitPids": [
+        21401,
+        21553,
+        21704,
+        21852,
+        22004,
+        22154,
+        22309,
+        22462,
+        22619,
+        22774
+      ],
+      "resumedBeforeExit": 0,
+      "resultsSha256": "c318f48129bf539dc32203eec97113809ea1693d9c251b5cf313ec472073554d"
+    },
+    "r8resumed": {
+      "pkg": "io.github.develata.rssreader",
+      "hash": "0a30a1da8f03944bd8cda86aa1115d04a37bd822770623c7c25887f84c3deca3",
+      "verifiedExitPids": [
+        22991,
+        23213,
+        23380,
+        23604
+      ],
+      "resumedBeforeExit": 2,
+      "resultsSha256": "84d85fe9d0496566bd7e9e30fdee18f58301af2c74464425602a8bb8bcc9f4b0"
+    }
+  },
+  "B08": [
+    {
+      "run": "matrix",
+      "pid": 15216,
+      "tap": "PASS",
+      "ime": "hidden",
+      "queryAtEscape": "nonempty",
+      "strictNonempty": false,
+      "focusFirstTap": true,
+      "focusToRemovalMs": 90.8,
+      "removalToDownMs": 130.5,
+      "contracted": false,
+      "deliveryToHiddenMs": -129
+    },
+    {
+      "run": "matrix",
+      "pid": 15216,
+      "tap": "PASS",
+      "ime": "hidden",
+      "queryAtEscape": "empty",
+      "strictNonempty": false,
+      "focusFirstTap": false,
+      "focusToRemovalMs": 33.6,
+      "removalToDownMs": 81.2,
+      "contracted": false,
+      "deliveryToHiddenMs": -56
+    },
+    {
+      "run": "cdp",
+      "pid": 21110,
+      "systemPoint": null,
+      "tap": "PASS",
+      "ime": "hidden",
+      "queryAtEscape": "nonempty",
+      "strictNonempty": false,
+      "focusFirstTap": true,
+      "focusToRemovalMs": 32.8,
+      "removalToDownMs": 275.6,
+      "contracted": false,
+      "deliveryToHiddenMs": -83,
+      "revealed": true
+    },
+    {
+      "run": "cdp",
+      "pid": 21110,
+      "systemPoint": null,
+      "tap": "PASS",
+      "ime": "hiding",
+      "queryAtEscape": "empty",
+      "strictNonempty": false,
+      "focusFirstTap": false,
+      "focusToRemovalMs": 48.3,
+      "removalToDownMs": 52.8,
+      "contracted": false,
+      "deliveryToHiddenMs": 221,
+      "revealed": true
+    },
+    {
+      "run": "cdp",
+      "pid": 21110,
+      "systemPoint": null,
+      "tap": "PASS",
+      "ime": "hidden",
+      "queryAtEscape": "nonempty",
+      "strictNonempty": false,
+      "focusFirstTap": true,
+      "focusToRemovalMs": 455.5,
+      "removalToDownMs": 838.5,
+      "contracted": false,
+      "deliveryToHiddenMs": -465,
+      "revealed": true
+    },
+    {
+      "run": "cdp",
+      "pid": 21110,
+      "systemPoint": null,
+      "tap": "PASS",
+      "ime": "hidden",
+      "queryAtEscape": "empty",
+      "strictNonempty": false,
+      "focusFirstTap": false,
+      "focusToRemovalMs": 315.3,
+      "removalToDownMs": 1238.1,
+      "contracted": false,
+      "deliveryToHiddenMs": -431,
+      "revealed": true
+    },
+    {
+      "run": "cdp",
+      "pid": 21110,
+      "systemPoint": null,
+      "tap": "PASS",
+      "ime": "hidden",
+      "queryAtEscape": "nonempty",
+      "strictNonempty": false,
+      "focusFirstTap": true,
+      "focusToRemovalMs": 703.4,
+      "removalToDownMs": 759.6,
+      "contracted": false,
+      "deliveryToHiddenMs": -240,
+      "revealed": true
+    },
+    {
+      "run": "cdp",
+      "pid": 21110,
+      "systemPoint": null,
+      "tap": "PASS",
+      "ime": "hidden",
+      "queryAtEscape": "empty",
+      "strictNonempty": false,
+      "focusFirstTap": false,
+      "focusToRemovalMs": 170.9,
+      "removalToDownMs": 724.3,
+      "contracted": false,
+      "deliveryToHiddenMs": -348,
+      "revealed": true
+    },
+    {
+      "run": "os2",
+      "pid": 20710,
+      "systemPoint": [
+        541,
+        1140
+      ],
+      "tap": "PASS",
+      "ime": "hiding",
+      "queryAtEscape": "nonempty",
+      "strictNonempty": false,
+      "focusFirstTap": true,
+      "focusToRemovalMs": 44.1,
+      "removalToDownMs": 188.6,
+      "contracted": false,
+      "deliveryToHiddenMs": 10,
+      "revealed": true
+    },
+    {
+      "run": "os2",
+      "pid": 20710,
+      "systemPoint": [
+        541,
+        1140
+      ],
+      "tap": "PASS",
+      "ime": "hiding",
+      "queryAtEscape": "empty",
+      "strictNonempty": false,
+      "focusFirstTap": false,
+      "focusToRemovalMs": 28.6,
+      "removalToDownMs": 101.1,
+      "contracted": false,
+      "deliveryToHiddenMs": 153,
+      "revealed": true
+    },
+    {
+      "run": "os2",
+      "pid": 20710,
+      "systemPoint": [
+        541,
+        1140
+      ],
+      "tap": "PASS",
+      "ime": "hiding",
+      "queryAtEscape": "nonempty",
+      "strictNonempty": false,
+      "focusFirstTap": true,
+      "focusToRemovalMs": 20.2,
+      "removalToDownMs": 73.3,
+      "contracted": false,
+      "deliveryToHiddenMs": 132,
+      "revealed": true
+    },
+    {
+      "run": "os2",
+      "pid": 20710,
+      "systemPoint": [
+        541,
+        1140
+      ],
+      "tap": "PASS",
+      "ime": "hidden",
+      "queryAtEscape": "empty",
+      "strictNonempty": false,
+      "focusFirstTap": false,
+      "focusToRemovalMs": 27.2,
+      "removalToDownMs": 361.0,
+      "contracted": false,
+      "deliveryToHiddenMs": -99,
+      "revealed": true
+    },
+    {
+      "run": "os2",
+      "pid": 20710,
+      "systemPoint": [
+        541,
+        1140
+      ],
+      "tap": "PASS",
+      "ime": "hidden",
+      "queryAtEscape": "nonempty",
+      "strictNonempty": false,
+      "focusFirstTap": true,
+      "focusToRemovalMs": 51.5,
+      "removalToDownMs": 290.1,
+      "contracted": false,
+      "deliveryToHiddenMs": -110,
+      "revealed": true
+    },
+    {
+      "run": "os2",
+      "pid": 20710,
+      "systemPoint": [
+        541,
+        1140
+      ],
+      "tap": "PASS",
+      "ime": "unknown",
+      "queryAtEscape": "empty",
+      "strictNonempty": false,
+      "focusFirstTap": false,
+      "focusToRemovalMs": 52.5,
+      "removalToDownMs": 161.0,
+      "contracted": false,
+      "deliveryToHiddenMs": -4,
+      "revealed": true
+    }
+  ],
+  "matrix": {
+    "B01": "passed",
+    "B02": "passed",
+    "B03": "passed",
+    "B04": "passed",
+    "B05": "passed",
+    "B06": "passed",
+    "B07": "passed",
+    "B08": "passed",
+    "B09": "passed",
+    "B10": "passed",
+    "B11": "passed"
+  },
+  "passedChecks": 35,
+  "B07": [
+    {
+      "label": "leave-pending-import",
+      "trusted": true,
+      "bounds": [
+        33,
+        158,
+        156,
+        281
+      ],
+      "hit": [
+        34.18181818181818,
+        30.181818181818183
+      ],
+      "focused": true,
+      "clickObservedMs": 182,
+      "entriesObservedMs": 802,
+      "eventStatus": [
+        200
+      ]
+    },
+    {
+      "label": "leave-saved-settings",
+      "trusted": true,
+      "bounds": [
+        33,
+        158,
+        156,
+        281
+      ],
+      "hit": [
+        34.18181818181818,
+        30.181818181818183
+      ],
+      "focused": true,
+      "clickObservedMs": 663,
+      "entriesObservedMs": 1554,
+      "eventStatus": [
+        200
+      ]
+    }
+  ],
+  "B05": {
+    "pasteMatches": true,
+    "offlineReads": []
+  },
+  "matrixExits": [
+    {
+      "pid": 15494,
+      "task": 87,
+      "exitInfoSha256": "d82fec9af6772b360b348867f1a784c0517ccb62159030016e134b488a2e9841"
+    },
+    {
+      "pid": 15771,
+      "task": 88,
+      "exitInfoSha256": "0f1a5549ed3db17959cd8241b540a516cf091d87506eac0d5e4b10217fc0a194"
+    },
+    {
+      "pid": 18445,
+      "task": 91,
+      "exitInfoSha256": "c909c0eb02d3e3ceaf071866634b54dfb90a88900c9de8e81d978974feccf26d",
+      "homeTrees": {
+        "release-resume": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f",
+        "release-relaunch": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f"
+      }
+    },
+    {
+      "pid": 18795,
+      "task": 92,
+      "exitInfoSha256": "d9d07c0b1d2e4d52ce058ddc3960a179f8a510c4431cb48167aede14699038fe",
+      "homeTrees": {
+        "release-relaunch": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f"
+      }
+    }
+  ],
+  "matrixSha256": "6cd69095a14e0c2bedcad8286380738094532f40f22ebea3f24f8bf66666e63c",
+  "checks": {
+    "cargoTestRssrApp": "passed, two ignored",
+    "fmt": "passed",
+    "clippyRssrApp": "passed",
+    "arm64Check": "passed",
+    "matrixFixtures": 52,
+    "matrixSummary": 7,
+    "bundleTests": 3,
+    "androidNode": 33,
+    "androidLauncher": 3,
+    "readerNode": 39
+  },
+  "frameAudit": {
+    "hold0/before-wake": {
+      "width": 1080,
+      "height": 2340,
+      "colors": 1,
+      "whitePixels": 2237760
+    },
+    "hold0b/before-wake": {
+      "width": 1080,
+      "height": 2340,
+      "colors": 1,
+      "whitePixels": 2237760
+    },
+    "before/first-failure": {
+      "width": 1080,
+      "height": 2340,
+      "colors": 1,
+      "whitePixels": 2237760
+    },
+    "matrix/android/release-exit/release-before-back": {
+      "width": 1080,
+      "height": 2340,
+      "colors": 1205,
+      "whitePixels": 0
+    },
+    "region": [
+      0,
+      136,
+      1080,
+      2208
+    ]
+  },
+  "counts": {
+    "normalPackageExits": {
+      "debug": 2,
+      "r8": 16
+    }
+  },
+  "touchSetupFailure": {
+    "run": "os",
+    "reason": "no WebView bounds from shell /dev/tty",
+    "tapsSent": 0
+  },
+  "sha256": {
+    "matrix/android/back/acceptance.json": "de1374b946109a58290022efcab5cad405e344f18366ee84bec0a5d19296ef62",
+    "matrix/android/home/acceptance.json": "12f0b83e8dc89f2ccb163560dac88a04bf33ea4df802d0f01b4a289ec4aab757",
+    "matrix/android/input/acceptance.json": "d10bf01bf5dd436e33d4169fb5a21421352244ce7cd7b120eca59c9f0eabb6a0",
+    "matrix/android/reader/acceptance.json": "d1a6c43b524b787c5b726958c940d5d19fe01de8d57e2e1975f77e2d2082f7a5",
+    "matrix/android/files/acceptance.json": "bf93d747bdde3fad37afa72dc10b02d3ba8cb0a577d7172ec129a8440696ebbf",
+    "matrix/android/release-exit/acceptance.json": "84d8513c3fa6a61f7662eb2b8064472d5bfcb8300ce402792f93155fceeeb79e",
+    "os/reader/facts.json": "f7a2ea533d84ce6e5ab17c85cd9ecb7b8c888ed29fca652b4c589818d90ab759",
+    "os2/reader/facts.json": "4472e3611c0fd110842c7396e40843a66b98787258bbed8f63bddb178b6dbcdd",
+    "cdp/reader/facts.json": "38a040f6a3f8f951193303796847c48b12ef57cbae000f0fda7e7a4843f0f216",
+    "node-latch.log": "68bd55b70a9309ce0cb96654fda29d0d0604b0f5de4494c2a071b991520c8002",
+    "tap-unit.log": "50e20d676e73b7654cf22d17b76bfb3c75e98120583fe38a354c336707ef868f",
+    "matrix-unit.log": "f7072440e32d7cf2441e5b1e0766ee77effc2642660f19b9dc2d60bdadd01a16",
+    "launcher-unit.log": "a47361e2d9033d51ba4e80990f0f8fdbaf98c5ad19a03eb71edb5c1d30ed64fa",
+    "pack-unit.log": "41cee9cc70f8e2902ff4277cf9577cbdf05c130cf7652490990fd48efa2e4859",
+    "summary-unit.log": "fb0a99a251f7b55e95cb477392051bc524ca6ed137c18f227dad49cbdfd1bf52",
+    "app-clippy.log": "6214b67f9c1531dfe80a9aa8425281a9922c070a4ab89d692c7a9628363c384b",
+    "app-tests.log": "5ed90e66b87a4e21e8e5527255541628cf237a6fe7ca2855c800134f1464ef5b",
+    "check.log": "9df664f71a80d7f98b9132f5a9d4892e6d2c67b6223e47a3e496dd8362e28980",
+    "prod-build.log": "129658190e4db4ce5c427212b8b429b34f90de8314e5af82619f1d306dee54c3",
+    "frames.json": "dba566b5e45707b669f00013abda1ad9fcfa1ab19e56f608abbe1454dd5f90eb",
+    "latched-old/first.xml": "3f711664f32b76ed52d9051f005fa39ea3c3d56f5acdd243259188a98e16d875",
+    "latched-old/first-failure.png": "cc34298b1aafe626636e3ce04c908f912909213e6e8a76bdd2ab3d8c9cd91dd8"
+  },
+  "testCommit": "3fd22f1f07d5035b5fd590fec061cc3404969e4b"
+}

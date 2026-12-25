@@ -231,7 +231,7 @@ def verify_observation(source, row, data, directory):
         if name == f"controls-tap-{data['viewportWidths'][0]}":
             android.reader_frames(data, directory)
         if name == f"controls-search-tap-{data['viewportWidths'][0]}":
-            android.search_tap(data)
+            android.search_tap_pair(data)
 
 
 def read_source(root, source, commit, entries):

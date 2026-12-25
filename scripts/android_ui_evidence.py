@@ -108,6 +108,16 @@ def picker_launches(data):
         click, picker = theme_click(attempt), attempt["pickerObservedMs"]
         if attempt["pickerResumed"] is not True or type(picker) is not int or picker < click:
             raise ValueError(f"{attempt['label']}: expected one trusted import event and DocumentsUI")
+    homes = data["homeNavigations"]
+    if [item["label"] for item in homes] != ["leave-pending-import", "leave-saved-settings"]:
+        raise ValueError("expected both settings departures in order")
+    for home in homes:
+        click, arrived = theme_click(home), home["entriesObservedMs"]
+        hit = home["hit"]
+        if (home["focused"] is not True or type(arrived) is not int or arrived < click
+                or not isinstance(hit, list) or len(hit) != 2
+                or not all(type(axis) in (int, float) and axis >= 0 for axis in hit)):
+            raise ValueError(f"{home['label']}: missing focused tap or entries arrival")
     preview = data["previewClick"]
     theme_click(preview)
     if preview["label"] != "preview-before-repeat" or "pickerResumed" in preview:
@@ -144,6 +154,19 @@ def touch_point(event):
     if any(type(v) not in (int, float) or not math.isfinite(v) for v in (x, y)):
         raise ValueError("missing or invalid Android touch coordinates")
     return x, y
+
+
+def search_tap_pair(data):
+    empty = data["searchTap"]
+    nonempty = empty["nonempty"]
+    for trace, filled in [(nonempty, True), (empty, False)]:
+        search_tap({"searchTap": trace, "viewportWidths": data["viewportWidths"]})
+        escape = next(event for event in trace["events"] if event["type"] == "escape")
+        length = escape.get("queryLength")
+        if type(length) is not int or length < 0 or (length > 0) != filled:
+            raise ValueError("expected a nonempty and an empty query at Escape")
+    if nonempty["events"][0]["article"] != empty["events"][0]["article"]:
+        raise ValueError("search comparisons must use the same article")
 
 
 def search_tap(data):
@@ -203,6 +226,8 @@ def search_tap(data):
             during_touch = False
         if event["type"] == "contextmenu" or (event["type"] == "selectionchange" and event["selected"]):
             raise ValueError("context menu or selection cancelled the tap")
+        if during_touch and event["type"] == "touchmove" and event.get("touches") != 1:
+            raise ValueError("multi-touch is not a tap")
         if (during_touch and event["type"] == "pointermove" and event["id"] == down["id"]
                 and math.dist(origin, touch_point(event)) > 8):
             raise ValueError("pointer moved outside the tap radius")

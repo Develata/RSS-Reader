@@ -27,6 +27,7 @@ pub(super) fn render_entry_card_at(
     let selected = facade.is_selected(entry.id);
     let availability = facade.entry_write_availability(entry.id);
     render_entry_card(
+        AppRoute::reader(entry.id, facade.reader_sources.clone()),
         entry,
         facade.session(),
         list_edge_state(position, total),
@@ -37,6 +38,7 @@ pub(super) fn render_entry_card_at(
 }
 
 fn render_entry_card(
+    route: AppRoute,
     entry: Arc<EntrySummary>,
     session: EntriesPageSession,
     list_edge: &'static str,
@@ -69,7 +71,7 @@ fn render_entry_card(
             div { class: "entry-card-copy",
               Link {
                 "data-slot": "entry-card-title",
-                to: AppRoute::ReaderPage { entry_id: entry.id },
+                to: route,
                 "{entry.title}"
               }
             div { "data-slot": "entry-card-meta",

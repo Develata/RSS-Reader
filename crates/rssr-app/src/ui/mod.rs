@@ -1,3 +1,4 @@
+#[cfg_attr(all(not(target_arch = "wasm32"), not(test)), path = "drafts_native.rs")]
 pub(crate) mod drafts;
 pub(crate) mod failure;
 mod helpers;

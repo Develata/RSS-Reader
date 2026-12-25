@@ -24,15 +24,20 @@ def sign_for_emulator(unsigned, signed):
         run(signer, "verify", signed)
 
 
-def package_release(project, out):
-    run(project / "gradlew", "-p", project, ":app:assembleRelease", "--console=plain")
-    outputs = project / "app/build/outputs"
+def check_r8(outputs):
     mapping = outputs / "mapping/release/mapping.txt"
     seeds = set((mapping.parent / "seeds.txt").read_text().splitlines())
     for signature in ("void finishReaderTask()", "void requestThemeCssExport(java.lang.String,java.lang.String)",
                       "void requestThemeCssImport(long,int)", "void cancelThemeCssImport(long)"):
         if "dev.dioxus.main.MainActivity: " + signature not in seeds:
             raise ValueError("R8 did not retain the JNI entry point: " + signature)
+    return sha(mapping)
+
+
+def package_release(project, out):
+    run(project / "gradlew", "-p", project, ":app:assembleRelease", "--console=plain")
+    outputs = project / "app/build/outputs"
+    mapping = check_r8(outputs)
     apk = out / "release.apk"
     sign_for_emulator(outputs / "apk/release/app-release-unsigned.apk", apk)
-    return {"apk": sha(apk), "mapping": sha(mapping)}
+    return {"apk": sha(apk), "mapping": mapping}

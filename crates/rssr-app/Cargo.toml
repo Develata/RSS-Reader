@@ -45,6 +45,7 @@ webkit2gtk = "=2.0.1"
 dioxus = { workspace = true, features = ["mobile"] }
 jni = "0.21.1"
 libc = "0.2"
+ndk = "0.9.0"
 ndk-context = "0.1.1"
 rssr-infra = { path = "../rssr-infra" }
 webbrowser.workspace = true

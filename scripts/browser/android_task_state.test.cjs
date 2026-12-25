@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {launchHome, emptyInstall, packageFlags} = require('./android_release_home.cjs');
+const {checkOverlap} = require('./android_startup_overlap.cjs');
 const {expectTaskRemoved, captureFault} = require('./android_task_state.cjs');
 
 const pkg = 'io.github.develata.rssreader';
@@ -298,6 +299,36 @@ test('a missing first frame cannot cause a relaunch or save another foreground w
   assert.equal(ready.record.firstFrame, undefined);
 });
 
+test('relaunch retains the first zero-height anonymous TextView without guessing its role', async () => {
+  const text = '<node package="' + pkg + '" class="android.widget.TextView" resource-id="" text="" ' +
+    'content-desc="" bounds="[22,158][1061,158]" />';
+  const shell = root + '<node package="' + pkg + '" class="android.webkit.WebView" text="RSS-Reader" />';
+  const {run, files, record, calls} = startup([root, shell + text, shell + text.replaceAll('158', '160'), title]);
+  await run();
+  const sample = record.samples[1];
+  assert.equal(sample.home, false);
+  assert.equal(sample.collapsed, false);
+  assert.equal(sample.mainBounds, undefined);
+  assert.equal(sample.emptyTextBounds, '[22,158][1061,158]');
+  assert.equal(record.samples[2].emptyTextBounds, '[22,160][1061,160]');
+  assert.equal(record.emptyTextSample, 1);
+  assert.equal(files['test-empty-text.xml'], '<hierarchy>' + shell + text + '</hierarchy>');
+  assert.equal(files['test.xml'], '<hierarchy>' + title + '</hierarchy>');
+  assert.equal(calls.filter(x => x.startsWith('shell am start')).length, 1);
+});
+
+test('other packages, visible labels and unrelated TextViews do not diagnose an empty WebView', async () => {
+  const text = '<node package="' + pkg + '" class="android.widget.TextView" resource-id="" text="" ' +
+    'content-desc="" bounds="[22,158][1061,158]" />';
+  const {run, files, record} = startup([text, root + text.replace(pkg, 'other'),
+    root + text.replace('text=""', 'text="文章"'), root + text + text, root + text.replace('1061,158', '1061,160'),
+    root + text + title]);
+  await run();
+  assert.equal(record.samples.length, 6);
+  assert.equal(record.emptyTextSample, undefined);
+  assert.equal(files['test-empty-text.xml'], undefined);
+});
+
 test('a later collapsed main keeps its own tree and frame before recovery', async () => {
   const main = '<node package="' + pkg + '" resource-id="main" bounds="[22,158][1061,158]" />';
   const {run, files, record, calls} = startup([root, root + main, root + main + title, title]);
@@ -329,5 +360,50 @@ test('a stranded task still preserves both native crash signatures and the task 
     assert.equal(report.exitFailure.processExit.pid, pid);
     assert.ok(report.exitFailure.processExit.crash.endsWith('(' + thread + ')'));
     assert.deepEqual(report.exitFailure.processExit.events, [start, finish, crash]);
+  }
+});
+
+const {readImeShown} = require('./android_ime_state.cjs');
+test('offline IME reads require the original foreground WebView and never replay input', async () => {
+  const offline = Object.assign(Error('transport'), {stderr: 'adb: device offline\n'});
+  const calls = [], incidents = [];
+  let failures = 2;
+  const shell = (...args) => {
+    assert.deepEqual(args, ['dumpsys', 'input_method']);
+    calls.push('read');
+    if (failures-- > 0) throw offline;
+    return 'mInputShown=false';
+  };
+  assert.equal(await readImeShown(shell, () => calls.push('owner'), incidents, null, ms => calls.push(ms)), false);
+  assert.deepEqual(calls, ['read', 250, 'owner', 'read', 500, 'owner', 'read']);
+  assert.equal(incidents.length, 2);
+  failures = 5;
+  await assert.rejects(readImeShown(shell, () => { throw Error('different pid'); }, [], null, () => {}), /different pid/);
+  assert.equal(failures, 4);
+  await assert.rejects(readImeShown(shell, () => {}, [], null, () => {}), /transport/);
+  assert.equal(failures, 0);
+  const never = () => assert.fail('unexpected retry');
+  const silent = Object.assign(Error('shell failed'), {status: 1, stderr: ''});
+  let first = true;
+  const read = () => {
+    if (first) { first = false; throw silent; }
+    return 'mInputShown=true';
+  };
+  assert.equal(await readImeShown(read, () => {}, [], () => 'offline', () => {}), true);
+  await assert.rejects(readImeShown(() => { throw silent; }, never, [], () => 'device', never), /shell failed/);
+  await assert.rejects(readImeShown(() => { throw Error('timeout'); }, never, [], never), /timeout/);
+  await assert.rejects(readImeShown(() => '', never, [], never), /missing Android IME/);
+});
+
+test('a ready home cannot stand in for overlapping focus and initialization', () => {
+  const log = (...phases) => phases.map(value => 'I RSSR: rssr-probe-' + value).join('\n');
+  for (const pair of [['focus', 'initialize'], ['initialize', 'focus']]) {
+    const phases = ['hold', ...pair, 'release'];
+    assert.deepEqual(checkOverlap(log(...phases)), phases);
+    assert.throws(() => checkOverlap(log('hold', pair[0], 'release', pair[1])), /overlap/);
+    assert.throws(() => checkOverlap(log(pair[0], 'hold', pair[1], 'release')), /overlap/);
+    assert.throws(() => checkOverlap(log('hold', pair[0], 'release')));
+    assert.throws(() => checkOverlap(log(...phases, 'initialize')), /one initialize/);
+    assert.throws(() => checkOverlap(log('hold', ...pair, 'timeout')), /timed out/);
   }
 });

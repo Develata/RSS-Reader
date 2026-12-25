@@ -167,7 +167,7 @@ struct WebDavArgs {
 struct SaveSettingsArgs {
     #[arg(long)]
     theme: Option<CliThemeMode>,
-    #[arg(long, help = "Deprecated: legacy configuration only; no UI effect; removed in 0.3.x")]
+    #[arg(long, help = "Deprecated. Kept for legacy settings and has no effect on the UI.")]
     list_density: Option<CliListDensity>,
     #[arg(long)]
     startup_view: Option<CliStartupView>,

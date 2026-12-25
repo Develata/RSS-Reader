@@ -139,6 +139,13 @@ async fn every_operation_through_the_client_answers_what_the_backend_answers() {
         direct.load_reader_entry(image).await.unwrap(),
         "reader entry",
     );
+    for scope in [&[][..], &[1], &[1, 2]] {
+        same(
+            client.load_reader_entry_scoped(image, Some(scope)).await.unwrap(),
+            direct.load_reader_entry_scoped(image, Some(scope)).await.unwrap(),
+            "reader entry with a source selection",
+        );
+    }
     same(
         client.localize_entry_assets(image).await.unwrap(),
         direct.localize_entry_assets(image).await.unwrap(),
@@ -298,6 +305,36 @@ async fn every_job_through_the_client_answers_what_the_backend_answers() {
     let expected = direct.refresh_feed(999_999).await.unwrap_err();
     assert_eq!((error.code, &error.message), (expected.code, &expected.message));
     assert!(error.request_id.is_some(), "the job's error carries the request id");
+}
+
+#[tokio::test]
+async fn a_scoped_reader_never_accepts_a_legacy_or_different_scope() {
+    // A v0.3 server ignores the query and sends a perfectly valid global snapshot.
+    for echoed in [None, Some(vec![2]), Some(vec![1, 3])] {
+        let server = Scripted::start(move |request, _| {
+            let mut reply = serde_json::json!({
+                "entry": null, "feed_title": null,
+                "navigation": { "next_unread_entry_id": 71 }
+            });
+            if request.path.contains('?')
+                && let Some(ids) = &echoed
+            {
+                reply["feeds"] = serde_json::json!(ids);
+            }
+            Reply::Json(200, reply.to_string())
+        })
+        .await;
+        let client = server.client();
+        let ordinary = client.load_reader_entry(72).await.unwrap();
+        assert_eq!(ordinary.navigation.next_unread_entry_id, Some(71));
+        for scope in [&[1][..], &[]] {
+            let error = client.load_reader_entry_scoped(72, Some(scope)).await.unwrap_err();
+            assert_eq!(error.code, ErrorCode::Unavailable);
+            assert!(error.message.contains("来源"));
+        }
+        assert_eq!(server.count("GET", "/api/v1/entries/72?feeds="), 2);
+        assert_eq!(server.count("GET", "/api/v1/entries/72"), 3, "no global retry");
+    }
 }
 
 /// The session's rules seen from the client: without a session every request, the CSRF token
@@ -506,8 +543,16 @@ impl Backend for Observed {
     }
 
     async fn load_reader_entry(&self, entry_id: i64) -> rssr_api::Result<ReaderEntrySnapshot> {
+        self.load_reader_entry_scoped(entry_id, None).await
+    }
+
+    async fn load_reader_entry_scoped(
+        &self,
+        entry_id: i64,
+        feeds: Option<&[i64]>,
+    ) -> rssr_api::Result<ReaderEntrySnapshot> {
         self.note("load_reader_entry");
-        self.library.load_reader_entry(entry_id).await
+        self.library.load_reader_entry_scoped(entry_id, feeds).await
     }
 
     async fn localize_entry_assets(&self, entry_id: i64) -> rssr_api::Result<bool> {

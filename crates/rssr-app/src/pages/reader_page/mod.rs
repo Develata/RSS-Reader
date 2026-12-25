@@ -15,7 +15,7 @@ use crate::{
     app::AppNav,
     components::{icon::Icon, status_banner::StatusBanner},
     hooks::use_mobile_back_navigation::use_mobile_back_navigation,
-    router::AppRoute,
+    router::ReaderSources,
     ui::{AppShellState, use_reactive_side_effect, use_reactive_task},
 };
 
@@ -28,6 +28,24 @@ use self::state::ReaderFlag;
 
 #[component]
 pub fn ReaderPage(entry_id: i64) -> Element {
+    rsx! { ReaderView { entry_id } }
+}
+
+#[component]
+pub fn ScopedReaderPage(entry_id: i64, sources: ReaderSources) -> Element {
+    // Dioxus diffs keys on a list of siblings, not a standalone component.
+    // Remount the visit (including tasks and signals) when history changes
+    // sources, while keeping ordinary article changes within the same scope.
+    rsx! {
+        for scope in [sources] {
+            ReaderView { key: "{scope}", entry_id, sources: scope }
+        }
+    }
+}
+
+#[component]
+fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
+    let sources = use_hook(move || sources.map(CopyValue::new));
     let state = use_signal(state::ReaderPageState::new);
     let mut viewer = image_viewer::use_reader_image_viewer(entry_id, state);
     let dismiss_image = move || {
@@ -38,7 +56,9 @@ pub fn ReaderPage(entry_id: i64) -> Element {
 
     let reading_controls = webview::use_reading_controls();
     let navigator = use_navigator();
-    let on_action = use_reader_page_workspace(entry_id, state);
+    let mut session = ReaderPageSession::new(entry_id, state);
+    session.sources = sources;
+    let on_action = use_reader_page_workspace(entry_id, state, session);
     let snapshot = state.read();
     let facade = ReaderPageFacade::new(&snapshot);
     let status = facade.status();
@@ -110,7 +130,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                             class: "button inline-actions__item",
                             "data-variant": "secondary",
                             "data-nav": "previous-feed-entry",
-                            onclick: move |_| { navigator.push(AppRoute::ReaderPage { entry_id: previous_feed_entry_id }); },
+                            onclick: move |_| { navigator.push(session.route(previous_feed_entry_id)); },
                             "上一篇同订阅文章"
                         }
                     }
@@ -119,7 +139,7 @@ pub fn ReaderPage(entry_id: i64) -> Element {
                             class: "button inline-actions__item",
                             "data-variant": "secondary",
                             "data-nav": "next-feed-entry",
-                            onclick: move |_| { navigator.push(AppRoute::ReaderPage { entry_id: next_feed_entry_id }); },
+                            onclick: move |_| { navigator.push(session.route(next_feed_entry_id)); },
                             "下一篇同订阅文章"
                         }
                     }
@@ -205,8 +225,8 @@ pub fn ReaderPage(entry_id: i64) -> Element {
 fn use_reader_page_workspace(
     entry_id: i64,
     state: Signal<state::ReaderPageState>,
+    session: ReaderPageSession,
 ) -> impl Fn(ReaderAction) + Copy + 'static {
-    let session = ReaderPageSession::new(entry_id, state);
     let on_action = use_reader_actions(session);
     use_reactive_task(entry_id, move |_| {
         session.load();

@@ -573,8 +573,16 @@ fn complete_older_query_after_latest(older_result: Vec<UiIntent>) -> EntriesPage
             Signal::new(ListRequests::default()),
         );
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
-        session.spawn_entries_query(async { older_receiver.await.expect("older query result") });
-        session.spawn_entries_query(async { latest_receiver.await.expect("latest query result") });
+        session.spawn_entries_query_with_return(
+            async { older_receiver.await.expect("older query result") },
+            None,
+            Some([1].into()),
+        );
+        session.spawn_entries_query_with_return(
+            async { latest_receiver.await.expect("latest query result") },
+            None,
+            Some([1, 3].into()),
+        );
         session
     });
     dom.render_immediate_to_vec();
@@ -586,7 +594,11 @@ fn complete_older_query_after_latest(older_result: Vec<UiIntent>) -> EntriesPage
 
     older_sender.send(older_result).expect("deliver older result");
     dom.render_immediate_to_vec();
-    dom.in_scope(ScopeId::APP, || session.snapshot())
+    dom.in_scope(ScopeId::APP, || {
+        let state = session.snapshot();
+        assert_eq!(state.listed_feed_ids.as_deref(), Some([1, 3].as_slice()));
+        state
+    })
 }
 
 #[test]
@@ -594,6 +606,52 @@ fn older_query_success_cannot_replace_latest_entries() {
     let state = complete_older_query_after_latest(loaded(1));
     assert_eq!(state.entries[0].id, 2);
     assert_eq!(state.status_tone, "info");
+}
+
+#[test]
+fn only_a_successful_replacement_changes_the_visible_reader_scope() {
+    let mut dom = VirtualDom::new(test_app);
+    dom.rebuild_in_place();
+    let session = dom.in_scope(ScopeId::APP, || {
+        let session = new_session(
+            None,
+            Signal::new(EntriesPageState::new()),
+            Signal::new(ListRequests::default()),
+        );
+        session.dispatch(EntriesPageIntent::PreferencesLoaded);
+        session.spawn_entries_query_with_return(async { loaded(1) }, None, Some([1].into()));
+        session
+    });
+    dom.render_immediate_to_vec();
+    let unchanged = || {
+        let state = session.snapshot();
+        assert_eq!(state.entries[0].id, 1);
+        assert_eq!(state.listed_feed_ids.as_deref(), Some([1].as_slice()));
+    };
+    dom.in_scope(ScopeId::APP, || {
+        session.spawn_entries_query_with_return(
+            async {
+                vec![UiIntent::EntriesPage(EntriesPageIntent::ReadFailed(
+                    crate::ui::failure::plain("offline"),
+                ))]
+            },
+            None,
+            Some([2].into()),
+        );
+        unchanged();
+    });
+    dom.render_immediate_to_vec();
+    dom.in_scope(ScopeId::APP, || {
+        unchanged();
+        assert!(!session.snapshot().query_in_flight);
+        session.spawn_entries_query(async { loaded(2) });
+    });
+    dom.render_immediate_to_vec();
+    dom.in_scope(ScopeId::APP, || {
+        let state = session.snapshot();
+        assert_eq!(state.entries[0].id, 2);
+        assert_eq!(state.listed_feed_ids, None);
+    });
 }
 
 /// 列表查询在已读写入提交前读取了存储；写入成功并已修补列表后，这个仍是“最新一代”的
@@ -717,6 +775,7 @@ fn returning_page_is_applied_after_entries_arrive_and_clamped() {
                 intents
             },
             Some(9),
+            None,
         );
         session
     });
@@ -962,7 +1021,7 @@ fn delayed_query_does_not_duplicate_a_bulk_reload_or_restore_old_rows() {
         for intent in loaded(1).into_iter().filter_map(UiIntent::into_entries_page_intent) {
             session.dispatch(intent);
         }
-        session.spawn_entries_query_with_return(async { receiver.await.unwrap() }, Some(9));
+        session.spawn_entries_query_with_return(async { receiver.await.unwrap() }, Some(9), None);
         session
     });
     dom.render_immediate_to_vec();

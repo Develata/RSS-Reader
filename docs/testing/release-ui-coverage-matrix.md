@@ -127,7 +127,7 @@ xvfb-run -a dbus-run-session -- bash scripts/native_ui/run_linux.sh target/linux
 | B05 | Android 正文长按、复制与粘贴 | 在长文中长按单词，从系统浮动菜单复制，返回列表在搜索框粘贴 | 长按产生文字选择；系统菜单提供复制；粘贴内容与刚选的文字完全相同 | 清空筛选后等搜索框回焦、列表选项关闭。系统明确报告空根节点时最多取三份新快照，每次核对原进程与前台。保留取样顺序，不能重放输入或沿用旧树。ADB 实际长按、复制、粘贴各一次，核对系统菜单、实际选区和粘贴值 | `INPUT/long-press-copy-and-paste` |
 | B06 | Android 系统字号与操作区 | 在文章列表把系统文字调到 200%，保留当前页面，进入正文并切换收藏 | 同一 Activity 和 WebView 保持响应，列表字形变大；四个阅读操作均在屏内、点击区至少 44px，切换收藏有反馈 | 核对进程、字号、字形高度、四项名称和命中。对照收藏的外观状态、按下状态与返回列表后同一 ID 的状态和名称，结束恢复设置 | `INPUT/system-font-scale-and-action-hit-test` |
 | B07 | Android 系统文件选择、失败重试与持久化 | 用 DocumentsUI 取消、选择有效 CSS、读错误文件及边界大小文件；离页、重开、保存 | 取消/失败保留草稿和预览；成功先预览，迟到读取无法覆盖新编辑，保存后重进一致 | 十一个选择请求按顺序各打开一次面板。先用系统点按预览当前 CSS，确认预览值为 19。同页延迟读取时额外点一次导入，必须收到忙碌提示并留在原页，放行后首次文件应进入草稿、预览更新为 37，资料库不变。核对应用和 WebView 已回到前台、预览和导入按钮可命中、每次点按各有一个成功回执，分开记录可信点击与 DocumentsUI 取得前台的时刻。缺失、重复或错序均失败。使用真实 ContentResolver、测试文档提供器与独立 SQLite 核对每条状态。显式保存由系统无障碍树取按钮位置，实际触摸必须送达；同时记录可见系统栏边界、成功提示和独立读库值 | `ANDROIDFILES/system-picker-cancel-preserves-draft-preview-and-storage`、`ANDROIDFILES/utf8-bom-crlf-import-previews-exact-text-without-saving`、`ANDROIDFILES/invalid-utf8-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/oversize-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/invalid-css-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/read-failure-keeps-current-draft-preview-and-storage`、`ANDROIDFILES/exact-65536-byte-file-is-admitted`、`ANDROIDFILES/duplicate-import-keeps-first-selection`、`ANDROIDFILES/later-edit-rejects-delayed-file-and-feedback`、`ANDROIDFILES/page-disposal-releases-waiter-and-old-provider-cannot-revive`、`ANDROIDFILES/explicit-save-persists-only-current-import-and-reopens` |
-| B08 | Android WebView 沉浸阅读 | 在安装的测试 APK 内用触摸点按和纵向滑动，翻到两端、Tab 唤回、输入搜索词并核对后清空、Esc 关闭搜索后轻点一次正文、看图并返回，最后切换文章 | 两栏同步显隐，正文偏差至多 1px。焦点可见，图层和输入不会误触收栏 | 从底部按一次 PageUp，确认两栏收起并收到正文向上移动后的文档 scrollend，记录起止偏移，再按一次 Home。未到顶部或缺少结束事件均失败，不补按。保留视口、APK 摘要、两态系统截图及回焦、触点、点击和显隐事件。Android 通过 ADB 采集 PNG，截图前后检查前台进程、原 WebView 与工具栏状态，断连或缺图即失败。收栏后仍可按名称找到已读、收藏和按下状态 | `ANDROIDREADER/controls-tap-@width`、`ANDROIDREADER/controls-scroll-@width`、`ANDROIDREADER/controls-focus-@width`、`ANDROIDREADER/controls-search-tap-@width`、`ANDROIDREADER/controls-content-@width` |
+| B08 | Android WebView 沉浸阅读 | 在安装的测试 APK 内用触摸点按和纵向滑动，翻到两端、Tab 唤回、在非空和空搜索中分别按 Esc 关闭搜索后轻点一次正文，中间单击正文唤回两栏、看图并返回，最后切换文章 | 两栏同步显隐，正文偏差至多 1px。焦点可见，图层和输入不会误触收栏 | 从底部按一次 PageUp，确认两栏收起并收到正文向上移动后的文档 scrollend，记录起止偏移，再按一次 Home。未到顶部或缺少结束事件均失败，不补按。保留视口、APK 摘要、两态系统截图及回焦、触点、点击和显隐事件。Android 通过 ADB 采集 PNG，截图前后检查前台进程、原 WebView 与工具栏状态，断连或缺图即失败。收栏后仍可按名称找到已读、收藏和按下状态 | `ANDROIDREADER/controls-tap-@width`、`ANDROIDREADER/controls-scroll-@width`、`ANDROIDREADER/controls-focus-@width`、`ANDROIDREADER/controls-search-tap-@width`、`ANDROIDREADER/controls-content-@width` |
 | B09 | Android 首页的第一次返回、超时与恢复前台 | 首次按系统返回，等满 5 秒后再次按；提示期间按系统 Home 键，回到原任务后再按一次 | 首页和最近任务保留，提示逐字显示“再按一次返回键退出”。超时或恢复前台后，从第一次提示重新开始；旧计时器不会提前清除新提示 | 同时核对提示可见时长、原任务 ID；Release 另从首次按键前后的系统截图检查文案确实出现，保留图片与识别文本 | `ANDROIDHOME/home-hint-expires-and-rearms`、`ANDROIDHOME/home-resume-cancels-exit-and-old-timeout`、`ANDROIDREL/release-first-back-shows-exit-hint` |
 | B10 | Android 确认退出并重开 | 改变一篇文章的收藏状态，在首页按返回，提示显示后于 5 秒内再按一次，再从启动器打开 | 系统切换到其他前台，原 Activity 结束，最近任务卡片消失，原进程正常退出。重开显示首页，收藏状态仍是刚保存的值，退出提示已清除 | 比对退出前后的 Activity 栈和最近任务，以及新旧任务 ID、同一文章 ID 和收藏值。正式包名的 R8 Release APK 单独验证退出 | `ANDROIDHOME/home-confirmed-back-removes-activity-and-recents`、`ANDROIDHOME/launcher-opens-new-task-with-saved-article`、`ANDROIDREL/release-confirmed-exit-removes-task` |
 | B11 | Android 首页快速连按两次返回 | 在新启动的首页用一条 ADB 命令发送两次独立的系统返回；两次按键之间没有等待或 UI 查询 | 两次输入足以退出，系统栈与最近任务都找不到该任务，重开的进程正常退出 | 在可调试测试包和 R8 Release APK 中各执行一次。Release 还须从启动器取得新任务 ID 并读到首页 | `ANDROIDHOME/home-two-immediate-system-backs-remove-new-task`、`ANDROIDREL/release-relaunch-and-immediate-double-back` |
@@ -173,7 +173,26 @@ python3 scripts/summarize_ui_matrix.py --pages "$PAGES_RUN" --commit "$SHA" --ev
 
 macOS 使用 `agent-desktop` 1.4.1。P03 检查弹层消失且目录入口取回焦点。P04 要求预览前与重进后开关的角色、名称、值和选中态相符。每一步有独立的 AX 快照编号，重复使用旧快照即使重写摘要也会被拒绝。任一宿主同时提供 `pass` 和 `status` 时两者必须一致。实机签收另记，AX 与进程日志不能证明真实语音播报。
 
+### A02 阅读页导航几何
+
+手机布局下，展开的顶栏与视口上沿、左右边缘贴合。手动收起导航后，箭头的 44 × 44 CSS px 触控区与文章标题区域的左边缘对齐。窄屏正文保留内边距，因此两个状态分开测量。桌面仍同时要求与展开栏左缘对齐。默认主题与 Amethyst 均检查搜索保留、焦点、展开和横向溢出。
+
 ## Android 失败定位与离线复核
+
+已安装的真机空库隔离包可按[复用验证](android-installed-relaunch.md)再次冷启、确认退出和重开。此路径不初始化设备，结果与全新安装、模拟器矩阵及 H01–H06 分开。
+
+### Android 冷启动的焦点与初始化重叠
+
+在空的专用模拟器中，使用与 Android 验收相同的 SDK、dx、Node 和 Playwright 环境。先将待验改动提交到本地，使用新的输出目录。下面的命令导出当前 HEAD，在副本中构建独立包 `io.github.develata.rssreader.startupoverlap`。原检出和正常 APK 均不注入等待。
+
+```bash
+python3 scripts/native_ui/android_startup_overlap.py --serial "$EMULATOR_SERIAL" \
+  --target aarch64-linux-android --output target/android-startup-overlap
+```
+
+测试只在每个进程首次收到 Resumed 时暂停 Tao 线程。窗口焦点与 WebView 初始化各自投递后，分别通知该线程继续。每个信号最多等待 10 秒，未收到记为失败。分别核对首启和确认退出后冷启的 PID、任务、`overlap.json` 和原始 XML。两次都须在等待结束前收到焦点和唯一的初始化投递标记，显示完整空库首页，再通过返回键正常退出。未覆盖重叠、重复初始化、未就绪或进程异常均失败。脚本只卸载此次安装的独立包，保留构建副本及材料。此项单独统计，B09–B11 仍用无延迟的候选包验证。
+
+若 WebView 已有标题且内容高度为零，依次检查该 PID 的首次构建、开库开始和成功日志。Android [ALooper 说明](https://developer.android.com/ndk/reference/group/looper)指出就绪的文件描述符可能与唤醒同时出现。审查 Tao 升级时，复核其处理用户队列的时机，再决定是否保留获得焦点时的补唤醒。
 
 ### 系统资源变更与 Activity 生命周期
 
@@ -187,7 +206,7 @@ macOS 使用 `agent-desktop` 1.4.1。P03 检查弹层消失且目录入口取回
 - B07 以 `android/files/acceptance.json` 的 `pickerLaunches` 对照设备日志中的 `B07 DocumentsUI`。每次打开只触摸一次，分别记录可信点击和系统选择器进入前台的观测时间。两项均从发起触摸前计时，包含查询开销。若未打开，先查触摸送达、当前前台与焦点、草稿长度及保存区反馈。选择 65536 字节的边界文件后，检查草稿全文、原预览变量消失及原库未写入。同页重复场景单列 `duplicateImport`，在提供器挂起期间核对第二次可信点击、唯一 200 回执、前台和忙碌提示，放行后核对原文件内容、预览值、成功提示和独立读库。另一个延迟场景先确认编辑生效，再放行文件并复查。
 - B08 在搜索框仍聚焦时将目标段落移到视口中间。按 Esc 收起搜索并把焦点交回搜索按钮，保留当前阅读位置。此后不再滚动定位或补点。自 Esc 至两栏隐藏后，逐个事件核对滚动位置与按键时相差至多 1 CSS px，防止回焦导致跳段后又被测试脚本复位。
 - 搜索关闭与点按重叠时，另存焦点交还时刻及按下、抬起、click 时的搜索状态。这三处都已关闭、回焦完成且命中原段落，才可计作关闭后的点按。若按下后焦点才回到工具栏，保留焦点保护并单列事件顺序。用 `node --test scripts/browser/reader_tap_timing.test.cjs` 对照回焦先后，受控事件不计作设备实测。
-- B08 的 `android/reader/acceptance.json` 中，`searchTap.events` 从按 Esc 前记录到两栏收起或断言超时。先看搜索是否关闭、焦点是否回到搜索按钮，再看目标段是否收到同一指针的按下、抬起和一次可信点击，最后检查 `data-reader-controls` 是否仅改变一次、原文和位置是否保留。记录同时保留事件时间与回调时间、选区、坐标和焦点可见性。按[阅读器实际规则](../../crates/rssr-app/src/pages/reader_page/webview/reading_controls.js)计算 `click.time - pointerdown.time`（来自 `event.timeStamp`），须在 0 至 450 毫秒内，含两端。两次回调的 `now` 差只记录监听器观察间隔。即使最终两栏收起，超时输入也不能证明轻点通过。若有异常，保留首份记录，并用同包同文段同输入顺序对照。对齐输入法时按 PID 取搜索框获焦至观察结束的记录，保留晚于点按的回调。出现 `pointercancel`、没有合成点击、回焦迟到、收起后又显示这几种情况时，保留各自的原始顺序。脚本不补点、不重试手势。设备日志同时打印以毫秒计的事件顺序、焦点和工具栏状态，便于与原始报告对照。隐藏后按角色和名称检查两项开关及其按下状态，播报仍由 H03 实听。
+- B08 的 `android/reader/acceptance.json` 中，`searchTap.nonempty.events` 和 `searchTap.events` 分别记录非空和空查询。核对两次为同一篇文章，Esc 时记录字符数，不保存输入内容。每组从按 Esc 前记录到两栏收起或断言超时。先看搜索是否关闭、焦点是否回到搜索按钮，再看目标段是否收到同一指针的按下、抬起和一次可信点击，最后检查 `data-reader-controls` 是否仅改变一次、原文和位置是否保留。记录同时保留事件时间与回调时间、选区、坐标和焦点可见性。按[阅读器实际规则](../../crates/rssr-app/src/pages/reader_page/webview/reading_controls.js)计算 `click.time - pointerdown.time`（来自 `event.timeStamp`），须在 0 至 450 毫秒内，含两端。两次回调的 `now` 差只记录监听器观察间隔。即使最终两栏收起，超时输入也不能证明轻点通过。若有异常，保留首份记录，并用同包同文段同输入顺序对照。对齐输入法时按 PID 取搜索框获焦至观察结束的记录，保留晚于点按的回调。出现 `pointercancel`、没有合成点击、回焦迟到、收起后又显示这几种情况时，保留各自的原始顺序。脚本不补点、不重试手势。设备日志同时打印以毫秒计的事件顺序、焦点和工具栏状态，便于与原始报告对照。隐藏后按角色和名称检查两项开关及其按下状态，播报仍由 H03 实听。
 - B08 另核对按下、抬起与 click 的指针编号、事件时间顺序和命中。三次命中都要明确记录空覆盖层列表且不带修饰键。从正文按下到工具栏变化前，若搜索按钮又收到 focusin，监听器会取消这次轻点。即使最终隐藏，两种相互矛盾的记录也不能证明本次点按有效。连续移动超过 8 CSS px、上下文菜单或出现选区均会取消轻点。记录视口高度、覆盖层、命中元素和设备时钟 `wallMs`，按同一 PID 与 `processes/reader/ime.log` 的 ImeTracker 回调对齐。缺日志时将输入法时序记为未知，不能从视口变化推断物理键盘状态。浏览器另用受控事件重放 450 ms 边界、迟到的 click 与取消路径，单列规则结果，不计作 Android 操作。
 - 在搜索表单的父元素上观察移除，记录首次观察到搜索层消失的 `search-removed` 回调。该时间表示观察时刻，按下时是否有遮挡仍以当次命中和覆盖层为准。点关闭图标后立刻触摸正文时，单列图标是否收到 click、搜索层何时消失和焦点归还的顺序。图标只有按下和抬起、搜索一直在场的样本保留作对照，不能计作搜索已关闭后的 B08。
 - 软键盘出现时，[可视视口相对布局视口的偏移](https://developer.mozilla.org/en-US/docs/Web/API/VisualViewport/offsetTop)可能非零。Android WebView 通过 CDP 轻点正文时，在同一次页面取样中用布局坐标验证目标命中，减去当时的可视视口左、上偏移得到触摸坐标，以 CSS px 记录两套坐标和视口尺寸。中心已不可见时停止并保留现场，不能移到另一点或重试。触摸过程中若视口变化使 click 换段，即使工具栏隐藏也不通过。桌面鼠标沿用原坐标。
@@ -198,12 +217,14 @@ macOS 使用 `agent-desktop` 1.4.1。P03 检查弹层消失且目录入口取回
 - 先回焦专项在可信、非空 Esc 后只认一次按钮回焦。回焦当时表单仍在且按钮展开，此后才观察到移除。移除时按钮仍聚焦，至按下前不得失焦、重开或再次移除。以按下的事件时间确认这两步已完成。完整点按必须在原段落通过。区分关闭后立即采点与视口首次恢复时才采点，两者均只采一次，不改瞄。另列按下时视口仍收缩、已恢复和输入法时序未知的结果，不能把系统尚未完成隐藏等同于视口仍收缩。视口变化通知可能晚于 click，应逐次核对按下、抬起和 click 回调采到的视口偏移、实际坐标和命中。
 - 补查输入法收起期间的点按时，另记三组事实。第一组是搜索消失和按钮回焦的观察时刻，比较页面单调时钟上的 `pointerdown.time` 和回调 `now`，区分输入已发生但尚未送达的情形。第二组是按下、抬起和 click 各自的视口偏移、高度与命中，采点时仍有偏移不能替代按下时的观察。第三组是同包、同 PID、同一请求标识的 ImeTracker 隐藏请求与完成记录。只在设备时钟上比较，缺失、取消、重叠或时间次序有歧义时保持未知。视口恢复与系统回报隐藏可以相隔数百毫秒，不能据此断言某一帧键盘的实际位置。诊断不改变 B08 通过条件，不给关闭图标或准备未满足的样本补分。
 - 在 Android 证据根目录，使用仓库内的 [android_search_timing.py](../../scripts/android_search_timing.py) 读取 `android/reader/acceptance.json`，参数 `--ime-log processes/reader/ime.log`。报告分别给出按下时的窗口和完整轻点判定。事件发生时的设备时间按回调的 `wallMs` 扣除同一事件的派发延迟估计。只有搜索移除、按钮回焦均已在按下事件前观察到，按下命中原段、无覆盖且视口仍收缩，事件与回调均落在可配对的隐藏请求内，才单列为严格窗口样本。即使如此，抬起或点击换段仍须拒绝。
+- B05 只在明确的 ADB offline 时有限重读输入法状态，校验原进程和前台，禁止重放输入。B07 两次首页离页分别记录窗口、单次系统点按、可信 click、Dioxus 回执和列表到达，任一步失败不得补点。B08 手机宽度核对两栏贴边和收起后轻点同时唤起，轻微手抖与真实滚动分开判定。
 - Android 自动化轻点在同一个 CDP 会话内依次发送按下和抬起，再等两份回执，避免驱动把等待回执的时间加到按压时长。拖动仍逐步发送。B08 的 `searchTap.dispatch` 另记驱动侧两条指令的发送和回执时间（Node 单调时钟，毫秒）。只在同一时钟内相减，轻点判定仍使用页面事件时间，超时保留原始失败，不补点。
 - B09–B11 的[离线核对](../../scripts/android_ui_evidence.py)逐项读取首页报告中的提示实文与时长、变更前后的收藏、重开后同一文章的收藏，以及两种包的前台、Activity 和最近任务。Release 还保留启动、恢复、重开的三个系统窗口 XML，核对正式包名、首页与旧提示消失。两包各自独立保存首次返回前的任务 ID。B09 另核对两次回前台后任务不变、残留提示为零。B10 核对恢复或确认退出前的任务，B11 要从重开后的新任务发起。首按前后的 PNG、OCR 和三个 XML 都计算摘要，按检查名写入 `observations`。缺失、失败、跳过、证据矛盾按实际依赖归属。共用的任务或整套构建身份有误时，依赖它的各项仍不能通过。缺少新字段的历史构建使用原提交上的判定器复查。
 - B09–B11 不可调试包的首次启动、从 Home 恢复与退出后重开各只发一次启动意图。保留系统启动结果、首次和末次层级、每次读取时刻、本包节点数、WebView、首页与旧提示状态。仅同一 PID、窗口回到本包且本包出现“文章”并无旧提示时才进入按键步骤。45 秒的首页观察期只复查层级。UIAutomator 明确报告根节点为空时记录为缺树，不能读取旧文件、当作就绪或吞掉设备断连错误。前台丢失、换进程或持续未就绪时保留原始失败，在卸载前尽量保存任务、渲染进程、该 PID 的日志和退出信息。仅在仍由原进程持有前台时留存画面。没有按返回键的启动不能算退出样本。
 - 首次读到未就绪的层级时，尽量在原进程仍占前台时另存一帧和采集时刻。截图可能晚于层级，不能据图重写该次采样。零面积的“文章”节点不能证明首页可见。重判时把三次启动的 PID、末次就绪采样和对应 XML 分别核对，拒绝仅有旧层级、进程被替换或启动失败却声称退出成功的记录。若任务未如期消失，也要先保存原进程的退出和崩溃记录，保留任务失败原因。
 - 全新安装首启与已有安装的进程冷启分开。用空的测试环境或从未安装的独立测试包名，安装前核对包含保留数据项的包列表。已有同名记录时停止，不覆盖或清库。安装后核对 APK 摘要、不可调试标志和当前用户未启动标志，首次只发一条启动意图，核对冷启动、原 PID 与已启动标志。若不能确认，单列首启未证实。恢复前台和重开沿用原判据。
 - 首启另在首份层级之前采集一帧，记录实际采集起止时刻。截图前后核对包、前台和 PID，画面未就绪或取帧失败不得引发重新启动。保留每次层级的采集区间，区分采集结束时刻与页面完成绘制时刻。可见首页和系统层级分别记录。
+- 首页未就绪时，若本包的 WebView 层级没有 `main` 标识，只出现一个无标识、无文字且高度为零的 TextView，另存第一次出现时的 XML、样本序号和边界。它不能证明该节点是正文，也不能单凭它推断白屏。对照同一进程的系统帧。超时仍记失败，不重启补过。
 - 空库首启时，“正在准备你的阅读入口…”也会显示“文章”。等待本包内有面积的标题和完整空订阅提示，不把准备态当成就绪。按返回前的系统截图单独核对。OCR 反复读到标题、读不到空库提示时保留原图并检查重影。记录模拟器实际 GLES 后端，必要时以同一 APK、系统和 WebView 换后端复验。首启画面专项单列，B09 的返回提示断言不证明整页正确。
 - 汇总时直接查看 `hosts.android.firstInstallScreen` 和平台表下的首启 OCR 说明。仅在 B09 复核通过、回执与原始文件一致且有全新安装证据时列出。首按前识别到单个标题和空库提示记作 `empty-library`，多次读到标题记作 `repeated-title`，其余为 `unconfirmed`。无记录时保持缺证。此项不增加流程数，不计入人工验收。出现重复时保留设备、实际渲染后端和原始回执，单独排查。
 - B10、B11 在 API 35 分别检查隔离包与不可调试包的退出进程。退出前记下前台任务和应用 PID。任务消失后，在重开或卸载前采集同一包的启动、任务结束、进程死亡事件、对应 PID 的 crash 缓冲与系统 [ApplicationExitInfo](https://developer.android.com/reference/android/app/ApplicationExitInfo)。系统记录须与本次主进程、任务和按键顺序一致，退出原因为 `EXIT_SELF` 且状态为 0。即使退出码为 0，出现 FORTIFY、致命信号、应用崩溃或 ANR 也不通过。其他进程、旧任务和 WebView 子进程的记录不得替代本次证据。B11 两次返回之间不插入查询。这里检查当前宿主已有的退出路径，不要求按 Home 或切换应用时结束进程。

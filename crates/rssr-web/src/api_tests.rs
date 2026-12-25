@@ -545,6 +545,34 @@ async fn every_route_answers_what_the_backend_answers() {
     );
 }
 
+#[tokio::test]
+async fn reader_scope_depends_on_feeds_not_on_other_query_parameters() {
+    let feeds = FeedServer::start().await;
+    let library = library(&feeds, &["b.xml"]).await;
+    let path = protocol::entry(entry_id(&library, "Misc").await);
+    let client = Client::over(library).await;
+    let ordinary = client.get(&path).await;
+    assert!(ordinary.get("feeds").is_none());
+    assert!(ordinary["navigation"]["next_unread_entry_id"].is_number());
+    assert_eq!(client.get(&format!("{path}?_=1")).await, ordinary);
+
+    let scoped = client.get(&format!("{path}?feeds=%5B1%5D&_=1")).await;
+    assert_eq!(scoped["feeds"], json!([1]));
+    assert_eq!(scoped["navigation"], ordinary["navigation"]);
+    let empty = client.get(&format!("{path}?_=1&feeds=%5B%5D")).await;
+    assert_eq!(empty["feeds"], json!([]));
+    assert_eq!(empty["navigation"].get("next_unread_entry_id"), Some(&Value::Null));
+    for query in ["_=1&feeds=", "feeds=null", "feeds=bad", "feeds=[]&_=1&feeds=[]"] {
+        let response = client.send(Method::GET, &format!("{path}?{query}"), None, None).await;
+        let (status, code, _) = client.error(response).await;
+        assert_eq!((status, code.as_str()), (StatusCode::BAD_REQUEST, "invalid_input"), "{query}");
+    }
+    let long = "x".repeat(protocol::MAX_QUERY_PARAMETER_BYTES);
+    let response = client.send(Method::GET, &format!("{path}?_={long}"), None, None).await;
+    let (status, code, _) = client.error(response).await;
+    assert_eq!((status, code.as_str()), (StatusCode::PAYLOAD_TOO_LARGE, "too_large"));
+}
+
 /// A write needs this build's identifier; reads do not. A refused write changes nothing.
 #[tokio::test]
 async fn writes_need_this_build() {

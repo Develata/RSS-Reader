@@ -1,6 +1,6 @@
 # RSS-Reader 开发指南
 
-当前实现说明，核对日期：2026-10-28（v0.2.1 已发布，源码 tag 指向 `dbfbf896`）。历史功能计划见 `specs/`；以当前源码、锁文件和下述文档为准。当前验证范围与维护重点见 `docs/current-status.md`，经源码核实的维护事项见 `docs/maintenance-backlog.md`。
+当前实现说明。发布版本、主线基线和待验候选统一见 [维护状态](docs/current-status.md)。历史功能计划见 `specs/`；以当前源码、锁文件和下述文档为准。经源码核实的维护事项见 `docs/maintenance-backlog.md`。
 
 ## 当前技术栈
 

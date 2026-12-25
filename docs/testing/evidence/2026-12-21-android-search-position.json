@@ -1,0 +1,459 @@
+{
+  "candidate": "d1f21be08760313aafeae2683096e71f7843a965",
+  "tree": "154db113f040147d5c30071449f4ad4dc1c0c843",
+  "android": {
+    "commit": "d1f21be08760313aafeae2683096e71f7843a965",
+    "release": {
+      "apk": "9f21dfd2e1a92472db03b95094a4dde4ecbd2f9e665435bba1d59bdac71ef735",
+      "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+    },
+    "package": "io.github.develata.rssreader.backpolicytest",
+    "abi": "arm64-v8a",
+    "apk": "c2374d07b8a494a9232c7852664847d30e1cdff4919fe84c5e078563565d3475",
+    "lock": "643dff733c5207c0c08867a82697eea102a61f1f6aa9164841bbb7465183b654",
+    "libmain": "d8b11c28d89879875cf57b7b7e622d55b94e9558763e53a43d5800d3b2e361d8",
+    "hardware": "dedicated arm64 emulator, API 35",
+    "webView": "124.0.6367.219",
+    "exits": {
+      "matrix": [
+        3454,
+        3740,
+        6428,
+        6772
+      ],
+      "fixed-fast": {
+        "pids": [
+          7371,
+          7517,
+          7664,
+          7806,
+          7953,
+          8094,
+          8240,
+          8382,
+          8530,
+          8672,
+          8820,
+          8961
+        ],
+        "receiptSha256": "d79bd9a566657d646e180bd67ae0984550243c3a172d6a52b72aaee044ad9b09"
+      },
+      "fixed-resume": {
+        "pids": [
+          9174,
+          9390,
+          9553,
+          9770,
+          9932,
+          10148,
+          10309,
+          10524
+        ],
+        "receiptSha256": "58985e819de395ba9d317f9ade98ccb175397bdc28d3059ddcaad32bcf1f12e1"
+      }
+    },
+    "tap": [
+      {
+        "run": "matrix",
+        "ime": "hidden",
+        "query": "empty",
+        "focusFirstTap": false,
+        "contracted": false,
+        "strict": false,
+        "tap": "PASS",
+        "revealed": null
+      },
+      {
+        "run": "matrix",
+        "ime": "hidden",
+        "query": "nonempty",
+        "focusFirstTap": true,
+        "contracted": false,
+        "strict": false,
+        "tap": "PASS",
+        "revealed": null
+      },
+      {
+        "run": "fixed-os",
+        "ime": "hiding",
+        "query": "nonempty",
+        "focusFirstTap": true,
+        "contracted": false,
+        "strict": false,
+        "tap": "PASS",
+        "revealed": true
+      },
+      {
+        "run": "fixed-os",
+        "ime": "hiding",
+        "query": "empty",
+        "focusFirstTap": false,
+        "contracted": false,
+        "strict": false,
+        "tap": "PASS",
+        "revealed": true
+      },
+      {
+        "run": "fixed-os",
+        "ime": "hiding",
+        "query": "nonempty",
+        "focusFirstTap": true,
+        "contracted": false,
+        "strict": false,
+        "tap": "PASS",
+        "revealed": true
+      },
+      {
+        "run": "fixed-os",
+        "ime": "hiding",
+        "query": "empty",
+        "focusFirstTap": false,
+        "contracted": false,
+        "strict": false,
+        "tap": "PASS",
+        "revealed": true
+      },
+      {
+        "run": "fixed-os",
+        "ime": "hiding",
+        "query": "nonempty",
+        "focusFirstTap": true,
+        "contracted": false,
+        "strict": false,
+        "tap": "PASS",
+        "revealed": true
+      },
+      {
+        "run": "fixed-os",
+        "ime": "hiding",
+        "query": "empty",
+        "focusFirstTap": false,
+        "contracted": false,
+        "strict": false,
+        "tap": "PASS",
+        "revealed": true
+      },
+      {
+        "run": "fixed-cdp",
+        "ime": "hiding",
+        "query": "nonempty",
+        "focusFirstTap": true,
+        "contracted": false,
+        "strict": false,
+        "tap": "PASS",
+        "revealed": true
+      },
+      {
+        "run": "fixed-cdp",
+        "ime": "hiding",
+        "query": "empty",
+        "focusFirstTap": false,
+        "contracted": false,
+        "strict": false,
+        "tap": "PASS",
+        "revealed": true
+      },
+      {
+        "run": "fixed-cdp",
+        "ime": "hiding",
+        "query": "nonempty",
+        "focusFirstTap": true,
+        "contracted": false,
+        "strict": false,
+        "tap": "PASS",
+        "revealed": true
+      },
+      {
+        "run": "fixed-cdp",
+        "ime": "hiding",
+        "query": "empty",
+        "focusFirstTap": false,
+        "contracted": false,
+        "strict": false,
+        "tap": "PASS",
+        "revealed": true
+      },
+      {
+        "run": "fixed-cdp",
+        "ime": "hiding",
+        "query": "nonempty",
+        "focusFirstTap": true,
+        "contracted": false,
+        "strict": false,
+        "tap": "PASS",
+        "revealed": true
+      },
+      {
+        "run": "fixed-cdp",
+        "ime": "hiding",
+        "query": "empty",
+        "focusFirstTap": false,
+        "contracted": false,
+        "strict": false,
+        "tap": "PASS",
+        "revealed": true
+      }
+    ]
+  },
+  "focus": {
+    "testSha256": "b00972c318f07fa5703a7e7b02479aebec0ef9940687c24fde75b711bfdafeaf",
+    "sameParagraphReopen": [
+      {
+        "source": "1a0c7f5a0cfa511adc65d92b3ca2c1b0599c3891",
+        "apk": "6eda0c9f73fe0fa993d27cba932ce46fd26969cbc9b2f0ae77f6212383c3d1fa",
+        "passReopen": false,
+        "top": {
+          "before": 309.25567626953125,
+          "focused": 986.3466186523438
+        },
+        "receiptSha256": "ad828c825326f16a615dd3fc8ba33312711d674181dc058f4610de0b96c0762f"
+      },
+      {
+        "source": "d1f21be08760313aafeae2683096e71f7843a965",
+        "apk": "c2374d07b8a494a9232c7852664847d30e1cdff4919fe84c5e078563565d3475",
+        "passReopen": true,
+        "top": {
+          "before": 309.25567626953125,
+          "focused": 309.25567626953125
+        },
+        "receiptSha256": "16821d1edae1973199ed0c0ab400e173d4a88a4bd5883ebe3b8c275df6d0f976"
+      }
+    ],
+    "diagnostics": [
+      {
+        "source": "1a0c7f5a0cfa511adc65d92b3ca2c1b0599c3891",
+        "pid": 2126,
+        "rows": [
+          {
+            "mode": "original",
+            "centerY": [
+              260.165,
+              938.71,
+              938.71
+            ],
+            "ime": true
+          },
+          {
+            "mode": "observe",
+            "centerY": [
+              260.165,
+              938.71,
+              938.71
+            ],
+            "ime": true
+          },
+          {
+            "mode": "prevent",
+            "centerY": [
+              260.165,
+              260.165,
+              260.165
+            ],
+            "ime": true
+          },
+          {
+            "mode": "prevent",
+            "centerY": [
+              260.165,
+              260.165,
+              260.165
+            ],
+            "ime": true
+          },
+          {
+            "mode": "observe",
+            "centerY": [
+              260.165,
+              938.71,
+              938.71
+            ],
+            "ime": true
+          },
+          {
+            "mode": "original",
+            "centerY": [
+              260.165,
+              938.71,
+              938.71
+            ],
+            "ime": true
+          }
+        ],
+        "receiptSha256": "065a1856b589efb6e6308f50601e429a4f23e4e2f9752d75930823fa126c211a"
+      },
+      {
+        "source": "d1f21be08760313aafeae2683096e71f7843a965",
+        "pid": 7114,
+        "rows": [
+          {
+            "mode": "original",
+            "centerY": [
+              260.165,
+              260.165,
+              260.165
+            ],
+            "ime": true
+          },
+          {
+            "mode": "original",
+            "centerY": [
+              260.165,
+              260.165,
+              260.165
+            ],
+            "ime": true
+          },
+          {
+            "mode": "original",
+            "centerY": [
+              260.165,
+              260.165,
+              260.165
+            ],
+            "ime": true
+          },
+          {
+            "mode": "original",
+            "centerY": [
+              260.165,
+              260.165,
+              260.165
+            ],
+            "ime": true
+          },
+          {
+            "mode": "original",
+            "centerY": [
+              260.165,
+              260.165,
+              260.165
+            ],
+            "ime": true
+          },
+          {
+            "mode": "original",
+            "centerY": [
+              260.165,
+              260.165,
+              260.165
+            ],
+            "ime": true
+          }
+        ],
+        "receiptSha256": "df4efc0c3b4a2618b02b786e71edc5e281e7b16a6cf13b62a489b32adb977019"
+      }
+    ]
+  },
+  "earlierPhone": {
+    "source": "1a0c7f5a0cfa511adc65d92b3ca2c1b0599c3891",
+    "archiveSha256": "ed6256d4a176817d123737315950a9862bf803019010febd0c45a5e681005cf7",
+    "timingMsFromRemoval": [
+      {
+        "trial": "T2",
+        "downTimestamp": 9.2,
+        "resizeCallback": 4.9,
+        "downCallback": 22.4,
+        "focusFirstTap": true,
+        "strict": false
+      },
+      {
+        "trial": "T3",
+        "downTimestamp": 7.2,
+        "resizeCallback": 4.3,
+        "downCallback": 20.2,
+        "focusFirstTap": true,
+        "strict": false
+      },
+      {
+        "trial": "T4",
+        "downTimestamp": 6.5,
+        "resizeCallback": 21.4,
+        "downCallback": 24.8,
+        "focusFirstTap": true,
+        "strict": false
+      },
+      {
+        "trial": "T5",
+        "downTimestamp": 6.7,
+        "resizeCallback": 5.1,
+        "downCallback": 23.8,
+        "focusFirstTap": true,
+        "strict": false
+      }
+    ]
+  },
+  "windows": {
+    "exeSha256": "a1c2483a1bb1ce0235d2309b30c390655473bc3c88be5cc807ddebc26f8aa302",
+    "windows": "Windows 11 26H2 26300.10251 x64",
+    "fileLayouts": [
+      "0809",
+      "0804"
+    ],
+    "archiveSha256": "bf0f5b20cff00343ec2a374fe19597086fdf07093f10b6360aee04dc1f25b1d2",
+    "auditSha256": "36523ff8a862317ef6e06da708ec2f0a4351fea2c4cf18f2c5ef2c983c8e47fd"
+  },
+  "matrix": {
+    "hosts": {
+      "android": {
+        "receiptSha256": "afd596f042db2b81d634b7db9d2407e0a46c42e948381267becf22d2d42c1877",
+        "firstInstallScreen": "empty-library",
+        "counts": {
+          "passed": 11
+        }
+      },
+      "linux": {
+        "receiptSha256": "ea4006c029ad6c0d3005864f6d0027c9b51a7e97bf1fe2241d83e739f16bf477",
+        "counts": {
+          "passed": 2
+        }
+      },
+      "macos": {
+        "receiptSha256": "4d6ad334d63aa5e85394cc072f3f095919e381f72d60c8e51b2010b82583042a",
+        "counts": {
+          "passed": 2
+        }
+      },
+      "pages": {
+        "receiptSha256": "14e7e85fcc31a4f5e47aeff089ffd3521e21397521e6806173041e285a76c134",
+        "counts": {
+          "passed": 1
+        }
+      },
+      "web": {
+        "receiptSha256": "77f6caeb43f39c35ab722358032b9022dbf69798b58ab66bda249cdcbf625761",
+        "counts": {
+          "passed": 40
+        }
+      },
+      "windows": {
+        "receiptSha256": "4015ca7f98e875130f60fb97efa6122f4cb20551e2bcb49bda923de283b17256",
+        "counts": {
+          "passed": 4
+        }
+      }
+    },
+    "counts": {
+      "passed": 60
+    },
+    "manual": [
+      "H01",
+      "H02",
+      "H03",
+      "H04",
+      "H05",
+      "H06"
+    ],
+    "assertions": {
+      "android": 35,
+      "linux": 2,
+      "macos": 2,
+      "pages": 4,
+      "web": 207,
+      "windows": 21
+    },
+    "archiveSha256": "c4a4c533d124d143b6d8ec60735d5df44d922daabcdb857c98c4eed4b10c6f8f",
+    "archiveBytes": 10713645,
+    "archiveMembers": 140,
+    "summarySha256": "238e8417057bb82a0571be93dba3b46d08447f8481e1b2420c578611264e9e1a"
+  }
+}

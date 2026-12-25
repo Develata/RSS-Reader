@@ -31,6 +31,16 @@ function packageFlags(shell, pkg) {
   return {stopped: flag('stopped'), notLaunched: flag('notLaunched')};
 }
 
+// WebView may omit DOM resource IDs. Keep this observation separate from
+// mainBounds: an anonymous accessibility node cannot identify the DOM root.
+function emptyTextBounds(nodes) {
+  const texts = nodes.filter(node => node.includes(' class="android.widget.TextView"'));
+  if (texts.length !== 1 || !['resource-id', 'text', 'content-desc'].every(
+    name => texts[0].includes(' ' + name + '=""'))) return;
+  const bounds = texts[0].match(/ bounds="(\[(\d+),(\d+)\]\[(\d+),(\d+)\])"/);
+  if (bounds && Number(bounds[2]) < Number(bounds[4]) && bounds[3] === bounds[5]) return bounds[1];
+}
+
 function homeSample(xml, pkg, freshInstall) {
   if (xml === null) return {unavailable: 'null-root', home: false};
   const nodes = (xml.match(/<node\b[^>]*>/g) ?? []).filter(node => node.includes(' package="' + pkg + '"'));
@@ -47,8 +57,10 @@ function homeSample(xml, pkg, freshInstall) {
   // install has a known library state. Do not infer it on other launches.
   const home = !collapsed && shown('文章') && (!freshInstall ||
     (shown('还没有订阅，前往订阅页添加订阅并刷新。') && !shown('正在准备你的阅读入口…')));
+  const webview = nodes.some(node => node.includes(' class="android.webkit.WebView"'));
   return {
-    nodes: nodes.length, webview: nodes.some(node => node.includes(' class="android.webkit.WebView"')),
+    nodes: nodes.length, webview,
+    emptyTextBounds: !home && !main && webview ? emptyTextBounds(nodes) : undefined,
     mainBounds, collapsed, home, hint: nodes.some(node => label(node, '再按一次返回键退出')),
   };
 }
@@ -107,6 +119,10 @@ async function launchHome({adb, pkg, label, record, write, screen, freshInstall 
         await write(label + '.xml', xml);
       }
       owner();
+      if (sample.emptyTextBounds && record.emptyTextSample === undefined) {
+        await write(label + '-empty-text.xml', xml);
+        record.emptyTextSample = index;
+      }
       if (sample.home && !sample.hint) {
         const task = taskState(shell, pkg);
         assert.equal(task.foreground, component);

@@ -40,6 +40,8 @@ impl AppServices {
     pub async fn shared() -> anyhow::Result<Arc<Self>> {
         APP_SERVICES
             .get_or_try_init(|| async {
+                #[cfg(target_os = "android")]
+                tracing::info!("Android 开始打开本地资料库");
                 let opened = open_local_library().await.map_err(open_failure)?;
                 tracing::info!(library = %opened.path.display(), "本地资料库已打开");
                 if let Some(imported) = &opened.imported {

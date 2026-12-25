@@ -747,7 +747,15 @@ impl<H: LocalHost> Backend for LocalBackend<H> {
     }
 
     async fn load_reader_entry(&self, entry_id: i64) -> BackendResult<ReaderEntrySnapshot> {
-        Ok(self.inner.use_cases.reader_service.load_entry(entry_id).await?)
+        self.load_reader_entry_scoped(entry_id, None).await
+    }
+
+    async fn load_reader_entry_scoped(
+        &self,
+        entry_id: i64,
+        feeds: Option<&[i64]>,
+    ) -> BackendResult<ReaderEntrySnapshot> {
+        Ok(self.inner.use_cases.reader_service.load_entry_scoped(entry_id, feeds).await?)
     }
 
     async fn localize_entry_assets(&self, entry_id: i64) -> BackendResult<bool> {

@@ -86,7 +86,16 @@ function armScroll() {
     renewScroll(1000);
 }
 listen(window, 'wheel', event => { if (event.deltaY && !event.ctrlKey) armScroll(); });
-listen(window, 'touchmove', event => { if (event.touches.length === 1) armScroll(); else endScroll(); });
+listen(window, 'touchmove', event => {
+    if (event.touches.length !== 1) {
+        cancelTap();
+        endScroll();
+        return;
+    }
+    // Pointer movement owns the tap threshold. A touchmove can arrive even for
+    // a stationary click. Keep tracking real scrolls that start within the slop.
+    if (!tap) armScroll();
+});
 listen(window, 'keydown', event => {
     if (event.key === 'Tab') { reset(); return; }
     if (!event.defaultPrevented && !event.isComposing && !event.altKey && !event.metaKey &&
@@ -97,6 +106,7 @@ listen(window, 'focusin', event => {
     if (event.target.closest(chrome)) { cancelTap(); visible(true); }
 });
 listen(window, 'scroll', () => {
+    if (tap && window.scrollY !== lastY) armScroll();
     lastY = window.scrollY;
     const next = edge(lastY);
     const arrived = next !== lastEdge && (next === 'start' || next === 'end');

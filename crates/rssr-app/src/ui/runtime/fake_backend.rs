@@ -285,8 +285,16 @@ impl Backend for Scripted {
     }
 
     async fn load_reader_entry(&self, entry_id: i64) -> Result<ReaderEntrySnapshot> {
+        self.load_reader_entry_scoped(entry_id, None).await
+    }
+
+    async fn load_reader_entry_scoped(
+        &self,
+        entry_id: i64,
+        feeds: Option<&[i64]>,
+    ) -> Result<ReaderEntrySnapshot> {
         self.enter("load_reader_entry")?;
-        self.inner.load_reader_entry(entry_id).await
+        self.inner.load_reader_entry_scoped(entry_id, feeds).await
     }
 
     async fn localize_entry_assets(&self, entry_id: i64) -> Result<bool> {

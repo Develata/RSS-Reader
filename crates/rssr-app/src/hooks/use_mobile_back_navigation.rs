@@ -102,7 +102,7 @@ pub(crate) fn use_mobile_back_navigation(dismiss: impl Fn() -> bool + 'static) -
             spawn(async move {
                 tokio::time::sleep(std::time::Duration::from_millis(16)).await;
                 window.set_visible(true);
-                let _ = window.set_focus();
+                window.set_focus();
             });
         };
 

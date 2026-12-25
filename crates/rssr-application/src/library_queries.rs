@@ -69,6 +69,18 @@ pub trait LibraryQueryPort: Send + Sync {
     ) -> rssr_domain::Result<EntriesPage>;
     /// The entry, its body, its neighbours and its subscription; `None` when it does not exist.
     async fn reader_snapshot(&self, entry_id: i64) -> rssr_domain::Result<Option<ReaderSnapshot>>;
+
+    /// None means all feeds. An empty selection has no unread neighbours.
+    async fn reader_snapshot_scoped(
+        &self,
+        entry_id: i64,
+        feeds: Option<&[i64]>,
+    ) -> rssr_domain::Result<Option<ReaderSnapshot>> {
+        if feeds.is_some() {
+            return Err(rssr_domain::DomainError::InvalidInput("此查询不支持按来源阅读".into()));
+        }
+        self.reader_snapshot(entry_id).await
+    }
     /// The settings and list preferences (`preferences`) and the subscriptions (`feeds`).
     async fn entries_start(
         &self,

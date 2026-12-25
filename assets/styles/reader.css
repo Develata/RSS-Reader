@@ -209,6 +209,11 @@ html:has([data-layout="reader-bottom-bar"]) {
   scroll-padding-top: calc(4rem + var(--safe-area-top));
   scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
+/* The focused caret is inside the sticky bar. Reserving that same bar above
+   it makes WebView scroll the article on each edit. */
+html:has([data-page="reader"] [data-slot="app-nav-search-input"]:focus) {
+  scroll-padding-top: 0;
+}
 [data-layout="reader-bottom-bar"] {
   position: sticky;
   bottom: 0;
@@ -221,6 +226,37 @@ html:has([data-layout="reader-bottom-bar"]) {
   margin-top: auto;
   padding: 4px max(4px, var(--safe-area-right)) calc(4px + var(--safe-area-bottom)) max(4px, var(--safe-area-left));
   border-top: 1px solid var(--line);
+}
+
+/* Keep the article measure while both phone bars reach the viewport edges. */
+@media (max-width: 600px) {
+  .app-shell:has([data-layout="reader-bottom-bar"]) {
+    width: 100%;
+    padding-top: 0;
+  }
+  .app-shell [data-page="reader"] {
+    --reader-gutter: 29px;
+    margin-top: 0;
+    padding: 0 var(--reader-gutter) 16px;
+    border: 0;
+    border-radius: 0;
+  }
+  [data-page="reader"] > [data-layout="app-nav-shell"]:not([data-state="collapsed"]) {
+    top: 0;
+    margin-inline: calc(-1 * var(--reader-gutter));
+    padding: calc(4px + var(--safe-area-top)) max(6px, var(--safe-area-right)) 4px max(6px, var(--safe-area-left));
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  [data-page="reader"] [data-layout="app-nav-shell"]:not([data-state="collapsed"]) [data-slot="app-nav-toggle"] {
+    right: max(6px, var(--safe-area-right));
+  }
+  [data-layout="reader-bottom-bar"] { width: 100%; }
+}
+@media (max-width: 480px) {
+  .app-shell [data-page="reader"] { --reader-gutter: 21px; }
 }
 
 @media (min-width: 601px) {

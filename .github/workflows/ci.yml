@@ -146,6 +146,7 @@ jobs:
           python3 scripts/check_ui_feedback_matrix.py
           python3 scripts/test_ui_feedback_matrix.py
           python3 scripts/test_ui_matrix_summary.py
+          python3 scripts/native_ui/test_android_field.py
       - name: Check browser traffic, acceptance errors and Android relaunch
         run: >-
           node --test scripts/browser/api_traffic.test.mjs scripts/browser/server_acceptance.test.mjs
@@ -781,6 +782,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+          components: clippy
 
       - name: Install Java
         uses: actions/setup-java@v6
@@ -844,6 +846,9 @@ jobs:
 
       - name: Android app and CLI target smoke check
         run: cargo check --locked -p rssr-app -p rssr-cli --target aarch64-linux-android
+
+      - name: Lint Android app adapters
+        run: cargo clippy --locked -p rssr-app --target aarch64-linux-android --no-deps -- -D warnings
 
       - name: Android bundle smoke
         run: |
@@ -915,7 +920,8 @@ jobs:
           npm install --no-save --ignore-scripts --prefix target/ci-playwright playwright@1.64.1
           export NODE_PATH="$PWD/target/ci-playwright/node_modules"
           chmod +x target/ci-server/examples/browser_fixture_library
-          node --test scripts/browser/android_task_state.test.cjs scripts/browser/reader_capture_probe.test.cjs scripts/browser/android_host_capture.test.cjs
+          node --test scripts/browser/android_task_state.test.cjs scripts/browser/android_installed_relaunch.test.cjs \
+            scripts/browser/reader_capture_probe.test.cjs scripts/browser/android_host_capture.test.cjs
           bash scripts/native_ui/run_android_emulator.sh --binary target/android-ui-inputs --fixture-bin target/ci-server/examples/browser_fixture_library --output target/ci-native-ui
       - name: Collect emulator boot log
         if: always()

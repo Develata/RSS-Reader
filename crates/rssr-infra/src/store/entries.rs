@@ -44,6 +44,16 @@ impl Filtered {
         self
     }
 
+    fn constrain_feeds(&mut self, ids: &[i64]) {
+        if let [id] = ids {
+            self.push(" AND entries.feed_id = ").bind(*id);
+        } else {
+            self.push(" AND entries.feed_id IN (SELECT value FROM json_each(")
+                .bind(serde_json::to_string(ids).unwrap_or_default())
+                .push("))");
+        }
+    }
+
     /// Appends the conditions of `query` (a `WHERE` clause must already be open).
     ///
     /// Feed scopes go through one JSON parameter (`json_each`) whatever their size: one
@@ -54,10 +64,7 @@ impl Filtered {
             self.push(" AND entries.feed_id = ").bind(feed_id);
         }
         if let Some(feed_ids) = &query.feed_ids {
-            let encoded = serde_json::to_string(feed_ids).unwrap_or_default();
-            self.push(" AND entries.feed_id IN (SELECT value FROM json_each(")
-                .bind(encoded)
-                .push("))");
+            self.constrain_feeds(feed_ids);
         }
         match query.read_filter {
             ReadFilter::All => {}
@@ -324,21 +331,29 @@ pub(crate) fn get_content(conn: &Connection, entry_id: i64) -> StoreResult<Optio
 
 /// The adjacent entry in list order: `towards_newer` looks above `current` in the descending
 /// list, otherwise below it. Each variant seeks along one sort-key index.
+#[derive(Clone, Copy)]
+enum Neighbours<'a> {
+    Unread(Option<&'a [i64]>),
+    SameFeed(i64),
+}
+
 fn adjacent_entry(
     conn: &Connection,
-    feed_id: Option<i64>,
-    unread_only: bool,
+    scope: Neighbours<'_>,
     sort_at: &str,
     current_entry_id: i64,
     towards_newer: bool,
 ) -> StoreResult<Option<i64>> {
     let mut sql = Filtered::new("SELECT entries.id");
     sql.push(ACTIVE_ENTRIES);
-    if let Some(feed_id) = feed_id {
-        sql.push(" AND entries.feed_id = ").bind(feed_id);
-    }
-    if unread_only {
-        sql.push(" AND entries.is_read = 0");
+    match scope {
+        Neighbours::SameFeed(id) => sql.constrain_feeds(&[id]),
+        Neighbours::Unread(ids) => {
+            sql.push(" AND entries.is_read = 0");
+            if let Some(ids) = ids {
+                sql.constrain_feeds(ids);
+            }
+        }
     }
     let (compare, order) = if towards_newer { (">", "ASC") } else { ("<", "DESC") };
     sql.push(" AND (").push(SORT_KEY).push(" ").push(compare).push(" ").bind(sort_at.to_owned());
@@ -356,6 +371,7 @@ fn adjacent_entry(
 pub(crate) fn reader_navigation(
     conn: &Connection,
     current_entry_id: i64,
+    unread_feeds: Option<&[i64]>,
 ) -> StoreResult<EntryNavigation> {
     let current = conn
         .prepare_cached(
@@ -368,32 +384,14 @@ pub(crate) fn reader_navigation(
     let Some((feed_id, sort_at)) = current else {
         return Ok(EntryNavigation::default());
     };
+    let adjacent = |scope, newer| adjacent_entry(conn, scope, &sort_at, current_entry_id, newer);
+    let unread = Neighbours::Unread(unread_feeds);
+    let feed = Neighbours::SameFeed(feed_id);
     Ok(EntryNavigation {
-        previous_unread_entry_id: adjacent_entry(
-            conn,
-            None,
-            true,
-            &sort_at,
-            current_entry_id,
-            true,
-        )?,
-        next_unread_entry_id: adjacent_entry(conn, None, true, &sort_at, current_entry_id, false)?,
-        previous_feed_entry_id: adjacent_entry(
-            conn,
-            Some(feed_id),
-            false,
-            &sort_at,
-            current_entry_id,
-            true,
-        )?,
-        next_feed_entry_id: adjacent_entry(
-            conn,
-            Some(feed_id),
-            false,
-            &sort_at,
-            current_entry_id,
-            false,
-        )?,
+        previous_unread_entry_id: adjacent(unread, true)?,
+        next_unread_entry_id: adjacent(unread, false)?,
+        previous_feed_entry_id: adjacent(feed, true)?,
+        next_feed_entry_id: adjacent(feed, false)?,
     })
 }
 
@@ -509,7 +507,7 @@ impl EntryIndexRepository for LibraryEntries {
     }
 
     async fn reader_navigation(&self, current_entry_id: i64) -> DomainResult<EntryNavigation> {
-        Ok(self.store.read(move |conn| reader_navigation(conn, current_entry_id)).await?)
+        Ok(self.store.read(move |conn| reader_navigation(conn, current_entry_id, None)).await?)
     }
 
     async fn set_read(&self, entry_id: i64, is_read: bool) -> DomainResult<bool> {

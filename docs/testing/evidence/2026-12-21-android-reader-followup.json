@@ -1,0 +1,600 @@
+{
+  "build": {
+    "commit": "c5a6ee57615f45eb0ec2d7b4a9ba6c003a26582e",
+    "release": {
+      "apk": "7a7d7803561732a242d313ffd4ed6f15fc1ddde075c71978f863b88c0741cf39",
+      "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+    },
+    "package": "io.github.develata.rssreader.backpolicytest",
+    "abi": "arm64-v8a",
+    "apk": "a01b274dcc5ec01d853393c40b55a0bb6a996de828328df35ecbbd8b37f29565",
+    "lock": "fdd96b7467f3cc2750cdcd6db87fb7555984056d66103d61eec3c02f4058c214",
+    "libmain": "959dfed5af55334ad7e8148a353fbd532c0dbb1073340f50397299070cf3a4ab"
+  },
+  "matrix": {
+    "B01": "passed",
+    "B02": "passed",
+    "B03": "passed",
+    "B04": "passed",
+    "B05": "passed",
+    "B06": "passed",
+    "B07": "passed",
+    "B08": "passed",
+    "B09": "passed",
+    "B10": "passed",
+    "B11": "passed"
+  },
+  "B05": {
+    "fixtureSelectionMatchedPaste": true,
+    "offlineReads": [],
+    "restoreErrors": []
+  },
+  "B07": [
+    {
+      "label": "leave-pending-import",
+      "trusted": true,
+      "bounds": [
+        33,
+        158,
+        156,
+        281
+      ],
+      "hit": [
+        34.18181818181818,
+        30.181818181818183
+      ],
+      "focused": true,
+      "clickObservedMs": 48,
+      "entriesObservedMs": 552,
+      "eventStatus": [
+        200
+      ]
+    },
+    {
+      "label": "leave-saved-settings",
+      "trusted": true,
+      "bounds": [
+        33,
+        158,
+        156,
+        281
+      ],
+      "hit": [
+        34.18181818181818,
+        30.181818181818183
+      ],
+      "focused": true,
+      "clickObservedMs": 46,
+      "entriesObservedMs": 63,
+      "eventStatus": [
+        200
+      ]
+    }
+  ],
+  "B08": [
+    {
+      "tap": "PASS",
+      "strictDown": false,
+      "ime": "hidden",
+      "queryAtEscape": "nonempty",
+      "strictNonempty": false,
+      "focusFirstTap": true,
+      "composingAtEscape": false,
+      "searchAtEnd": false,
+      "offsets": [
+        0,
+        0,
+        0
+      ],
+      "hits": [
+        true,
+        true,
+        true
+      ],
+      "closedAtDelivery": true,
+      "searchAtFocus": true,
+      "expandedAtFocus": "true",
+      "focusToRemovalMs": 10.3,
+      "removalToDownMs": 24.9,
+      "focusToDownMs": 35.2,
+      "contracted": false,
+      "deliveryLagMs": 16.0,
+      "requestToDeliveryMs": 50,
+      "deliveryToHiddenMs": -32
+    },
+    {
+      "tap": "PASS",
+      "strictDown": false,
+      "ime": "hidden",
+      "queryAtEscape": "empty",
+      "strictNonempty": false,
+      "focusFirstTap": false,
+      "composingAtEscape": false,
+      "searchAtEnd": false,
+      "offsets": [
+        0,
+        0,
+        0
+      ],
+      "hits": [
+        true,
+        true,
+        true
+      ],
+      "closedAtDelivery": true,
+      "searchAtFocus": true,
+      "expandedAtFocus": "true",
+      "focusToRemovalMs": 12.7,
+      "removalToDownMs": 30.6,
+      "focusToDownMs": 43.3,
+      "contracted": false,
+      "deliveryLagMs": 1.8,
+      "requestToDeliveryMs": 44,
+      "deliveryToHiddenMs": -19
+    }
+  ],
+  "exits": [
+    {
+      "pid": 9908,
+      "task": 20,
+      "exitInfoSha256": "e7ef96188641c38528623f8fc45c7265a953a4b7906403f234724855a1ead119"
+    },
+    {
+      "pid": 10182,
+      "task": 21,
+      "exitInfoSha256": "e9b6779ca7126ca891327104a31a6aa37e0b258641ddb88ab0d6ee9ff2a705aa"
+    },
+    {
+      "pid": 12793,
+      "task": 24,
+      "exitInfoSha256": "0756cd5cc7706c0bae2a87c39c1278327ee6024de725856a46cd61bc9e961d06",
+      "homeTrees": {
+        "release-resume": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f",
+        "release-relaunch": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f"
+      }
+    },
+    {
+      "pid": 13132,
+      "task": 25,
+      "exitInfoSha256": "84f5b068793184d132c8feee6a5f77641b61836f012de5c317d4dc6a5d21866d",
+      "homeTrees": {
+        "release-relaunch": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f"
+      }
+    },
+    {
+      "pid": 13993,
+      "task": 29,
+      "exitInfoSha256": "99e70683ba7ad0c7e54bb42ca4338b0060fa0feea59b08841ede413489952e10",
+      "homeTrees": {
+        "release-resume": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f",
+        "release-relaunch": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f"
+      }
+    },
+    {
+      "pid": 14326,
+      "task": 30,
+      "exitInfoSha256": "f5fae9ca37c9d7ce9e514ec49d40453d2872a805d2869d24a8e5ebaf80c58573",
+      "homeTrees": {
+        "release-relaunch": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f"
+      }
+    },
+    {
+      "pid": 14592,
+      "task": 31,
+      "exitInfoSha256": "83f2a2cb809c69fc6846a9ab75f38b0ed30f62c7173ac294c98c422d886d32e4"
+    },
+    {
+      "pid": 16034,
+      "task": 34,
+      "exitInfoSha256": "d32dd1a4e7619f3cc100b350bdf75326c7d72ed1d17c9adab11ea9b56686c742",
+      "homeTrees": {
+        "release-resume": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f",
+        "release-relaunch": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f"
+      }
+    },
+    {
+      "pid": 16365,
+      "task": 35,
+      "exitInfoSha256": "d1952a9c034feb7062afe59948ad30b775be7e56f52bdf6b19f44317d3b6b78b",
+      "homeTrees": {
+        "release-relaunch": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f"
+      }
+    },
+    {
+      "pid": 16629,
+      "task": 36,
+      "exitInfoSha256": "f7ccdec59140a09a939a4e0ae54873eb924e82a6bfe0dd295d4bca25eea9439a",
+      "homeTrees": {
+        "release-resume": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f",
+        "release-relaunch": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f"
+      }
+    },
+    {
+      "pid": 16964,
+      "task": 37,
+      "exitInfoSha256": "1fba068495d7d3341ffb3d44823c4eac82a224dd225ef65453ed06eaeb9e0bfa",
+      "homeTrees": {
+        "release-relaunch": "8fa90f99a0fb9dfc0831f41d3035c1e95039b41a0df811f0883e3a5d30857e6f"
+      }
+    }
+  ],
+  "releaseTrials": [
+    {
+      "run": "release-exit",
+      "firstPid": 12793,
+      "relaunchPid": 13132,
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "status": "passed",
+      "firstLog": {
+        "sha256": "0b8cdce7907009eac822bac61f145a6d1314844055f1e6342931884d42888059",
+        "libraryOpened": true,
+        "eglBadConfig": true,
+        "cacheIndexWarning": false
+      },
+      "relaunchLog": {
+        "sha256": "fd46f89a378fa5f556cc15f6247053db24564372a9188bfc941074826a941b87",
+        "libraryOpened": true,
+        "eglBadConfig": true,
+        "cacheIndexWarning": false
+      }
+    },
+    {
+      "run": "exit1",
+      "firstPid": 13993,
+      "relaunchPid": 14326,
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "status": "passed",
+      "firstLog": {
+        "sha256": "d4b5b30fbedcd8260b549f28d8b8d50b33c600541894bc81f24a6b38db8d67c0",
+        "libraryOpened": true,
+        "eglBadConfig": true,
+        "cacheIndexWarning": false
+      },
+      "relaunchLog": {
+        "sha256": "2cf0a5ad44ac5db14e0048c29cca1f94b2bb7345f585f50081b3cf2ab5598c10",
+        "libraryOpened": true,
+        "eglBadConfig": true,
+        "cacheIndexWarning": false
+      }
+    },
+    {
+      "run": "exit2",
+      "firstPid": 14592,
+      "relaunchPid": 14927,
+      "checks": [
+        true,
+        true,
+        false
+      ],
+      "status": "failed",
+      "failure": {
+        "task": 32,
+        "reason": "home not ready after confirmed exit",
+        "launch": {
+          "pid": "14927",
+          "probes": 1,
+          "launchState": "COLD",
+          "waitMs": 18
+        },
+        "nodes": [
+          2,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "firstFrameMs": 2451,
+        "lastSampleMs": 45959,
+        "lastAnonymousTextBounds": "[22,158][1061,158]",
+        "webviewAreaPx": [
+          0,
+          136,
+          1080,
+          2208
+        ],
+        "firstAndTimeoutFrameUniformWhitePixelsEach": 2237760,
+        "crashBufferEmpty": true,
+        "exitInfoEmpty": true,
+        "doubleBackSent": false
+      },
+      "firstLog": {
+        "sha256": "85c46cbec1096a8842d19d202837406747dedd49bb5907cd0745d38f73468b58",
+        "libraryOpened": true,
+        "eglBadConfig": true,
+        "cacheIndexWarning": false
+      },
+      "relaunchLog": {
+        "sha256": "1c218a8b70ac926f87565949d1192809aa8a621a4d497069152db65cb36734c9",
+        "libraryOpened": false,
+        "eglBadConfig": true,
+        "cacheIndexWarning": true
+      }
+    },
+    {
+      "run": "exit3",
+      "firstPid": 16034,
+      "relaunchPid": 16365,
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "status": "passed",
+      "firstLog": {
+        "sha256": "5476ac76cd6916b67697673cc72b9b3c5b3feb27ab9e716618fe150df1ff73fa",
+        "libraryOpened": true,
+        "eglBadConfig": true,
+        "cacheIndexWarning": false
+      },
+      "relaunchLog": {
+        "sha256": "0230ec7f1e4ddf1bbe4ab69c15112979fd992a2b43ad124a4540cc53bec1ca9b",
+        "libraryOpened": true,
+        "eglBadConfig": true,
+        "cacheIndexWarning": true
+      }
+    },
+    {
+      "run": "exit4",
+      "firstPid": 16629,
+      "relaunchPid": 16964,
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "status": "passed",
+      "firstLog": {
+        "sha256": "2b868406d1bf34b87b1af0a048858bf57a17f3c9e3f74bc1b9e7bae378a40b38",
+        "libraryOpened": true,
+        "eglBadConfig": true,
+        "cacheIndexWarning": true
+      },
+      "relaunchLog": {
+        "sha256": "9c900fbaa1465455a94a81c7abbcd8433cdc19ca278253b60290447f2e415305",
+        "libraryOpened": true,
+        "eglBadConfig": true,
+        "cacheIndexWarning": true
+      }
+    }
+  ],
+  "web": {
+    "browser": "156.0.8078.4",
+    "build": "dev-c5a6ee57615f",
+    "widths": [
+      1280,
+      390
+    ],
+    "checks": 16,
+    "visits": {
+      "single": [
+        72,
+        66,
+        72
+      ],
+      "multiple": [
+        72,
+        70,
+        66,
+        70,
+        72,
+        66,
+        70
+      ],
+      "direct": [
+        72,
+        71
+      ]
+    }
+  },
+  "device": {
+    "profile": "Android 15 API 35 arm64-v8a emulator",
+    "webView": "124.0.6367.219",
+    "humanChecks": "not run"
+  },
+  "native": {
+    "single": [
+      99,
+      93,
+      99
+    ],
+    "multi": [
+      99,
+      97,
+      93,
+      97
+    ],
+    "bars": [
+      {
+        "x": 0,
+        "y": 0,
+        "width": 393.0909118652344,
+        "height": 52.72727584838867,
+        "radius": "0px"
+      },
+      {
+        "x": 0,
+        "y": 694.5,
+        "width": 393.0909118652344,
+        "height": 59.681819915771484,
+        "radius": "0px"
+      }
+    ],
+    "viewport": [
+      393,
+      754,
+      2.75
+    ],
+    "default": [
+      100,
+      99
+    ],
+    "sessions": [
+      {
+        "name": "more",
+        "pid": 13749,
+        "completed": false,
+        "observations": [
+          {
+            "tap": "PASS",
+            "revealed": true,
+            "ime": "hiding",
+            "queryAtEscape": "nonempty",
+            "focusFirstTap": true,
+            "contracted": false,
+            "strictDown": false,
+            "focusToRemovalMs": 12.1,
+            "deliveryToHiddenMs": 151
+          },
+          {
+            "tap": "PASS",
+            "revealed": true,
+            "ime": "hiding",
+            "queryAtEscape": "empty",
+            "focusFirstTap": false,
+            "contracted": false,
+            "strictDown": false,
+            "focusToRemovalMs": 8.7,
+            "deliveryToHiddenMs": 177
+          },
+          {
+            "queryLength": 7,
+            "composingAtEscape": true,
+            "searchStillOpen": true,
+            "tapSent": false,
+            "result": "timeout-before-touch"
+          }
+        ]
+      },
+      {
+        "name": "paired",
+        "pid": 15756,
+        "completed": true,
+        "observations": [
+          {
+            "tap": "PASS",
+            "revealed": true,
+            "ime": "hiding",
+            "queryAtEscape": "nonempty",
+            "focusFirstTap": true,
+            "contracted": false,
+            "strictDown": false,
+            "focusToRemovalMs": 13.1,
+            "deliveryToHiddenMs": 168
+          },
+          {
+            "tap": "PASS",
+            "revealed": true,
+            "ime": "hiding",
+            "queryAtEscape": "empty",
+            "focusFirstTap": false,
+            "contracted": false,
+            "strictDown": false,
+            "focusToRemovalMs": 11.6,
+            "deliveryToHiddenMs": 166
+          },
+          {
+            "tap": "PASS",
+            "revealed": true,
+            "ime": "hiding",
+            "queryAtEscape": "nonempty",
+            "focusFirstTap": true,
+            "contracted": false,
+            "strictDown": false,
+            "focusToRemovalMs": 7.3,
+            "deliveryToHiddenMs": 184
+          },
+          {
+            "tap": "PASS",
+            "revealed": true,
+            "ime": "hiding",
+            "queryAtEscape": "empty",
+            "focusFirstTap": false,
+            "contracted": false,
+            "strictDown": false,
+            "focusToRemovalMs": 9.8,
+            "deliveryToHiddenMs": 165
+          },
+          {
+            "tap": "PASS",
+            "revealed": true,
+            "ime": "hiding",
+            "queryAtEscape": "nonempty",
+            "focusFirstTap": true,
+            "contracted": false,
+            "strictDown": false,
+            "focusToRemovalMs": 18.2,
+            "deliveryToHiddenMs": 169
+          },
+          {
+            "tap": "PASS",
+            "revealed": true,
+            "ime": "hiding",
+            "queryAtEscape": "empty",
+            "focusFirstTap": false,
+            "contracted": false,
+            "strictDown": false,
+            "focusToRemovalMs": 9.9,
+            "deliveryToHiddenMs": 181
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": {
+    "commit": "a570c83ef27afe386351549e038f397a1ee2ea42",
+    "androidCollectorTests": 32,
+    "matrixTests": 52,
+    "offlineFirstTimeoutControlXml": "passed",
+    "candidateRecheckByteIdentical": true,
+    "newApkBuilt": false
+  },
+  "localEvidenceSha256": {
+    "full-apfs.log": "2bc75d4903eb252fbf72c2c2802a0cc20a0ee2394cb22b3102077b573f651766",
+    "clippy.log": "67a9cdbc42558e795b8684c31ae92c6da1608f4311a02b0b63416983ef7aafce",
+    "matrix3.log": "4e0bf074355f74b73eb29cc6177b951553c77c856cbab1bb9ef72787d60ebc96",
+    "tap3.log": "08f75b7c7686a57a412a187fa0a5fc0753295312de4a0c29d1e4a7e595a524f4",
+    "androidunit.log": "407a39bb475069b82a3e9519f7fb1b6b00cbd20a69315c9a2ecfff541a0c17c4",
+    "web-fixed/acceptance.json": "4192b679e2173fc7df05eb0544a8664428254be3638a18b5bceb3231aeb352db",
+    "candidate/workflow-results.json": "3c45d76fa146e50d2db8303f06113ba145a9ac97d4d6313a7661e4e91ce5f744",
+    "candidate/android/reader/acceptance.json": "3e918fca53229e75b351cc5cb8fbca757c9708f61d513514e45777265bc5f07f",
+    "candidate/android/files/acceptance.json": "536c11a510c6e046cbb6554e547b40925c0279c890bc2155fd664a080a103d04",
+    "candidate/android/input/acceptance.json": "cc69eb8d6beea1f9bb31d7095288bd139942186cf561bdeeac4b3d82b5856eb2",
+    "candidate/android/home/acceptance.json": "b04de905d8e579f79da4023510a2718bc08f5222016b3b22420acb893c83376a",
+    "candidate/android/release-exit/acceptance.json": "fa1f2f5831c913ab7c5a9013e408a3dba33b1be857c365a5e5212dced45d5928",
+    "more/summary.json": "279f71e8f179584cde9edcddef236bc3396ed587b2f37aa0d8136aba80abf91c",
+    "paired/summary.json": "c191c66756915dc6bb5d8ba89c4bd3adf5526462b9a9ecea8f9b7cc5f47595b1",
+    "exit2/release-relaunch-first.png": "b877e8fd176c837fba86330d442af1845c2de755d215619c95a9a57fdc3c3837",
+    "exit2/release-relaunch-failure.png": "b6c34c3fc7d3acbfc80b43782f5f4ff22b874a29dc5a3cf39e57d015793cc9df",
+    "exit2/release-relaunch-first.xml": "de57d44e727c1c33573064e18195eb76264818f446d1c3c75be57d31dea18822",
+    "exit2/release-relaunch.xml": "d9bd8500f1b888836bc71399160043f4def1dac1c2b35f812718ece3a3d07f95",
+    "empty-before.log": "31dc6064cfbe84bc2c7d987a71b9fb504785f85372d48a2c0044e8ce78dbb579",
+    "empty-after.log": "b87c714d720e2288eb2461b1183eef72f29da0e84f26947235ab4486242716db",
+    "real-xml.log": "e70d8face1964896bb2cab5dc23d3d190779385ac0dcf49b55a5404f4cd2426c",
+    "matrix4.log": "577fcb138c52fe09c9d50284590f8ef7b7b43d2e9c0d1acb7a11f6362da0b794",
+    "exit1/acceptance.json": "1683998afbb55b7a9cf9fb1836f8e02041adc225dd6f2cd0535214839c4c8632",
+    "exit2/acceptance.json": "ba555dd6077183a17e5f98305e38209a601a515f24854ba9e697e7e7657f2844",
+    "exit3/acceptance.json": "7d60bb0ac62868d8ec4abeb66dd708c628d620f40046b19b7e5a599dccdd71ee",
+    "exit4/acceptance.json": "a7f549e4a1f54b4995a82ea390894dce5c2b90ac5ac727a9d8cfd00c7fb7ef8f"
+  }
+}

@@ -340,13 +340,22 @@ impl Ctx {
         Ok(value)
     }
 
-    /// The JSON in the query parameter `name` of a structured read.
+    /// Only an absent parameter is optional. A present value must decode as T.
+    fn optional_query<T: DeserializeOwned>(
+        &self,
+        raw: Option<String>,
+        name: &str,
+    ) -> Result<Option<T>, Failure> {
+        self.parameter(raw.as_deref(), name)?
+            .map(|value| {
+                serde_json::from_str(&value)
+                    .map_err(|error| self.invalid(format!("查询参数 {name} 无效：{error}")))
+            })
+            .transpose()
+    }
+
     fn query<T: DeserializeOwned>(&self, raw: Option<String>, name: &str) -> Result<T, Failure> {
-        let value = self
-            .parameter(raw.as_deref(), name)?
-            .ok_or_else(|| self.invalid(format!("缺少查询参数 {name}")))?;
-        serde_json::from_str(&value)
-            .map_err(|error| self.invalid(format!("查询参数 {name} 无效：{error}")))
+        self.optional_query(raw, name)?.ok_or_else(|| self.invalid(format!("缺少查询参数 {name}")))
     }
 
     /// An operation slot, or `unavailable` at once.
@@ -524,11 +533,15 @@ async fn list_entries(ctx: Ctx, RawQuery(raw): RawQuery) -> Answer {
     Ok(ctx.run(slots, move |backend| async move { backend.list_entries(&query).await }).await)
 }
 
-async fn load_reader_entry(ctx: Ctx, path: PathParam) -> Answer {
+async fn load_reader_entry(ctx: Ctx, path: PathParam, RawQuery(raw): RawQuery) -> Answer {
+    let feeds: Option<Vec<i64>> = ctx.optional_query(raw, "feeds")?;
     let entry_id = ctx.path_id(path)?;
     let slots = ctx.admit()?;
     Ok(ctx
-        .run(slots, move |backend| async move { backend.load_reader_entry(entry_id).await })
+        .run(slots, move |backend| async move {
+            let snapshot = backend.load_reader_entry_scoped(entry_id, feeds.as_deref()).await?;
+            Ok(protocol::ReaderResponse { snapshot, feeds })
+        })
         .await)
 }
 

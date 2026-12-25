@@ -31,8 +31,8 @@
 use std::time::Duration;
 
 use rssr_application::{
-    AddSubscriptionOutcome, RefreshAllExecutionOutcome, RefreshFeedExecutionOutcome,
-    RemoteConfigPullOutcome, RemoteConfigPushOutcome,
+    AddSubscriptionOutcome, ReaderEntrySnapshot, RefreshAllExecutionOutcome,
+    RefreshFeedExecutionOutcome, RemoteConfigPullOutcome, RemoteConfigPushOutcome,
 };
 use rssr_domain::{ConfigFingerprint, MAX_CUSTOM_CSS_BYTES};
 use serde::{Deserialize, Serialize};
@@ -165,6 +165,17 @@ pub struct JsonQuery {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JsonInput {
     pub input: String,
+}
+
+/// A scoped GET keeps the existing entry JSON and acknowledges the exact input.
+/// A pre-scope server ignores the query and returns no acknowledgement. Missing
+/// must remain distinct from an explicitly empty source selection.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ReaderResponse {
+    #[serde(flatten)]
+    pub snapshot: ReaderEntrySnapshot,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub feeds: Option<Vec<i64>>,
 }
 
 /// `PUT routes::ENTRY_READ`.

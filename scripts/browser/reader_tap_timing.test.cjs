@@ -305,6 +305,8 @@ test('reader tap during and after search dismissal', async t => {
     ['inclusive limit', 450, true],
     ['late click after a quick pointerup', 450.1, false, 'late-click'],
     ['observed late click', 738.1, false],
+    ['touch jitter inside the movement limit', 30, true, 'jitter'],
+    ['multi-touch is not a tap', 30, false, 'pinch'],
     ['movement at the limit', 30, true, 'edge'],
     ['drag back to the same point', 30, false, 'drag'],
     ['platform cancelled the touch', 30, false, 'cancel'],
@@ -365,6 +367,14 @@ test('reader tap during and after search dismissal', async t => {
           send('pointerdown', 0);
           if (interrupt === 'closing-removed') search.remove();
           if (interrupt === 'edge' || interrupt === 'drag') send('pointermove', 5, interrupt === 'edge' ? 8 : 9);
+          if (interrupt === 'jitter' || interrupt === 'pinch') {
+            p.parentElement.focus();
+            send('pointermove', 5, 2);
+            const finger = new Touch({identifier: 1, target: p, clientX: box.x + 14, clientY: box.y + 6});
+            p.dispatchEvent(new TouchEvent('touchmove', {
+              bubbles: true, touches: interrupt === 'pinch' ? [finger, finger] : [finger],
+            }));
+          }
           if (interrupt === 'menu') send('contextmenu', 10);
           send(interrupt === 'cancel' ? 'pointercancel' : 'pointerup', interrupt === 'late-click' ? 10 : elapsed);
           if (interrupt === 'closing-up' || interrupt === 'closing-removed') button.focus();

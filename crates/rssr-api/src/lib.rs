@@ -103,6 +103,15 @@ pub trait Backend {
 
     // Reader.
     async fn load_reader_entry(&self, entry_id: i64) -> Result<ReaderEntrySnapshot>;
+
+    /// Limit only unread neighbours to the originating list's feeds.
+    /// Older backends must not silently broaden a selection.
+    async fn load_reader_entry_scoped(
+        &self,
+        entry_id: i64,
+        feeds: Option<&[i64]>,
+    ) -> Result<ReaderEntrySnapshot>;
+
     /// Stores the entry's images locally where this backend can; `true` when it did.
     async fn localize_entry_assets(&self, entry_id: i64) -> Result<bool>;
 

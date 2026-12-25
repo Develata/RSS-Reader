@@ -11,11 +11,17 @@ pub(super) async fn execute(
     command: ReaderCommand,
     local_time: LocalTime,
 ) -> Vec<UiIntent> {
+    let feeds = match &command {
+        ReaderCommand::LoadEntryInFeeds { feed_ids, .. }
+        | ReaderCommand::RereadEntryInFeeds { feed_ids, .. } => Some(feed_ids.as_ref()),
+        _ => None,
+    };
     match command {
-        ReaderCommand::LoadEntry { entry_id } => {
+        ReaderCommand::LoadEntry { entry_id }
+        | ReaderCommand::LoadEntryInFeeds { entry_id, .. } => {
             // BeginLoading 由 session 在发起加载前同步派发，这里只产出结果。
             let mut intents = Vec::new();
-            match call(backend, |b| b.load_reader_entry(entry_id)).await {
+            match call(backend, |b| b.load_reader_entry_scoped(entry_id, feeds)).await {
                 Ok(snapshot) => {
                     let Some(entry) = snapshot.entry else {
                         intents.push(UiIntent::ReaderPage(ReaderPageIntent::SetError {
@@ -69,8 +75,9 @@ pub(super) async fn execute(
             }
             intents
         }
-        ReaderCommand::RereadEntry { entry_id } => {
-            match call(backend, |b| b.load_reader_entry(entry_id)).await {
+        ReaderCommand::RereadEntry { entry_id }
+        | ReaderCommand::RereadEntryInFeeds { entry_id, .. } => {
+            match call(backend, |b| b.load_reader_entry_scoped(entry_id, feeds)).await {
                 Ok(snapshot) => reader_intents(vec![match snapshot.entry {
                     Some(entry) => ReaderPageIntent::ApplyReread {
                         entry_id,

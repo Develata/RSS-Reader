@@ -46,14 +46,15 @@ async function observeSearchTap(paragraph, result, run) {
         sample.hitParagraph = target.contains(hit);
         sample.modified = event.ctrlKey || event.altKey || event.metaKey || event.shiftKey;
       }
-      if (type !== 'scroll' && type !== 'pointermove') {
+      if (type === 'touchmove') sample.touches = event.touches.length;
+      if (!['scroll', 'pointermove', 'touchmove'].includes(type)) {
         sample.overlays = Array.from(document.querySelectorAll(
           'dialog[open], [aria-modal="true"], [data-layout="app-nav-search"]'), label);
       }
       events.push(sample);
     };
     for (const type of ['focusin', 'focusout', 'selectionchange', 'scroll', 'pointerdown', 'pointermove',
-      'pointerup', 'pointercancel', 'contextmenu', 'click', 'keydown', 'keyup', 'compositionstart', 'compositionend']) {
+      'pointerup', 'pointercancel', 'touchmove', 'contextmenu', 'click', 'keydown', 'keyup', 'compositionstart', 'compositionend']) {
       window.addEventListener(type, event => {
         if (type !== 'keydown' && type !== 'keyup') record(type, event);
         else if (event.key === 'Escape') record(type === 'keydown' ? 'escape' : 'escape-up', event);
