@@ -1,0 +1,960 @@
+{
+  "repository": "Develata/RSS-Reader",
+  "verifiedDate": "2026-12-26",
+  "pr": 87,
+  "base": "89d43a1ef83af7ef16575ea9826f75bd763f40e6",
+  "head": "cb20575b4d87b3877435392038d5e52c5a638b2d",
+  "prMergeCandidate": "c892f095456bd512d114963dea10de39ce7ba8ad",
+  "main": "e02e87d51474ada59bbbed9cda826987025cd1f1",
+  "tree": "bca0bc26a8056d88cfe7e4fa7a41f101b181676d",
+  "tag": "v0.4.0",
+  "annotatedTagObject": "4916401792d0a55c8e200a68b54fb8d00c49d53f",
+  "mainWorkflows": {
+    "CI": {
+      "id": 51846019574,
+      "sha": "e02e87d51474ada59bbbed9cda826987025cd1f1",
+      "attempt": 1,
+      "jobs": [
+        {
+          "name": "workspace",
+          "id": 160287605972,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "windows-ui",
+          "id": 160287746312,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "test-tools",
+          "id": 160287746324,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "macos-ui",
+          "id": 160287746329,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "native-module (rssr-infra)",
+          "id": 160287746334,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "release-ui-runner (ubuntu-latest)",
+          "id": 160287746339,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "format",
+          "id": 160287746350,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "web-smoke",
+          "id": 160287746361,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "release-ui-runner (windows-latest)",
+          "id": 160287746369,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "native-module (other crates)",
+          "id": 160287746393,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "wasm-browser-contract",
+          "id": 160287746482,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "native-module (rssr-app)",
+          "id": 160287746538,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "android-smoke",
+          "id": 160287746577,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "reading-workspace",
+          "id": 160290380584,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "web-ui (default)",
+          "id": 160290380595,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "web-ui (amethyst-glass, true)",
+          "id": 160290380621,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "android-ui",
+          "id": 160291010551,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "ui-workflow-results",
+          "id": 160292529684,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "lint-and-test",
+          "id": 160293581396,
+          "conclusion": "success",
+          "attempt": 1
+        }
+      ]
+    },
+    "Pages demo": {
+      "id": 51846019545,
+      "sha": "e02e87d51474ada59bbbed9cda826987025cd1f1",
+      "attempt": 1,
+      "jobs": [
+        {
+          "name": "build",
+          "id": 160287607137,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "deploy",
+          "id": 160289065650,
+          "conclusion": "success",
+          "attempt": 1
+        }
+      ]
+    },
+    "Docker": {
+      "id": 51846019573,
+      "sha": "e02e87d51474ada59bbbed9cda826987025cd1f1",
+      "attempt": 1,
+      "jobs": [
+        {
+          "name": "build-package / source",
+          "id": 160287605889,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "build-package / page",
+          "id": 160287772340,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "build-package / linux",
+          "id": 160288626352,
+          "conclusion": "success",
+          "attempt": 1
+        },
+        {
+          "name": "build-package / native",
+          "id": 160288628143,
+          "conclusion": "skipped",
+          "attempt": 1
+        },
+        {
+          "name": "image",
+          "id": 160289835739,
+          "conclusion": "success",
+          "attempt": 1
+        }
+      ]
+    }
+  },
+  "matrix": {
+    "artifacts": [
+      {
+        "id": 17872442759,
+        "name": "ci-matrix",
+        "digest": "sha256:a261ad814a1e8caed4dfae59b7a68faa7bcd3541f870edf266e059fa4bee4dd4",
+        "size_in_bytes": 4748,
+        "runId": 51846019574
+      },
+      {
+        "id": 17871319873,
+        "name": "ci-native-android",
+        "digest": "sha256:eada35c49d5b1050d56993a5acb25fa2eeff778b76e04dd6362d654a14b7853d",
+        "size_in_bytes": 11154700,
+        "runId": 51846019574
+      },
+      {
+        "id": 17872470980,
+        "name": "ci-native-linux",
+        "digest": "sha256:ff19816613567dfbc359a05c4615eb12b4796ef110b306a1112d051ed841acf9",
+        "size_in_bytes": 1991,
+        "runId": 51846019574
+      },
+      {
+        "id": 17871398303,
+        "name": "ci-native-macos",
+        "digest": "sha256:6897d32e3fb53f26d6ff810b0828d2fa15eee9f4ed9b8434704ae76c3c90db27",
+        "size_in_bytes": 38528,
+        "runId": 51846019574
+      },
+      {
+        "id": 17872002365,
+        "name": "ci-native-windows",
+        "digest": "sha256:4f6050bff183a2e8c13205baea001c1ce704c75e0c74c1d9cf452e6babb80705",
+        "size_in_bytes": 2585104,
+        "runId": 51846019574
+      },
+      {
+        "id": 17873065162,
+        "name": "ci-ui-workflow-results",
+        "digest": "sha256:f1592f0dff57457de3c9b8872e451da5c457ad63780c8e51383ae9bff5c8cf77",
+        "size_in_bytes": 97804,
+        "runId": 51846019574
+      },
+      {
+        "id": 17871464510,
+        "name": "github-pages",
+        "digest": "sha256:5bcb66b5832bb2e94a3a6db364692a31298c676f29fa085556d07d7cd24cfb07",
+        "size_in_bytes": 2019526,
+        "runId": 51846019545
+      },
+      {
+        "id": 17872396143,
+        "name": "pages-smoke-51846019545-1",
+        "digest": "sha256:d4f5b8a25e6cf84de214b66a6bff3b984598b08313624295a3c6ef69bd26e0c9",
+        "size_in_bytes": 972044,
+        "runId": 51846019545
+      }
+    ],
+    "ciSha256": "1c883feac2021b299411c88ae11ea6f1fe7abfb224822470c384a2f550971921",
+    "fullSha256": "ade041f954b1ae817de860b56187a127893e64a63a3698c15146e7dcad9053e2",
+    "passed": 60,
+    "checks": 271,
+    "hosts": {
+      "pages": {
+        "receiptSha256": "9d46dbf17e17d3b455483a5cd2134c77c06938aa6d59ec35ed10ea67584536c8",
+        "ci": {
+          "workflow": "Pages demo",
+          "runId": "51846019545",
+          "attempt": "1"
+        },
+        "counts": {
+          "passed": 1
+        },
+        "checks": 4
+      },
+      "windows": {
+        "receiptSha256": "53b5472241dfb82c0b0f0bde8e26505f3cc9b7f19a046835ce33914f91d94a49",
+        "ci": {
+          "workflow": "CI",
+          "runId": "51846019574",
+          "attempt": "1"
+        },
+        "counts": {
+          "passed": 4
+        },
+        "checks": 21,
+        "webView": "158.0.4370.61",
+        "widths": [
+          1280,
+          390
+        ],
+        "unicodePathMatches": true,
+        "inputLanguage": "0409"
+      },
+      "macos": {
+        "receiptSha256": "31a417e1d32806ba7c2b92214d24d4534e220ac4dd6bd932d86f81d3b6253c1c",
+        "ci": {
+          "workflow": "CI",
+          "runId": "51846019574",
+          "attempt": "1"
+        },
+        "counts": {
+          "passed": 2
+        },
+        "checks": 2
+      },
+      "linux": {
+        "receiptSha256": "8679e249b2808a64062eb9a4be28af9c44a96b27771b3ce644ff2d6438286cc0",
+        "ci": {
+          "workflow": "CI",
+          "runId": "51846019574",
+          "attempt": "1"
+        },
+        "counts": {
+          "passed": 2
+        },
+        "checks": 2
+      },
+      "web": {
+        "receiptSha256": "068e65f716d411cf009236f110e4874adccfc01330a00b78235563f1093d4052",
+        "ci": {
+          "workflow": "CI",
+          "runId": "51846019574",
+          "attempt": "1"
+        },
+        "counts": {
+          "passed": 40
+        },
+        "checks": 207,
+        "scroll390": {
+          "start": 252,
+          "bottomReached": true,
+          "topReached": true
+        }
+      },
+      "android": {
+        "receiptSha256": "8b966a07716e98e2a82de5c4e6d4942aef3bdd26240b2fb6c1462817ba2df8e5",
+        "ci": {
+          "workflow": "CI",
+          "runId": "51846019574",
+          "attempt": "1"
+        },
+        "firstInstallScreen": "empty-library",
+        "counts": {
+          "passed": 11
+        },
+        "checks": 35,
+        "webView": "124.0.6367.219",
+        "widths": [
+          393
+        ],
+        "querySizes": [
+          0,
+          4
+        ]
+      }
+    },
+    "manualNotRun": [
+      "H01",
+      "H02",
+      "H03",
+      "H04",
+      "H05",
+      "H06"
+    ]
+  },
+  "release": {
+    "id": 497744902,
+    "html_url": "https://github.com/Develata/RSS-Reader/releases/tag/v0.4.0",
+    "published_at": "2026-12-25T21:33:06Z",
+    "draft": false,
+    "prerelease": false,
+    "workflowRun": 51848032013,
+    "firstAttempt": [
+      {
+        "conclusion": "success",
+        "id": 160294060359,
+        "name": "check-version",
+        "run_attempt": 1
+      },
+      {
+        "conclusion": "failure",
+        "id": 160294223642,
+        "name": "build-macos (aarch64-apple-darwin, macos-aarch64)",
+        "run_attempt": 1
+      },
+      {
+        "conclusion": "success",
+        "id": 160294223657,
+        "name": "build-linux",
+        "run_attempt": 1
+      },
+      {
+        "conclusion": "success",
+        "id": 160294223695,
+        "name": "build-windows",
+        "run_attempt": 1
+      },
+      {
+        "conclusion": "success",
+        "id": 160294223726,
+        "name": "build-android",
+        "run_attempt": 1
+      },
+      {
+        "conclusion": "success",
+        "id": 160294223730,
+        "name": "build-macos (x86_64-apple-darwin, macos-x86_64)",
+        "run_attempt": 1
+      },
+      {
+        "conclusion": "success",
+        "id": 160294223748,
+        "name": "build-web / source",
+        "run_attempt": 1
+      },
+      {
+        "conclusion": "success",
+        "id": 160294295599,
+        "name": "build-web / page",
+        "run_attempt": 1
+      },
+      {
+        "conclusion": "success",
+        "id": 160294845389,
+        "name": "build-web / linux",
+        "run_attempt": 1
+      },
+      {
+        "conclusion": "success",
+        "id": 160294845456,
+        "name": "build-web / native (macos-15-intel, x86_64-apple-darwin, macos-x86_64, tar.gz)",
+        "run_attempt": 1
+      },
+      {
+        "conclusion": "success",
+        "id": 160294845475,
+        "name": "build-web / native (windows-latest, x86_64-pc-windows-msvc, windows-x86_64, .exe, zip)",
+        "run_attempt": 1
+      },
+      {
+        "conclusion": "success",
+        "id": 160294845505,
+        "name": "build-web / native (macos-15, aarch64-apple-darwin, macos-aarch64, tar.gz)",
+        "run_attempt": 1
+      },
+      {
+        "conclusion": "success",
+        "id": 160299643130,
+        "name": "build-container / image",
+        "run_attempt": 1
+      },
+      {
+        "conclusion": "skipped",
+        "id": 160299644658,
+        "name": "build-container / build-package",
+        "run_attempt": 1
+      },
+      {
+        "conclusion": "skipped",
+        "id": 160299929796,
+        "name": "publish-release",
+        "run_attempt": 1
+      }
+    ],
+    "afterRetryFailedJobs": [
+      {
+        "name": "build-macos (aarch64-apple-darwin, macos-aarch64)",
+        "id": 160300241301,
+        "run_attempt": 2,
+        "conclusion": "success"
+      },
+      {
+        "name": "build-macos (x86_64-apple-darwin, macos-x86_64)",
+        "id": 160300242515,
+        "run_attempt": 2,
+        "conclusion": "success"
+      },
+      {
+        "name": "build-web / source",
+        "id": 160300243300,
+        "run_attempt": 2,
+        "conclusion": "success"
+      },
+      {
+        "name": "build-linux",
+        "id": 160300243306,
+        "run_attempt": 2,
+        "conclusion": "success"
+      },
+      {
+        "name": "build-windows",
+        "id": 160300243314,
+        "run_attempt": 2,
+        "conclusion": "success"
+      },
+      {
+        "name": "build-web / page",
+        "id": 160300243330,
+        "run_attempt": 2,
+        "conclusion": "success"
+      },
+      {
+        "name": "build-android",
+        "id": 160300243577,
+        "run_attempt": 2,
+        "conclusion": "success"
+      },
+      {
+        "name": "build-web / linux",
+        "id": 160300243745,
+        "run_attempt": 2,
+        "conclusion": "success"
+      },
+      {
+        "name": "build-web / native (windows-latest, x86_64-pc-windows-msvc, windows-x86_64, .exe, zip)",
+        "id": 160300243814,
+        "run_attempt": 2,
+        "conclusion": "success"
+      },
+      {
+        "name": "build-web / native (macos-15, aarch64-apple-darwin, macos-aarch64, tar.gz)",
+        "id": 160300244066,
+        "run_attempt": 2,
+        "conclusion": "success"
+      },
+      {
+        "name": "build-web / native (macos-15-intel, x86_64-apple-darwin, macos-x86_64, tar.gz)",
+        "id": 160300244795,
+        "run_attempt": 2,
+        "conclusion": "success"
+      },
+      {
+        "name": "build-container / image",
+        "id": 160300245433,
+        "run_attempt": 2,
+        "conclusion": "success"
+      },
+      {
+        "name": "build-container / build-package",
+        "id": 160300245906,
+        "run_attempt": 2,
+        "conclusion": "skipped"
+      },
+      {
+        "name": "check-version",
+        "id": 160300279928,
+        "run_attempt": 2,
+        "conclusion": "success"
+      },
+      {
+        "name": "publish-release",
+        "id": 160303798035,
+        "run_attempt": 2,
+        "conclusion": "success"
+      }
+    ],
+    "assets": {
+      "RSS-Reader-android-arm64-v8a-release.aab": {
+        "id": 942873464,
+        "size": 17574307,
+        "digest": "sha256:d121fa6653b231d4702076b2f74f3b4361ce56d8d68adc24f6d62a5b97d35f08",
+        "runArtifactId": 17872633523,
+        "artifactName": "release-android"
+      },
+      "RSS-Reader-android-arm64-v8a-release.apk": {
+        "id": 942873461,
+        "size": 17196741,
+        "digest": "sha256:bf647ab56de1309c4c88370eb2bc0f508dca71e4ebff0d8bcc44d6b88330042f",
+        "runArtifactId": 17872633523,
+        "artifactName": "release-android"
+      },
+      "RSS-Reader-linux-x86_64.deb": {
+        "id": 942873462,
+        "size": 8610988,
+        "digest": "sha256:119baf7a62f9641cb92e5ce5eeb84cc11c209378850acc8538e344610d93e307",
+        "runArtifactId": 17872054109,
+        "artifactName": "release-linux"
+      },
+      "RSS-Reader-macos-aarch64.tar.gz": {
+        "id": 942873607,
+        "size": 8394001,
+        "digest": "sha256:88aeb78c09eadb348e97a95a096499b36a26bf82c9fbe71c50e693a9f2530025",
+        "runArtifactId": 17873656880,
+        "artifactName": "release-macos-aarch64"
+      },
+      "RSS-Reader-macos-x86_64.tar.gz": {
+        "id": 942873554,
+        "size": 9004595,
+        "digest": "sha256:758a75e5a5f6a7b60a8cc3257eb599764ce9915b9c4655480b38143dd2547466",
+        "runArtifactId": 17872393326,
+        "artifactName": "release-macos-x86_64"
+      },
+      "RSS-Reader-windows-x86_64.zip": {
+        "id": 942873465,
+        "size": 8417746,
+        "digest": "sha256:845ba61fd915dba8e3559c3520f1f06f3e4a6b6943318e50265a9b2dad4cc959",
+        "runArtifactId": 17873281057,
+        "artifactName": "release-windows"
+      },
+      "rssr-cli-linux-x86_64.tar.gz": {
+        "id": 942873679,
+        "size": 6164461,
+        "digest": "sha256:0121408cb952767a698a5c36960d6d8b3057f477b2ab00d5419e9f5322ae6363",
+        "runArtifactId": 17872054109,
+        "artifactName": "release-linux"
+      },
+      "rssr-cli-macos-aarch64.tar.gz": {
+        "id": 942873627,
+        "size": 5459854,
+        "digest": "sha256:3c293993601b9240d90f0033bb86f0b8087c1c3f9f930de9b2a7a29a8cccfdc1",
+        "runArtifactId": 17873656880,
+        "artifactName": "release-macos-aarch64"
+      },
+      "rssr-cli-macos-x86_64.tar.gz": {
+        "id": 942873552,
+        "size": 5654516,
+        "digest": "sha256:5cbe7b7229268638c4c0b93f6ac124a82016922d157b6ed6e6026a6946b0f97f",
+        "runArtifactId": 17872393326,
+        "artifactName": "release-macos-x86_64"
+      },
+      "rssr-cli-windows-x86_64.zip": {
+        "id": 942873467,
+        "size": 5386255,
+        "digest": "sha256:29485084ff45814e2784cd3bcf4abd16b6fb76d039815ed71da51d7d5f2a11ce",
+        "runArtifactId": 17873281057,
+        "artifactName": "release-windows"
+      },
+      "rssr-web-linux-x86_64.tar.gz": {
+        "id": 942873543,
+        "size": 8562211,
+        "digest": "sha256:5a4e00c289c1023b05433d9a131b3335c164888ab1e6becac269a78b1b5a2746",
+        "runArtifactId": 17872169623,
+        "artifactName": "web-package-linux-x86_64"
+      },
+      "rssr-web-macos-aarch64.tar.gz": {
+        "id": 942873458,
+        "size": 7908271,
+        "digest": "sha256:5437ba36b41350fd4e73e0a0fcbae7eb15ef3cead0b170a775058a0de8150d35",
+        "runArtifactId": 17872862478,
+        "artifactName": "web-package-macos-aarch64"
+      },
+      "rssr-web-macos-x86_64.tar.gz": {
+        "id": 942873468,
+        "size": 8147965,
+        "digest": "sha256:317e337c4a165e8ec5110369002943c6edf1a00cb84415eb0532eac61e46062c",
+        "runArtifactId": 17872689342,
+        "artifactName": "web-package-macos-x86_64"
+      },
+      "rssr-web-windows-x86_64.zip": {
+        "id": 942873463,
+        "size": 7628637,
+        "digest": "sha256:5dc064b1961fa7d29a9057e8cd59e5d9abfc7cb0a64955d225f15f101bda7bad",
+        "runArtifactId": 17872309635,
+        "artifactName": "web-package-windows-x86_64"
+      }
+    }
+  },
+  "afterRelease": {
+    "pages": {
+      "deployment": {
+        "environment": "github-pages",
+        "id": 8850220879,
+        "sha": "e02e87d51474ada59bbbed9cda826987025cd1f1"
+      },
+      "live": {
+        "index.html": {
+          "path": "",
+          "status": "200",
+          "same": true,
+          "sha256": "5a05aeeee6af8f16b1bc504b431291f8c4ac657b8bf929d42ad71154703b4527"
+        },
+        "assets/rssr-app_bg-dxh95dda1c5da67b33.wasm": {
+          "path": "assets/rssr-app_bg-dxh95dda1c5da67b33.wasm",
+          "status": "200",
+          "same": true,
+          "sha256": "1ec4d14f40d94d66bae52e7f95a5b59c67c5b7a1c715a5a6b0a8b50bf9f207b5"
+        },
+        "assets/rssr-app-dxh1abc94181f867a5.js": {
+          "path": "assets/rssr-app-dxh1abc94181f867a5.js",
+          "status": "200",
+          "same": true,
+          "sha256": "e52c5829296a70edbefad8bd4afcdca14e90194b220ab046775d74499d5061d3"
+        },
+        "404.html": {
+          "path": "entries/72/from/1",
+          "status": "404",
+          "same": true,
+          "sha256": "5a05aeeee6af8f16b1bc504b431291f8c4ac657b8bf929d42ad71154703b4527"
+        }
+      }
+    },
+    "image": {
+      "platform": "linux/amd64",
+      "tags": {
+        "v0.4.0": "sha256:026acda832c0ff133aef810431488a437315237aee30dc3dc704dae45547664b",
+        "sha-e02e87d51474ada59bbbed9cda826987025cd1f1": "sha256:026acda832c0ff133aef810431488a437315237aee30dc3dc704dae45547664b",
+        "latest": "sha256:026acda832c0ff133aef810431488a437315237aee30dc3dc704dae45547664b"
+      },
+      "manifest": "sha256:026acda832c0ff133aef810431488a437315237aee30dc3dc704dae45547664b",
+      "layers": 6,
+      "config": "sha256:37fe7e7a592f1562195f7e5778b7b4ce4de07e0b621e0376be64815766237e54"
+    },
+    "containerChecks": {
+      "status": "pass",
+      "build_id": "git-e02e87d51474ada59bbbed9cda826987025cd1f1",
+      "image": "ghcr.io/develata/rss-reader@sha256:026acda832c0ff133aef810431488a437315237aee30dc3dc704dae45547664b",
+      "checks": [
+        "new data volume, login and matching build write",
+        "old build rejected without mutation",
+        "image server is the exact packaged binary",
+        "owner CLI shares the running server library",
+        "CLI rejects root and unrelated uid for owner data",
+        "owner CLI backup while server runs",
+        "graceful restart retains session and data",
+        "read-only legacy credential volume migrates unchanged; old session rejected",
+        "migrated credentials survive removal of the legacy mount"
+      ]
+    },
+    "packaging": {
+      "macos": {
+        "aarch64": {
+          "bundle": "io.github.develata.rssreader",
+          "version": "0.4.0",
+          "executable": "rssr-app",
+          "arch": "arm64",
+          "adHoc": true,
+          "verified": true
+        },
+        "x86_64": {
+          "bundle": "io.github.develata.rssreader",
+          "version": "0.4.0",
+          "executable": "rssr-app",
+          "arch": "x86_64",
+          "adHoc": true,
+          "verified": true
+        }
+      },
+      "windows": {
+        "RSS-Reader.exe": {
+          "arch": "PE x86_64",
+          "sha256": "20ed0aba05956e43b05bace521b9174d4c24ce175e1a233877f0a86c97a9f195"
+        },
+        "rssr-cli.exe": {
+          "arch": "PE x86_64",
+          "sha256": "2be402f6cb1ad653143b0057e7aeb9d888f84d41f718d2344c176dd0381551cc"
+        }
+      },
+      "web": {
+        "rssr-web-linux-x86_64.tar.gz": {
+          "build": "git-e02e87d51474ada59bbbed9cda826987025cd1f1",
+          "binary": "d40600a7803de03133bffe265e5b94094c897da16f334e1e4fbd638386c0735e"
+        },
+        "rssr-web-macos-aarch64.tar.gz": {
+          "build": "git-e02e87d51474ada59bbbed9cda826987025cd1f1",
+          "binary": "e8653855a7a639773767ea34664902d0098d9a760103e2e9c67d6ed417f915f2"
+        },
+        "rssr-web-macos-x86_64.tar.gz": {
+          "build": "git-e02e87d51474ada59bbbed9cda826987025cd1f1",
+          "binary": "3de6d95ee4c65db68cc01af315d8805d064181ed441b1f82406c50def58ca941"
+        },
+        "rssr-web-windows-x86_64.zip": {
+          "build": "git-e02e87d51474ada59bbbed9cda826987025cd1f1",
+          "binary": "a0e83b655b689777c2be856dbaed7e4dd6013adfae76d4d6b289247fd32a3219"
+        }
+      },
+      "webFiles": {
+        "public/assets/rssr-app-dxh41dded10679db64.js": "153106a19cf6c7fa6a11932be55eada41053f2d723dc529dec0d2cb2914bd685",
+        "public/assets/rssr-app_bg-dxh5bf86baf5c923248.wasm": "4ad4328f85427674b79f6da1cda83d91da74afcb88a5e2df3baab8f5ece488bf",
+        "public/index.html": "140e9c75afe7f3fd0e6f1ca7de7ae1bbce6d413297a5d1ae2bb829df42e17290"
+      }
+    },
+    "webPackageChecks": {
+      "linux-x86_64": {
+        "status": "pass",
+        "build_id": "git-e02e87d51474ada59bbbed9cda826987025cd1f1",
+        "checks": [
+          "package hashes and WASM id",
+          "new library",
+          "login",
+          "static index",
+          "matching build writes",
+          "old build rejected without mutation"
+        ]
+      },
+      "macos-aarch64": {
+        "status": "pass",
+        "build_id": "git-e02e87d51474ada59bbbed9cda826987025cd1f1",
+        "checks": [
+          "package hashes and WASM id",
+          "new library",
+          "login",
+          "static index",
+          "matching build writes",
+          "old build rejected without mutation"
+        ]
+      },
+      "macos-x86_64": {
+        "status": "pass",
+        "build_id": "git-e02e87d51474ada59bbbed9cda826987025cd1f1",
+        "checks": [
+          "package hashes and WASM id",
+          "new library",
+          "login",
+          "static index",
+          "matching build writes",
+          "old build rejected without mutation"
+        ]
+      },
+      "windows-x86_64": {
+        "status": "pass",
+        "build_id": "git-e02e87d51474ada59bbbed9cda826987025cd1f1",
+        "checks": [
+          "package hashes and WASM id",
+          "new library",
+          "login",
+          "static index",
+          "matching build writes",
+          "old build rejected without mutation"
+        ]
+      }
+    },
+    "macArmWeb": {
+      "status": "pass",
+      "build_id": "git-e02e87d51474ada59bbbed9cda826987025cd1f1",
+      "checks": [
+        "package hashes and WASM id",
+        "new library",
+        "login",
+        "static index",
+        "matching build writes",
+        "old build rejected without mutation",
+        "matching real page writes with its compiled build id",
+        "actual older page is rejected and shows recovery without a write"
+      ]
+    },
+    "webReader": {
+      "nextAndReturn": {
+        "single": [
+          72,
+          66,
+          72
+        ],
+        "multiple": [
+          72,
+          70,
+          66,
+          70,
+          72,
+          66,
+          70
+        ],
+        "direct": [
+          72,
+          71
+        ]
+      },
+      "queryLimits": [
+        {
+          "args": "",
+          "len": 4096,
+          "status": 200,
+          "next": 71
+        },
+        {
+          "args": "",
+          "len": 4097,
+          "status": 413,
+          "code": "too_large"
+        },
+        {
+          "args": "feeds=%5B1%5D&",
+          "len": 4096,
+          "status": 200,
+          "next": 66,
+          "feeds": [
+            1
+          ]
+        },
+        {
+          "args": "feeds=%5B1%5D&",
+          "len": 4097,
+          "status": 413,
+          "code": "too_large"
+        },
+        {
+          "args": "feeds=%5B%5D&",
+          "len": 4096,
+          "status": 200,
+          "next": null,
+          "feeds": []
+        },
+        {
+          "args": "feeds=%5B%5D&",
+          "len": 4097,
+          "status": 413,
+          "code": "too_large"
+        }
+      ],
+      "oldServerScopedAndEmptyBlocked": true
+    },
+    "android15Arm64Emulator": {
+      "upgrade": {
+        "certificateSha256": "4ed80b39e18b306e7072cbe258c7adf99ea9223d9026a81f9e78a6fb1f95dc17",
+        "libmain": "1cf8c9417899af4ea817b4ab13077c5625b4269f5f24210d774f243a5742cb1a",
+        "codes": [
+          300,
+          400
+        ],
+        "applicationId": "io.github.develata.rssreader",
+        "apk": "bf647ab56de1309c4c88370eb2bc0f508dca71e4ebff0d8bcc44d6b88330042f",
+        "aab": "d121fa6653b231d4702076b2f74f3b4361ce56d8d68adc24f6d62a5b97d35f08",
+        "old": "113b61c18e2a42215c9eabed2f9c67b06c566f595a94d391e1c12108943b12e4",
+        "installTimeUnchanged": true,
+        "settingsRowUnchanged": true,
+        "refreshInterval": [
+          37,
+          37
+        ],
+        "uiReadback": true,
+        "schema": [
+          1,
+          2,
+          3
+        ],
+        "integrity": "ok",
+        "crashBufferEmpty": true
+      },
+      "reopen": {
+        "taskBefore": "11",
+        "taskAfter": "12",
+        "readySample": 2,
+        "hintOcr": true,
+        "removedFromRecents": true,
+        "coldLaunch": true,
+        "emptyLibraryOcr": true,
+        "minutes": 37
+      }
+    },
+    "macArm64": {
+      "cli": "rssr 0.4.0",
+      "appSeconds": 13,
+      "isolatedHomeConfirmed": true,
+      "oldSettings": {
+        "theme": "dark",
+        "list_density": "compact",
+        "startup_view": "all",
+        "refresh_interval_minutes": 37,
+        "archive_after_months": 3,
+        "entries_page_size": 100,
+        "reader_font_scale": 1.15,
+        "custom_css": "article { line-height: 1.71; }"
+      },
+      "twoChineseFeedsAndGroup": true,
+      "backupReadback": true,
+      "integrity": "ok",
+      "schema": [
+        1,
+        2,
+        3
+      ]
+    },
+    "macArmBinstallSha256": "8d18c6a6bb20de3725285fafef6315d1d2e4c6806a458f7dddb00cc3925689ab",
+    "linuxAmd64CliUpgrade": {
+      "readMinutes": 37,
+      "wroteTheme": "light"
+    }
+  }
+}

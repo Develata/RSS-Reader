@@ -1,6 +1,6 @@
 # 维护状态
 
-版本与候选核对日期为 2026-12-22。各项历史验收保留原核对日期。近期目标是让 WebView 成为可替换的界面实现，让未来 Rust 原生界面复用同一交互规则；JS 行数仅作辅助指标。返回、App 设置读取和 Android 系统主题文件导入已进入 main。Reader 的规则独立性、宿主入口、快捷键定义及模块归属通过 PR #50–#52 合入 main `dbbaf390`，并发修复通过 PR #53 合入 `ed0714d3`；界面仍使用 Dioxus / WebView。正文、资源与锚点的[兼容边界](./design/reader-rendering-boundary.md)已核实，尚未替换渲染器。
+版本与候选核对日期为 2026-12-26。各项历史验收保留原核对日期。近期目标是让 WebView 成为可替换的界面实现，让未来 Rust 原生界面复用同一交互规则；JS 行数仅作辅助指标。返回、App 设置读取和 Android 系统主题文件导入已进入 main。Reader 的规则独立性、宿主入口、快捷键定义及模块归属通过 PR #50–#52 合入 main `dbbaf390`，并发修复通过 PR #53 合入 `ed0714d3`；界面仍使用 Dioxus / WebView。正文、资源与锚点的[兼容边界](./design/reader-rendering-boundary.md)已核实，尚未替换渲染器。
 
 列表密度选项和紧凑样式、仓库 `.agents/` 的 9 份旧 skill 已经由 PR #48 合入 main；旧密度参数仍为配置与 CLI 兼容保留，移除条件见[维护待办](./maintenance-backlog.md#移除旧列表密度参数)。Android 导入验收发现的开头 BOM 呈现缺陷已在旧包复现后独立修复，见[当前交接](./handoffs/2026-10-30-android-theme-import.md)。
 
@@ -10,13 +10,13 @@
 
 12 月 3 日的多端共享规则覆盖主题预览、Reader 标记写入回执和文章列表卡片解析。产品提交 `317cdb6f` 已完成源码复审，正式 Web 在相同构建标识下分两次完成 29 个场景。[设计契约](./design/native-ui-preparation.md#多端分工与三个共享规则2026-12-03)与[复审及验收记录](./handoffs/2026-12-03-shared-native-rules.md#合并前复审与三个-web-长场景)收录了规则和验证范围。
 
-## 三个不同的版本状态
+## 版本与验收状态
 
 | 范围 | 当前事实 | 证据与边界 |
 | --- | --- | --- |
-| 已发布版本 | [v0.3.0](./releases/v0.3.0.md)，源码 `89d43a1e` | [GitHub Release](https://github.com/Develata/RSS-Reader/releases/tag/v0.3.0) |
-| main 的整合基线 | `89d43a1e`，已合并 [PR #86](https://github.com/Develata/RSS-Reader/pull/86) | 含共享 Rust 逻辑第 1–13 项及 Android 重复导入修复 |
-| 发布候选 | [v0.4.0](./releases/v0.4.0.md)，[PR #87](https://github.com/Develata/RSS-Reader/pull/87) | 按来源连续阅读、移动端工具栏、Android 启动与搜索。未发布。自动化按各自候选核对，人工 H01–H06 待验。 |
+| 已发布版本 | [v0.4.0](./releases/v0.4.0.md)，源码 `e02e87d5` | [GitHub Release](https://github.com/Develata/RSS-Reader/releases/tag/v0.4.0)，14 个附件与发布归档一致 |
+| main 的整合基线 | [PR #87](https://github.com/Develata/RSS-Reader/pull/87) 已合并，主线与标签指向同一提交 | 按来源连续阅读、移动端工具栏、Android 启动与搜索 |
+| 验收范围 | 主线 CI、Pages、Docker 通过，六端自动化 60/60 | [主线重判与正式包复验](./handoffs/2026-12-26-v040-release.md)，人工 H01–H06 均未执行 |
 
 main `4101520c` 的 CI 36/36、Docker 构建和容器验收、容器 9 项及 Linux 包 6 项成功，是上一轮已留存的历史验收；[E 盘交接](./handoffs/2026-10-29-pr40-worktree-handoff.md)记录了报告身份和复制核验。这些结果不作为 `62113c4f` 返回策略通过原生验收的证明。
 
