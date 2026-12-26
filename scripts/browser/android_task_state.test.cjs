@@ -181,6 +181,42 @@ test('a destroy callback belongs to one foreground task, activity token and proc
   }
 });
 
+test('RenderThread failure keeps peer EGL errors separate and only inside the verified exit', () => {
+  // Reduced from PID 20213. Chromium reported the errors on TID 20231, not 20227.
+  const signal = '12-17 20:49:36.529 20213 20227 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x40 in tid 20227 (RenderThread), pid 20213 (elata.rssreader)';
+  const debug = '12-17 20:49:36.653 20482 20482 F DEBUG   : ';
+  const dump = [signal, debug + 'pid: 20213, tid: 20227, name: RenderThread  >>> ' + pkg + ' <<<',
+    debug + 'signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000040',
+    debug + '#00 pc 00000000004e57f8  /system/lib64/libhwui.so (android::uirenderer::WebViewFunctorManager::destroyFunctor(int)+76)'].join('\n');
+  const events = [
+    '12-17 20:49:26.780 553 593 I am_proc_start: [0,20213,10168,' + pkg + ',next-top-activity]',
+    '12-17 20:49:36.177 553 1028 I wm_finish_activity: [0,165196535,46,' + pkg + '/dev.dioxus.main.MainActivity,finish-activity]',
+    '12-17 20:49:36.380 20213 20213 I wm_on_destroy_called: [165196535,dev.dioxus.main.MainActivity,performDestroy,0]',
+  ].join('\n');
+  const peer = '12-17 20:49:36.382 20213 20231 E chromium: ';
+  const error = peer + 'eglMakeCurrent failed with error EGL_BAD_ACCESS';
+  const lines = [peer + 'eglMakeCurrent: Context can only be current on one thread', error,
+    error.replace('E chromium', 'I RustStdoutStderr'), error.replace('20213', '20212'),
+    error.replace('.382', '.380'), error.replace('.382', '.379'), error.replace('.382', '.529'),
+    error.replace('12-17', '12-16'), peer.replace('.382', '.394') + 'SkiaRenderer detected lost context.'];
+  const replay = task => {
+    const record = {crash: signal};
+    captureFault((...args) => args.includes('crash') ? dump : args.includes('events') ? events : lines.join('\n'),
+      pkg, 20213, record, task);
+    return record.nativeFault;
+  };
+  const result = replay(46);
+  assert.deepEqual(result.exitTiming, {task: 46, finishToDestroyMs: 203, destroyToSignalMs: 149});
+  assert.deepEqual(result.graphics, []);
+  assert.deepEqual(result.otherThreadGraphics, [
+    {tid: 20231, kind: 'context-busy', beforeSignalMs: 147},
+    {tid: 20231, kind: 'egl-bad-access', beforeSignalMs: 147},
+    {tid: 20231, kind: 'skia-context-lost', beforeSignalMs: 135},
+  ]);
+  assert.equal(replay(47).otherThreadGraphics, undefined);
+  assert.equal(replay(undefined).otherThreadGraphics, undefined);
+});
+
 test('native graphics evidence belongs to the faulting thread before the exact signal', () => {
   for (const [tid, thread, addr, lib] of [
     [3204, 'Thread-6', '0', 'libwebviewchromium.so'],

@@ -47,14 +47,14 @@ function exitTiming(shell, pkg, task, end) {
 
 // Keep a bounded timeline, never raw main-buffer text. Chromium can mirror
 // the same diagnostics on the Rust logging thread. Do not join those copies.
-function graphicsBeforeSignal(shell, end) {
+function graphicsBeforeSignal(shell, end, timing) {
   const pid = end[3], tid = end[4], until = time(end[2]);
-  const markers = [];
+  const graphics = [], otherThreadGraphics = [];
   try {
     const log = shell('logcat', '-b', 'main', '-d', '--pid=' + pid, '-v', 'threadtime', '-s', 'chromium:E');
     for (const line of log.split(/\r?\n/)) {
       const at = line.match(stamp);
-      if (!at || at[1] !== end[1] || at[3] !== end[3] || at[4] !== tid) continue;
+      if (!at || at[1] !== end[1] || at[3] !== pid) continue;
       const beforeSignalMs = until - time(at[2]);
       if (!(beforeSignalMs > 0 && beforeSignalMs <= 2000)) continue;
       const message = line.slice(at[0].length);
@@ -63,12 +63,19 @@ function graphicsBeforeSignal(shell, end) {
       if (message.includes('eglMakeCurrent: Context can only be current on one thread')) kind = 'context-busy';
       else if (message.includes('eglMakeCurrent failed with error EGL_BAD_ACCESS')) kind = 'egl-bad-access';
       else if (message.includes('SkiaRenderer detected lost context')) kind = 'skia-context-lost';
-      if (kind) markers.push({kind, beforeSignalMs});
+      if (!kind) continue;
+      if (at[4] === tid) {
+        graphics.push({kind, beforeSignalMs});
+      } else if (timing && beforeSignalMs < timing.destroyToSignalMs) {
+        // A peer can lose its EGL context before RenderThread faults. Only
+        // connect it to this exit if we know the Activity's destroy boundary.
+        otherThreadGraphics.push({tid: Number(at[4]), kind, beforeSignalMs});
+      }
     }
   } catch {
-    return null;
+    return {graphics: null};
   }
-  return markers;
+  return otherThreadGraphics.length ? {graphics, otherThreadGraphics} : {graphics};
 }
 
 // logcat --pid spans PID reuse. A different fatal signal is also a competing
@@ -121,9 +128,10 @@ function nativeFault(shell, pkg, pid, crash, taskId) {
       matchedSignal = true;
     }
     if (/^#00 pc /.test(message)) {
-      if (matchedSignal) return {tid: Number(tid), thread, address, frame: message,
-        graphics: graphicsBeforeSignal(shell, end), exitTiming: exitTiming(shell, pkg, taskId, end)};
-      return;
+      if (!matchedSignal) return;
+      const timing = exitTiming(shell, pkg, taskId, end);
+      return {tid: Number(tid), thread, address, frame: message,
+        ...graphicsBeforeSignal(shell, end, timing), exitTiming: timing};
     }
   }
 }
