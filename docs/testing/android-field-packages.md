@@ -68,6 +68,10 @@ python3 scripts/android_search_timing.py "$ROOT/android/reader/acceptance.json" 
 
 `--nonempty` 只选择记录，是否非空仍看 Esc 当刻的输入框。只认单条记录内的
 `strictFocusFirst`。移层时收缩、按下回调时已恢复的样本仅作对照。
+`strictFocusFirstInput` 单列同一轨迹上满足上述时序、按下到 click 均命中且未被取消的输入。
+它不要求工具栏成功收起。若输入成立而 `strictFocusFirst` 为假，保留原始回执，核对
+`toolbar` 的变更序列、结束状态和 click 回调后的观察时长，并复查两栏可见性、焦点与选区。
+结束得早或缺少绘制证据时不能断言发生漏点。该字段不改变矩阵判分，也不触发补点。
 `firstRestored` 指移层时仍收缩、到按下回调为止首次观测到恢复的事件和相对移层的毫秒数。
 它可能就是按下回调。不能拿恢复通知的时刻反推按下时的视口。
 若隐藏请求早于本次 Esc，或新的显示/隐藏请求与该次隐藏交叠，时序保持未知。

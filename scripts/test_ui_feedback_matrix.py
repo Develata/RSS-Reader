@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from android_search_timing import main as timing_main, search_timing
-from android_ui_evidence import release_hint_evidence
+from android_ui_evidence import release_hint_evidence, search_tap
 from check_ui_feedback_matrix import SOURCES, expand, grade, load_matrix, run
 from macos_ui_evidence import PRESET, settings_digests
 from summarize_ui_matrix import replay
@@ -1027,6 +1027,52 @@ class AndroidSearchTimingTests(unittest.TestCase):
         # F8: a hit at down and up cannot vouch for the subsequent click.
         self.events[6].update(paragraph=False, hitParagraph=False, y=248)
         self.assertFalse(self.result()["focusFirstTap"])
+
+    def test_valid_strict_input_remains_visible_when_the_bars_do_not_hide(self):
+        self.focus_first()
+        result = self.result()
+        self.assertTrue(result["strictFocusFirstInput"])
+        self.assertTrue(result["strictFocusFirst"])
+        self.assertEqual(result["toolbar"], {"changes": ["hidden"], "end": "hidden", "observedAfterClickMs": 414})
+        self.events.pop(-2)
+        self.events[-1]["bars"] = "visible"
+        result = self.result()
+        self.assertTrue(result["strictFocusFirstInput"])
+        self.assertFalse(result["strictFocusFirst"])
+        self.assertNotEqual(result["tap"], "PASS")
+        self.assertEqual(result["toolbar"], {"changes": [], "end": "visible", "observedAfterClickMs": 414})
+        with self.assertRaisesRegex(ValueError, "one toolbar transition"):
+            search_tap({"searchTap": {"width": 392, "events": self.events}, "viewportWidths": [392]})
+        self.assertFalse(self.result([])["strictFocusFirstInput"])
+        self.events[-1].update(now=161, wallMs=10161)
+        self.assertEqual(self.result()["toolbar"]["observedAfterClickMs"], 5)
+
+    def test_a_second_transition_is_an_output_failure_even_if_the_click_was_valid(self):
+        self.focus_first()
+        self.events.insert(-1, dict(self.events[-2], now=490, wallMs=10490, bars="visible"))
+        self.events[-1]["bars"] = "visible"
+        result = self.result()
+        self.assertTrue(result["strictFocusFirstInput"])
+        self.assertFalse(result["strictFocusFirst"])
+        self.assertEqual(result["toolbar"]["changes"], ["hidden", "visible"])
+        self.assertNotEqual(result["tap"], "PASS")
+
+    def test_no_transition_must_not_mask_invalid_touch_or_focus_evidence(self):
+        self.focus_first()
+        self.events.pop(-2)
+        self.events[-1]["bars"] = "visible"
+        for index, change in [(4, {"offset": 0, "viewportHeight": 818}), (4, {"bars": "hidden"}),
+                              (5, {"overlays": ["app-nav-search"]}), (6, {"hitParagraph": False}),
+                              (6, {"id": 19}), (6, {"trusted": False})]:
+            with self.subTest(change=change):
+                with patch.dict(self.events[index], change):
+                    self.assertFalse(self.result()["strictFocusFirstInput"])
+        for kind, fields in [("focusin", {"focus": "toggle-search"}), ("selectionchange", {"selected": True}),
+                             ("pointercancel", {}), ("contextmenu", {}), ("click", {})]:
+            with self.subTest(kind=kind):
+                self.events.insert(-1, dict(self.events[6], type=kind, **fields))
+                self.assertFalse(self.result()["strictFocusFirstInput"])
+                self.events.pop(-2)
 
     def test_late_resize_notification_does_not_prove_a_contracted_press(self):
         # Xiaomi Q8: the live viewport had recovered at down, but its resize

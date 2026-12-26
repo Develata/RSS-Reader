@@ -6,7 +6,7 @@ import re
 from itertools import pairwise
 from pathlib import Path
 
-from android_ui_evidence import search_tap
+from android_ui_evidence import search_tap_feedback
 
 
 def hide_interval(lines, package, pid, start, down):
@@ -92,7 +92,7 @@ def search_timing(trace, package, pid, ime_log):
     """Never equate listener order with event time or viewport height with IME status."""
     result = {"tap": "not sent", "strictDown": False, "ime": "unknown",
               "queryAtEscape": "unknown", "strictNonempty": False, "focusFirstTap": False,
-              "strictFocusFirst": False}
+              "strictFocusFirstInput": False, "strictFocusFirst": False}
     events = trace.get("events") or []
     escapes = [e for e in events if e["type"] == "escape"]
     key = escapes[0] if len(escapes) == 1 else None
@@ -107,9 +107,10 @@ def search_timing(trace, package, pid, ime_log):
     if not events:
         result["tap"] = "missing events"
         return result
+    valid_input = False
     try:
-        search_tap({"searchTap": trace, "viewportWidths": [trace["width"]]})
-        verdict = "PASS"
+        verdict = search_tap_feedback({"searchTap": trace, "viewportWidths": [trace["width"]]}) or "PASS"
+        valid_input = True
     except ValueError as error:
         verdict = str(error)
     result["tap"] = verdict
@@ -166,9 +167,14 @@ def search_timing(trace, package, pid, ime_log):
                                                "afterRemovalMs": round(event["now"] - removal["now"], 3)}
                     break
     # The order and the hit remain observable even if ImeTracker is missing.
-    result["focusFirstTap"] = (
-        verdict == "PASS" and result["queryAtEscape"] == "nonempty" and focus_first(before, pressed)
-    )
+    if valid_input:
+        result["toolbar"] = {
+            "changes": [e["bars"] for e in events if e["type"] == "data-reader-controls"],
+            "end": events[-1]["bars"],
+            "observedAfterClickMs": round(events[-1]["now"] - boundaries[-1]["now"], 3),
+        }
+    focus_first_input = valid_input and result["queryAtEscape"] == "nonempty" and focus_first(before, pressed)
+    result["focusFirstTap"] = focus_first_input and verdict == "PASS"
     interval = hide_interval(ime_log, package, pid, events[0]["wallMs"], delivered)
     if not interval or interval[0] < key["wallMs"]:
         return result
@@ -193,6 +199,7 @@ def search_timing(trace, package, pid, ime_log):
     result["strictNonempty"] = (
         result["strictDown"] and result["queryAtEscape"] == "nonempty" and verdict == "PASS"
     )
+    result["strictFocusFirstInput"] = result["strictDown"] and focus_first_input
     result["strictFocusFirst"] = result["focusFirstTap"] and result["strictNonempty"]
     return result
 
