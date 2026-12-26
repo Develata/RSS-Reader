@@ -55,6 +55,7 @@
 
 | 日期 | 记录 |
 | --- | --- |
+| 2026-12-27 | [CSS 页面结构、阅读目录方案与改造前基线（设计待确认）](./2026-12-27-css-complete-shell.md) |
 | 2026-12-26 | [v0.4.0 正式发布与发布后复验](./2026-12-26-v040-release.md) |
 | 2026-12-21 | [固定真机包与输入跳位](./2026-12-21-android-field-packages.md) · [Android 搜索聚焦跳位与六端复验](./2026-12-21-android-search-position.md) · [真机重开与六端重判](./2026-12-21-android-phone-six.md) · [Android 重开白屏与焦点唤醒](./2026-12-21-android-startup-wake.md) · [Android 离页、输入法与阅读范围](./2026-12-21-android-reader-followup.md) |
 | 2026-12-20 | [六端矩阵重判、首启 OCR 与发版条件](./2026-12-20-matrix-preflight.md) · [搜索先回焦命中、真机全新安装及渲染对照](./2026-12-20-android-focus-first.md) · [非空搜索时序、真机严格命中与启动首帧](./2026-12-20-android-nonempty.md) |
