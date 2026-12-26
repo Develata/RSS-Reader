@@ -1,0 +1,123 @@
+相对 crates/rssr-app 的路径	职责	当前工作或注意事项	候选迁移（其余留宿主）
+Cargo.toml	宿主	二进制依赖、平台特性和构建约束	保留
+build.rs	宿主	构建标识、资源和目标平台构建装配	保留
+icons/icon.icns	绘制	macOS 图标资源	保留
+icons/icon.ico	绘制	Windows 图标资源	保留
+icons/icon.png	绘制	窗口图标资源	保留
+index.html	宿主	Web 文档入口	保留
+src/app.rs	绘制/任务	装配样式、预览、通知、路由和宿主监听	保留
+src/bootstrap.rs	宿主	按平台选择服务与文档设置	保留
+src/bootstrap/external_link.rs	宿主	Web 与原生链接目标	保留
+src/bootstrap/local_time.rs	宿主	设备时区和偏移	保留
+src/bootstrap/native.rs	宿主/任务	打开、持有和关闭隔离于视图的本机后端	保留
+src/bootstrap/native_document.rs	宿主	WebView 文档头与平台滚轮	保留
+src/bootstrap/web.rs	宿主/任务	历史、同源后端或 Pages 内存库装配	保留
+src/bootstrap/web/AGENTS.md	宿主	Web 宿主约束文档	保留
+src/components.rs	绘制	组件模块入口	保留
+src/components/app_nav.rs	绘制/输入/宿主	导航与搜索、IME 及回焦。解除互斥时区分会话和节点	保留
+src/components/app_notices.rs	绘制/输入/宿主	显示任务、启动、重读和恢复提示，执行离开	保留
+src/components/dialog.rs	绘制/输入/宿主/决策	测量、焦点圈、Tab、Escape 和关闭清理	布局归 CSS，实际开启模式交给宿主
+src/components/entry_filters.rs	绘制/输入/宿主	共享来源草稿和混合勾选映射。补状态与操作入口	保留
+src/components/icon.rs	绘制	SVG 路径和填充	保留
+src/components/status_banner.rs	绘制	投影语气与播报属性	保留
+src/datetime.rs	宿主	将设备时区传给共享时间格式化	保留
+src/demo.rs	宿主/任务	演示限定、预置快照与离线能力装配	保留
+src/hooks.rs	宿主	系统返回模块入口	保留
+src/hooks/use_mobile_back_navigation.rs	输入/宿主/任务	向共享返回规则送事件，执行捕获、路由和提示定时	保留
+src/hooks/use_mobile_back_navigation/android_bridge.rs	输入/宿主	Android 回调注册、按键和结束任务	保留
+src/hooks/use_mobile_back_navigation/back_capture.rs	宿主/任务	捕获期间互斥、取消及执行前路由核对	保留
+src/main.rs	宿主/任务	平台启动、日志、窗口菜单、唤醒和退出	保留
+src/pages.rs	绘制	页面模块入口	保留
+src/pages/AGENTS.md	绘制	页面职责约束文档	保留
+src/pages/entries_page/browser_interactions.rs	宿主/输入/决策	滚动、视口、焦点及选项菜单监听	去固定断点，布局归 CSS，宿主只报告和执行
+src/pages/entries_page/bulk.rs	绘制/输入	当前页批量动作与禁用状态	保留
+src/pages/entries_page/cards.rs	绘制/输入	卡片路由、标记和选择。首末行是渲染变体	保留
+src/pages/entries_page/clock.rs	宿主	按共享触发键采样设备时钟	保留
+src/pages/entries_page/controls.rs	绘制/输入	标题、筛选、分组、目录入口与分页	保留
+src/pages/entries_page/directory.rs	宿主/任务	共享目录状态与通道、页代次、窗口缓存	保留
+src/pages/entries_page/directory/README.md	宿主	目录协议和验收说明	保留
+src/pages/entries_page/directory/adapter.js	输入/宿主/任务	分辨输入来源，按 96px 线采集当前行，等 DOM 提交，执行对齐与清理。测实际可见区	保留
+src/pages/entries_page/directory/transport.rs	宿主/任务	收包、拒绝损坏消息和释放通道	保留
+src/pages/entries_page/directory/view.rs	绘制/输入	分支、标题、计数、展开、定位和虚拟行装配	保留
+src/pages/entries_page/directory/virtual_articles.rs	绘制/宿主/任务	窗口绑定、测量回执、带键行和占位，注意 f3074430	保留
+src/pages/entries_page/directory/window_adapter.js	输入/宿主/任务	变高测量、滚动、聚焦与清理。标题避让与 adapter.js 对齐	保留
+src/pages/entries_page/facade.rs	输入/绘制	把共享筛选、分页与勾选结果投影成视图和回调	保留
+src/pages/entries_page/intent.rs	输入	转出共享 EntriesPageIntent	保留
+src/pages/entries_page/mod.rs	绘制/输入/任务/决策	全局与单订阅列表、挂载、覆盖层和重读	面板意图与选择模式交 article_list，返回次序交 navigation::back
+src/pages/entries_page/presenter.rs	绘制	只组装共享 EntriesPresenterInput	保留
+src/pages/entries_page/pull_refresh.js	输入/宿主	滚动容器、触点和监听清理	保留
+src/pages/entries_page/pull_refresh.rs	绘制/输入/任务	驱动共享 Gesture、反馈及手动刷新	保留
+src/pages/entries_page/reducer.rs	决策	分组幂等、选择和状态保留、偏好失败、标记后重查	article_list 与 article_writes
+src/pages/entries_page/request_lifecycle.rs	决策	把共享查询结论展开为接纳、重载及恢复页码的顺序	commands 中的列表结果映射
+src/pages/entries_page/session.rs	任务/决策	发起方存活、应用级写任务及重查触发	写入对在途读取的失效条件交 article_list
+src/pages/entries_page/session/README.md	任务	会话、队列和回执说明	保留
+src/pages/entries_page/session/articles.rs	任务	执行共享写计划与离页回执	保留
+src/pages/entries_page/session/queries.rs	任务/决策	读取等待、代次、发布及实际查询来源冻结	有效来源交 article_list，结果排列交 commands
+src/pages/entries_page/session/workspace.rs	任务	持有顺序锁、排空共享偏好队列与回填	保留
+src/pages/entries_page/state.rs	任务/决策	页面快照与偏好加载门槛	就绪条件与列表转移放在一起，不搬信号
+src/pages/feeds_page/edit.rs	绘制/输入	来源编辑表单、保存禁用与状态	保留
+src/pages/feeds_page/facade.rs	绘制/输入	读取共享编辑、发现、交换和行状态，映射按钮样式	保留
+src/pages/feeds_page/intent.rs	输入	转出共享 FeedsPageIntent	保留
+src/pages/feeds_page/mod.rs	绘制/输入/任务	组装来源、统计、导入导出与编辑回退	保留
+src/pages/feeds_page/reducer.rs	决策	意图分派、何时撤销确认和显示哪条提示	subscriptions 管提示归属，commands 接续命令
+src/pages/feeds_page/sections/compose.rs	绘制/输入	订阅地址输入和发现候选	保留
+src/pages/feeds_page/sections/config_exchange.rs	绘制/输入	配置与 OPML 的文本、确认和动作	保留
+src/pages/feeds_page/sections/mod.rs	绘制	订阅区块入口	保留
+src/pages/feeds_page/sections/saved.rs	绘制/输入/宿主	订阅行、删除提示、按钮和取消回焦	保留
+src/pages/feeds_page/session.rs	任务/输入	按共享请求类型、票据与回执去向执行命令、加锁和定时	保留
+src/pages/feeds_page/state.rs	任务/决策	页面快照、状态版本与提示清除	subscriptions 管提示失效，快照原地发布
+src/pages/reader_page/facade.rs	绘制	借用页面快照，映射共享阅读、消息、控制可用性和样式	保留
+src/pages/reader_page/image_viewer.rs	绘制/输入/任务	按共享访问结果开关图片，接线查看器	保留
+src/pages/reader_page/intent.rs	输入	转出共享 ReaderPageIntent	保留
+src/pages/reader_page/mod.rs	绘制/输入/任务	两种路由、正文、元信息、底栏、挂载和资源本地化接线	保留
+src/pages/reader_page/reducer.rs	决策	文章匹配、重读失效、缺失反馈与保留正文	reader 管状态转移，commands 映射结果
+src/pages/reader_page/result_lifecycle.rs	任务	采集 ReaderVisit，按共享判定过滤整批结果	保留
+src/pages/reader_page/session.rs	任务/输入	按来源执行加载和重读，按发起作用域发布标记回执	保留
+src/pages/reader_page/shortcuts.rs	输入/宿主	翻译真实事件并导航，复用共享快捷键	保留
+src/pages/reader_page/state.rs	任务/决策	快照、访问切换与重读提示过期	reader 管访问切换与提示清理，保留正文引用
+src/pages/reader_page/webview/image_activation.rs	输入/宿主	解出代次，交给共享图片准入	保留
+src/pages/reader_page/webview/image_dialog.js	宿主/输入	模态、滚动锁、关闭与焦点恢复	保留
+src/pages/reader_page/webview/image_events.js	宿主/输入	发现正文图片，拦截真实激活并上报资源与代次	保留
+src/pages/reader_page/webview/mod.rs	宿主/任务	监听通道的安装、接收和清理	保留
+src/pages/reader_page/webview/reader_shortcuts.js	宿主/输入	同步取消默认动作并转发原始按键	保留
+src/pages/reader_page/webview/reading_controls.js	宿主/输入/决策	点按、选字、滚动与双栏显隐	reader 管离散意图、时限与失效，宿主保留测量和取消
+src/pages/settings_page/appearance.rs	绘制/输入	阅读外观区与保存反馈	保留
+src/pages/settings_page/browser.rs	宿主	仓库外链	保留
+src/pages/settings_page/facade.rs	绘制/输入	暴露共享草稿、保存及同步操作	保留
+src/pages/settings_page/intent.rs	输入	转出共享 SettingsPageIntent	保留
+src/pages/settings_page/mod.rs	绘制/任务	页面挂载、草稿衔接与重读接线	保留
+src/pages/settings_page/preferences.rs	绘制/输入/宿主	表单编解码和数字提示避让，校验用共享规则。侧栏需核对水平重叠	保留
+src/pages/settings_page/save/mod.rs	任务	保存会话入口	保留
+src/pages/settings_page/save/session.rs	任务/决策	提交共享保存快照、转交完成事件	默认成功提示归 settings，任务留宿主
+src/pages/settings_page/session.rs	任务/决策	草稿、预览作用域、读取与同步结果发布	多条结果取舍交 commands，加载与回填沿用 settings
+src/pages/settings_page/sync/adapter.rs	宿主	端点类型转换和设备时间回调	保留
+src/pages/settings_page/sync/mod.rs	绘制/输入	WebDAV 字段、凭据显隐及确认显示	保留
+src/pages/settings_page/sync/session.rs	任务/决策	档案读写和上传下载执行	结果归并交 commands，票据仍由 settings::webdav 持有
+src/pages/settings_page/themes/lab.rs	绘制/输入/宿主	高级编辑、预览、文件控件与事件	保留
+src/pages/settings_page/themes/mod.rs	绘制	主题区块装配	保留
+src/pages/settings_page/themes/presets.rs	绘制/输入	预设卡片、色样和选择动作	保留
+src/pages/settings_page/themes/theme_android_export.rs	宿主/任务	系统保存选择器及 JNI 回执	保留
+src/pages/settings_page/themes/theme_android_import.rs	宿主/任务	Android 单次文件请求占位与清理	保留
+src/pages/settings_page/themes/theme_android_import/bridge.rs	宿主/任务	JNI 启动、字节回传与取消	保留
+src/pages/settings_page/themes/theme_file_io.rs	宿主/任务	桌面与 Web 选取、读取、导出和共享解码接线	保留
+src/pages/settings_page/themes/theme_io.rs	宿主/任务/决策	选择器调度与文件结果转换	统一导入启动失败提示交 settings，平台错误仍为输入
+src/router.rs	宿主/输入	路径编解码、来源集合及导航对象转换	保留
+src/status.rs	绘制	把消息与语气写入视图信号	保留
+src/theme.rs	绘制/任务	预览所有者、已保存版本和主题类名	保留
+src/ui/drafts.rs	宿主/任务	标签页草稿的版本化存取，执行共享离开决定	保留
+src/ui/drafts_native.rs	宿主	原生无标签页存储的适配	保留
+src/ui/failure.rs	任务	转出共享 UiFailure	保留
+src/ui/helpers.rs	任务	迭代既有意图，装配响应式任务与副作用	保留
+src/ui/mod.rs	任务	宿主 UI 模块和共享命令入口	保留
+src/ui/reader_shortcuts/mod.rs	输入	按键适配入口	保留
+src/ui/reader_shortcuts/shortcut_input.js	输入/宿主	按 DOM 目标、模态、修饰和组词同步保护输入	保留
+src/ui/reader_shortcuts/webview.rs	输入/宿主	把共享按键表投影给同步捕获脚本	保留
+src/ui/reading_position.js	宿主/输入	按 120px 线采集阅读锚点，识别实际遮挡，执行滚动校正	保留
+src/ui/reading_position.rs	宿主/任务	连接共享 Restorer、保存位置和返回捕获	保留
+src/ui/recovery.rs	任务	执行共享恢复与重读结论	保留
+src/ui/reread_triggers.js	输入/宿主	可见性、焦点和网络事件	保留
+src/ui/runtime/backend.rs	宿主/任务	打开实际后端，传出错误	保留
+src/ui/runtime/mod.rs	宿主/任务	调用共享 execute 并记录资源诊断	保留
+src/ui/shell.rs	任务/决策	App 作用域、顺序锁、导航、重读和通知	启动回执、错误与手动刷新末条状态归并交 commands。复用 navigation 的目的地判定
+src/ui/shell_browser.rs	宿主/任务	定时器、重新登录和重新加载	保留
+src/ui/shell_prefs.rs	宿主	本机文件或 Web 本地存储，搜索恢复交共享规则	保留
