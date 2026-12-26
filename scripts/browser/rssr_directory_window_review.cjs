@@ -31,6 +31,12 @@ const fixture=require('./directory_fixture.cjs');
     }});
   });
   const page=await context.newPage(),results=[],errors=[];
+  const setups=[];
+  page.on('request',request=>{
+    if(request.url().startsWith(fixture.origin+'/__codex/setup-local-auth?')){
+      setups.push(new URL(request.url()).search);
+    }
+  });
   page.on('pageerror',e=>errors.push(e.message));
   const rail='[data-directory-consumer="rail"]';
   const idle=()=>page.evaluate(()=>window.__rssrEntryDirectoryTracker.whenSettled());
@@ -49,8 +55,15 @@ const fixture=require('./directory_fixture.cjs');
     await page.locator('[data-action="select-entry"]').first().check();
     await page.locator('[data-virtual-index]').first().focus();
   };
-  const scenario=async(name,run)=>{
-    try{await reset();const evidence=await run();results.push({name,pass:true,evidence});}
+  const scenario=async(name,run,suffix='')=>{
+    const start=setups.length;
+    try{
+      await reset(suffix);
+      const evidence=await run();
+      const requests=setups.slice(start);
+      if(requests.length!==1)throw Error('Expected one library setup: '+JSON.stringify(requests));
+      results.push({name,pass:true,evidence});
+    }
     catch(e){results.push({name,pass:false,error:String(e),state:await state().catch(()=>null)});}
   };
   let status = 'failed';
@@ -109,7 +122,6 @@ const fixture=require('./directory_fixture.cjs');
       return {before,after};
     });
     for(const action of ['mark-selected-read','archive-selected'])await scenario(action+' still processes only the selected main-list rows',async()=>{
-      if(action==='archive-selected')await reset('&archived=false');
       await page.locator('[data-action="select-entry"]').nth(1).check();
       await page.locator('[data-virtual-index]').first().focus();
       await page.keyboard.press('End');await wait(()=>document.activeElement.dataset.virtualIndex==='599');await idle();
@@ -131,9 +143,8 @@ const fixture=require('./directory_fixture.cjs');
       await idle();
       if(!await page.locator('[data-action="mark-selected-read"]').isDisabled()||!await page.locator('[data-action="archive-selected"]').isDisabled())throw Error('Empty-selection actions remain enabled');
       return {before,after:await state(),logical:await page.locator('[data-virtual-articles]').getAttribute('data-virtual-count')};
-    });
+    },action==='archive-selected'?'&archived=false':'');
     await scenario('Multiple expanded windows preserve the middle article across hidden resize',async()=>{
-      await reset('&branches=2');
       await page.keyboard.press('End');await wait(()=>document.activeElement.dataset.virtualIndex==='299');
       await page.locator(rail+' [data-directory-anchor="entry-source-2"]').click();
       await page.locator(rail+' [data-directory-anchor="entry-source-2-month-2026-09"][data-can-toggle="true"]').click();await idle();
@@ -145,11 +156,11 @@ const fixture=require('./directory_fixture.cjs');
       await page.locator('[data-action="open-directory"]').click();await idle();const after=await state();
       if(before.first!==after.first||after.mode!=='manual'||after.selected.join()!=='600'||await page.locator('[data-virtual-articles]').count()!==2)throw Error(JSON.stringify({before,after}));
       return {before,after};
-    });
+    },'&branches=2');
     if(errors.length)results.push({name:'No page errors',pass:false,errors});
     if (results.every(item => item.pass)) status = 'passed';
   }finally{
-    await fs.writeFile(path.join(output,'review.json'),JSON.stringify({suite:'directory_window_review', serverBuild:fixture.get(page).server.buildId, status, results,errors},null,2));
+    await fs.writeFile(path.join(output,'review.json'),JSON.stringify({suite:'directory_window_review', serverBuild:fixture.get(page).server.buildId, status, setups,results,errors},null,2));
     await browser.close();
   }
   console.log(JSON.stringify(results));if(results.some(r=>!r.pass))process.exitCode=1;
