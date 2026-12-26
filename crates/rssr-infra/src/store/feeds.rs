@@ -269,6 +269,22 @@ pub(super) fn require_revision(
     Err(DomainError::Conflict(conflict.into()).into())
 }
 
+const DISPLAY_TITLE: &str = "COALESCE(feeds.custom_title, feeds.title, feeds.url)";
+
+pub(super) fn active_title_sql() -> String {
+    format!(
+        "SELECT {} FROM feeds WHERE id = ?1 AND is_deleted = 0",
+        super::entries::listed_title_sql(DISPLAY_TITLE)
+    )
+}
+
+/// Reuse a single statement in the caller's snapshot. Even an unbounded CLI
+/// report then needs only one SQL parameter, preserving missing and repeated IDs.
+pub(super) fn active_titles(conn: &Connection, ids: &[i64]) -> StoreResult<Vec<Option<String>>> {
+    let mut statement = conn.prepare_cached(&active_title_sql())?;
+    ids.iter().map(|id| Ok(statement.query_row([id], |row| row.get(0)).optional()?)).collect()
+}
+
 /// Unread and total counts read `idx_entries_feed_flags` (covering), not every entry row.
 pub(super) fn summaries_sql() -> String {
     // Ordered by the whole title, shown cut (`rssr_domain::listed_title`), as in the browser.
@@ -285,8 +301,8 @@ pub(super) fn summaries_sql() -> String {
          LEFT JOIN entries ON entries.feed_id = feeds.id
          WHERE feeds.is_deleted = 0
          GROUP BY feeds.id
-         ORDER BY COALESCE(feeds.custom_title, feeds.title, feeds.url) ASC",
-        super::entries::listed_title_sql("COALESCE(feeds.custom_title, feeds.title, feeds.url)"),
+         ORDER BY {DISPLAY_TITLE} ASC",
+        super::entries::listed_title_sql(DISPLAY_TITLE),
     )
 }
 

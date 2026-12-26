@@ -89,6 +89,24 @@ pub trait LibraryQueryPort: Send + Sync {
     ) -> rssr_domain::Result<EntriesStart>;
     async fn startup_state(&self) -> rssr_domain::Result<StartupState>;
     async fn feeds_overview(&self) -> rssr_domain::Result<FeedsOverview>;
+
+    /// One bounded display title per ID in input order, including duplicates.
+    /// Missing and inactive subscriptions have no title. Existing adapters can
+    /// answer from their overview. The library overrides this with point reads.
+    async fn active_feed_titles(&self, ids: Vec<i64>) -> rssr_domain::Result<Vec<Option<String>>> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let titles: std::collections::HashMap<_, _> = self
+            .feeds_overview()
+            .await?
+            .feeds
+            .into_iter()
+            .map(|feed| (feed.id, feed.title))
+            .collect();
+        Ok(ids.into_iter().map(|id| titles.get(&id).cloned()).collect())
+    }
+
     async fn config_snapshot(&self) -> rssr_domain::Result<ConfigSnapshot>;
     async fn config_fingerprint(&self) -> rssr_domain::Result<ConfigFingerprint>;
 }
