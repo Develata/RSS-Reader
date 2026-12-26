@@ -75,7 +75,9 @@ pub(super) fn VirtualArticles(
     active: Option<String>,
 ) -> Element {
     let cache: Cache = use_context();
-    let count = model.page.directory.article_cards(&anchor).len();
+    // Share this render's branch across rows. A later render may replace or shrink it.
+    let cards = model.page.directory.article_cards(&anchor);
+    let count = cards.len();
     let window = use_hook(|| cache.get(epoch, &anchor, count));
     let mut rendered = use_signal(|| Rendered { view: window.borrow().view(), revision: 0 });
     let bridge = use_hook(|| Rc::new(Cell::new(None::<document::Eval>)));
@@ -86,13 +88,7 @@ pub(super) fn VirtualArticles(
         }
     });
     let id = format!("directory-articles-{anchor}");
-    let script = format!(
-        "const windowId = {};\n{}",
-        serde_json::to_string(&id).unwrap(),
-        include_str!("window_adapter.js")
-    );
     let receiver_model = model.clone();
-    let receiver_anchor = anchor.clone();
     let snapshot = rendered.read();
     // Keep the keyed row VNodes at the iterator root. An extra unkeyed RSX
     // fragment per part would recreate focused buttons when the range shifts.
@@ -104,7 +100,7 @@ pub(super) fn VirtualArticles(
             div { key: "space-{start}", "data-window-spacer": "true", aria_hidden: "true",
                 style: "height: {height}px; min-height: {height}px; pointer-events: none;" }
         }),
-        Part::Row(index) => model.page.directory.article_cards(&anchor).get(*index)
+        Part::Row(index) => cards.get(*index)
             .and_then(|card| model.resolve_article(card))
             .map(|article| rsx! { super::view::DirectoryArticle {
                 key: "{article.entry.id}", entry: article.entry.clone(), active: active.as_deref() == Some(&super::super::groups::entry_anchor_id(article.entry.id)),
@@ -113,7 +109,7 @@ pub(super) fn VirtualArticles(
             }}),
     });
     rsx! {
-        div { id, "data-layout": "entry-directory-articles", "data-virtual-articles": "true",
+        div { id: id.clone(), "data-layout": "entry-directory-articles", "data-virtual-articles": "true",
             "data-virtual-count": count, "data-window-revision": snapshot.revision,
             style: "overflow-anchor: none;",
             onmounted: move |_| {
@@ -121,8 +117,12 @@ pub(super) fn VirtualArticles(
                 let window = window.clone();
                 let bridge = bridge.clone();
                 let model = receiver_model.clone();
-                let anchor = receiver_anchor.clone();
-                let script = script.clone();
+                let anchor = anchor.clone();
+                let script = format!(
+                    "const windowId = {};\n{}",
+                    serde_json::to_string(&id).unwrap(),
+                    include_str!("window_adapter.js")
+                );
                 spawn(async move {
                     let mut eval = document::eval(&script);
                     bridge.set(Some(eval));

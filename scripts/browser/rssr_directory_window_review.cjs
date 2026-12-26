@@ -145,16 +145,33 @@ const fixture=require('./directory_fixture.cjs');
       return {before,after:await state(),logical:await page.locator('[data-virtual-articles]').getAttribute('data-virtual-count')};
     },action==='archive-selected'?'&archived=false':'');
     await scenario('Multiple expanded windows preserve the middle article across hidden resize',async()=>{
+      // Local indices restart at zero in each branch. Check each while
+      // visible, since virtualization can unmount the offscreen rows.
+      const checkTargets=async(source,first)=>page
+        .locator('#directory-articles-entry-source-'+source+'-month-2026-09 [data-virtual-index]')
+        .evaluateAll((rows,first)=>{
+          if(!rows.length)throw Error('No visible article rows');
+          for(const {dataset:row} of rows){
+            const id=first-Number(row.virtualIndex);
+            if(row.directoryAnchor!=='entry-card-'+id||Number(row.directoryPage)!==1+Math.floor((600-id)/50)){
+              throw Error('Wrong directory target: '+JSON.stringify(row));
+            }
+          }
+        },first);
       await page.keyboard.press('End');await wait(()=>document.activeElement.dataset.virtualIndex==='299');
+      await idle();await checkTargets(1,600);
       await page.locator(rail+' [data-directory-anchor="entry-source-2"]').click();
       await page.locator(rail+' [data-directory-anchor="entry-source-2-month-2026-09"][data-can-toggle="true"]').click();await idle();
       await page.locator('#directory-articles-entry-source-2-month-2026-09 [data-virtual-index]').first().focus();
       await page.keyboard.press('Home');await wait(()=>document.activeElement.dataset.virtualIndex==='0');
       for(let i=1;i<=45;i++){await page.keyboard.press('ArrowDown');await wait(i=>document.activeElement.dataset.virtualIndex===String(i),i);}
       await idle();const before=await state();
+      await checkTargets(2,300);
       await page.keyboard.press('Escape');await page.setViewportSize({width:390,height:844});
       await page.locator('[data-action="open-directory"]').click();await idle();const after=await state();
-      if(before.first!==after.first||after.mode!=='manual'||after.selected.join()!=='600'||await page.locator('[data-virtual-articles]').count()!==2)throw Error(JSON.stringify({before,after}));
+      await checkTargets(2,300);
+      if(await page.locator('[data-virtual-articles]').count()!==2)throw Error('Expected both source windows');
+      if(before.first!==after.first||after.mode!=='manual'||after.selected.join()!=='600')throw Error(JSON.stringify({before,after}));
       return {before,after};
     },'&branches=2');
     if(errors.length)results.push({name:'No page errors',pass:false,errors});
