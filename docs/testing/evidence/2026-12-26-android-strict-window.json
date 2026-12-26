@@ -1,0 +1,262 @@
+{
+  "probeCommit": "1608c2e4e3becd5841f8d02e0b682d9fa1d2a779",
+  "packages": {
+    "commit": "3231b623afc468486e51793d2f2c4d7fb96df1f5",
+    "libmain": "99e80f609dbb842a92f605e3d2a1852db044364470af99ddab5acb058f3afdef",
+    "abi": "arm64-v8a",
+    "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb",
+    "apks": {
+      "tap": {
+        "package": "io.github.develata.rssreader.tap1a0c",
+        "versionCode": 98768,
+        "certificate": "d65e75a7cbb4a1b7416cceada31f41eaad51d63f3da273981072563ae26ff749",
+        "sha256": "9f30745b64e51c0d322a15079201d46c4fb00214c4e9f76e5054c8fcfde2131e"
+      },
+      "cold": {
+        "package": "io.github.develata.rssreader.cold0a01",
+        "versionCode": 98768,
+        "certificate": "3e34537a02d9c417d560f69de8b2c425e198930e7546138e0747a144a137dc52",
+        "sha256": "8775128562785194d504ac3f899714b3a77d315615e04495319806251a9ee87a"
+      }
+    }
+  },
+  "newPhysicalSamples": 0,
+  "physicalStatus": "no new receipt",
+  "manualNotRun": [
+    "H01",
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06"
+  ],
+  "regression": {
+    "node": 69,
+    "matrixTests": 56,
+    "fieldTests": 10,
+    "offlinePilotCases": 16
+  },
+  "dispatchZipSha256": "295d29afa5a4498e6c04a92b5c940c64d83296c3f5ac5c3b098b937b306fae9e",
+  "emulator": {
+    "android": 15,
+    "api": 35,
+    "webview": "124.0.6367.219",
+    "abi": "arm64-v8a",
+    "installed": "cold",
+    "exitReason": "EXIT_SELF",
+    "exitStatus": 0,
+    "rounds": [
+      {
+        "path": "cold-reuse/initial",
+        "probe": "09ef5f7f",
+        "pid": 2027,
+        "task": 14,
+        "resumeCallbacks": 1,
+        "destroyObserved": true,
+        "recheckDelayMs": 1502,
+        "roundSha256": "48d98b2aaad229932275542251b51866d6d8047dceac79248842b0b6a0d81235"
+      },
+      {
+        "path": "cold-reuse/reopened",
+        "probe": "09ef5f7f",
+        "pid": 2414,
+        "task": 15,
+        "resumeCallbacks": 1,
+        "destroyObserved": true,
+        "recheckDelayMs": 1502,
+        "roundSha256": "7d394afc03b6eded15ae7077228258ba4fcbe3c6d9a5228f470f846fff3db1e6"
+      },
+      {
+        "path": "cold-resume/initial",
+        "probe": "1608c2e4",
+        "pid": 2755,
+        "task": 16,
+        "resumeCallbacks": 2,
+        "destroyObserved": true,
+        "recheckDelayMs": 1502,
+        "roundSha256": "ff4964ab6a14c80672569bcbdeaa952cffaf8a1f3bc7fbabcc395d8f1771df8f"
+      },
+      {
+        "path": "cold-resume/reopened",
+        "probe": "1608c2e4",
+        "pid": 3228,
+        "task": 17,
+        "resumeCallbacks": 2,
+        "destroyObserved": true,
+        "recheckDelayMs": 1501,
+        "roundSha256": "0465d7d73d8ef493fdf1877e46ef80c2e4176fc9183a88b8ff0cb43a19bd3262"
+      },
+      {
+        "path": "cold-final/initial",
+        "probe": "1608c2e4",
+        "pid": 3701,
+        "task": 18,
+        "resumeCallbacks": 1,
+        "destroyObserved": true,
+        "recheckDelayMs": 1502,
+        "roundSha256": "c49ea9be05245fc2e146d612f14b09807e95811945d82fbcf93ac1c1dfc43109"
+      },
+      {
+        "path": "cold-final/reopened",
+        "probe": "1608c2e4",
+        "pid": 4029,
+        "task": 19,
+        "resumeCallbacks": 1,
+        "destroyObserved": false,
+        "recheckDelayMs": 1502,
+        "roundSha256": "98feac5f09eaaa34a2560605ce5cbfc12894100108c66c83eff0cd47c628f701"
+      }
+    ]
+  },
+  "archivedB08": {
+    "ciSource": "e35ff32c953e11bbbbb95047bb2255306e14a5a1",
+    "ciArchiveSha256": "e7e12865064a5a7e55d9c46deb743602d490860dda41a06b62dc8368bc59e69f",
+    "ci": {
+      "nonempty": {
+        "tap": "PASS",
+        "queryAtEscape": "nonempty",
+        "ime": "hidden",
+        "focusFirstTap": true,
+        "strictFocusFirst": false,
+        "strictNonempty": false,
+        "contractedAtRemoval": false,
+        "firstRestored": null,
+        "contracted": false,
+        "removalToDownMs": 538.7,
+        "deliveryLagMs": 13.7,
+        "deliveryToHiddenMs": -586
+      },
+      "empty": {
+        "tap": "PASS",
+        "queryAtEscape": "empty",
+        "ime": "hidden",
+        "focusFirstTap": false,
+        "strictFocusFirst": false,
+        "strictNonempty": false,
+        "contractedAtRemoval": false,
+        "firstRestored": null,
+        "contracted": false,
+        "removalToDownMs": 227.9,
+        "deliveryLagMs": 18.3,
+        "deliveryToHiddenMs": -258
+      }
+    },
+    "phoneModel": "2201123C",
+    "phoneWebview": "157.0.8103.50",
+    "phoneArchiveSha256": "830deb5b55181017e89190cf28a0dcf44410fcd28b3c1419742d19c867485931",
+    "phone": {
+      "Q1": {
+        "downAfterRemovalMs": 12.0,
+        "deliveryLagMs": 15.9,
+        "firstRestored": {
+          "event": "viewport-resize",
+          "afterRemovalMs": 14.8
+        }
+      },
+      "Q2": {
+        "downAfterRemovalMs": 8.2,
+        "deliveryLagMs": 9.0,
+        "firstRestored": {
+          "event": "viewport-resize",
+          "afterRemovalMs": 5.8
+        }
+      },
+      "Q3": {
+        "downAfterRemovalMs": 4.6,
+        "deliveryLagMs": 9.0,
+        "firstRestored": {
+          "event": "viewport-resize",
+          "afterRemovalMs": 4.2
+        }
+      },
+      "Q4": {
+        "downAfterRemovalMs": 4.6,
+        "deliveryLagMs": 7.4,
+        "firstRestored": {
+          "event": "viewport-resize",
+          "afterRemovalMs": 3.6
+        }
+      },
+      "Q5": {
+        "downAfterRemovalMs": 14.0,
+        "deliveryLagMs": 16.2,
+        "firstRestored": {
+          "event": "viewport-resize",
+          "afterRemovalMs": 21.3
+        }
+      },
+      "Q6": {
+        "downAfterRemovalMs": 7.0,
+        "deliveryLagMs": 14.0,
+        "firstRestored": {
+          "event": "viewport-resize",
+          "afterRemovalMs": 5.5
+        }
+      },
+      "Q7": {
+        "downAfterRemovalMs": 5.2,
+        "deliveryLagMs": 7.0,
+        "firstRestored": {
+          "event": "viewport-resize",
+          "afterRemovalMs": 3.2
+        }
+      },
+      "Q8": {
+        "downAfterRemovalMs": 6.4,
+        "deliveryLagMs": 8,
+        "firstRestored": {
+          "event": "pointerdown",
+          "afterRemovalMs": 14.4
+        }
+      }
+    },
+    "focusFirstHits": 8,
+    "contractedAtRemoval": 8,
+    "contractedAtDown": 0,
+    "strictFocusFirst": 0
+  },
+  "archivedFaults": {
+    "zipSha256": "fbff0df69262054caaa737db1d8df6681023744ee306adb4e75fe5a48ae457ca",
+    "faults": [
+      {
+        "pid": 20213,
+        "tid": 20227,
+        "thread": "RenderThread",
+        "address": "0x40",
+        "frame": "#00 pc 00000000004e57f8  /system/lib64/libhwui.so (android::uirenderer::WebViewFunctorManager::destroyFunctor(int)+76) (BuildId: ef1b07470a106b29f768d74baf71122d)",
+        "graphics": null,
+        "exitTiming": {
+          "task": 46,
+          "finishToDestroyMs": 203,
+          "destroyToSignalMs": 149
+        }
+      },
+      {
+        "pid": 3187,
+        "tid": 3204,
+        "thread": "Thread-6",
+        "address": "0x0",
+        "frame": "#00 pc 0000000004e9b5ac  /product/app/webview/webview.apk!libwebviewchromium.so (offset 0xd18000) (BuildId: ded47e362d7d55aec5351e475b8df0a6ef4b81a0)",
+        "graphics": [
+          {
+            "kind": "context-busy",
+            "beforeSignalMs": 912
+          },
+          {
+            "kind": "egl-bad-access",
+            "beforeSignalMs": 911
+          },
+          {
+            "kind": "skia-context-lost",
+            "beforeSignalMs": 911
+          }
+        ],
+        "exitTiming": {
+          "task": 12,
+          "finishToDestroyMs": 132,
+          "destroyToSignalMs": 915
+        }
+      }
+    ]
+  }
+}
