@@ -105,6 +105,30 @@ test('the reporter PID differs from the faulting app for both native exit signat
   }
 });
 
+test('an old SIGSEGV cannot diagnose a later SIGABRT under a reused PID', () => {
+  const signal = fatal.replace(' in tid', ', fault addr 0x0 in tid') + ', pid 3187 (elata.rssreader)';
+  const prefix = '12-18 00:59:11.949  3407  3407 F DEBUG   : ';
+  const dump = [signal, prefix + 'pid: 3187, tid: 3204, name: Thread-6  >>> ' + pkg + ' <<<',
+    prefix + 'signal 11 (SIGSEGV), fault addr 0x0',
+    prefix + '    #00 pc 0000000004e9b5ac  /lib/libwebviewchromium.so'].join('\n');
+  const fortify = '12-18 00:59:10.946  3187  3252 F libc    : FORTIFY: pthread_mutex_lock called on a destroyed mutex';
+  const abort = '12-18 01:00:28.207  4450  4512 F libc    : Fatal signal 6 (SIGABRT), ' +
+    'code -1 (SI_QUEUE) in tid 4512 (hwuiTask0), pid 4450 (elata.rssreader)';
+  const reused = abort.replaceAll('4450', '3187');
+  const replay = (app, buffer, target = pid) => {
+    const record = {crash: app};
+    captureFault((...args) => args.includes('crash') ? buffer : '', pkg, target, record);
+    assert.equal(record.crash, app);
+    return record.nativeFault;
+  };
+  // The two original processes had separate PIDs. Only the counterexample reuses 3187.
+  assert.equal(replay([fortify, signal].join('\n'), [fortify, dump, abort].join('\n')).thread, 'Thread-6');
+  assert.equal(replay(abort, [dump, abort].join('\n'), 4450), undefined);
+  assert.equal(replay([signal, reused].join('\n'), dump), undefined);
+  assert.equal(replay(signal, [dump, reused].join('\n')), undefined);
+  assert.equal(replay(signal, [reused, dump].join('\n')), undefined);
+});
+
 test('a destroy callback belongs to one foreground task, activity token and process lifetime', async () => {
   const signal = fatal.replace(' in tid', ', fault addr 0x0 in tid') + ', pid 3187 (elata.rssreader)';
   const prefix = '12-18 00:59:11.949  3407  3407 F DEBUG   : ';

@@ -71,12 +71,27 @@ function graphicsBeforeSignal(shell, end) {
   return markers;
 }
 
+// logcat --pid spans PID reuse. A different fatal signal is also a competing
+// process lifetime, even when there is exactly one SIGSEGV in the buffer.
+function uniqueFatal(lines, pid) {
+  let found;
+  for (const line of lines) {
+    if (!line.includes('Fatal signal ')) continue;
+    const entry = line.match(stamp);
+    if (entry?.[3] !== String(pid)) continue;
+    if (!/^F libc\s*:\s*Fatal signal \d+\b/.test(line.slice(entry[0].length))) continue;
+    if (found) return;
+    found = line;
+  }
+  return found;
+}
+
 // debuggerd writes the stack under its own PID. Start at the exact application
 // fatal line (including timestamp), then follow only that crash's reporter.
 function nativeFault(shell, pkg, pid, crash, taskId) {
-  const signals = crash?.split(/\r?\n/).filter(line => line.includes('Fatal signal 11 (SIGSEGV)'));
-  if (signals?.length !== 1) return;
-  const [fatal] = signals;
+  if (!crash) return;
+  const fatal = uniqueFatal(crash.split(/\r?\n/), pid);
+  if (!fatal?.includes('Fatal signal 11 (SIGSEGV)')) return;
   const signal = fatal.match(/fault addr (0x[\da-f]+) in tid (\d+) \(([^)]+)\), pid (\d+) /i);
   if (!signal || signal[4] !== String(pid)) return;
   const [, address, tid, thread] = signal;
@@ -84,8 +99,8 @@ function nativeFault(shell, pkg, pid, crash, taskId) {
   if (!end || end[3] !== String(pid) || end[4] !== tid || !Number.isFinite(time(end[2]))) return;
   const lines = shell('logcat', '-b', 'crash', '-d', '-v', 'threadtime', '-s', 'libc:F', 'DEBUG:F')
     .split(/\r?\n/);
+  if (uniqueFatal(lines, pid) !== fatal) return;
   const start = lines.indexOf(fatal);
-  if (start < 0) return;
   let reporter, matchedSignal = false;
   for (const line of lines.slice(start + 1)) {
     const entry = line.match(/^\S+\s+\S+\s+(\d+)\s+(\d+)\s+F DEBUG\s*:\s*(.*)$/);
