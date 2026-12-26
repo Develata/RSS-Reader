@@ -55,3 +55,20 @@ python3 scripts/native_ui/android_field_device.py \
 缺少旧值、旧值为空、先改再还原、属性更名和子树变化都不能放行。正文稳定只是其中一项条件，还须原文、
 焦点、输入状态、覆盖层、选区、滚动、段落与行框、触点均符合原检查。不能补点或改换段落。
 严格窗口仍由同一条原始回执上的 `focusFirstTap && strictNonempty` 判定，未发送的点按单列。
+
+### 重判非空搜索
+
+单次现场回执直接运行 `python3 scripts/android_search_timing.py "$TRIAL"`。矩阵回执内有两次点按，
+默认读外层的空查询。重判非空查询时显式指定内层记录，并把同轮独立的输入法日志交给脚本。
+
+```bash
+python3 scripts/android_search_timing.py "$ROOT/android/reader/acceptance.json" \
+  --nonempty --ime-log "$ROOT/processes/reader/ime.log"
+```
+
+`--nonempty` 只选择记录，是否非空仍看 Esc 当刻的输入框。只认单条记录内的
+`strictFocusFirst`。移层时收缩、按下回调时已恢复的样本仅作对照。
+`firstRestored` 指移层时仍收缩、到按下回调为止首次观测到恢复的事件和相对移层的毫秒数。
+它可能就是按下回调。不能拿恢复通知的时刻反推按下时的视口。
+若隐藏请求早于本次 Esc，或新的显示/隐藏请求与该次隐藏交叠，时序保持未知。
+输入法原始日志缺失时仍可判断命中和回焦顺序，不能认定严格窗口。

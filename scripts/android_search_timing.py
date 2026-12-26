@@ -16,6 +16,7 @@ def hide_interval(lines, package, pid, start, down):
         rf"{re.escape(package)}:([0-9a-fA-F]+):\s+(\w+)\b"
     )
     requests = {}
+    transitions = []
     for line in lines:
         match = pattern.match(line)
         if not match:
@@ -24,10 +25,13 @@ def hide_interval(lines, package, pid, start, down):
         at = int(seconds) * 1000 + int(fraction.ljust(3, "0")[:3])
         if at < start:
             continue
-        if action == "onRequestHide" and at <= down:
+        if action in ("onRequestShow", "onRequestHide"):
             # On the tested WebViews the animation state change logs its own
             # token just before onHidden. It cannot start the original hide.
-            if " reason HIDE_SOFT_INPUT_ON_ANIMATION_STATE_CHANGED " in line + " ":
+            if action == "onRequestHide" and " reason HIDE_SOFT_INPUT_ON_ANIMATION_STATE_CHANGED " in line + " ":
+                continue
+            transitions.append(at)
+            if action != "onRequestHide" or at > down:
                 continue
             # A second request on the same token is ambiguous, even if only one completed.
             if token in requests:
@@ -39,6 +43,9 @@ def hide_interval(lines, package, pid, start, down):
         return None
     times = next(iter(requests.values()))
     if len(times) != 2 or times[1] is None or times[1] <= times[0]:
+        return None
+    # A second transition can interrupt the hide after down but before onHidden.
+    if sum(times[0] <= at <= times[1] for at in transitions) != 1:
         return None
     return times
 
@@ -72,10 +79,20 @@ def focus_first(before, pressed):
             and all(e.get("search") is False and e.get("overlays") == [] for e in before[end:]))
 
 
+def contracted(event):
+    offset, visible, height = (event.get(k) for k in ("offset", "viewportHeight", "height"))
+    if not all(type(n) in (float, int) and math.isfinite(n) for n in (offset, visible, height)):
+        return None
+    if offset < 0 or min(visible, height) <= 0:
+        return None
+    return offset > 0 or visible < height - 1
+
+
 def search_timing(trace, package, pid, ime_log):
     """Never equate listener order with event time or viewport height with IME status."""
     result = {"tap": "not sent", "strictDown": False, "ime": "unknown",
-              "queryAtEscape": "unknown", "strictNonempty": False, "focusFirstTap": False}
+              "queryAtEscape": "unknown", "strictNonempty": False, "focusFirstTap": False,
+              "strictFocusFirst": False}
     events = trace.get("events") or []
     escapes = [e for e in events if e["type"] == "escape"]
     key = escapes[0] if len(escapes) == 1 else None
@@ -127,9 +144,7 @@ def search_timing(trace, package, pid, ime_log):
         result["removalToDownMs"] = round(pressed - removed[0]["now"], 3)
         result["focusToDownMs"] = round(pressed - focused[-1]["now"], 3)
     # The visual viewport can recover before the system's onHidden.
-    offset, visible, height = (down.get(k) for k in ("offset", "viewportHeight", "height"))
-    if all(type(n) in (float, int) and math.isfinite(n) for n in (offset, visible, height)):
-        result["contracted"] = min(visible, height) > 0 and (offset > 0 or visible < height - 1)
+    result["contracted"] = contracted(down)
     # Date.now() records delivery, not the native event. Reject clock jumps
     # and millisecond ties instead of claiming coverage at a boundary.
     origins = [e["wallMs"] - e["now"] for e in events]
@@ -140,12 +155,22 @@ def search_timing(trace, package, pid, ime_log):
         return result
     delivered = down["wallMs"]
     result["deliveryLagMs"] = round(lag, 3)
+    if len(removed) == 1:
+        removal = removed[0]
+        result["contractedAtRemoval"] = contracted(removal)
+        if result["contractedAtRemoval"]:
+            # This is the first *observation*, possibly down itself, never an inferred frame time.
+            for event in events[events.index(removal) + 1:index + 1]:
+                if contracted(event) is False:
+                    result["firstRestored"] = {"event": event["type"],
+                                               "afterRemovalMs": round(event["now"] - removal["now"], 3)}
+                    break
     # The order and the hit remain observable even if ImeTracker is missing.
     result["focusFirstTap"] = (
         verdict == "PASS" and result["queryAtEscape"] == "nonempty" and focus_first(before, pressed)
     )
     interval = hide_interval(ime_log, package, pid, events[0]["wallMs"], delivered)
-    if not interval:
+    if not interval or interval[0] < key["wallMs"]:
         return result
     request, hidden = interval
     result["requestToDeliveryMs"] = delivered - request
@@ -168,17 +193,23 @@ def search_timing(trace, package, pid, ime_log):
     result["strictNonempty"] = (
         result["strictDown"] and result["queryAtEscape"] == "nonempty" and verdict == "PASS"
     )
+    result["strictFocusFirst"] = result["focusFirstTap"] and result["strictNonempty"]
     return result
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("receipt", type=Path)
     parser.add_argument("--ime-log", type=Path)
-    args = parser.parse_args()
+    parser.add_argument("--nonempty", action="store_true", help="select searchTap.nonempty in a paired receipt")
+    args = parser.parse_args(argv)
     report = json.loads(args.receipt.read_bytes())
     identity = report.get("identity", report)
     trace = report.get("searchTap", report)
+    if args.nonempty:
+        if not isinstance(report.get("searchTap", {}).get("nonempty"), dict):
+            raise ValueError("paired receipt is missing searchTap.nonempty")
+        trace = trace["nonempty"]
     lines = args.ime_log.read_text(encoding="utf-8").splitlines() if args.ime_log else report.get("imeLog", [])
     timing = search_timing(trace, identity.get("package") or identity["pkg"], identity["pid"], lines)
     print(json.dumps(timing, indent=2, ensure_ascii=False))

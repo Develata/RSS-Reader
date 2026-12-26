@@ -9,7 +9,7 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
-from android_search_timing import search_timing
+from android_search_timing import main as timing_main, search_timing
 from android_ui_evidence import release_hint_evidence
 from check_ui_feedback_matrix import SOURCES, expand, grade, load_matrix, run
 from macos_ui_evidence import PRESET, settings_digests
@@ -1047,6 +1047,68 @@ class AndroidSearchTimingTests(unittest.TestCase):
         # Same callback order with an actually contracted down is eligible.
         self.events[4].update(viewportHeight=520)
         self.assertTrue(self.result()["strictNonempty"])
+
+    def test_strict_focus_first_cannot_combine_two_different_taps(self):
+        self.focus_first()
+        nonempty = {"width": 392, "events": self.events}
+        empty = deepcopy(nonempty)
+        empty["events"][1]["queryLength"] = 0
+        empty["nonempty"] = nonempty
+        receipt = {"identity": {"package": "app.reader", "pid": 4375}, "searchTap": empty}
+        with tempfile.TemporaryDirectory() as tmp:
+            log, report = Path(tmp) / "ime.log", Path(tmp) / "acceptance.json"
+            log.write_text("\n".join(self.lines))
+
+            def analyze(*options):
+                report.write_text(json.dumps(receipt))
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    timing_main([str(report), *options])
+                return json.loads(output.getvalue())
+
+            self.assertFalse(analyze("--nonempty")["strictFocusFirst"])
+            self.assertFalse(analyze("--ime-log", str(log))["strictFocusFirst"])
+            self.assertTrue(analyze("--nonempty", "--ime-log", str(log))["strictFocusFirst"])
+            # A strict empty hit in the outer trace cannot qualify a restored nonempty hit.
+            self.events[4].update(offset=0, viewportHeight=818)
+            result = analyze("--nonempty", "--ime-log", str(log))
+            self.assertTrue(result["focusFirstTap"])
+            self.assertFalse(result["strictFocusFirst"])
+            self.assertEqual(result["firstRestored"], {"event": "pointerdown", "afterRemovalMs": 29})
+            self.events[1]["queryLength"] = 0
+            self.assertFalse(analyze("--nonempty", "--ime-log", str(log))["strictFocusFirst"])
+            del empty["nonempty"]
+            with redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "searchTap.nonempty"):
+                analyze("--nonempty")
+
+    def test_ime_recovery_observed_between_press_time_and_delivery_is_not_a_strict_hit(self):
+        self.focus_first()
+        # Q1: event time 137.2 precedes the resize callback, but the listener sees the restored height.
+        self.events[4].update(offset=0, viewportHeight=818.18)
+        resize = dict(self.events[3], type="viewport-resize", now=141, wallMs=10141,
+                      offset=0, viewportHeight=818.18)
+        self.events.insert(4, resize)
+        result = self.result()
+        self.assertTrue(result["contractedAtRemoval"])
+        self.assertEqual(result["firstRestored"], {"event": "viewport-resize", "afterRemovalMs": 18})
+        self.assertFalse(result["strictFocusFirst"])
+        self.assertTrue(result["focusFirstTap"])
+        self.assertEqual(result["ime"], "hiding")
+
+    def test_pre_escape_or_overlapping_ime_requests_cannot_certify_this_dismissal(self):
+        self.focus_first()
+        start, end = self.lines
+        other = start.replace("10.124", "10.190").replace("a916b9a7", "ee")
+        for lines in [[start.replace("10.124", "10.074"), end],
+                      [start, other, end], [start, other.replace("Hide", "Show"), end]]:
+            with self.subTest(lines=lines):
+                result = self.result(lines)
+                self.assertEqual(result["ime"], "unknown")
+                self.assertTrue(result["focusFirstTap"])
+                self.assertFalse(result["strictFocusFirst"])
+        self.assertTrue(self.result([start, end, other.replace("10.190", "10.700")])["strictFocusFirst"])
+        self.assertTrue(self.result([start, other + " reason HIDE_SOFT_INPUT_ON_ANIMATION_STATE_CHANGED", end])
+                        ["strictFocusFirst"])
 
     def test_focus_first_requires_one_continuous_return_before_the_input_timestamp(self):
         self.focus_first()
