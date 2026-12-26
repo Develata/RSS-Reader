@@ -70,12 +70,12 @@ async function run(serial, pkg, digest, output) {
         line.includes('mCurrentFocus=Window') && line.includes(pkg + '/dev.dioxus.main.MainActivity')));
       shell('input', 'keyevent', '4');
     }
-    report.removed = await expectTaskRemoved(shell, pkg, pid, {report});
+    report.removed = await expectTaskRemoved(shell, pkg, pid, {report, taskId: report.task.foregroundTask});
     // Native crash reporting can lag behind the first ApplicationExitInfo.
     const first = performance.now();
     await sleep(1501);
     report.recheckDelayMs = Math.floor(performance.now() - first);
-    report.rechecked = await expectTaskRemoved(shell, pkg, pid, {report});
+    report.rechecked = await expectTaskRemoved(shell, pkg, pid, {report, taskId: report.task.foregroundTask});
   } catch (error) {
     report.error = error.message;
     throw error;

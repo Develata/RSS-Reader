@@ -1,4 +1,5 @@
 // Observe Android's live activities and its separate recent-task list for a single package.
+const {captureFault} = require('./android_native_fault.cjs');
 const assert = require('node:assert/strict');
 const {expect} = require('playwright/test');
 const {setTimeout: sleep} = require('node:timers/promises');
@@ -41,86 +42,7 @@ function crashLog(shell, pid) {
     .split(/\r?\n/).filter(line => !line.startsWith('--------- beginning of ')).join('\n').trim();
 }
 
-// Keep a bounded timeline, never raw main-buffer text. Chromium can mirror
-// the same diagnostics on the Rust logging thread. Do not join those copies.
-function graphicsBeforeSignal(shell, pid, tid, fatal) {
-  const stamp = /^(\d\d-\d\d) (\d\d:\d\d:\d\d\.\d{3})\s+(\d+)\s+(\d+)\s+/;
-  const end = fatal.match(stamp);
-  if (!end || end[3] !== String(pid) || end[4] !== tid) return null;
-  const time = clock => Date.parse('2000-01-01T' + clock + 'Z');
-  const until = time(end[2]);
-  if (!Number.isFinite(until)) return null;
-  const markers = [];
-  try {
-    const log = shell('logcat', '-b', 'main', '-d', '--pid=' + pid, '-v', 'threadtime', '-s', 'chromium:E');
-    for (const line of log.split(/\r?\n/)) {
-      const at = line.match(stamp);
-      if (!at || at[1] !== end[1] || at[3] !== end[3] || at[4] !== tid) continue;
-      const beforeSignalMs = until - time(at[2]);
-      if (!(beforeSignalMs > 0 && beforeSignalMs <= 2000)) continue;
-      const message = line.slice(at[0].length);
-      if (!/^E chromium\s*:/.test(message)) continue;
-      let kind;
-      if (message.includes('eglMakeCurrent: Context can only be current on one thread')) kind = 'context-busy';
-      else if (message.includes('eglMakeCurrent failed with error EGL_BAD_ACCESS')) kind = 'egl-bad-access';
-      else if (message.includes('SkiaRenderer detected lost context')) kind = 'skia-context-lost';
-      if (kind) markers.push({kind, beforeSignalMs});
-    }
-  } catch {
-    return null;
-  }
-  return markers;
-}
-
-// debuggerd writes the stack under its own PID. Start at the exact application
-// fatal line (including timestamp), then follow only that crash's reporter.
-function nativeFault(shell, pkg, pid, crash) {
-  const fatal = crash?.split(/\r?\n/).find(line => line.includes('Fatal signal 11 (SIGSEGV)'));
-  const signal = fatal?.match(/fault addr (0x[\da-f]+) in tid (\d+) \(([^)]+)\), pid (\d+) /i);
-  if (!signal || signal[4] !== String(pid)) return;
-  const [, address, tid, thread] = signal;
-  const lines = shell('logcat', '-b', 'crash', '-d', '-v', 'threadtime', '-s', 'libc:F', 'DEBUG:F')
-    .split(/\r?\n/);
-  const start = lines.indexOf(fatal);
-  if (start < 0) return;
-  let reporter, matchedSignal = false;
-  for (const line of lines.slice(start + 1)) {
-    const entry = line.match(/^\S+\s+\S+\s+(\d+)\s+(\d+)\s+F DEBUG\s*:\s*(.*)$/);
-    if (!entry) continue;
-    const writer = entry[1] + '/' + entry[2], message = entry[3];
-    if (!reporter) {
-      const header = message.match(/^pid: (\d+), tid: (\d+), name: (.+?)\s+>>> (.+) <<</);
-      if (header && header[1] === String(pid) && header[2] === tid && header[3] === thread && header[4] === pkg) {
-        reporter = writer;
-      }
-      continue;
-    }
-    if (writer !== reporter) continue;
-    if (/^(?:pid:|\*\*\*)/.test(message)) return;
-    if (message.startsWith('signal ')) {
-      const fault = message.match(/^signal 11 \(SIGSEGV\).*fault addr (0x[\da-f]+)\b/i);
-      if (!fault || BigInt(fault[1]) !== BigInt(address)) return;
-      matchedSignal = true;
-    }
-    if (/^#00 pc /.test(message)) {
-      if (matchedSignal) return {tid: Number(tid), thread, address, frame: message,
-        graphics: graphicsBeforeSignal(shell, pid, tid, fatal)};
-      return;
-    }
-  }
-}
-
-function captureFault(shell, pkg, pid, record) {
-  try {
-    const fault = nativeFault(shell, pkg, pid, record.crash);
-    if (fault) record.nativeFault = fault;
-  } catch {
-    // Never include unfiltered logcat output from an exception.
-    record.nativeFaultError = 'native stack unavailable';
-  }
-}
-
-async function expectTaskRemoved(shell, pkg, rawPid, {report, timeoutMs = 8000} = {}) {
+async function expectTaskRemoved(shell, pkg, rawPid, {report, taskId, timeoutMs = 8000} = {}) {
   const pid = Number(rawPid);
   assert.ok(Number.isSafeInteger(pid) && pid > 0);
   let observed;
@@ -139,7 +61,7 @@ async function expectTaskRemoved(shell, pkg, rawPid, {report, timeoutMs = 8000} 
       exitInfo = exitInfoForPid(shell, pkg, pid);
     }
     const processExit = {pid, exitInfo, events: processEvents(shell, pkg, pid), crash: crashLog(shell, pid)};
-    captureFault(shell, pkg, pid, processExit);
+    captureFault(shell, pkg, pid, processExit, taskId);
     return {...observed, processExit};
   } catch (error) {
     // Never let a missing system record prevent collecting a native crash before uninstall.
@@ -152,7 +74,7 @@ async function expectTaskRemoved(shell, pkg, rawPid, {report, timeoutMs = 8000} 
       keep('crash', () => crashLog(shell, pid));
       keep('events', () => processEvents(shell, pkg, pid));
       keep('exitInfo', () => exitInfoForPid(shell, pkg, pid));
-      captureFault(shell, pkg, pid, failure.processExit);
+      captureFault(shell, pkg, pid, failure.processExit, taskId);
     }
     throw error;
   }

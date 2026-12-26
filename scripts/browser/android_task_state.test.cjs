@@ -17,7 +17,7 @@ const previousExit = `timestamp=2026-12-18 00:58:59.811 pid=2968 realUid=10148\n
 
 const clean = `timestamp=2026-12-18 00:59:11.954 pid=${pid} realUid=10148\n  process=${pkg} reason=1 (EXIT_SELF) status=0`;
 
-async function collect(events, info, native, debuggerd) {
+async function collect(events, info, native, debuggerd, timing) {
   let samples = 0;
   const shell = (...args) => {
     if (args[0] === 'dumpsys') {
@@ -34,6 +34,7 @@ async function collect(events, info, native, debuggerd) {
     assert.equal(samples, 2, 'wait for this exit before capturing the logs');
     if (args.includes('events')) {
       assert.ok(!args.some(arg => arg.startsWith('--pid')));
+      if (args.includes('wm_on_destroy_called:I')) return timing.read();
       return [crash, start, finish, crash.replace(pkg, pkg + '.other'), ...events, death]
         .map(line => '12-18 00:59:11.954   553  3412 I ' + line).join('\r\n');
     }
@@ -45,7 +46,7 @@ async function collect(events, info, native, debuggerd) {
     assert.ok(args.includes('crash') && args.includes('--pid=' + pid));
     return '--------- beginning of crash\r\n' + native;
   };
-  const result = await expectTaskRemoved(shell, pkg, pid);
+  const result = await expectTaskRemoved(shell, pkg, pid, {taskId: timing?.taskId});
   return result.processExit;
 }
 
@@ -101,6 +102,58 @@ test('the reporter PID differs from the faulting app for both native exit signat
     const missing = await collect([crash], clean, signal, Error('log unavailable'));
     assert.equal(missing.crash, signal);
     assert.match(missing.nativeFaultError, /unavailable/);
+  }
+});
+
+test('a destroy callback belongs to one foreground task, activity token and process lifetime', async () => {
+  const signal = fatal.replace(' in tid', ', fault addr 0x0 in tid') + ', pid 3187 (elata.rssreader)';
+  const prefix = '12-18 00:59:11.949  3407  3407 F DEBUG   : ';
+  const dump = [signal, prefix + 'pid: 3187, tid: 3204, name: Thread-6  >>> ' + pkg + ' <<<',
+    prefix + 'signal 11 (SIGSEGV), fault addr 0x0',
+    prefix + '    #00 pc 0000000004e9b5ac  /lib/libwebviewchromium.so (BuildId: bb55)'].join('\n');
+  const began = '12-18 00:59:02.363   553   589 I ' + start;
+  const finishing = '12-18 00:59:10.814   553   889 I ' + finish;
+  const destroyed = '12-18 00:59:10.946  3187  3187 I wm_on_destroy_called: ' +
+    '[102410162,dev.dioxus.main.MainActivity,performDestroy,0]';
+  const died = '12-18 00:59:11.964   553  2019 I ' + death;
+  const expected = {task: 12, finishToDestroyMs: 132, destroyToSignalMs: 915};
+  const lines = [began, finishing, destroyed, died].join('\r\n');
+  const value = await collect([crash], clean, signal, dump, {taskId: 12, read: () => lines});
+  assert.deepEqual(value.nativeFault.exitTiming, expected);
+  const replay = (raw, task = 12) => {
+    const record = {crash: signal};
+    captureFault((...args) => {
+      if (args.includes('crash')) return dump;
+      if (args.includes('main')) return '';
+      if (raw === null) throw Error('private event log unavailable');
+      return raw;
+    }, pkg, pid, record, task);
+    assert.match(record.nativeFault.frame, /bb55/);
+    assert.equal(record.crash, signal);
+    assert.ok(!JSON.stringify(record).includes('private'));
+    return record.nativeFault.exitTiming;
+  };
+  assert.deepEqual(replay([began, finishing, destroyed.replaceAll('3187', '4242'), destroyed, died,
+    '12-18 00:59:13.001  4242  4242 I private: text'].join('\n')), expected);
+  assert.equal(replay(lines, 13), null);
+  for (const raw of [signal.replace('3187  3204 F', '3187  3205 F'),
+    signal.replace('3187  3204 F', '3188  3204 F'), signal + '\n' + signal]) {
+    const record = {crash: raw};
+    captureFault((...args) => args.includes('crash') ? dump.replace(signal, raw) : lines, pkg, pid, record, 12);
+    assert.equal(record.nativeFault, undefined, 'do not attribute ambiguous or foreign fatal signals');
+    assert.equal(record.crash, raw);
+  }
+  for (const wrong of [null, '', lines.replace(began, ''), lines.replace(destroyed, ''),
+    lines.replace(finishing, finishing + '\n' + died.replace('11.964', '10.899')),
+    lines.replace(finishing, finishing.replace('finish-activity', 'proc died without state saved')),
+    lines.replace(finishing, finishing.replace(pkg, pkg + '.other')),
+    lines.replace(destroyed, destroyed.replace('102410162', '123')),
+    lines.replace(destroyed, destroyed.replace('3187  3187', '3187  3191')),
+    lines.replace(destroyed, destroyed.replace('12-18', '12-17')),
+    lines.replace('10.946', '11.862'), lines.replace('10.946', '10.813'),
+    lines.replace(destroyed, destroyed + '\n' + destroyed),
+    lines.replace(finishing, finishing + '\n' + began.replace('02.363', '10.900'))]) {
+    assert.equal(replay(wrong), null);
   }
 });
 
