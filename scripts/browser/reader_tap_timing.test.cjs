@@ -374,6 +374,7 @@ test('reader tap during and after search dismissal', async t => {
     ['Escape returns toolbar focus just after click', 0, false, 'closing-click'],
     ['touching the icon without a click leaves the search open during the paragraph tap', 0, false, 'icon-no-click'],
     ['same target with a delayed release', 461.9, false],
+    ['WebView 133 delivers a short touch click 301 ms after pointerup', 0.1, true, 'delayed-delivery'],
     ['observed in-range click', 219.4, true],
     ['inclusive limit', 450, true],
     ['late click after a quick pointerup', 450.1, false, 'late-click'],
@@ -452,6 +453,13 @@ test('reader tap during and after search dismissal', async t => {
           send(interrupt === 'cancel' ? 'pointercancel' : 'pointerup', interrupt === 'late-click' ? 10 : elapsed);
           if (interrupt === 'closing-up' || interrupt === 'closing-removed') button.focus();
           if (interrupt === 'closing-early') search.remove();
+          if (interrupt === 'delayed-delivery') {
+            setTimeout(() => {
+              p.parentElement.focus();
+              send('click', elapsed);
+            }, 301);
+            return;
+          }
           p.parentElement.focus();
           send('click', elapsed);
           if (interrupt === 'focus' || interrupt === 'closing-click') button.focus();
@@ -459,6 +467,7 @@ test('reader tap during and after search dismissal', async t => {
           if (interrupt === 'selection') getSelection().selectAllChildren(p);
           if (interrupt === 'navigate') document.querySelector('article').dataset.positionKey = 'reader:99';
         }, {elapsed, interrupt, closing});
+        if (interrupt === 'delayed-delivery') await page.clock.runFor(301);
         await page.clock.runFor(279);
         assert.equal(await bars(), 'visible');
         await page.clock.runFor(1);
@@ -477,6 +486,14 @@ test('reader tap during and after search dismissal', async t => {
         assert.ok(trace.events.every(e => e.search));
       }
       const down = trace.events.find(e => e.type === 'pointerdown' && e.paragraph);
+      if (interrupt === 'delayed-delivery') {
+        const up = trace.events.find(e => e.type === 'pointerup');
+        const click = trace.events.find(e => e.type === 'click');
+        const change = trace.events.find(e => e.type === 'data-reader-controls');
+        assert.equal(click.time, up.time);
+        assert.equal(click.now - up.now, 301);
+        assert.equal(change.now - click.now, 280);
+      }
       assert.equal(down.hitParagraph, true);
       assert.equal(down.focus, icon || (closing && interrupt !== 'closing-early') ? 'INPUT' : 'toggle-search');
       assert.equal(down.trusted, false);

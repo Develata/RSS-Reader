@@ -71,7 +71,12 @@ python3 scripts/android_search_timing.py "$ROOT/android/reader/acceptance.json" 
 `strictFocusFirstInput` 单列同一轨迹上满足上述时序、按下到 click 均命中且未被取消的输入。
 它不要求工具栏成功收起。若输入成立而 `strictFocusFirst` 为假，保留原始回执，核对
 `toolbar` 的变更序列、结束状态和 click 回调后的观察时长，并复查两栏可见性、焦点与选区。
-结束得早或缺少绘制证据时不能断言发生漏点。该字段不改变矩阵判分，也不触发补点。
+按下至 click 的事件时间差用于判定手势。工具栏的 280 ms 单击计时则从 click 回调开始。
+若未观察到变化，`toolbar.endedBeforeTapDelay` 标出回调后记录是否不足 280 ms。
+例如 WebView 延迟约 301 ms 才交付 click 时，从发点后等 550 ms 仍可能过早结束。
+即使已经等满 280 ms，也要结合两栏的绘制与命中证据才能判断是否漏收栏。
+现场驱动在原来的观察器内调用 `expectBars(page, false)`，保留失败与未决记录，不补点。
+此诊断不改变矩阵判分。
 `firstRestored` 指移层时仍收缩、到按下回调为止首次观测到恢复的事件和相对移层的毫秒数。
 它可能就是按下回调。不能拿恢复通知的时刻反推按下时的视口。
 若隐藏请求早于本次 Esc，或新的显示/隐藏请求与该次隐藏交叠，时序保持未知。

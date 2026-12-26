@@ -8,6 +8,9 @@ from pathlib import Path
 
 from android_ui_evidence import search_tap_feedback
 
+# reading_controls.js starts this timer when it handles click, not at event.timeStamp.
+TAP_DELAY_MS = 280
+
 
 def hide_interval(lines, package, pid, start, down):
     """Pair the app's own ImeTracker request and completion, including late replies."""
@@ -168,11 +171,11 @@ def search_timing(trace, package, pid, ime_log):
                     break
     # The order and the hit remain observable even if ImeTracker is missing.
     if valid_input:
-        result["toolbar"] = {
-            "changes": [e["bars"] for e in events if e["type"] == "data-reader-controls"],
-            "end": events[-1]["bars"],
-            "observedAfterClickMs": round(events[-1]["now"] - boundaries[-1]["now"], 3),
-        }
+        changes = [e["bars"] for e in events if e["type"] == "data-reader-controls"]
+        observed = round(events[-1]["now"] - boundaries[-1]["now"], 3)
+        result["toolbar"] = {"changes": changes, "end": events[-1]["bars"], "observedAfterClickMs": observed}
+        if not changes:
+            result["toolbar"]["endedBeforeTapDelay"] = observed < TAP_DELAY_MS
     focus_first_input = valid_input and result["queryAtEscape"] == "nonempty" and focus_first(before, pressed)
     result["focusFirstTap"] = focus_first_input and verdict == "PASS"
     interval = hide_interval(ime_log, package, pid, events[0]["wallMs"], delivered)

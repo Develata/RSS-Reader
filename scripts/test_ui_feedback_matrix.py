@@ -1040,12 +1040,29 @@ class AndroidSearchTimingTests(unittest.TestCase):
         self.assertTrue(result["strictFocusFirstInput"])
         self.assertFalse(result["strictFocusFirst"])
         self.assertNotEqual(result["tap"], "PASS")
-        self.assertEqual(result["toolbar"], {"changes": [], "end": "visible", "observedAfterClickMs": 414})
+        self.assertEqual(result["toolbar"], {"changes": [], "end": "visible", "observedAfterClickMs": 414,
+                                            "endedBeforeTapDelay": False})
         with self.assertRaisesRegex(ValueError, "one toolbar transition"):
             search_tap({"searchTap": {"width": 392, "events": self.events}, "viewportWidths": [392]})
         self.assertFalse(self.result([])["strictFocusFirstInput"])
         self.events[-1].update(now=161, wallMs=10161)
         self.assertEqual(self.result()["toolbar"]["observedAfterClickMs"], 5)
+
+    def test_delayed_webview_click_does_not_spend_the_toolbar_timer_before_delivery(self):
+        # WebView 133 delivered click 300.9 ms after pointerup, but the event times were adjacent.
+        self.focus_first()
+        self.events.pop(-2)
+        self.events[6].update(now=454.9, wallMs=10455)
+        for elapsed, early in [(255.6, True), (279.9, True), (280, False), (560, False)]:
+            with self.subTest(elapsed=elapsed):
+                self.events[-1].update(now=454.9 + elapsed, wallMs=round(10454.9 + elapsed), bars="visible")
+                result = self.result()
+                self.assertTrue(result["strictFocusFirstInput"])
+                self.assertFalse(result["strictFocusFirst"])
+                self.assertEqual(result["toolbar"]["observedAfterClickMs"], elapsed)
+                self.assertIs(result["toolbar"]["endedBeforeTapDelay"], early)
+                with self.assertRaisesRegex(ValueError, "one toolbar transition"):
+                    search_tap({"searchTap": {"width": 392, "events": self.events}, "viewportWidths": [392]})
 
     def test_a_second_transition_is_an_output_failure_even_if_the_click_was_valid(self):
         self.focus_first()
