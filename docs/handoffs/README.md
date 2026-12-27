@@ -6,7 +6,7 @@
 
 | 主题 | 优先阅读 |
 | --- | --- |
-| v0.4.0 正式发布 | [PR #87 合并、主线六端验收、正式包与升级复验](./2026-12-26-v040-release.md) |
+| v0.5.0 正式发布 | [主线六端验收、附件核对和覆盖升级](./2026-12-28-v050-release.md) · [核验数据](../testing/evidence/2026-12-28-v050-release.json) |
 | 文章列表、归档计数与订阅摘要的查询计划 | [迁移 0003 覆盖索引、固定连接顺序与全组合测量](./2026-11-12-storage-linear-queries.md) |
 | 内置主题收敛与「外观」 | [默认主题并入 Midnight 深色、Amethyst 补全、三套预设下线](./2026-11-02-two-complete-themes.md) |
 | Linux 滚轮失效与滚动卡顿 | [根元素 overscroll、主题光晕与 WebKitGTK 平滑滚动](./2026-11-02-linux-wheel-scroll-lag.md) |
@@ -55,7 +55,7 @@
 
 | 日期 | 记录 |
 | --- | --- |
-| 2026-12-28 | [v0.5.0 整合候选、离页回执与导航热区复验](./2026-12-28-v050-integration.md) |
+| 2026-12-28 | [v0.5.0 正式发布与升级复验](./2026-12-28-v050-release.md) · [整合候选、离页回执与导航热区复验](./2026-12-28-v050-integration.md) |
 | 2026-12-27 | [阅读输入、页面语义、按需目录和六端 60/60](./2026-12-27-css-shell-implementation.md) · [改造前基线与反例](./2026-12-27-css-complete-shell.md) · [Android 输入反馈](./2026-12-27-android-input-feedback.md) |
 | 2026-12-26 | [v0.4.0 正式发布与发布后复验](./2026-12-26-v040-release.md) · [目录与刷新开销](./2026-12-26-directory-refresh-costs.md) · [目录六端验证](./2026-12-26-directory-six-hosts.md) · [Android 严格窗口](./2026-12-26-android-strict-window.md) · [现场证据](./2026-12-26-android-field-evidence.md) |
 | 2026-12-21 | [固定真机包与输入跳位](./2026-12-21-android-field-packages.md) · [Android 搜索聚焦跳位与六端复验](./2026-12-21-android-search-position.md) · [真机重开与六端重判](./2026-12-21-android-phone-six.md) · [Android 重开白屏与焦点唤醒](./2026-12-21-android-startup-wake.md) · [Android 离页、输入法与阅读范围](./2026-12-21-android-reader-followup.md) |
