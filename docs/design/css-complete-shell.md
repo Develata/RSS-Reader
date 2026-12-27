@@ -2,6 +2,8 @@
 
 2026-12-27 · 四项选择已确认。基线 `origin/main@e35ff32c953e11bbbbb95047bb2255306e14a5a1`。**保留列表页的生命周期，给阅读页按需提供只读目录。** 默认主题与 Amethyst Glass 保持原样。两份画板只用于检验同一套结构能否表达不同排版，颜色、字号和密度均未选定。
 
+[实现与六端验收](../handoffs/2026-12-27-css-shell-implementation.md) · [默认界面逐状态差异](../testing/evidence/2026-12-27-css-shell/default-differences.tsv) · [固定候选与性能数据](../testing/evidence/2026-12-27-css-shell/implementation.json)
+
 ## 已确认的选择
 
 1. 阅读目录按需加载，不让整个列表工作区常驻。代价是启用目录的主题首次展示时可能多一次读取。
@@ -65,7 +67,7 @@ CSS 在常驻页面根上给出有限取值。`--rssr-directory` 取 `off / rail
 
 仅在 [tokens.css](../../assets/styles/tokens.css) 定义可复用的值，保留原作用域、主题覆盖与单位。
 
-| 保留或集中 | 拟补 |
+| 保留或集中 | 已补充的值与适用范围 |
 | --- | --- |
 | `--font-ui / --font-display`、`--reader-font-scale` | `--font-size-page` 1.8rem、`--font-size-entry` 1rem（窄屏 0.94rem）、`--font-size-meta` 0.8125rem、`--reader-title-size` 沿用 `clamp(2rem, 3vw, 2.7rem)`、`--reader-body-size` 1.08rem 乘用户缩放 |
 | `--rail-width` 200px、`--shell-max-width` 1080px、`--reader-measure` 72ch、现有圆角与按钮尺寸 | `--margin-column` 0px、`--entry-row-min-height` 72px、`--space-1…4` 分别 4、8、12、16px |
@@ -86,9 +88,9 @@ CSS 在常驻页面根上给出有限取值。`--rssr-directory` 取 `off / rail
 | 阅读列、单行元信息与底栏 | `--reader-measure`、`reader-meta-block`、`data-meta`、`reader-bottom-bar`、`entry-pagination` | 保留选字、可见焦点、文章末尾和安全区。当前没有主题可读的进度数值 |
 | 订阅操作和设置网格 | `feed-card-actions`、`data-state`、`settings-form-grid`、`theme-gallery`、`settings-save-region` | 触摸端不能只靠悬停露出动作。确认、保存、同步沿用现有规则 |
 
-## 实施顺序与停止条件
+## 实施顺序与回退条件
 
-1. **先协调目录性能分支。** `codex/directory-refresh-costs@706978ae` 尚未合入，`f3074430` 改虚拟行分支查找，`079a7b20` 改测试初始化，另有刷新取名。本轮沿已核实的主线独立推进，保留该分支，交付前另核对代码交集。
+1. **先协调目录性能分支。** `codex/directory-refresh-costs@706978ae` 尚未合入，`f3074430` 改虚拟行分支查找，`079a7b20` 改测试初始化，另有刷新取名。本轮沿已核实的主线独立推进，保留该分支。已核对代码交集与合并预览，组合后的运行结果仍待验。
 2. **逐页提交结构和默认样式。** 搜索与输入保护优先，其次列表和选择、阅读、订阅、设置、弹窗。每批对照两主题、明暗色、1200 / 760 / 390 三档宽度，检查焦点、读屏名称、触控热区、粘性边界。任何差异先解释。
 3. **分别提交布局适配和获批的阅读目录。** 验证 1000 / 1001、旋转、预览撤销、跨页、冷启动、过期回执与大目录。默认阅读页额外列表请求和隐藏目录均须为零。同环境对照 600 行窗口化和 5,000 篇列表的耗时。
 4. **按职责下沉，每批一个判断。** 独立 Rust 消费者与现有宿主用相同输入核对状态、命令次序、触发次数和离页结果。`rssr-presentation` 不引入渲染器依赖。
