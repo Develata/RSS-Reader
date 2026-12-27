@@ -9,6 +9,7 @@ const fixture = require('./directory_fixture.cjs');
 const list = require('./css_shell/list.cjs');
 const filters = require('./css_shell/filters.cjs');
 const reader = require('./css_shell/reader.cjs');
+const tokens = require('./css_shell/tokens.cjs');
 
 (async () => {
   const repo = path.resolve(__dirname, '../..');
@@ -31,7 +32,7 @@ const reader = require('./css_shell/reader.cjs');
     });
     for (const run of [
       list.parts, list.panels, filters, reader.readerOptIn, reader.readerScope, reader.coldRoutes,
-      reader.lateDirectory, reader.virtualReader, reader.readerWrites, reader.directoryFailure,
+      reader.lateDirectory, reader.virtualReader, reader.readerWrites, reader.directoryFailure, tokens,
     ]) {
       const result = { name: run.name, pass: false };
       report.results.push(result);

@@ -495,9 +495,20 @@ Reader 的操作成功信息保留在 `sr-only` live region 中，由按钮状�
 
 - `--reader-ink`：正文颜色
 - `--reader-measure`：正文行宽（默认 `72ch`）
+- `--reader-title-size`：标题默认 `clamp(2rem, 3vw, 2.7rem)`，≤720px 为 `1.8rem`，≤480px 为 `1.6rem`。
+- `--reader-body-size`：正文基准默认 `1.08rem`，≤720px 为 `1rem`。正文的最终字号始终乘用户设置的倍率。
 - `--image-viewer-bg` / `--image-viewer-backdrop`：图片查看器与遮罩背景
 - `--image-viewer-control-bg` / `--image-viewer-ink`：查看器关闭控件背景与文字
 - `--reader-font-scale`：正文字号倍率（由设置页控制，主题不应覆写）
+
+工作区尺寸在 [tokens.css](../../assets/styles/tokens.css) 定义。请在实际作用域上覆写。字号、间距等值不决定操作是否可用。
+
+| 默认作用域 | 变量与默认值 |
+| --- | --- |
+| `:root` | `--font-size-page` 为 `1.8rem`，`--font-size-entry` 为 `1rem`。≤600px 时分别为 `1.5rem`、`0.94rem`。`--font-size-meta` 为 `0.8125rem` |
+| `:root` | `--space-1`、`--space-2`、`--space-3`、`--space-4` 为 4、8、12、16px。`--entry-row-min-height` 为 72px，`--margin-column` 为 0px，用于预留页边栏 |
+| `.app-shell` | `--workspace-panel-gap` 为 8px，`--radius-row` 为 12px，`--radius-selection` 为 3.5px。`--entry-text-indent` 为 56px，≤600px 时列表页覆写为 48px |
+| `[data-layout=entry-directory-rail]` | `--directory-hit-size` 为 44px，`--directory-heading-height` 为 64px。触控目标独立于卡片最小行高 |
 
 阴影与圆角：
 

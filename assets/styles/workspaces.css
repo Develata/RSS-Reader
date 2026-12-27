@@ -235,13 +235,13 @@
 }
 
 [data-slot="settings-save-status"] { color: var(--ink); font-weight: 600; }
-[data-slot="settings-save-hint"] { margin-top: 4px; font-size: 0.8125rem; }
+[data-slot="settings-save-hint"] { margin-top: 4px; font-size: var(--font-size-meta); }
 [data-layout="settings-save-region"] .status-banner {
   margin: 4px 0 0;
   padding: 0;
   border: 0;
   background: none;
-  font-size: 0.8125rem;
+  font-size: var(--font-size-meta);
 }
 [data-layout="settings-save-region"] .button { flex: 0 0 auto; }
 
