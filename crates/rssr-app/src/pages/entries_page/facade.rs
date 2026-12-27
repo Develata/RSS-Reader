@@ -1,6 +1,6 @@
-use rssr_presentation::article_list::reader_directory::ReaderListing;
 use rssr_domain::EntriesWorkspacePatch;
 use rssr_presentation::article_list::labels;
+use rssr_presentation::article_list::reader_directory::ReaderListing;
 use rssr_presentation::{article_list::FilterAction, article_writes::EntryWriteAvailability};
 use std::sync::Arc;
 
@@ -72,13 +72,7 @@ impl EntriesPageFacade {
         Self { ui, session, snapshot, presenter, reader_sources }
     }
 
-    pub(super) fn reader_link(
-        &self,
-        id: i64,
-    ) -> (
-        crate::router::AppRoute,
-        Option<ReaderListing>,
-    ) {
+    pub(super) fn reader_link(&self, id: i64) -> (crate::router::AppRoute, Option<ReaderListing>) {
         (
             crate::router::AppRoute::reader(id, self.reader_sources.clone()),
             self.snapshot.reader_listing(),

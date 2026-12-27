@@ -39,10 +39,7 @@ pub(super) fn render_entry_card_at(
 }
 
 fn render_entry_card(
-    (route, listing): (
-        AppRoute,
-        Option<ReaderListing>,
-    ),
+    (route, listing): (AppRoute, Option<ReaderListing>),
     entry: Arc<EntrySummary>,
     session: EntriesPageSession,
     list_edge: &'static str,

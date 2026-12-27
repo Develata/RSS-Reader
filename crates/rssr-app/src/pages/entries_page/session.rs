@@ -1,10 +1,9 @@
-use rssr_presentation::article_list::reader_directory::ReaderListing;
 //! Entries page session: owns UI task scopes and publishes reducer intents.
 //! Read coordination, preference saving and article mutations stay in private
 //! modules; callers use this single session interface. See session/README.md.
 
 use crate::ui::UiIntent;
-use rssr_presentation::article_list::ListRequests;
+use rssr_presentation::article_list::{ListRequests, reader_directory::ReaderListing};
 use rssr_presentation::write_receipts::{DetachedFeedback, ListWrite, ReceiptDestination};
 
 mod articles;
@@ -54,11 +53,7 @@ impl EntriesPageSession {
         }
     }
 
-    pub(super) fn stage_reader(
-        self,
-        id: i64,
-        listing: ReaderListing,
-    ) {
+    pub(super) fn stage_reader(self, id: i64, listing: ReaderListing) {
         self.shell.stage_reader(id, listing);
     }
 
