@@ -332,6 +332,12 @@ impl AppNavShell {
         self.shell.refresh_state()
     }
 
+    pub(crate) fn focus_search(mut self) {
+        if *self.shell.nav_mode.peek() == NavMode::Normal {
+            self.shell.nav_mode.set(NavMode::Search);
+        }
+    }
+
     pub(crate) fn toggle_search(mut self) {
         let mode = self.shell.nav_mode.peek().toggle_search();
         self.shell.nav_mode.set(mode);

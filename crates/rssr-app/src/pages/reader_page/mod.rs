@@ -45,6 +45,7 @@ pub fn ScopedReaderPage(entry_id: i64, sources: ReaderSources) -> Element {
 
 #[component]
 fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
+    let layout = crate::ui::page_layout::use_page_layout();
     let sources = use_hook(move || sources.map(CopyValue::new));
     let state = use_signal(state::ReaderPageState::new);
     let mut viewer = image_viewer::use_reader_image_viewer(entry_id, state);
@@ -77,7 +78,7 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
             "data-layout": "reader-page",
             "data-state": facade.load_state(entry_id),
             aria_busy: facade.load_state(entry_id) == "pending",
-            AppNav { consume_back: move |_| dismiss_image() }
+            AppNav { inline_search: layout().inline_search, consume_back: move |_| dismiss_image() }
             // 快捷键监听整个页面（shortcuts.rs），输入框里的按键不算；阅读区
             // 仍可用 Tab 进入，读屏在这里读出快捷键说明。
             div {

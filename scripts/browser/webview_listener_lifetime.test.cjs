@@ -76,6 +76,45 @@ test('WebView listeners stay reachable until Rust releases their scope', async t
   }
 });
 
+test('page layout observes the cascade, live preview and rollback once, then disconnects', async t => {
+  const browser = await chromium.launch({executablePath: process.env.CHROME_BIN});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const source = await fs.readFile(path.join(__dirname, '../../crates/rssr-app/src/ui/page_layout.js'), 'utf8');
+  await page.setContent(`<style>[data-page]{--rssr-default-directory:drawer}</style>
+    <main data-layout="app-workspace"><section data-page="entries"></section></main>`);
+  const observed = await page.evaluate(async source => {
+    const frames = async () => { for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); };
+    let stop;
+    const seen = [];
+    const run = new ((async () => {}).constructor)('dioxus', source)({
+      send(value) { seen.push(value); }, recv() { return new Promise(resolve => {stop = resolve;}); },
+    });
+    await frames();
+    const theme = document.createElement('style');
+    theme.id = 'user-custom-css';
+    document.body.prepend(theme);
+    theme.textContent = '[data-page]{--rssr-search:inline;--rssr-filters:popover;--rssr-directory:rail;--rssr-navigation:joined}';
+    await frames();
+    theme.textContent = '[data-page]{--rssr-directory: off;--rssr-filters:unknown}';
+    await frames();
+    theme.textContent = '[data-page]{--rssr-directory: rail;--rssr-filters:inline}';
+    await frames();
+    theme.remove();
+    await frames();
+    stop(null);
+    await run;
+    document.head.append(theme);
+    window.dispatchEvent(new Event('resize'));
+    await frames();
+    return seen;
+  }, source);
+  const original = ['drawer', 'split', false, false];
+  assert.deepEqual(observed, [
+    original, ['rail', 'popover', true, true], original, ['rail', 'inline', false, false], original,
+  ]);
+});
+
 test('reading anchors exclude a covering bar but keep the original line beside a rail', async t => {
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN});
   t.after(() => browser.close());

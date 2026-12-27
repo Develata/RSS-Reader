@@ -1,6 +1,7 @@
 //! Navigation decisions shared by hosts. Paths, history, focus and device
 //! storage stay with the caller.
 pub mod back;
+pub mod panels;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Destination {

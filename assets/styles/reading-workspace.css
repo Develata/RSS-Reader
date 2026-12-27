@@ -241,25 +241,31 @@
   .entries-toolbar [data-layout="entry-filters"] { grid-column: 1; grid-row: 2; }
   .entry-group-toggle { grid-column: 2; grid-row: 2; justify-self: end; }
 }
+/* CSS supplies the default. The host reports the effective placement after
+   reading theme, media and container overrides, never a second breakpoint. */
+[data-page="entries"] { --rssr-default-directory: rail; }
 @media (max-width: 1000px) {
-  .app-shell [data-page="entries"] [data-layout="entries-layout"] { grid-template-columns: minmax(0, 1fr); }
-  .app-shell [data-page="entries"] [data-layout="entry-directory-rail"] { display: none; }
-  .directory-open-button { display: inline-flex; }
-  #directory-dialog {
-    position: fixed;
-    inset: calc(var(--entries-nav-height, 46px) + 18px + var(--safe-area-top)) max(12px, var(--safe-area-right)) auto auto;
-    width: min(220px, calc(100% - 24px));
-    max-height: calc(100dvh - var(--entries-nav-height, 46px) - 102px - var(--safe-area-top) - var(--safe-area-bottom));
-    margin: 0;
-    border: 0;
-    background: var(--panel-strong);
-    background: rgb(from var(--panel-strong) r g b / 1);
-  }
-  #directory-dialog .workspace-dialog-body { padding: 0; }
-  .app-shell #directory-dialog [data-layout="entry-directory-rail"] {
-    position: static; display: grid; width: 100%;
-    max-height: calc(100dvh - var(--entries-nav-height, 46px) - 102px - var(--safe-area-top) - var(--safe-area-bottom));
-  }
+  [data-page="entries"] { --rssr-default-directory: drawer; }
+  .app-shell [data-page="entries"][data-directory-placement="off"] [data-layout="entries-layout"] { grid-template-columns: minmax(0, 1fr); }
+  .app-shell [data-page="entries"][data-directory-placement="off"] [data-layout="entry-directory-rail"] { display: none; }
+}
+.app-shell [data-page="entries"][data-directory-placement="drawer"] [data-layout="entries-layout"] { grid-template-columns: minmax(0, 1fr); }
+.app-shell [data-page="entries"][data-directory-placement="drawer"] [data-layout="entry-directory-rail"] { display: none; }
+[data-directory-placement="drawer"] .directory-open-button { display: inline-flex; }
+#directory-dialog {
+  position: fixed;
+  inset: calc(var(--entries-nav-height, 46px) + 18px + var(--safe-area-top)) max(12px, var(--safe-area-right)) auto auto;
+  width: min(220px, calc(100% - 24px));
+  max-height: calc(100dvh - var(--entries-nav-height, 46px) - 102px - var(--safe-area-top) - var(--safe-area-bottom));
+  margin: 0;
+  border: 0;
+  background: var(--panel-strong);
+  background: rgb(from var(--panel-strong) r g b / 1);
+}
+#directory-dialog .workspace-dialog-body { padding: 0; }
+.app-shell #directory-dialog [data-layout="entry-directory-rail"] {
+  position: static; display: grid; width: 100%;
+  max-height: calc(100dvh - var(--entries-nav-height, 46px) - 102px - var(--safe-area-top) - var(--safe-area-bottom));
 }
 @media (max-width: 600px) {
   [data-page="entries"] [data-layout="entries-main"] { padding: 12px; }

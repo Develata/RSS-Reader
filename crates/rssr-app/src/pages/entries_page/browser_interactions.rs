@@ -1,41 +1,5 @@
 use dioxus::prelude::*;
 
-/// The same media query that hides the rail determines whether it needs modality.
-pub(super) fn use_narrow_directory(mut mobile_open: Signal<bool>) -> Signal<bool> {
-    let mut narrow = use_signal(|| false);
-    let media = use_hook(|| {
-        document::eval(
-            r#"
-        const media = matchMedia('(max-width: 1000px)');
-        const publish = () => dioxus.send(media.matches);
-        media.addEventListener('change', publish);
-        publish();
-        try { await dioxus.recv(); } finally { media.removeEventListener('change', publish); }
-    "#,
-        )
-    });
-    use_drop(move || {
-        let _ = media.send(());
-    });
-    use_future(move || async move {
-        let mut media = media;
-        while let Ok(matches) = media.recv::<bool>().await {
-            narrow.set(matches);
-            if !matches && *mobile_open.peek() {
-                mobile_open.set(false);
-                focus_directory_control("close-directory");
-            }
-        }
-    });
-    narrow
-}
-
-pub(super) fn focus_directory_control(action: &'static str) {
-    let _ = document::eval(&format!(
-        "requestAnimationFrame(() => document.querySelector('[data-action={action}]')?.focus({{preventScroll:true}}))"
-    ));
-}
-
 pub(super) fn scroll_to_page_start() {
     dioxus::prelude::document::eval(
         "requestAnimationFrame(() => window.scrollTo({top: 0, behavior: 'instant'}))",

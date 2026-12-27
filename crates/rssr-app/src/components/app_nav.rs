@@ -4,13 +4,17 @@ use rssr_presentation::navigation::NavCommand;
 use crate::{router::AppRoute, ui::use_app_nav_shell};
 
 #[component]
-pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
+pub fn AppNav(
+    consume_back: Option<Callback<(), bool>>,
+    #[props(default)] inline_search: bool,
+) -> Element {
     let shell = use_app_nav_shell();
     let refresh = shell.refresh_state();
+    let active = shell.is_search();
     let labels = shell.labels(refresh.label());
 
     rsx! {
-        nav { "data-layout": "app-nav-shell", "data-state": shell.nav_state(), "data-search-open": shell.is_search(), aria_label: "主导航",
+        nav { "data-layout": "app-nav-shell", "data-state": shell.nav_state(), "data-search-open": active, "data-search-placement": if inline_search { "inline" } else { "toggle" }, aria_label: "主导航",
             div { "data-layout": "app-nav-topline", id: "app-nav-content",
               if !shell.is_collapsed() {
                 if shell.is_reader() {
@@ -37,16 +41,21 @@ pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
                 }
                 button {
                     class: "icon-link-button", "data-action": "toggle-search", r#type: "button",
-                    aria_label: "搜索", title: "展开 / 收起搜索", aria_expanded: shell.is_search(),
+                    aria_label: "搜索", title: "展开 / 收起搜索", aria_expanded: active,
                     aria_controls: "app-nav-search-input",
-                    onclick: move |_| shell.toggle_search(),
+                    onclick: move |_| {
+                        shell.toggle_search();
+                        if inline_search && !active {
+                            let _ = document::eval("document.getElementById('app-nav-search-input')?.focus({preventScroll:true})");
+                        }
+                    },
                     svg { "data-part": "icon", width: "20", height: "20", view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "2", "aria-hidden": "true",
                         circle { cx: "10", cy: "10", r: "6" }
                         path { d: "m15 15 6 6" }
                     }
                     span { "data-alternative": "text", "data-part": "text", aria_hidden: "true", "搜索" }
                 }
-                if shell.is_search() {
+                if active || inline_search {
                     form {
                         key: "{shell.search_replacement()}",
                         "data-layout": "app-nav-search",
@@ -57,7 +66,9 @@ pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
                             r#type: "search", placeholder: "搜索文章标题", aria_label: "搜索文章标题",
                             // The WebView owns live typing. Native IPC can deliver an older echo after the next keystroke.
                             initial_value: shell.entry_search(),
+                            onfocus: move |_| { if inline_search { shell.focus_search(); } },
                             onmounted: move |event| async move {
+                                if !active { return; }
                                 if cfg!(target_os = "android") && shell.is_reader() {
                                     // Default focus can scroll the article underneath the sticky header.
                                     document::eval(
@@ -70,6 +81,9 @@ pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
                             oninput: move |event| shell.record_entry_search(event.value()),
                             onkeydown: move |event| {
                                 if event.key() == Key::Escape && shell.escape_search(!event.modifiers().is_empty(), event.is_composing()) {
+                                    // An inline search stays mounted. Native Escape would erase the
+                                    // input without changing the saved query.
+                                    if inline_search { event.prevent_default(); }
                                     // Android WebView may scroll the article to center the sticky search button.
                                     document::eval(if shell.is_reader() {
                                         "document.querySelector('[data-action=toggle-search]')?.focus({preventScroll:true})"
@@ -80,7 +94,8 @@ pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
                             },
                         }
                     }
-                } else {
+                }
+                if !active || inline_search {
                     div { "data-layout": "app-nav-links",
                         Link { class: "icon-link-button", "data-nav": "feeds", to: AppRoute::FeedsPage {}, aria_label: "订阅", title: "Subscribe / 订阅",
                             // 订阅用通行的 feed 波纹图形；单个字母 "S" 需要用户记忆含义。

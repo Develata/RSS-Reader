@@ -26,6 +26,7 @@ use crate::{
 
 #[component]
 pub fn SettingsPage() -> Element {
+    let layout = crate::ui::page_layout::use_page_layout();
     use_mobile_back_navigation(|| false);
 
     let theme = use_context::<ThemeController>();
@@ -54,7 +55,7 @@ pub fn SettingsPage() -> Element {
 
     rsx! {
         section { "data-page": "settings", "data-preview": theme.preview_changed(),
-            AppNav {}
+            AppNav { inline_search: layout().inline_search }
             div { "data-layout": "page-main",
                 div { "data-slot": "page-section-header", "data-layout": "page-header", "data-section": "settings",
                     h1 { "data-slot": "page-title", "设置" }

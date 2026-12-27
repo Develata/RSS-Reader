@@ -61,6 +61,12 @@ function update() {
     raf = 0;
     if (disposed || !root.isConnected) { cleanup(); return; }
     refreshContext();
+    const nextNav = root.querySelector(':scope > [data-layout="app-nav-shell"]');
+    if (nav !== nextNav) {
+        if (nav) resizeObserver.unobserve(nav);
+        nav = nextNav;
+        if (nav) resizeObserver.observe(nav);
+    }
     const rail = root.querySelector('[data-directory-consumer="rail"]');
     if (rail !== measuredRail) {
         if (measuredRail) resizeObserver.unobserve(measuredRail);
@@ -306,14 +312,13 @@ const observer = new MutationObserver(records => {
 });
 observer.observe(root, {subtree: true, childList: true, attributes: true,
     attributeFilter: ['data-directory-epoch','data-directory-revision','data-position-page','data-position-key','data-position-ready',
-        'data-directory-collapsed','data-mobile-directory-open']});
-const nav = root.querySelector('[data-layout="app-nav-shell"]');
+        'data-directory-collapsed','data-mobile-directory-open','data-directory-placement']});
+let nav = null;
 const resizeObserver = new ResizeObserver(entries => {
     if (nav && entries.some(entry => entry.target === nav))
         root.style.setProperty('--entries-nav-height', nav.offsetHeight + 'px');
     scheduleUpdate();
 });
-if (nav) resizeObserver.observe(nav);
 listen(window, 'scroll', onScroll, {capture: true, passive: true});
 listen(window, 'resize', () => scheduleUpdate(true), {passive: true});
 for (const name of ['wheel','touchstart','touchmove','pointerdown','keydown']) listen(document, name, noteInput, {capture: true, passive: true});

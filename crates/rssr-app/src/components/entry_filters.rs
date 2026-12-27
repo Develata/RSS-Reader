@@ -122,7 +122,7 @@ fn SourceChooser(
                           rsx! { label { key: "{id}", class: "source-choice", "data-layout": "entry-filters-source-chip",
                             input { r#type: "checkbox", checked, aria_label: "{title}", aria_describedby: "source-unread-{id}", "data-field": "entry-source-filter", "data-action": "toggle-source", onchange: move |event| draft.write().set_selected(&url, event.checked()) }
                             span { "data-slot": "source-title", "data-part": "label", "{title}" }
-                            small { id: "source-unread-{id}", "data-slot": "entry-filters-source-unread-count", aria_label: labels::unread_description(*unread), "· " span { "data-part": "value", "{unread}" } }
+                            small { id: "source-unread-{id}", "data-slot": "entry-filters-source-unread-count", aria_label: labels::unread_description(*unread), "·" span { "data-part": "value", " {unread}" } }
                           } }
                         }
                     }

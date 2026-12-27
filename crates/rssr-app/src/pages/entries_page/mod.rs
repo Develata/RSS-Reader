@@ -73,17 +73,26 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
     let ui = use_context::<AppShellState>();
     let (facade, filters) = use_entries_page_workspace(feed_id, ui);
     let directory_state = use_signal(directory::DirectoryState::default);
-    let mut directory_collapsed = use_signal(|| false);
-    let mut mobile_directory_open = use_signal(|| false);
-    let narrow_directory = browser_interactions::use_narrow_directory(mobile_directory_open);
+    let mut layout = crate::ui::page_layout::use_page_layout();
+    let placement = layout();
+    let has_directory = !facade.group_nav_items().is_empty();
+    let drawer = placement.drawer_open() && has_directory;
+    crate::ui::use_reactive_side_effect(has_directory, move |available| {
+        if !available && layout.peek().drawer_open() {
+            layout.write().dismiss_drawer();
+        }
+    });
+    let joined = drawer && placement.joined;
     let source_filter_open = use_signal(|| false);
     let exit_hint = use_mobile_back_navigation(move || {
         let mut source = source_filter_open;
-        let mut directory = mobile_directory_open;
-        let top = ListOverlay::top(*source.peek(), *directory.peek());
+        let mut panel = layout;
+        let top = ListOverlay::top(*source.peek(), panel.peek().drawer_open());
         match top {
             Some(ListOverlay::SourceFilter) => source.set(false),
-            Some(ListOverlay::Directory) => directory.set(false),
+            Some(ListOverlay::Directory) => {
+                panel.write().dismiss_drawer();
+            }
             None => return false,
         }
         true
@@ -93,23 +102,13 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
         &facade,
         filters.summary.as_deref(),
         source_filter_open,
-        if narrow_directory() { mobile_directory_open() } else { !directory_collapsed() },
-        EventHandler::new(move |_| {
-            directory_collapsed.set(false);
-            if narrow_directory() {
-                mobile_directory_open.set(true);
-            } else {
-                browser_interactions::focus_directory_control("close-directory");
-            }
-        }),
+        placement.directory_open(),
+        EventHandler::new(move |_| layout.write().set_open(true)),
     );
     let pagination = render_entry_pagination_controls(&facade);
     let rail = rsx! {
-        directory::DirectoryRail { model: facade.directory_model(), grouping_mode: facade.grouping_mode(), modal: mobile_directory_open(),
-            on_close: move |_| {
-                if narrow_directory() { mobile_directory_open.set(false); }
-                else { directory_collapsed.set(true); browser_interactions::focus_directory_control("open-directory"); }
-            }
+        directory::DirectoryRail { model: facade.directory_model(), grouping_mode: facade.grouping_mode(), modal: drawer,
+            on_close: move |_| layout.write().set_open(false)
         }
     };
 
@@ -124,14 +123,17 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
             "data-selection-mode": facade.selection_mode(),
             "data-source-open": source_filter_open(),
             "data-filter-open": source_filter_open(),
-            "data-directory-collapsed": directory_collapsed(),
-            "data-mobile-directory-open": mobile_directory_open(),
+            "data-directory-collapsed": placement.collapsed(),
+            "data-mobile-directory-open": drawer,
+            "data-directory-open": placement.directory_open() && has_directory,
+            "data-directory-placement": placement.placement(),
+            "data-navigation": if placement.joined { "joined" } else { "separate" },
             directory::DirectoryBridge {
                 model: facade.directory_model(),
                 context_key: facade.position_key(),
                 session: facade.session(),
             }
-            AppNav {}
+            if !joined { AppNav { inline_search: placement.inline_search } }
             if feed_id.is_none() { pull_refresh::PullRefresh {} }
             div { "data-layout": "entries-layout",
                 div { "data-layout": "entries-main",
@@ -250,11 +252,16 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                         }
                     }
                 }
-                if !facade.group_nav_items().is_empty() {
-                    if mobile_directory_open() {
+                if has_directory {
+                    if drawer {
                         crate::components::dialog::Dialog {
                             id: "directory-dialog", label: "文章目录", presentation: "drawer", opener: "directory-trigger",
-                            on_close: move |_| mobile_directory_open.set(false),
+                            on_close: move |_| layout.write().set_open(false),
+                            if joined {
+                                div { "data-layout": "workspace-navigation",
+                                    AppNav { inline_search: placement.inline_search }
+                                }
+                            }
                             {rail}
                         }
                     } else { {rail} }
