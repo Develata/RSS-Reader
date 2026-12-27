@@ -94,9 +94,9 @@ test('page layout observes the cascade, live preview and rollback once, then dis
     const theme = document.createElement('style');
     theme.id = 'user-custom-css';
     document.body.prepend(theme);
-    theme.textContent = '[data-page]{--rssr-search:inline;--rssr-filters:popover;--rssr-directory:rail;--rssr-navigation:joined}';
+    theme.textContent = '[data-page]{--rssr-search:inline;--rssr-filters:popover;--rssr-quick-filters:unread-starred;--rssr-directory:rail;--rssr-navigation:joined}';
     await frames();
-    theme.textContent = '[data-page]{--rssr-directory: off;--rssr-filters:unknown}';
+    theme.textContent = '[data-page]{--rssr-directory: off;--rssr-filters:unknown;--rssr-quick-filters:unread-starred}';
     await frames();
     theme.textContent = '[data-page]{--rssr-directory: rail;--rssr-filters:inline}';
     await frames();
@@ -109,9 +109,10 @@ test('page layout observes the cascade, live preview and rollback once, then dis
     await frames();
     return seen;
   }, source);
-  const original = ['drawer', 'split', false, false];
+  const original = ['drawer', {mode: 'split', quick: false}, false, false];
   assert.deepEqual(observed, [
-    original, ['rail', 'popover', true, true], original, ['rail', 'inline', false, false], original,
+    original, ['rail', {mode: 'popover', quick: true}, true, true], original,
+    ['rail', {mode: 'inline', quick: false}, false, false], original,
   ]);
 });
 

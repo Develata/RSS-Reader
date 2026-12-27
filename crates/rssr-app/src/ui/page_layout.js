@@ -15,12 +15,13 @@ const publish = () => {
     const placement = list || page.dataset.page === 'reader'
         ? (directory === 'rail' || directory === 'drawer' ? directory
             : list ? (value('default-directory') === 'drawer' ? 'drawer' : 'rail') : 'off') : 'off';
-    const next = [placement === 'drawer' || placement === 'rail' ? placement : 'off',
-        list && ['inline', 'drawer', 'popover'].includes(filters) ? filters : 'split',
-        value('navigation') === 'joined', value('search') === 'inline'];
+    const mode = list && ['inline', 'drawer', 'popover'].includes(filters) ? filters : 'split';
+    const quick = mode !== 'split' && value('quick-filters') === 'unread-starred';
+    const joined = value('navigation') === 'joined', inline = value('search') === 'inline';
+    const next = [placement, mode, quick, joined, inline];
     if (!last || next.some((field, index) => field !== last[index])) {
         last = next;
-        dioxus.send(next);
+        dioxus.send([placement, {mode, quick}, joined, inline]);
     }
 };
 const schedule = () => { if (!frame) frame = requestAnimationFrame(publish); };

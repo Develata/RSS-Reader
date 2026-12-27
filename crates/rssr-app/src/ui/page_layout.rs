@@ -6,7 +6,7 @@ pub(crate) use rssr_presentation::navigation::panels::DirectoryPlacement;
 
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub(crate) enum Filters {
+enum FilterMode {
     #[default]
     Split,
     Inline,
@@ -14,12 +14,26 @@ pub(crate) enum Filters {
     Drawer,
 }
 
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq, serde::Deserialize)]
+pub(crate) struct Filters {
+    mode: FilterMode,
+    pub quick: bool,
+}
+
 impl Filters {
+    pub fn as_inline(self) -> Self {
+        Self { mode: FilterMode::Inline, ..self }
+    }
+
+    pub fn is_inline(self) -> bool {
+        self.mode == FilterMode::Inline
+    }
+
     pub fn presentation(self) -> &'static str {
-        match self {
-            Self::Split | Self::Popover => "popover",
-            Self::Inline => "inline",
-            Self::Drawer => "drawer",
+        match self.mode {
+            FilterMode::Split | FilterMode::Popover => "popover",
+            FilterMode::Inline => "inline",
+            FilterMode::Drawer => "drawer",
         }
     }
 
@@ -30,7 +44,7 @@ impl Filters {
     }
 
     pub fn unified(self) -> bool {
-        self != Self::Split
+        self.mode != FilterMode::Split
     }
 }
 

@@ -91,7 +91,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
     // The only way a directory can open above an active filter is when the
     // latter is inline. Defer a new modal placement until the drawer closes.
     let filter_layout = if drawer && source_filter_open() {
-        crate::ui::page_layout::Filters::Inline
+        placement.filters.as_inline()
     } else {
         placement.filters
     };

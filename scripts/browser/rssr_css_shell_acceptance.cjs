@@ -31,7 +31,7 @@ const tokens = require('./css_shell/tokens.cjs');
       if (message.type() === 'error') report.errors.push(message.text());
     });
     for (const run of [
-      list.parts, list.panels, filters, reader.readerOptIn, reader.readerScope, reader.coldRoutes,
+      list.parts, list.panels, filters, filters.quick, reader.readerOptIn, reader.readerScope, reader.coldRoutes,
       reader.lateDirectory, reader.virtualReader, reader.readerWrites, reader.directoryFailure, tokens,
     ]) {
       const result = { name: run.name, pass: false };

@@ -27,16 +27,35 @@ pub fn EntryFilters(
     on_toggle_starred_filter: EventHandler<StarredFilter>,
     on_change_selected_feed_urls: EventHandler<Vec<String>>,
 ) -> Element {
+    // Move each button into exactly one group. Both locations use the same
+    // read/starred state and callbacks, independent of the source draft.
+    let unread = rsx! {
+        FilterButton { icon: "circle", label: "仅未读", action: "filter-unread", active: read_filter == ReadFilter::UnreadOnly,
+            onclick: move |_| on_toggle_read_filter.call(ReadFilter::UnreadOnly) }
+    };
+    let starred = rsx! {
+        FilterButton { icon: "star", filled: true, label: "仅收藏", action: "filter-starred", active: starred_filter == StarredFilter::StarredOnly,
+            onclick: move |_| on_toggle_starred_filter.call(StarredFilter::StarredOnly) }
+    };
+    let (unread, starred, quick) = if filters.quick {
+        let quick = rsx! {
+            div { class: "entry-status-filters", "data-layout": "entry-quick-filters", role: "group", aria_label: "快捷筛选",
+                {unread}
+                {starred}
+            }
+        };
+        (rsx! {}, rsx! {}, quick)
+    } else {
+        (unread, starred, rsx! {})
+    };
     let status = rsx! {
         div { class: "entry-status-filters", "data-layout": "entry-status-filters", role: "group", aria_label: "文章状态筛选",
             FilterButton { icon: "check", label: "仅已读", action: "filter-read", active: read_filter == ReadFilter::ReadOnly,
                 onclick: move |_| on_toggle_read_filter.call(ReadFilter::ReadOnly) }
-            FilterButton { icon: "circle", label: "仅未读", action: "filter-unread", active: read_filter == ReadFilter::UnreadOnly,
-                onclick: move |_| on_toggle_read_filter.call(ReadFilter::UnreadOnly) }
+            {unread}
             FilterButton { icon: "star", label: "仅未收藏", action: "filter-unstarred", active: starred_filter == StarredFilter::UnstarredOnly,
                 onclick: move |_| on_toggle_starred_filter.call(StarredFilter::UnstarredOnly) }
-            FilterButton { icon: "star", filled: true, label: "仅收藏", action: "filter-starred", active: starred_filter == StarredFilter::StarredOnly,
-                onclick: move |_| on_toggle_starred_filter.call(StarredFilter::StarredOnly) }
+            {starred}
         }
     };
     let (status, panel_status) = filters.place(status);
@@ -48,6 +67,7 @@ pub fn EntryFilters(
                 status: panel_status,
             }
             {status}
+            {quick}
         }
     }
 }
@@ -121,7 +141,7 @@ fn SourceChooser(
     );
     rsx! {
         if unified || has_sources {
-            button { id: "source-filter-trigger", r#type: "button", class: "source-filter-trigger", aria_haspopup: if filters == Filters::Inline { "false" } else { "dialog" }, aria_expanded: open(),
+            button { id: "source-filter-trigger", r#type: "button", class: "source-filter-trigger", aria_haspopup: if filters.is_inline() { "false" } else { "dialog" }, aria_expanded: open(),
                 aria_label: if unified { title.to_owned() } else { labels::source_filter_name(&caption) },
                 title, "data-active": !selected_feed_urls.is_empty(),
                 "data-action": if unified { "toggle-entry-filters" } else { "open-source-filter" },

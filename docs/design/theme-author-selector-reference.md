@@ -12,7 +12,7 @@
 - 让页面重构不轻易打碎主题
 - 给手写主题和 AI 生成主题提供同一份约束
 
-> 顶栏交互更新：`app-nav-shell[data-state]` 使用 `normal` / `search` / `collapsed`。展开时可用 R；收起时仅保留 `data-action="toggle-nav"` / `data-slot="app-nav-toggle"` 窄箭头，触控范围至少 44×44px。R 的 `activate-home` 包含显式用户刷新，不能替换为 `data-nav="entries"`。旧 show/hide-top-nav、brand-name、reader-toolbar 已退役。来源改为 `open-source-filter` 打开的勾选弹层，完整名称在弹层中换行；旧 source-chip 和来源未读槽位已退役。`entry-pagination` 是页面 panel 的同级固定控件，主题应保留底部内容空间。完整行为见 [命令参考](./frontend-command-reference.md#home搜索与阅读交互)。
+> 顶栏交互更新：`app-nav-shell[data-state]` 使用 `normal` / `search` / `collapsed`。展开时可用 R；收起时仅保留 `data-action="toggle-nav"` / `data-slot="app-nav-toggle"` 窄箭头，触控范围至少 44×44px。R 的 `activate-home` 包含显式用户刷新，不能替换为 `data-nav="entries"`。旧 show/hide-top-nav、brand-name、reader-toolbar 已退役。来源改为 `open-source-filter` 打开的勾选弹层，完整名称在弹层中换行；旧横向来源 chip 已退役，弹层保留 `entry-filters-source-chip` 和 `entry-filters-source-unread-count`。`entry-pagination` 是页面 panel 的同级固定控件，主题应保留底部内容空间。完整行为见 [命令参考](./frontend-command-reference.md#home搜索与阅读交互)。
 
 窄导航中的搜索输入应可换到下一行；默认容器断点为 328px，包含收起按钮的 48px 预留；搜索换行后使用首行箭头下方的完整行宽。主题覆盖导航宽度时应一起保留输入宽度和箭头触控空间，无新增选择器接口。
 
@@ -31,6 +31,20 @@ Reader 的操作成功信息保留在 `sr-only` live region 中，由按钮状�
 文章列表目录的行为约束见[目录跟随设计](./entries-directory-follow.md)。目录内所有组按钮（含活动组）均可展开/收起，`data-active` 仅表示主列表当前位置，不能据此用 CSS 禁止点击或强制展开。`data-open` / `aria-expanded` 由 Rust 的当前交互状态决定；保留的 `data-open-base` 与实际展开值一致，不再表示旧的“活动覆盖前偏好”。`data-directory-epoch` / `data-directory-revision` 是内部提交同步标记，不是主题 API。
 
 导航的箭头固定在导航容器右上侧，不依赖链接数量。收起时内容由 Rust 移除，主题不得保留不可见的导航占位；自定义侧栏布局需自行适配收起后的列宽。导航无尺寸过渡动画，避免收起时逐帧重排正文。
+
+## 选择布局
+
+在常驻的 `[data-page]` 上设置下列自定义属性，值用小写。可按视口或外层容器变化，避免用正在开合的面板尺寸决定自身形态。应用读取层叠后的值，仅接受表中列举的组合。未知值使用内置选择。样式层不增加请求权限。
+
+| 属性 | 取值及作用 |
+| --- | --- |
+| `--rssr-directory` | 列表默认宽于 1000px 用 `rail`，其余用 `drawer`。阅读默认 `off`，只有指定 `rail` 或实际打开 `drawer` 才取目录。列表不能用 `off` 禁止目录 |
+| `--rssr-navigation` | 默认 `separate`。`joined` 在打开的目录抽屉内合排唯一的导航和目录，宽屏用 CSS 将二者对齐 |
+| `--rssr-search` | 默认 `toggle`。`inline` 同时保留标题搜索和导航链接，`data-search-open` 表示会话，`data-search-placement` 表示呈现方式 |
+| `--rssr-filters` | 默认 `split` 保留来源弹窗、工具栏状态和列表选项。`inline`、`popover`、`drawer` 合为一个面板。内联可以移出焦点，后两种为模态 |
+| `--rssr-quick-filters` | 统一面板默认 `none`。`unread-starred` 将未读和收藏留在工具栏 `[data-layout=entry-quick-filters]`。面板 `[data-layout=entry-status-filters]` 中不重复 |
+
+不要用 `display:none` 关闭打开的模态层。布局切换不提交草稿。读屏与 Tab 按 DOM 顺序，CSS 不能替换控件、重写名称或改变操作顺序。保留可见焦点、命中宽高和输入法所需的空间。
 
 ## 使用原则
 
@@ -372,7 +386,7 @@ Reader 的操作成功信息保留在 `sr-only` live region 中，由按钮状�
 - `data-slot="feed-card-title"`
 - `data-slot="feed-card-meta"`
 - `data-slot="entry-card-title"`
-- `data-slot="entry-filters-source-unread-count"`（2026-10-24 退役，统计移至订阅页）
+- `data-slot="entry-filters-source-unread-count"`（来源勾选项的未读说明）
 - `data-slot="entry-card-meta"`
 - `data-slot="page-intro"`
 - `data-slot="reader-title"`
@@ -701,7 +715,7 @@ Web 使用 `_blank` 与 `rel="noopener noreferrer"`，不触发阅读状态重�
 - `select-entry`、`select-current-page`、`mark-selected-read`、`archive-selected` 是当前多选动作接口；已读／收藏状态按钮原 `mark-read` / `toggle-starred` 保留。旧 `entry-bulk-read` 和 preview/confirm/cancel-mark-filtered-read 已退役。
 - 来源／时间使用 `.entry-group-toggle`、`group-by-source` / `group-by-time`、`aria-pressed`，替代 `data-field=entry-grouping-mode` 的 select。
 - `entry-pagination` 保持页面同级、底部居中，两箭头靠近。主题必须保留 safe-area 与内容末尾空间，不能把箭头拉到面板两端。
-- `stats-grid` 卡片 `data-stat` 为 `feeds` / `entries` / `unread` / `archived`。来源统计不再出现在文章筛选弹层。
+- `stats-grid` 卡片 `data-stat` 为 `feeds` / `entries` / `unread` / `archived`。文章的来源筛选面板仍为各来源显示未读数。
 
 下方历史选择器清单如包含已退役项，以本节及命令参考中的迁移说明为准；保留其它现有布局／槽位供主题继续使用。
 

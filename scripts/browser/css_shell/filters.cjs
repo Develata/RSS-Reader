@@ -107,3 +107,51 @@ module.exports = async function filters(page) {
     page.off('request', record);
   }
 };
+
+module.exports.quick = async function quickFilters(page) {
+  await seed(page, ({ core, entry_flags }) => {
+    core.settings.custom_css = '[data-page=entries]{--rssr-filters:popover;--rssr-quick-filters:unread-starred}';
+    for (const row of entry_flags.entries) {
+      if (row.id === 72 || row.id === 71) {
+        row.is_starred = true;
+        row.starred_at = '2026-09-03 10:00:00.0 +00:00:00';
+      }
+      if (row.id === 71) {
+        row.is_read = true;
+        row.read_at = '2026-09-03 10:00:00.0 +00:00:00';
+      }
+    }
+  });
+  const quick = page.locator('[data-layout=entry-quick-filters]');
+  const trigger = page.locator(action('toggle-entry-filters'));
+  const count = page.locator('[data-slot=entry-visible-count] [data-part=value]');
+  const panel = page.locator('[data-dialog=source-filter]');
+  const statuses = ['unread', 'starred', 'read', 'unstarred'];
+  const button = name => page.locator(action('filter-' + name));
+  await expect(trigger).toBeVisible();
+  await expect(quick.locator('button')).toHaveCount(2);
+  await button('unread').tap();
+  await expect(count).toHaveText('71');
+  await button('starred').tap();
+  await expect(count).toHaveText('1');
+  await trigger.tap();
+  await expect(panel.locator('[data-layout=entry-filter-panel]')).toBeVisible();
+  for (const [i, name] of statuses.entries()) {
+    await expect(button(name)).toHaveCount(1);
+    await expect(panel.locator(action('filter-' + name))).toHaveCount(Number(i >= 2));
+  }
+  await panel.locator(action('toggle-all-sources')).uncheck();
+  await button('read').click();
+  await expect(count).toHaveText('1');
+  await expect(page.locator('[data-layout=entry-card]')).toHaveAttribute('data-position-entry', '71');
+  await button('unstarred').click();
+  await expect(count).toHaveText('0');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  for (const name of statuses.slice(0, 2)) await expect(button(name)).toHaveAttribute('aria-pressed', 'false');
+  await trigger.click();
+  await expect(panel.locator(action('toggle-all-sources'))).toBeChecked();
+  for (const name of statuses.slice(2)) await expect(button(name)).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  return { quick: statuses.slice(0, 2), panel: statuses.slice(2), counts: [71, 1, 1, 0] };
+};

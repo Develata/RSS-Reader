@@ -12,6 +12,13 @@
 
 ---
 
+## 主题布局与原有动作
+
+- `toggle-entry-selection` 只控制本页显式选择模式。进入时可选零篇，退出时清空勾选，批量操作进行中不允许退出。默认勾选入口、点按区域、同页与跨页语义不变。
+- 默认由 `open-source-filter` 打开来源弹层，`toggle-entry-options` 展开原生选项。主题选用统一面板时入口为 `toggle-entry-filters`。`filter-read` / `filter-unread` 和 `filter-starred` / `filter-unstarred` 各自切换，`toggle-archived` 即时生效。常驻的未读与收藏按钮和面板内的互斥项作用于同一个筛选。`toggle-source` 与 `toggle-all-sources` 只改草稿，`apply-source-filter` 应用，`cancel-source-filter`、`close-source-filter`、Escape 或系统返回放弃来源草稿。窗口变化不算一次用户选择。
+- 列表目录的 `data-nav=locate-entry` 在原列表定位。阅读页按主题打开目录后，`data-nav=reader` 直接在当前来源范围切篇。进入时以实际生成所点卡片的列表快照为准，直达按路由和基础筛选重建并注明范围。关闭目录、切换列表或换库后不接收旧结果。详见[阅读目录边界](css-complete-shell.md)。
+- 搜索会话和输入框是否常驻分开。焦点进入常驻输入框才开始输入，关闭搜索回到入口。组词中的 Escape 不关闭。搜索位于目录抽屉时先结束搜索，再关闭抽屉。读屏、焦点、系统返回与输入的责任仍在宿主。
+
 ## 命令边界
 
 原生界面之前的交互控制器、当前宿主适配职责及验证入口见[原生界面前置模块边界](./native-ui-preparation.md)。目录重置/回复和阅读快捷键规则已独立为普通 Rust 模块；没有新增业务命令或改变本文件的用户操作语义。
