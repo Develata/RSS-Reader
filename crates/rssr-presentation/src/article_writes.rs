@@ -1,5 +1,8 @@
 //! Per-list admission and ordered completion of article writes.
-use rssr_domain::{EntryBatchAction, EntryBatchRequest};
+use rssr_domain::{
+    EntriesWorkspaceState, EntryBatchAction, EntryBatchRequest, EntrySummary, ReadFilter,
+    StarredFilter,
+};
 use std::{collections::BTreeSet, sync::Arc};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -140,4 +143,53 @@ pub fn selection_applied_message(action: EntryBatchAction, count: u64) -> String
         EntryBatchAction::Archive => "归档",
     };
     format!("已{verb} {count} 篇所选文章。")
+}
+
+pub fn matches_current_filters(
+    read_filter: ReadFilter,
+    starred_filter: StarredFilter,
+    entry: &EntrySummary,
+) -> bool {
+    let matches_read = match read_filter {
+        ReadFilter::All => true,
+        ReadFilter::UnreadOnly => !entry.is_read,
+        ReadFilter::ReadOnly => entry.is_read,
+    };
+    let matches_starred = match starred_filter {
+        StarredFilter::All => true,
+        StarredFilter::StarredOnly => entry.is_starred,
+        StarredFilter::UnstarredOnly => !entry.is_starred,
+    };
+
+    matches_read && matches_starred
+}
+
+/// Patch the first matching ID and reconcile all rows against the current
+/// filters in the same pass. Return membership *before* filtering. Other
+/// snapshots continue to share every unmodified row.
+pub fn apply_flag_patch(
+    rows: &mut Arc<Vec<Arc<EntrySummary>>>,
+    workspace: &EntriesWorkspaceState,
+    entry_id: i64,
+    read: Option<bool>,
+    starred: Option<bool>,
+) -> bool {
+    let mut listed = false;
+    Arc::make_mut(rows).retain_mut(|entry| {
+        if !listed && entry.id == entry_id {
+            listed = true;
+            if let Some(value) = read
+                && value != entry.is_read
+            {
+                Arc::make_mut(entry).is_read = value;
+            }
+            if let Some(value) = starred
+                && value != entry.is_starred
+            {
+                Arc::make_mut(entry).is_starred = value;
+            }
+        }
+        matches_current_filters(workspace.read_filter, workspace.starred_filter, entry)
+    });
+    listed
 }

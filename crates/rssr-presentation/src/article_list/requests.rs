@@ -5,6 +5,86 @@ pub struct QueryRevisions {
     pub reload: u64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum PreferencesLoadState {
+    #[default]
+    Pending,
+    Loaded,
+    // Failed preferences may fall back for reading, but must never be saved over
+    // the persisted values that could not be read. The failure's message and tone stay with
+    // it (review C4B-A-R5-01).
+    Unavailable {
+        message: String,
+        tone: &'static str,
+    },
+}
+
+impl PreferencesLoadState {
+    pub fn can_load_entries(&self) -> bool {
+        !matches!(self, Self::Pending)
+    }
+
+    /// A recovered load can retire its own fallback message, but it must
+    /// not erase other status messages on an ordinary refresh.
+    pub fn confirm(&mut self, count: usize) -> Option<(String, &'static str)> {
+        let recovered = matches!(self, Self::Unavailable { .. });
+        *self = Self::Loaded;
+        recovered.then(|| super::labels::loaded_status(count, None))
+    }
+
+    /// A normal list response does not acknowledge a write. A bulk
+    /// confirmation has priority over the ordinary count and is used once.
+    pub fn list_status(
+        &self,
+        count: usize,
+        keep_status: bool,
+        bulk: &mut Option<String>,
+    ) -> Option<(String, &'static str)> {
+        if keep_status {
+            return None;
+        }
+        if let Some(text) = bulk.take() {
+            return Some((text, "success"));
+        }
+        let fallback = match self {
+            Self::Unavailable { message, tone } => Some((message.as_str(), *tone)),
+            Self::Pending | Self::Loaded => None,
+        };
+        Some(super::labels::loaded_status(count, fallback))
+    }
+
+    pub fn is_loaded(&self) -> bool {
+        matches!(self, Self::Loaded)
+    }
+}
+
+/// A patch to a missing row may put it back into the result. A running
+/// query may have seen the old flags. Only the latter also needs cancelling.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum ReadAfterWrite {
+    #[default]
+    Keep,
+    Requery,
+    ReplaceQuery,
+    RereadPreferences,
+}
+
+impl ReadAfterWrite {
+    pub fn flags(query_pending: bool, listed: bool) -> Self {
+        match (query_pending, listed) {
+            (true, _) => Self::ReplaceQuery,
+            (false, false) => Self::Requery,
+            (false, true) => Self::Keep,
+        }
+    }
+
+    /// An unknown save also supersedes an older read. Only confirmed
+    /// changes to source addresses require a new URL-to-ID mapping.
+    pub fn preferences(bootstrap_pending: bool, sources_changed: bool) -> Self {
+        if bootstrap_pending || sources_changed { Self::RereadPreferences } else { Self::Keep }
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct ListRequests {
     bootstrap_generation: u64,

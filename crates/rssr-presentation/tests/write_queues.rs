@@ -157,3 +157,64 @@ fn only_the_origin_receives_page_results_and_detached_rereads_follow_write_kind(
         assert_eq!(write.destination(false), Application { feedback, reread });
     }
 }
+
+#[test]
+fn a_flag_receipt_preserves_other_rows_and_can_invalidate_membership() {
+    use rssr_domain::EntrySummary;
+    use rssr_presentation::{article_list::ReadAfterWrite, article_writes::apply_flag_patch};
+    use std::sync::Arc;
+
+    let entry = |id| {
+        Arc::new(EntrySummary {
+            id,
+            feed_id: 1,
+            title: id.to_string(),
+            feed_title: "same".into(),
+            published_at: None,
+            is_read: false,
+            is_starred: false,
+        })
+    };
+    let original = Arc::new(vec![entry(1), entry(2), entry(3)]);
+    let mut rows = original.clone();
+    let mut workspace = EntriesWorkspaceState::default();
+    assert!(apply_flag_patch(&mut rows, &workspace, 2, None, Some(true)));
+    assert!(rows[1].is_starred && !original[1].is_starred);
+    for index in [0, 2] {
+        assert!(Arc::ptr_eq(&rows[index], &original[index]));
+    }
+    workspace.read_filter = ReadFilter::UnreadOnly;
+    assert!(apply_flag_patch(&mut rows, &workspace, 2, Some(true), None));
+    assert_eq!(rows.iter().map(|row| row.id).collect::<Vec<_>>(), [1, 3]);
+    assert!(!apply_flag_patch(&mut rows, &workspace, 2, Some(false), None));
+    assert_eq!(ReadAfterWrite::flags(false, false), ReadAfterWrite::Requery);
+    assert_eq!(ReadAfterWrite::flags(false, true), ReadAfterWrite::Keep);
+    for listed in [false, true] {
+        assert_eq!(ReadAfterWrite::flags(true, listed), ReadAfterWrite::ReplaceQuery);
+    }
+    for (pending, changed) in [(false, true), (true, true), (true, false)] {
+        assert_eq!(
+            ReadAfterWrite::preferences(pending, changed),
+            ReadAfterWrite::RereadPreferences
+        );
+    }
+    assert_eq!(ReadAfterWrite::preferences(false, false), ReadAfterWrite::Keep);
+}
+
+#[test]
+fn fallback_is_read_only_and_does_not_overwrite_or_consume_a_later_write() {
+    use rssr_presentation::article_list::PreferencesLoadState;
+    let mut load = PreferencesLoadState::Pending;
+    assert!(!load.can_load_entries());
+    load = PreferencesLoadState::Unavailable { message: "offline".into(), tone: "error" };
+    assert!(load.can_load_entries() && !load.is_loaded());
+    let mut bulk = Some("applied".into());
+    assert_eq!(load.list_status(4, true, &mut bulk), None);
+    assert_eq!(load.list_status(4, false, &mut bulk), Some(("applied".into(), "success")));
+    let warning = load.list_status(4, false, &mut bulk).unwrap();
+    assert!(warning.0.starts_with("offline"));
+    assert_eq!(warning.1, "error");
+    assert_eq!(load.confirm(4), Some(("共 4 篇文章。".into(), "info")));
+    assert!(load.is_loaded());
+    assert!(load.confirm(4).is_none());
+}

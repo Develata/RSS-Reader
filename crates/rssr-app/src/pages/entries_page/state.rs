@@ -9,29 +9,7 @@ use rssr_presentation::{
 };
 use std::{ops::Range, sync::Arc};
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub(crate) enum PreferencesLoadState {
-    #[default]
-    Pending,
-    Loaded,
-    // Failed preferences may fall back for reading, but must never be saved over
-    // the persisted values that could not be read. The failure's message and tone stay with
-    // it (review C4B-A-R5-01).
-    Unavailable {
-        message: String,
-        tone: &'static str,
-    },
-}
-
-impl PreferencesLoadState {
-    pub(crate) fn can_load_entries(&self) -> bool {
-        !matches!(self, Self::Pending)
-    }
-
-    pub(crate) fn is_loaded(&self) -> bool {
-        matches!(self, Self::Loaded)
-    }
-}
+pub(crate) use rssr_presentation::article_list::PreferencesLoadState;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct EntriesPageState {
