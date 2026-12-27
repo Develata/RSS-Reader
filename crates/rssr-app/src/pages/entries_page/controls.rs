@@ -10,7 +10,8 @@ use rssr_presentation::article_list::labels;
 pub(super) fn render_entry_controls(
     facade: &EntriesPageFacade,
     filter_summary: Option<&str>,
-    source_filter_open: Signal<bool>,
+    mut source_filter_open: Signal<bool>,
+    filters: crate::ui::page_layout::Filters,
     directory_open: bool,
     on_open_directory: EventHandler,
 ) -> Element {
@@ -22,6 +23,17 @@ pub(super) fn render_entry_controls(
     let time_mode = facade.clone();
     let archive = facade.clone();
     let clear = facade.clone();
+    let unified = filters.unified();
+    let options = rsx! {
+        div { class: "entries-view-options-body", "data-layout": "entry-view-options-body",
+            label { input { r#type: "checkbox", "data-action": "toggle-archived", checked: facade.show_archived(), onchange: move |event| archive.set_show_archived(event.checked()) } span { "data-part": "label", "显示已归档文章" } }
+            button { class: "button", "data-variant": "secondary", "data-action": "clear-entry-filters", onclick: move |_| {
+                clear.clear_filters();
+                if unified { source_filter_open.set(false); }
+            }, Icon { name: "close", alternative: true } span { "data-part": "text", "清除筛选" } }
+        }
+    };
+    let (options, panel_options) = filters.place(options);
     let count_label =
         labels::CountLabel::list(facade.selected_count(), facade.visible_entries_len());
     rsx! {
@@ -48,7 +60,8 @@ pub(super) fn render_entry_controls(
                 }
             }
             EntryFilters {
-                source_filter_open,
+                source_filter_open, filters,
+                options: panel_options,
                 read_filter: facade.read_filter(), starred_filter: facade.starred_filter(),
                 available_sources: facade.source_filter_options().to_vec(), selected_feed_urls: facade.selected_feed_urls().to_vec(),
                 on_toggle_read_filter: move |option| read.toggle_read_filter(option),
@@ -61,16 +74,15 @@ pub(super) fn render_entry_controls(
             }
             div { class: "entries-toolbar-actions", "data-layout": "entries-toolbar-actions",
                 { super::bulk::render_bulk_controls(facade) }
-                details { class: "entries-view-options", "data-layout": "entry-view-options",
+                if !unified {
+                  details { class: "entries-view-options", "data-layout": "entry-view-options",
                     onmounted: move |_| super::browser_interactions::bind_view_options(),
                     summary { class: "workspace-icon-button", "data-action": "toggle-entry-options", title: "列表选项", aria_label: "列表选项",
                         Icon { name: "more" }
                         span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "列表选项" }
                     }
-                    div { class: "entries-view-options-body", "data-layout": "entry-view-options-body",
-                        label { input { r#type: "checkbox", "data-action": "toggle-archived", checked: facade.show_archived(), onchange: move |event| archive.set_show_archived(event.checked()) } span { "data-part": "label", "显示已归档文章" } }
-                        button { class: "button", "data-variant": "secondary", "data-action": "clear-entry-filters", onclick: move |_| clear.clear_filters(), Icon { name: "close", alternative: true } span { "data-part": "text", "清除筛选" } }
-                    }
+                    {options}
+                  }
                 }
                 button { id: "directory-trigger", class: "directory-open-button workspace-icon-button", "data-action": "open-directory", title: "打开目录", aria_label: "打开目录", aria_controls: "reading-directory", aria_expanded: directory_open, disabled: facade.group_nav_items().is_empty(),
                     onclick: move |_| on_open_directory.call(()), Icon { name: "directory" }

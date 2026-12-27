@@ -199,6 +199,18 @@
 .workspace-dialog-body { padding: 16px; }
 .workspace-dialog[data-anchored="true"] .workspace-dialog-body { display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100dvh - 26px); }
 .workspace-dialog[data-anchored="true"] .workspace-dialog-body > :not(.source-choices) { flex-shrink: 0; }
+/* Only an opted-in combined panel can move these controls out of details. */
+[data-layout="entry-filter-panel"] .entries-view-options-body {
+  position: static; width: auto; grid-template-columns: 1fr auto; align-items: center;
+  padding: 0; margin-block: 8px; border: 0; box-shadow: none; background: transparent;
+}
+[data-layout="entry-filter-panel"] .entry-status-filters { flex-wrap: wrap; }
+#source-filter-dialog[data-presentation="inline"] {
+  position: static; flex-basis: 100%; max-width: 100%; margin: 0; box-shadow: none;
+}
+#source-filter-dialog[data-presentation="drawer"] {
+  margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; border-radius: 0;
+}
 .workspace-dialog-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 .workspace-dialog-heading h2 { margin: 0; font-size: 1.15rem; }
 .workspace-dialog .text-input { width: 100%; box-sizing: border-box; }

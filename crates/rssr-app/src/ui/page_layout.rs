@@ -14,6 +14,26 @@ pub(crate) enum Filters {
     Drawer,
 }
 
+impl Filters {
+    pub fn presentation(self) -> &'static str {
+        match self {
+            Self::Split | Self::Popover => "popover",
+            Self::Inline => "inline",
+            Self::Drawer => "drawer",
+        }
+    }
+
+    /// Mount at exactly one location. Do not clone controls or keep an
+    /// inactive copy inside closed details.
+    pub fn place(self, controls: Element) -> (Element, Element) {
+        if self.unified() { (rsx! {}, controls) } else { (controls, rsx! {}) }
+    }
+
+    pub fn unified(self) -> bool {
+        self != Self::Split
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct PageLayout {
     pub directory: DirectoryPlacement,

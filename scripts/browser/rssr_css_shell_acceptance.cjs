@@ -7,6 +7,7 @@ const path = require('node:path');
 const { chromium } = require('playwright/test');
 const fixture = require('./directory_fixture.cjs');
 const list = require('./css_shell/list.cjs');
+const filters = require('./css_shell/filters.cjs');
 
 (async () => {
   const repo = path.resolve(__dirname, '../..');
@@ -27,7 +28,7 @@ const list = require('./css_shell/list.cjs');
     page.on('console', message => {
       if (message.type() === 'error') report.errors.push(message.text());
     });
-    for (const run of [list.parts, list.panels]) {
+    for (const run of [list.parts, list.panels, filters]) {
       const result = { name: run.name, pass: false };
       report.results.push(result);
       try {

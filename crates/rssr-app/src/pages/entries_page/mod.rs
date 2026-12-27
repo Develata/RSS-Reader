@@ -84,10 +84,18 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
     });
     let joined = drawer && placement.joined;
     let source_filter_open = use_signal(|| false);
+    // The only way a directory can open above an active filter is when the
+    // latter is inline. Defer a new modal placement until the drawer closes.
+    let filter_layout = if drawer && source_filter_open() {
+        crate::ui::page_layout::Filters::Inline
+    } else {
+        placement.filters
+    };
     let exit_hint = use_mobile_back_navigation(move || {
         let mut source = source_filter_open;
         let mut panel = layout;
-        let top = ListOverlay::top(*source.peek(), panel.peek().drawer_open());
+        let drawer = panel.peek().drawer_open();
+        let top = ListOverlay::top(*source.peek() && !drawer, drawer);
         match top {
             Some(ListOverlay::SourceFilter) => source.set(false),
             Some(ListOverlay::Directory) => {
@@ -102,6 +110,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
         &facade,
         filters.summary.as_deref(),
         source_filter_open,
+        filter_layout,
         placement.directory_open(),
         EventHandler::new(move |_| layout.write().set_open(true)),
     );
@@ -121,7 +130,8 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
             "data-position-ready": if facade.positions_ready() { "true" } else { "false" },
             "data-has-selection": facade.selected_count() > 0,
             "data-selection-mode": facade.selection_mode(),
-            "data-source-open": source_filter_open(),
+            "data-source-open": source_filter_open() && !facade.source_filter_options().is_empty(),
+            "data-filter-placement": if filter_layout.unified() { filter_layout.presentation() } else { "split" },
             "data-filter-open": source_filter_open(),
             "data-directory-collapsed": placement.collapsed(),
             "data-mobile-directory-open": drawer,

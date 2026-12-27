@@ -34,6 +34,9 @@ pub(super) fn bind_view_options() {
         menu.addEventListener('keydown', escape);
         const observer = new MutationObserver(() => {
             if (menu.isConnected) return;
+            if (page.isConnected && !page.querySelector('.entries-view-options')) {
+                page.dataset.optionsOpen = 'false';
+            }
             document.removeEventListener('pointerdown', outside, true);
             document.removeEventListener('focusin', outside, true);
             observer.disconnect();
