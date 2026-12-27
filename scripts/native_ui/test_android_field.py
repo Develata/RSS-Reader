@@ -1,11 +1,12 @@
-"""Offline tests for the isolated phone APK builder and provisioning guards."""
+"""Offline tests for isolated Android packages and provisioning guards."""
 import unittest
 from copy import deepcopy
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from android_field_apks import BASE, ROLES, patch_gradle, verify_role
 from android_field_device import decide, installed, provision
 from android_installed_relaunch import verify_exit
+from prepare_android_emulator import prepare_emulator
 
 
 PACKAGE = BASE + ".tap1a0c"
@@ -124,6 +125,88 @@ class FieldPackages(unittest.TestCase):
 
             self.assertRaises(ValueError, provision, adb, "fixture", "tap.apk", INFO, OLD, False, {})
             self.assertEqual(len(calls), 1)
+
+
+class EmulatorReadiness(unittest.TestCase):
+    def setUp(self):
+        self.settings = {}
+        self.launcher = "com.android.launcher3"
+        self.focus = [self.launcher]
+        self.commands = []
+        self.prop = "1"
+        self.user = "0"
+        self.avd = "rssr-ci"
+
+    def adb(self, *args):
+        self.commands.append(args)
+        self.assertEqual(args[:2], ("-s", "emulator-5572"))
+        cmd = args[2:]
+        if cmd == ("emu", "avd", "name"):
+            return self.avd + "\nOK"
+        self.assertEqual(cmd[0], "shell")
+        if cmd[1:] == ("getprop", "ro.kernel.qemu"):
+            return self.prop
+        if cmd[1:] == ("am", "get-current-user"):
+            return self.user
+        if cmd[1] == "settings":
+            if cmd[2] == "put":
+                self.settings[cmd[4]] = cmd[5]
+                return ""
+            return self.settings[cmd[4]]
+        if cmd[1:3] == ("cmd", "role"):
+            return self.launcher
+        if cmd[1] == "dumpsys":
+            if len(self.focus) > 1:
+                # API 35: the setup activity can write this back after boot_completed.
+                self.settings["user_setup_complete"] = "0"
+                focused = self.focus.pop(0)
+            else:
+                focused = self.focus[0]
+            return f"mCurrentFocus=Window{{1234 u0 {focused}/.Home}}"
+        return ""
+
+    def prepare(self, serial="emulator-5572"):
+        with patch("prepare_android_emulator.time.sleep"):
+            prepare_emulator(self.adb, serial, "rssr-ci")
+
+    def test_home_must_own_focus_before_repair_and_readback(self):
+        self.focus = ["com.android.sdksetup", self.launcher]
+        self.prepare()
+        self.assertEqual(self.settings["user_setup_complete"], "1")
+        phases = [c[4] for c in self.commands if c[3:4] == ("settings",) and c[6] == "user_setup_complete"]
+        self.assertEqual(phases, ["put", "get", "get", "put", "get"])
+
+    def test_ready_launcher_needs_no_extra_writes(self):
+        self.prepare()
+        self.assertEqual(sum(c[-2:] == ("user_setup_complete", "1") for c in self.commands), 1)
+        self.assertFalse(any("KEYCODE_HOME" in c or "3" in c for c in self.commands))
+
+    def test_setup_window_and_repeated_reset_do_not_pass(self):
+        self.focus = ["com.android.sdksetup"]
+        self.assertRaisesRegex(TimeoutError, "home", self.prepare)
+        self.commands.clear()
+        self.focus = [self.launcher] * 100
+        self.assertRaisesRegex(TimeoutError, "user_setup_complete", self.prepare)
+        self.assertEqual(sum(c[-2:] == ("user_setup_complete", "1") for c in self.commands), 2)
+
+    def test_empty_home_is_not_a_launcher(self):
+        self.launcher = ""
+        self.focus = [""]
+        self.assertRaisesRegex(TimeoutError, "home", self.prepare)
+        self.assertEqual(sum(c[-2:] == ("user_setup_complete", "1") for c in self.commands), 1)
+
+    def test_never_configure_a_phone_or_another_avd(self):
+        self.assertRaises(ValueError, self.prepare, "test-phone")
+        self.assertFalse(self.commands)
+        self.prop = "0"
+        self.assertRaises(ValueError, self.prepare)
+        self.prop = "1"
+        self.avd = "another"
+        self.assertRaises(ValueError, self.prepare)
+        self.avd = "rssr-ci"
+        self.user = "10"
+        self.assertRaises(ValueError, self.prepare)
+        self.assertFalse(any("settings" in c for c in self.commands))
 
 
 class DelayedExit(unittest.TestCase):

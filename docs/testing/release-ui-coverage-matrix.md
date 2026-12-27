@@ -182,6 +182,12 @@ macOS 使用 `agent-desktop` 1.4.1。P03 检查弹层消失且目录入口取回
 
 已安装的真机空库隔离包可按[复用验证](android-installed-relaunch.md)再次冷启、确认退出和重开。此路径不初始化设备，结果与全新安装、模拟器矩阵及 H01–H06 分开。
 
+### 模拟器首次启动和系统 Home
+
+只在新建的隔离 AVD 上运行[启动脚本](../../scripts/native_ui/run_android_emulator.sh)。`sys.boot_completed=1`、启动动画结束后，系统仍可能在首次配置时把 `user_setup_complete` 改回 `0`。此时返回键提示可以出现，系统 Home 却不离开当前应用。两者要分开判断。
+
+安装前核对模拟器身份和用户，等待系统桌面实际取得焦点。检查 `device_provisioned` 和 `user_setup_complete` 均为 `1`。若首次配置覆盖了这两个值，只在该临时 AVD 内重设并再次读回。超时保留桌面、焦点和实读值，停止安装。真机流程不执行这一步。验收 B09–B11 仍需观测按系统 Home 后的前后台变化、任务号、返回提示与退出结果，不在用例中代按或重复发送。
+
 ### Android 冷启动的焦点与初始化重叠
 
 在空的专用模拟器中，使用与 Android 验收相同的 SDK、dx、Node 和 Playwright 环境。先将待验改动提交到本地，使用新的输出目录。下面的命令导出当前 HEAD，在副本中构建独立包 `io.github.develata.rssreader.startupoverlap`。原检出和正常 APK 均不注入等待。
