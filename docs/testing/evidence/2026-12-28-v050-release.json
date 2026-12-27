@@ -1,0 +1,668 @@
+{
+  "tag": "v0.5.0",
+  "commit": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+  "tree": "7c826145eba8311799b82157f91330a3a876f3db",
+  "refs": {
+    "refs/heads/main": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+    "refs/tags/v0.5.0": "e4f1a4d6d0b96c8a601a2ad4797cfdf7ec388ab7",
+    "refs/tags/v0.5.0^{}": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29"
+  },
+  "release": "https://github.com/Develata/RSS-Reader/releases/tag/v0.5.0",
+  "latest": true,
+  "published": "2026-12-27T21:18:33Z",
+  "bodyVerified": true,
+  "actions": {
+    "CI": 52141355898,
+    "Pages": 52141355899,
+    "Docker": 52141355902,
+    "Release": 52171384951
+  },
+  "sourceAcceptance": {
+    "passed": 60
+  },
+  "manualPending": [
+    "H01",
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06"
+  ],
+  "assets": [
+    {
+      "name": "RSS-Reader-android-arm64-v8a-release.aab",
+      "size": 17688575,
+      "id": 954494577,
+      "digest": "sha256:4f1b519d3b35948b5784728fc57a966e03f1e8e45521df3566fd9e827d3a4c5c",
+      "state": "uploaded"
+    },
+    {
+      "name": "RSS-Reader-android-arm64-v8a-release.apk",
+      "size": 17310993,
+      "id": 954494576,
+      "digest": "sha256:29e8df49749fdcf4738122e5ff81f10f499a3d563dbdef49a0abb0ae71bc43e4",
+      "state": "uploaded"
+    },
+    {
+      "name": "RSS-Reader-linux-x86_64.deb",
+      "size": 8702158,
+      "id": 954494583,
+      "digest": "sha256:4174a511431f4535b4cb95f8da06631e10dfc3ed9d312a22c340457b424eed51",
+      "state": "uploaded"
+    },
+    {
+      "name": "RSS-Reader-macos-aarch64.tar.gz",
+      "size": 8485637,
+      "id": 954494696,
+      "digest": "sha256:9dfbe27fed1737b42fef7f53fa23211afeb17ac6d5c0af770cf381a28883e539",
+      "state": "uploaded"
+    },
+    {
+      "name": "RSS-Reader-macos-x86_64.tar.gz",
+      "size": 9105564,
+      "id": 954494675,
+      "digest": "sha256:f0c2fa052b7ccb4cd8693e69c2c1c9ca6e1e6a06f646ad203d5f8a2133840c35",
+      "state": "uploaded"
+    },
+    {
+      "name": "RSS-Reader-windows-x86_64.zip",
+      "size": 8508926,
+      "id": 954494578,
+      "digest": "sha256:66fdf90bb1a1a6c90f82808fcc06ce8008da86fe0b70a3ab01b9518947438c7b",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-cli-linux-x86_64.tar.gz",
+      "size": 6162781,
+      "id": 954494728,
+      "digest": "sha256:3636a414dd80afcdab043423e1f646b886af33b2e8b10f8da3c53b17202719db",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-cli-macos-aarch64.tar.gz",
+      "size": 5456500,
+      "id": 954494698,
+      "digest": "sha256:5c74a8b447ade5705a8fe196036783ef22bb16f771b97ba99b1ab2c2e0f3d7d8",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-cli-macos-x86_64.tar.gz",
+      "size": 5655433,
+      "id": 954494674,
+      "digest": "sha256:c81a45ee0976632e0e07292806ed04fe9b391b97e29fbc0d52b8be06f797f3d4",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-cli-windows-x86_64.zip",
+      "size": 5382801,
+      "id": 954494585,
+      "digest": "sha256:ec9d6f6e2dfbd9ac4e0954bae3d3367c0bc5d4fb070cac0b6845d11f7e48e995",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-web-linux-x86_64.tar.gz",
+      "size": 8616666,
+      "id": 954494653,
+      "digest": "sha256:8a51247ecda7d430c4400a6da2dba20dafad21ae3551cec788531f90abc5a5f8",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-web-macos-aarch64.tar.gz",
+      "size": 7960396,
+      "id": 954494575,
+      "digest": "sha256:dad0f3681fe1ea7f428c3472962dc1a1e62bb99c040acedbfda3e38fad933fc8",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-web-macos-x86_64.tar.gz",
+      "size": 8209679,
+      "id": 954494570,
+      "digest": "sha256:ed4ecd81c12181900b62439c2f729545c308b2d5f2732de0802fad0ba4fedf1a",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-web-windows-x86_64.zip",
+      "size": 7682918,
+      "id": 954494572,
+      "digest": "sha256:0166ee1a94ed103efeb6b8ade7149b5c9b835366c541070456df70abf76beb7e",
+      "state": "uploaded"
+    }
+  ],
+  "oldAssets": {
+    "RSS-Reader-android-arm64-v8a-release.aab": "sha256:d121fa6653b231d4702076b2f74f3b4361ce56d8d68adc24f6d62a5b97d35f08",
+    "RSS-Reader-android-arm64-v8a-release.apk": "sha256:bf647ab56de1309c4c88370eb2bc0f508dca71e4ebff0d8bcc44d6b88330042f",
+    "rssr-cli-macos-aarch64.tar.gz": "sha256:3c293993601b9240d90f0033bb86f0b8087c1c3f9f930de9b2a7a29a8cccfdc1",
+    "rssr-web-macos-aarch64.tar.gz": "sha256:5437ba36b41350fd4e73e0a0fcbae7eb15ef3cead0b170a775058a0de8150d35"
+  },
+  "packages": {
+    "macos": {
+      "aarch64": {
+        "bundle": "io.github.develata.rssreader",
+        "version": "0.5.0",
+        "executable": "rssr-app",
+        "arch": "arm64",
+        "adHoc": true,
+        "verified": true
+      },
+      "x86_64": {
+        "bundle": "io.github.develata.rssreader",
+        "version": "0.5.0",
+        "executable": "rssr-app",
+        "arch": "x86_64",
+        "adHoc": true,
+        "verified": true
+      }
+    },
+    "windows": {
+      "RSS-Reader.exe": {
+        "arch": "PE x86_64",
+        "sha256": "1250ce0dabc1722a1038d3cdd3b1a43272e9f682f631fb21f26e8ceda127ce2b"
+      },
+      "rssr-cli.exe": {
+        "arch": "PE x86_64",
+        "sha256": "377c396fe9eaa22e130a1288a0a18443333d56ea52fc57f86cce9758889c96f9"
+      }
+    },
+    "web": {
+      "rssr-web-linux-x86_64.tar.gz": {
+        "build": "git-5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+        "binary": "09c42de716cbc2beb53b18d57a0e5e248cf31575d1bc38c361f38c012bae98c6"
+      },
+      "rssr-web-macos-aarch64.tar.gz": {
+        "build": "git-5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+        "binary": "edafe0c688060ea012efc2d6180e8e508b04402d08bc58b9776e096fb97b5724"
+      },
+      "rssr-web-macos-x86_64.tar.gz": {
+        "build": "git-5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+        "binary": "8d24f4ccceba649785768f550c4c35947841b3ec89b0fd6b78672935c2a5dc7a"
+      },
+      "rssr-web-windows-x86_64.zip": {
+        "build": "git-5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+        "binary": "f29a902c0f30c9dc621a1f06662a809dffe93cb336a5db4d9d098bcc36618035"
+      }
+    },
+    "webFiles": {
+      "public/assets/rssr-app-dxh19bbbb59d0fb6ec5.js": "4a4b19504374e3f2dc5364c306e327580d213f2ac912b36ff8c54d93eba05360",
+      "public/assets/rssr-app_bg-dxheb9352e7f1291ba.wasm": "03a408ddc2d896bb2ad4a1f421d3a9e443c3c4e86c0dd0e8f61e6701b5ab0f28",
+      "public/index.html": "cf1001e1ef076b0c382ebc5b09fc9eace4e4188b4d742b6cd93859c89f23d390"
+    }
+  },
+  "mac": {
+    "cli": "rssr 0.5.0",
+    "appSeconds": 13,
+    "isolatedHomeConfirmed": true,
+    "oldSettings": {
+      "theme": "dark",
+      "list_density": "compact",
+      "startup_view": "all",
+      "refresh_interval_minutes": 37,
+      "archive_after_months": 3,
+      "entries_page_size": 100,
+      "reader_font_scale": 1.15,
+      "custom_css": "article { line-height: 1.71; }"
+    },
+    "twoChineseFeedsAndGroup": true,
+    "backupReadback": true,
+    "integrity": "ok",
+    "schema": [
+      1,
+      2,
+      3
+    ]
+  },
+  "linux": "amd64 deb inspection and CLI upgrade passed",
+  "android": {
+    "environment": "Android/sdk_phone64_arm64/emu64a:15/AE3A.240806.019/12368160:userdebug/test-keys\nCurrent WebView Update Service state\n  Current WebView package (name, version): (com.android.webview, 124.0.6367.219)",
+    "upgrade": {
+      "certificateSha256": "4ed80b39e18b306e7072cbe258c7adf99ea9223d9026a81f9e78a6fb1f95dc17",
+      "libmain": "6d613aa13bd93c7ad1d97c6d423a0a46963fa5b305352ab40ac5e6716f8df6a5",
+      "codes": [
+        400,
+        500
+      ],
+      "applicationId": "io.github.develata.rssreader",
+      "apk": "29e8df49749fdcf4738122e5ff81f10f499a3d563dbdef49a0abb0ae71bc43e4",
+      "aab": "4f1b519d3b35948b5784728fc57a966e03f1e8e45521df3566fd9e827d3a4c5c",
+      "old": "bf647ab56de1309c4c88370eb2bc0f508dca71e4ebff0d8bcc44d6b88330042f",
+      "installTimeUnchanged": true,
+      "settingsRowUnchanged": true,
+      "refreshInterval": [
+        37,
+        37
+      ],
+      "uiReadback": true,
+      "schema": [
+        1,
+        2,
+        3
+      ],
+      "integrity": "ok",
+      "crashBufferEmpty": true
+    },
+    "verifiedOldAab": true,
+    "prelaunchSixTablesEqual": true,
+    "afterLaunch": {
+      "new": {
+        "feeds": {
+          "last_fetched_at": [
+            "2026-12-27T21:09:09.470742659Z",
+            "2026-12-27T21:21:51.700402273Z"
+          ],
+          "fetch_error": [
+            null,
+            "抓取订阅失败: 发送 feed 抓取请求失败"
+          ],
+          "fetch_error_kind": [
+            null,
+            "fetch"
+          ],
+          "refresh_issued": [
+            1,
+            3
+          ],
+          "refresh_diagnosed": [
+            1,
+            3
+          ],
+          "updated_at": [
+            "2026-12-27T21:09:09.470742659Z",
+            "2026-12-27T21:21:51.700402273Z"
+          ]
+        }
+      },
+      "online": {
+        "feeds": {
+          "last_fetched_at": [
+            "2026-12-27T21:09:09.470742659Z",
+            "2026-12-27T21:22:44.658850339Z"
+          ],
+          "last_success_at": [
+            "2026-12-27T21:09:09.470742659Z",
+            "2026-12-27T21:22:44.658850339Z"
+          ],
+          "refresh_issued": [
+            1,
+            4
+          ],
+          "refresh_published": [
+            1,
+            4
+          ],
+          "refresh_diagnosed": [
+            1,
+            4
+          ],
+          "updated_at": [
+            "2026-12-27T21:09:09.470742659Z",
+            "2026-12-27T21:22:44.658850339Z"
+          ]
+        },
+        "entries": [
+          {
+            "id": 1,
+            "updated_at": "2026-12-27T21:22:44.658850339Z"
+          },
+          {
+            "id": 2,
+            "updated_at": "2026-12-27T21:22:44.658850339Z"
+          }
+        ],
+        "sqlite_sequence": {
+          "seq": [
+            2,
+            4
+          ]
+        }
+      }
+    },
+    "cold": {
+      "taskBefore": "9",
+      "taskAfter": "10",
+      "readySample": 1,
+      "hintOcr": true,
+      "removedFromRecents": true,
+      "coldLaunch": true,
+      "populatedLibraryOcr": true,
+      "minutes": 37
+    },
+    "signedPayloads": {
+      "v0.4.0": 948,
+      "v0.5.0": 948
+    },
+    "aabCaveat": "JarFile verified all payloads. Self-signed, no timestamp, JarInputStream manifest warning on both. No store install."
+  },
+  "web": {
+    "status": "pass",
+    "build_id": "git-5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+    "checks": [
+      "package hashes and WASM id",
+      "new library",
+      "login",
+      "static index",
+      "matching build writes",
+      "old build rejected without mutation",
+      "matching real page writes with its compiled build id",
+      "actual older page is rejected and shows recovery without a write"
+    ]
+  },
+  "navigation": [
+    "single",
+    "multiple",
+    "direct"
+  ],
+  "boundary": [
+    {
+      "args": "",
+      "len": 4096,
+      "status": 200,
+      "next": 71
+    },
+    {
+      "args": "",
+      "len": 4097,
+      "status": 413,
+      "code": "too_large"
+    },
+    {
+      "args": "feeds=%5B1%5D&",
+      "len": 4096,
+      "status": 200,
+      "next": 66,
+      "feeds": [
+        1
+      ]
+    },
+    {
+      "args": "feeds=%5B1%5D&",
+      "len": 4097,
+      "status": 413,
+      "code": "too_large"
+    },
+    {
+      "args": "feeds=%5B%5D&",
+      "len": 4096,
+      "status": 200,
+      "next": null,
+      "feeds": []
+    },
+    {
+      "args": "feeds=%5B%5D&",
+      "len": 4097,
+      "status": 413,
+      "code": "too_large"
+    }
+  ],
+  "css": [
+    "parts",
+    "panels",
+    "readableAnchors",
+    "filters",
+    "quickFilters",
+    "layoutFocus",
+    "readerOptIn",
+    "readerScope",
+    "coldRoutes",
+    "latePreference",
+    "lateDirectory",
+    "virtualReader",
+    "readerWrites",
+    "directoryFailure",
+    "tokens",
+    "surfaces",
+    "oneAxis"
+  ],
+  "container": {
+    "platform": "linux/amd64",
+    "tags": {
+      "v0.5.0": "sha256:bde1144e342d81f4b8e38552c101d001bb6a5f194a04f49f54b4ae076cff026f",
+      "sha-5a082d7e4e2b1d0eff1cb14491e6f15c71238e29": "sha256:bde1144e342d81f4b8e38552c101d001bb6a5f194a04f49f54b4ae076cff026f",
+      "latest": "sha256:bde1144e342d81f4b8e38552c101d001bb6a5f194a04f49f54b4ae076cff026f"
+    },
+    "manifest": "sha256:bde1144e342d81f4b8e38552c101d001bb6a5f194a04f49f54b4ae076cff026f",
+    "layers": 6,
+    "config": "sha256:80f9ae591ae30aaf0681993dc71610ae1ca727a2bf3e9747e779bca8c5e3b581"
+  },
+  "smoke": {
+    "status": "pass",
+    "build_id": "git-5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+    "image": "ghcr.io/develata/rss-reader@sha256:bde1144e342d81f4b8e38552c101d001bb6a5f194a04f49f54b4ae076cff026f",
+    "checks": [
+      "new data volume, login and matching build write",
+      "old build rejected without mutation",
+      "image server is the exact packaged binary",
+      "owner CLI shares the running server library",
+      "CLI rejects root and unrelated uid for owner data",
+      "owner CLI backup while server runs",
+      "graceful restart retains session and data",
+      "read-only legacy credential volume migrates unchanged; old session rejected",
+      "migrated credentials survive removal of the legacy mount"
+    ]
+  },
+  "checksZipSha256": "ea79db21fa2cec6ae9496b89bb5eef871d5d28d80de1d072ef13544aa9ad0489",
+  "repository": "Develata/RSS-Reader",
+  "verifiedDate": "2026-12-28",
+  "releaseId": 500017734,
+  "releaseJobs": [
+    {
+      "conclusion": "success",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "check-version"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "build-linux"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "build-macos (x86_64-apple-darwin, macos-x86_64)"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "build-windows"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "build-macos (aarch64-apple-darwin, macos-aarch64)"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "build-android"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "build-web / source"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "build-web / page"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "build-web / native (windows-latest, x86_64-pc-windows-msvc, windows-x86_64, .exe, zip)"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "build-web / native (macos-15, aarch64-apple-darwin, macos-aarch64, tar.gz)"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "build-web / native (macos-15-intel, x86_64-apple-darwin, macos-x86_64, tar.gz)"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "build-web / linux"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "build-container / image"
+    },
+    {
+      "conclusion": "skipped",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "build-container / build-package"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "5a082d7e4e2b1d0eff1cb14491e6f15c71238e29",
+      "name": "publish-release"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "release-windows",
+      "digest": "sha256:66c6bad276742be667e73449755b3dc2bfe9018d250d9adce1fdca3fa78c551c",
+      "id": 18001526258,
+      "assets": {
+        "RSS-Reader-windows-x86_64.zip": "66fdf90bb1a1a6c90f82808fcc06ce8008da86fe0b70a3ab01b9518947438c7b",
+        "rssr-cli-windows-x86_64.zip": "ec9d6f6e2dfbd9ac4e0954bae3d3367c0bc5d4fb070cac0b6845d11f7e48e995"
+      }
+    },
+    {
+      "name": "web-package-check-windows-x86_64",
+      "digest": "sha256:fe3aa026506ac6e027e1350e194f262705c7f1e5aceee1d899ca9e1caefaf44e",
+      "id": 18001455727,
+      "assets": {}
+    },
+    {
+      "name": "release-macos-x86_64",
+      "digest": "sha256:fd49fd83c341c3a434244ac7649ba8e3dc845aa80684d446cd44ea9fd3b50dec",
+      "id": 18001151662,
+      "assets": {
+        "RSS-Reader-macos-x86_64.tar.gz": "f0c2fa052b7ccb4cd8693e69c2c1c9ca6e1e6a06f646ad203d5f8a2133840c35",
+        "rssr-cli-macos-x86_64.tar.gz": "c81a45ee0976632e0e07292806ed04fe9b391b97e29fbc0d52b8be06f797f3d4"
+      }
+    },
+    {
+      "name": "web-package-check-macos-aarch64",
+      "digest": "sha256:4011f4f790b44a0dde7e7f7b575140adfaa629e983d81acddcd32c6aa498e3cd",
+      "id": 18001151041,
+      "assets": {}
+    },
+    {
+      "name": "web-package-public",
+      "digest": "sha256:8cf55df87a561358033f2eca2127f693b2b34f5caa6c889ab6156d9fedc9906b",
+      "id": 18001140383,
+      "assets": {}
+    },
+    {
+      "name": "c6-container-check",
+      "digest": "sha256:7a97c2bfe378563fda736a0c7f79b880b70ac3c42e4f75ad437a481aca9350b2",
+      "id": 18001001534,
+      "assets": {}
+    },
+    {
+      "name": "web-package-macos-x86_64",
+      "digest": "sha256:ffe460595b1b09b27212337e83ce1a2c7f2159752ade348990b108fa1407314d",
+      "id": 18000972817,
+      "assets": {
+        "rssr-web-macos-x86_64.tar.gz": "ed4ecd81c12181900b62439c2f729545c308b2d5f2732de0802fad0ba4fedf1a"
+      }
+    },
+    {
+      "name": "release-linux",
+      "digest": "sha256:de76812c06670047314af9a7b6b8f527be56196d386ab1ec3e0c5dedffa23b3b",
+      "id": 18000882620,
+      "assets": {
+        "RSS-Reader-linux-x86_64.deb": "4174a511431f4535b4cb95f8da06631e10dfc3ed9d312a22c340457b424eed51",
+        "rssr-cli-linux-x86_64.tar.gz": "3636a414dd80afcdab043423e1f646b886af33b2e8b10f8da3c53b17202719db"
+      }
+    },
+    {
+      "name": "release-macos-aarch64",
+      "digest": "sha256:ac52341f339edf3692a75246caaf4539da1cf78859248151752413277be2ac5f",
+      "id": 18000807025,
+      "assets": {
+        "RSS-Reader-macos-aarch64.tar.gz": "9dfbe27fed1737b42fef7f53fa23211afeb17ac6d5c0af770cf381a28883e539",
+        "rssr-cli-macos-aarch64.tar.gz": "5c74a8b447ade5705a8fe196036783ef22bb16f771b97ba99b1ab2c2e0f3d7d8"
+      }
+    },
+    {
+      "name": "web-package-check-linux-x86_64",
+      "digest": "sha256:1273692e3d4ca4c80c4312679ee2db7997a9bf416419f6698210b5a1a68128c6",
+      "id": 18000711843,
+      "assets": {}
+    },
+    {
+      "name": "web-package-linux-x86_64",
+      "digest": "sha256:3acc364fdb3043f6d6ebdcf3ec331165364173517386251a5640bb9b7de10530",
+      "id": 18000696953,
+      "assets": {
+        "rssr-web-linux-x86_64.tar.gz": "8a51247ecda7d430c4400a6da2dba20dafad21ae3551cec788531f90abc5a5f8"
+      }
+    },
+    {
+      "name": "web-package-windows-x86_64",
+      "digest": "sha256:42a1bf5c10e65f938a0a260f222bc68e0d3dc4f94e687c161ec9cd6540cad188",
+      "id": 18000654119,
+      "assets": {
+        "rssr-web-windows-x86_64.zip": "0166ee1a94ed103efeb6b8ade7149b5c9b835366c541070456df70abf76beb7e"
+      }
+    },
+    {
+      "name": "web-package-macos-aarch64",
+      "digest": "sha256:eff0774b8a186f1b98a12d4fffd1995e78a9f3743603cad47675ff7fba23c9ed",
+      "id": 18000369258,
+      "assets": {
+        "rssr-web-macos-aarch64.tar.gz": "dad0f3681fe1ea7f428c3472962dc1a1e62bb99c040acedbfda3e38fad933fc8"
+      }
+    },
+    {
+      "name": "web-package-check-macos-x86_64",
+      "digest": "sha256:7b3d0b7b7254c258ab4ec42958aa999a1ff1716c35173768437cca6cc0b0d254",
+      "id": 18000353743,
+      "assets": {}
+    },
+    {
+      "name": "release-android",
+      "digest": "sha256:7bef721150acba43a10aba421f504999545c63c8711242d31167cfbb7ae4c435",
+      "id": 18000158488,
+      "assets": {
+        "RSS-Reader-android-arm64-v8a-release.aab": "4f1b519d3b35948b5784728fc57a966e03f1e8e45521df3566fd9e827d3a4c5c",
+        "RSS-Reader-android-arm64-v8a-release.apk": "29e8df49749fdcf4738122e5ff81f10f499a3d563dbdef49a0abb0ae71bc43e4"
+      }
+    }
+  ],
+  "binstall": "0.5.0 matches published Apple Silicon CLI",
+  "pages": [
+    "200 https://develata.me/RSS-Reader/index.html 612",
+    "200 https://develata.me/RSS-Reader/favicon.ico 1448",
+    "200 https://develata.me/RSS-Reader/assets/rssr-app-dxh83c1f82db9fd70.js 55836",
+    "200 https://develata.me/RSS-Reader/assets/rssr-app_bg-dxha9e637473ff9c18.wasm 5334490",
+    "index.html: OK",
+    "rssr-app_bg-dxha9e637473ff9c18.wasm: OK",
+    "favicon.ico: OK",
+    "4b939f10ea972255f6d790decf82e736eb0102ff1620abcd9fd4baea397ddf74  rssr-app-dxh83c1f82db9fd70.js"
+  ],
+  "hosts": {
+    "android": {
+      "passed": 11
+    },
+    "linux": {
+      "passed": 2
+    },
+    "macos": {
+      "passed": 2
+    },
+    "pages": {
+      "passed": 1
+    },
+    "web": {
+      "passed": 40
+    },
+    "windows": {
+      "passed": 4
+    }
+  }
+}

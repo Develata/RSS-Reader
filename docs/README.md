@@ -1,6 +1,6 @@
 # 文档索引
 
-根目录 [README](../README.md) 面向首次使用；这里提供维护、设计和验收入口。核对日期：2026-10-29。当前 main、已发布 v0.2.1 和尚未合入的返回策略是三个不同基线，统一在[维护状态](./current-status.md)列明。
+根目录 [README](../README.md) 面向首次使用。升级前可先读[本版发布说明](./releases/v0.5.0.md)，再按平台查看[发布验收记录](./handoffs/2026-12-28-v050-release.md)。
 
 正式 Web 使用服务器上的 SQLite 资料库；Pages 使用每次加载重建的内存 SQLite 和预抓取 RSS 快照。当前状态与验证边界见[维护状态](./current-status.md)，带日期的记录只证明其指定版本和场景。
 

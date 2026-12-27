@@ -15,9 +15,13 @@ _Actual Web interface from main (2026-10-31), with sample subscriptions and arti
 
 RSS-Reader is a local-first RSS reader built with Rust and Dioxus. Desktop, Web, Android, and CLI share the same core subscription and reading behavior. Desktop and Android keep a library on the device. Self-hosted Web keeps one library on the server, shared by browsers and the CLI using that server data directory. JSON, OPML, and optional WebDAV exchange subscriptions and settings between separate libraries.
 
-The current release is [v0.4.0](https://github.com/Develata/RSS-Reader/releases/tag/v0.4.0). Before upgrading from v0.1.x, read the data migration notes below, especially the old macOS data location.
+The current release is [v0.5.0](https://github.com/Develata/RSS-Reader/releases/tag/v0.5.0). Before upgrading from v0.1.x, read the data migration notes below, especially the old macOS data location.
 
-In v0.4.0, previous and next unread stay within the feeds you selected. Tap the article text on a phone to hide or show both toolbars. Android fixes cover search position and a blank screen on reopening after exit. See the [release notes](./releases/v0.4.0.md). Upgrading from v0.3.0 requires no new schema migration. Close the app and back up the library before upgrading. v0.2.4 adds library migration 0003 (an index only). v0.2.3 and earlier cannot open the upgraded library, just as v0.2.0 cannot open a library upgraded by v0.2.1, which added manual archiving. To roll back, restore the pre-upgrade backup as well as the old executable. Since v0.2.2 the built-in themes are Default and Amethyst Glass, and saved CSS of retired themes keeps applying.
+In [v0.5.0](./releases/v0.5.0.md), custom themes can show the article list beside the text or in a drawer. Selecting a title keeps the filters you used to enter the reader. Default and Amethyst Glass work as before. This release also fixes a bug in some themes that prevented a tap on the article from hiding the toolbars after search closed.
+
+Upgrading from v0.4.0 requires no database migration. On desktop, quit the app and back up the library first. On Android, install the new APK over the previous release. For self-hosted Web, update the server and page together, then reload open tabs.
+
+v0.2.4 adds library migration 0003 (an index only). v0.2.3 and earlier cannot open the upgraded library, just as v0.2.0 cannot open a library upgraded by v0.2.1, which added manual archiving. To roll back, restore the pre-upgrade backup as well as the old executable. Since v0.2.2 the built-in themes are Default and Amethyst Glass, and saved CSS of retired themes keeps applying.
 
 Android has no in-app full-library backup or rollback flow. Configuration exports exclude articles and read/favorite state; uninstalling clears local data, so do not uninstall and reinstall to roll back. On first launch, a supported legacy directory is copied and verified while the original is retained. Migration of real legacy Android data still needs separate acceptance.
 
@@ -39,7 +43,7 @@ Download the appropriate asset from [Releases](https://github.com/Develata/RSS-R
 
 Open Subscribe (the RSS-wave icon in the top bar), add an RSS/Atom URL or a website homepage, then select **R** (Read / Home). From another page, R navigates home; when already home, R manually refreshes all feeds. Repeated clicks share the in-flight refresh. On mobile, pull down at the top of Home to request the same refresh.
 
-The release also includes four CLI packages and an Android AAB. All 14 public assets matched the build archives byte for byte. Checks covered upgrading from v0.3.0 and reopening on an Android 15 emulator, an isolated launch on Apple Silicon, and CLI upgrades on macOS and Linux. Manual device checks are pending. See the [release record](./handoffs/2026-12-26-v040-release.md). The Windows app has no Authenticode signature. The macOS app has an ad hoc signature and no Developer ID signature or notarization.
+The release also includes four CLI packages and an Android AAB. All 14 public assets matched the build archives byte for byte. On an Android 15 emulator, subscriptions, article text, read status and favorites survived an in-place upgrade from v0.4.0 and a cold restart. Checks also covered an isolated launch on Apple Silicon and CLI upgrades on macOS and Linux. Manual device checks are pending. See the [release record](./handoffs/2026-12-28-v050-release.md). The Windows app has no Authenticode signature. The macOS app has an ad hoc signature and no Developer ID signature or notarization.
 
 macOS: from v0.2.3 the app bundle carries a complete ad-hoc signature and the menu bar shows `RSS-Reader`. Without a Developer ID signature or notarization, the first launch of a browser download may report an unverified developer; choose "Open Anyway" in System Settings → Privacy & Security (this UI path is not yet tested). v0.2.2 bundles lack the bundle signature and are reported as "damaged" after a browser download; run `xattr -dr com.apple.quarantine /Applications/RSS-Reader.app` or switch to a newer release. From v0.2.4 the desktop app has system menus, so Cmd+C / V / X / Z / A and Cmd+Q / W / M / H work; in earlier releases these keys did nothing on macOS.
 
@@ -51,7 +55,7 @@ cargo binstall --git https://github.com/Develata/RSS-Reader rssr-cli
 
 It lands in `~/.cargo/bin`. On macOS it shares `~/Library/Application Support/RSS-Reader/` with the desktop app; on Windows and Linux it keeps data next to the executable (`~/.cargo/bin/RSS-Reader/`), so pass `--data-dir` or set `RSSR_DATA_DIR` to manage the desktop app's library.
 
-**Linux package** — The v0.4.0 release workflow installed the .deb on Ubuntu and launched it twice as an ordinary user under Xvfb. It verified that the app created and reused a single intact `library.sqlite3` in a path with Chinese characters and spaces. Check the package’s `Depends` before installing on another distribution, especially an older one.
+**Linux package** — The v0.5.0 release workflow installed the .deb on Ubuntu and launched it twice as an ordinary user under Xvfb. It verified that the app created and reused a single intact `library.sqlite3` in a path with Chinese characters and spaces. Check the package’s `Depends` before installing on another distribution, especially an older one.
 
 ## Reading workflow
 

@@ -1,6 +1,6 @@
 # 维护状态
 
-版本与候选核对日期为 2026-12-26。各项历史验收保留原核对日期。近期目标是让 WebView 成为可替换的界面实现，让未来 Rust 原生界面复用同一交互规则；JS 行数仅作辅助指标。返回、App 设置读取和 Android 系统主题文件导入已进入 main。Reader 的规则独立性、宿主入口、快捷键定义及模块归属通过 PR #50–#52 合入 main `dbbaf390`，并发修复通过 PR #53 合入 `ed0714d3`；界面仍使用 Dioxus / WebView。正文、资源与锚点的[兼容边界](./design/reader-rendering-boundary.md)已核实，尚未替换渲染器。
+发布状态核对日期为 2026-12-28。各项历史验收保留原核对日期。近期目标是让 WebView 成为可替换的界面实现，让未来 Rust 原生界面复用同一交互规则；JS 行数仅作辅助指标。返回、App 设置读取和 Android 系统主题文件导入已进入 main。Reader 的规则独立性、宿主入口、快捷键定义及模块归属通过 PR #50–#52 合入 main `dbbaf390`，并发修复通过 PR #53 合入 `ed0714d3`；界面仍使用 Dioxus / WebView。正文、资源与锚点的[兼容边界](./design/reader-rendering-boundary.md)已核实，尚未替换渲染器。
 
 列表密度选项和紧凑样式、仓库 `.agents/` 的 9 份旧 skill 已经由 PR #48 合入 main；旧密度参数仍为配置与 CLI 兼容保留，移除条件见[维护待办](./maintenance-backlog.md#移除旧列表密度参数)。Android 导入验收发现的开头 BOM 呈现缺陷已在旧包复现后独立修复，见[当前交接](./handoffs/2026-10-30-android-theme-import.md)。
 
@@ -14,9 +14,10 @@
 
 | 范围 | 当前事实 | 证据与边界 |
 | --- | --- | --- |
-| 已发布版本 | [v0.4.0](./releases/v0.4.0.md)，源码 `e02e87d5` | [GitHub Release](https://github.com/Develata/RSS-Reader/releases/tag/v0.4.0)，14 个附件与发布归档一致 |
-| main 的整合基线 | [PR #87](https://github.com/Develata/RSS-Reader/pull/87) 已合并，主线与标签指向同一提交 | 按来源连续阅读、移动端工具栏、Android 启动与搜索 |
-| 验收范围 | 主线 CI、Pages、Docker 通过，六端自动化 60/60 | [主线重判与正式包复验](./handoffs/2026-12-26-v040-release.md)，人工 H01–H06 均未执行 |
+| 已发布版本 | [v0.5.0](./releases/v0.5.0.md)，源码 `5a082d7e` | [GitHub Release](https://github.com/Develata/RSS-Reader/releases/tag/v0.5.0) 的 14 个附件均与构建原件一致 |
+| 发布源码 | [PR #89](https://github.com/Develata/RSS-Reader/pull/89) 合并提交即标签指向的源码 | 自定义主题可选阅读目录，修复部分主题的搜索后点按，减少目录和刷新查询 |
+| 发布提交验收 | CI、Pages、Docker 通过，六端自动化 60/60 | [主线与正式包复验](./handoffs/2026-12-28-v050-release.md)，人工 H01–H06 均未执行 |
+| Android 升级 | 正式 APK 从 v0.4.0 覆盖升级，重开后数据保留 | [Android 15 ARM64 模拟器](./roadmaps/android-release-roadmap.md)，真机升级、B08 严格时间窗口和两类历史 SIGSEGV 仍待验证 |
 
 main `4101520c` 的 CI 36/36、Docker 构建和容器验收、容器 9 项及 Linux 包 6 项成功，是上一轮已留存的历史验收；[E 盘交接](./handoffs/2026-10-29-pr40-worktree-handoff.md)记录了报告身份和复制核验。这些结果不作为 `62113c4f` 返回策略通过原生验收的证明。
 
@@ -27,7 +28,7 @@ main `4101520c` 的 CI 36/36、Docker 构建和容器验收、容器 9 项及 Li
 - PR #39、#41–#45 已完成目录入口、固定标题、二级页面层级、主题预览、目录顺序及相关验收/文档整合。目录的 Windows 原生专项证据绑定 `0692c924`，见[原生复测](./handoffs/2026-10-29-directory-native-verification.md)。
 - PR #46 已合入返回导航/退出提示策略及此前授权的文档与维护资料整合；Windows / Android 返回专项仍以[其实际宿主回执](./handoffs/2026-10-30-native-back-validation.md)的包和场景为准。
 - PR #47 已合入 App 设置读取生命周期；其原始 Rust/Web/Windows 验证见[实现交接](./handoffs/2026-10-30-shell-settings-lifecycle.md)。本轮另补 Android 主题选择专项，不能扩大为该批全部 Android 生命周期验收。
-- PR #50–#52 已按顺序合并：规则独立性 `7edb118d`、宿主入口 `5d51025a`、快捷键定义与模块归属 `dbbaf390`。分支保留用于溯源，当前无这三批的待合并实现；正文兼容要求见[专门契约](./design/reader-rendering-boundary.md)。
+- PR #50–#52 已按顺序合并：规则独立性 `7edb118d`、宿主入口 `5d51025a`、快捷键定义与模块归属 `dbbaf390`。可按以上合并提交溯源；正文兼容要求见[专门契约](./design/reader-rendering-boundary.md)。
 - PR #53 已合入图片访问隔离和同种标记写入门禁，合并提交 `ed0714d3`。没有新增全局浮层状态、跨页写入队列或后台业务语义分叉；复现与新增回归见[修复交接](./handoffs/2026-10-30-reader-race-fixes.md)。
 - PR #54 已将正文选择归属整理合入 `465fead9`；PR #55 已将偏好测试完成门禁修正合入 `79d8711d`。前者的运行规则保持不变，后者仅涉及测试和文档；主线验收见[对应合并回执](./handoffs/2026-10-31-workspace-response-merge.md)。
 - PR #56 已将提前取消不能充当 EOF 的测试修正合入 `b5b072b1`，没有修改产品保存逻辑；新的 main 检查与具体产物见[合并回执](./handoffs/2026-10-31-workspace-cancel-merge.md)。
@@ -38,7 +39,7 @@ main `4101520c` 的 CI 36/36、Docker 构建和容器验收、容器 9 项及 Li
 
 1. **保留已收口的规则边界。** App 设置读取已经审查、CI 和合并；不再列为候选。主题选择的现有行为已完成专项，不继续扩大 Shell 提取或重复实现系统弹窗。
 2. **维持已完成的分支与资料收口。** 历史验收资料和 Claude 配置已在工作树外备份并校验，5 个旧工作树及 3 个分支已退役，见[清理与恢复记录](./handoffs/2026-10-30-branch-consolidation.md)。保留接续工作树与主 checkout 的既有改动，不向已合并的 PR #40 追加实现。2026-11-02 用户确认发布 v0.2.2，见[发布记录](./handoffs/2026-11-02-v0.2.2-release.md)。
-3. **按具体复用阻碍安排下一批。** PR #54–#57 均已整合；Settings 草稿、逐字段保存和异步回填规则已通过 PR #60 合并。主题导入/预览的宿主入口已核对，没有实际复用阻碍，未改代码，见[评估交接](./handoffs/2026-11-02-settings-theme-host-assessment.md)。2026-12-03 在正式 Web 复现了字号溢出后误报保存成功，本地修复与验证见[数值输入交接](./handoffs/2026-12-03-settings-numeric-input.md)。原生正文渲染器仍须验证主题、选择复制、IME 和无障碍，见[后续边界](./design/reader-rendering-boundary.md#下一批建议)。
+3. **按具体复用阻碍安排下一批。** PR #54–#57 均已整合；Settings 草稿、逐字段保存和异步回填规则已通过 PR #60 合并。主题导入/预览的宿主入口已核对，没有实际复用阻碍，未改代码，见[评估交接](./handoffs/2026-11-02-settings-theme-host-assessment.md)。2026-12-03 在正式 Web 复现了字号溢出后误报保存成功，本地修复与验证见[数值输入交接](./handoffs/2026-12-03-settings-numeric-input.md)。原生正文渲染器仍须验证主题、选择复制、IME 和无障碍，见[兼容面与验证证据](./design/reader-rendering-boundary.md#兼容面与验证证据)。
 
 ## 分支与工作树快照
 
