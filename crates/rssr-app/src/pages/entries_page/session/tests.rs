@@ -1,6 +1,7 @@
 use super::super::intent;
 use super::*;
 use crate::ui::UiIntent;
+use rssr_domain::EntryQuery;
 use rssr_domain::{
     EntriesWorkspaceState, EntrySummary, FeedSummary, ReadFilter, StarredFilter, UserSettings,
 };
@@ -561,6 +562,14 @@ fn query_cannot_restore_flags_or_rows_from_before_a_completed_write() {
     }
 }
 
+fn scoped_query(ids: &[i64]) -> EntryQuery {
+    EntryQuery {
+        feed_ids: Some(ids.to_vec()),
+        search_title: Some(format!("title {ids:?}")),
+        ..EntryQuery::default()
+    }
+}
+
 fn complete_older_query_after_latest(older_result: Vec<UiIntent>) -> EntriesPageState {
     let mut dom = VirtualDom::new(test_app);
     dom.rebuild_in_place();
@@ -576,12 +585,12 @@ fn complete_older_query_after_latest(older_result: Vec<UiIntent>) -> EntriesPage
         session.spawn_entries_query_with_return(
             async { older_receiver.await.expect("older query result") },
             None,
-            Some([1].into()),
+            scoped_query(&[1]),
         );
         session.spawn_entries_query_with_return(
             async { latest_receiver.await.expect("latest query result") },
             None,
-            Some([1, 3].into()),
+            scoped_query(&[1, 3]),
         );
         session
     });
@@ -596,7 +605,9 @@ fn complete_older_query_after_latest(older_result: Vec<UiIntent>) -> EntriesPage
     dom.render_immediate_to_vec();
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
-        assert_eq!(state.listed_feed_ids.as_deref(), Some([1, 3].as_slice()));
+        let listing = state.reader_listing().expect("accepted link");
+        assert_eq!(listing.sources(), Some([1, 3].as_slice()));
+        assert_eq!(listing.query(), &scoped_query(&[1, 3]));
         state
     })
 }
@@ -619,14 +630,16 @@ fn only_a_successful_replacement_changes_the_visible_reader_scope() {
             Signal::new(ListRequests::default()),
         );
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
-        session.spawn_entries_query_with_return(async { loaded(1) }, None, Some([1].into()));
+        session.spawn_entries_query_with_return(async { loaded(1) }, None, scoped_query(&[1]));
         session
     });
     dom.render_immediate_to_vec();
     let unchanged = || {
         let state = session.snapshot();
         assert_eq!(state.entries[0].id, 1);
-        assert_eq!(state.listed_feed_ids.as_deref(), Some([1].as_slice()));
+        let listing = state.reader_listing().expect("old link");
+        assert_eq!(listing.sources(), Some([1].as_slice()));
+        assert_eq!(listing.query(), &scoped_query(&[1]));
     };
     dom.in_scope(ScopeId::APP, || {
         session.spawn_entries_query_with_return(
@@ -636,7 +649,7 @@ fn only_a_successful_replacement_changes_the_visible_reader_scope() {
                 ))]
             },
             None,
-            Some([2].into()),
+            scoped_query(&[2]),
         );
         unchanged();
     });
@@ -650,7 +663,7 @@ fn only_a_successful_replacement_changes_the_visible_reader_scope() {
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
         assert_eq!(state.entries[0].id, 2);
-        assert_eq!(state.listed_feed_ids, None);
+        assert_eq!(state.reader_listing().unwrap().sources(), None);
     });
 }
 
@@ -775,7 +788,7 @@ fn returning_page_is_applied_after_entries_arrive_and_clamped() {
                 intents
             },
             Some(9),
-            None,
+            EntryQuery::default(),
         );
         session
     });
@@ -1021,7 +1034,11 @@ fn delayed_query_does_not_duplicate_a_bulk_reload_or_restore_old_rows() {
         for intent in loaded(1).into_iter().filter_map(UiIntent::into_entries_page_intent) {
             session.dispatch(intent);
         }
-        session.spawn_entries_query_with_return(async { receiver.await.unwrap() }, Some(9), None);
+        session.spawn_entries_query_with_return(
+            async { receiver.await.unwrap() },
+            Some(9),
+            EntryQuery::default(),
+        );
         session
     });
     dom.render_immediate_to_vec();

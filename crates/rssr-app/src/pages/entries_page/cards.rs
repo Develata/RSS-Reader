@@ -1,3 +1,4 @@
+use rssr_presentation::article_list::reader_directory::ReaderListing;
 use std::sync::Arc;
 
 use dioxus::prelude::*;
@@ -27,7 +28,7 @@ pub(super) fn render_entry_card_at(
     let selected = facade.is_selected(entry.id);
     let availability = facade.entry_write_availability(entry.id);
     render_entry_card(
-        AppRoute::reader(entry.id, facade.reader_sources.clone()),
+        facade.reader_link(entry.id),
         entry,
         facade.session(),
         list_edge_state(position, total),
@@ -38,7 +39,10 @@ pub(super) fn render_entry_card_at(
 }
 
 fn render_entry_card(
-    route: AppRoute,
+    (route, listing): (
+        AppRoute,
+        Option<ReaderListing>,
+    ),
     entry: Arc<EntrySummary>,
     session: EntriesPageSession,
     list_edge: &'static str,
@@ -73,6 +77,13 @@ fn render_entry_card(
               Link {
                 "data-slot": "entry-card-title", "data-nav": "reader",
                 to: route,
+                // Link handles modifiers and new tabs itself. The activation
+                // callback runs in the same turn as its normal router push.
+                onclick: move |_| {
+                    if let Some(listing) = &listing {
+                        session.stage_reader(id, listing.clone());
+                    }
+                },
                 "{entry.title}"
               }
             div { "data-slot": "entry-card-meta",

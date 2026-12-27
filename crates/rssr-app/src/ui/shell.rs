@@ -3,6 +3,7 @@ use std::{cell::Cell, rc::Rc, sync::Arc};
 use dioxus::core::{Runtime, current_scope_id};
 use dioxus::prelude::*;
 use dioxus_router::Navigator;
+use rssr_presentation::article_list::reader_directory::{ReaderHandoff, ReaderListing};
 use rssr_presentation::navigation::{
     Destination, EntrySearch, NavAction, NavCommand, NavLabels, NavMode,
 };
@@ -27,6 +28,8 @@ use crate::{
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct AppShellState {
     entry_search: Signal<EntrySearch>,
+    /// A one-shot handoff between route mounts. No rows or tasks live here.
+    reader_handoff: CopyValue<ReaderHandoff>,
     nav_mode: Signal<NavMode>,
     refresh: Signal<ManualRefresh>,
     rereads: Signal<LibraryRereads>,
@@ -54,6 +57,18 @@ pub(crate) struct AppShellState {
 impl AppShellState {
     pub(crate) fn workspace_write_order(self) -> Arc<tokio::sync::Mutex<()>> {
         Arc::clone(&self.workspace_write_order.peek())
+    }
+
+    pub(crate) fn stage_reader(mut self, id: i64, listing: ReaderListing) {
+        self.reader_handoff.write().stage(id, listing);
+    }
+
+    pub(crate) fn take_reader_listing(
+        mut self,
+        id: i64,
+        sources: Option<&[i64]>,
+    ) -> Option<ReaderListing> {
+        self.reader_handoff.write().take(id, sources)
     }
 
     pub(crate) fn entry_search(self) -> String {
@@ -283,6 +298,7 @@ pub(crate) fn use_app_shell_state() -> AppShellState {
         rereads,
         library_revision: use_memo(move || rereads.read().revision()),
         entry_search: use_signal(initial_entry_search),
+        reader_handoff: use_hook(|| CopyValue::new(ReaderHandoff::default())),
         nav_mode: use_signal(NavMode::default),
         refresh: use_signal(ManualRefresh::default),
         settings_page_open: use_signal(|| false),
@@ -369,11 +385,14 @@ impl AppNavShell {
 }
 
 pub(crate) fn use_app_nav_shell() -> AppNavShell {
-    AppNavShell {
-        shell: use_context::<AppShellState>(),
-        navigator: use_navigator(),
-        destination: use_route::<AppRoute>().into(),
-    }
+    let mut shell = use_context::<AppShellState>();
+    let destination = use_route::<AppRoute>().into();
+    use_hook(move || {
+        if !matches!(destination, Destination::Reader { .. }) {
+            shell.reader_handoff.set(ReaderHandoff::default());
+        }
+    });
+    AppNavShell { shell, navigator: use_navigator(), destination }
 }
 
 /// Loads the shell's settings once at start ([`AppShellState::load_settings`]). The Web page is

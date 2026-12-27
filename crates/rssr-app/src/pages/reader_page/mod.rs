@@ -46,6 +46,9 @@ pub fn ScopedReaderPage(entry_id: i64, sources: ReaderSources) -> Element {
 #[component]
 fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
     let layout = crate::ui::page_layout::use_page_layout();
+    let shell = use_context::<AppShellState>();
+    let _listing =
+        use_hook(|| shell.take_reader_listing(entry_id, sources.as_ref().map(|ids| &*ids.0)));
     let sources = use_hook(move || sources.map(CopyValue::new));
     let state = use_signal(state::ReaderPageState::new);
     let mut viewer = image_viewer::use_reader_image_viewer(entry_id, state);

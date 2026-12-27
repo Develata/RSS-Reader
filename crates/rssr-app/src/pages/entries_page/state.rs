@@ -1,5 +1,6 @@
 pub(crate) use rssr_domain::EntryGroupingPreference as EntryGroupingMode;
 use rssr_domain::{EntryQuery, EntrySummary, FeedSummary, UserSettings};
+use rssr_presentation::article_list::reader_directory::ReaderListing;
 use rssr_presentation::{
     article_list::{ListContext, PageSelection, QueryClockTrigger, QueryRevisions},
     article_writes::ArticleWrites,
@@ -43,8 +44,8 @@ pub(crate) struct EntriesPageState {
     /// Snapshots and presenter inputs share the immutable collection. Flag changes copy
     /// its pointer vector only when necessary, then clone only the changed EntrySummary.
     pub(crate) entries: Arc<Vec<Arc<EntrySummary>>>,
-    /// Source IDs of the accepted rows, independent of the next filter or feed refresh.
-    pub(super) listed_feed_ids: Option<Arc<[i64]>>,
+    /// Query of the accepted rows, independent of the next filter or feed refresh.
+    pub(super) listed_query: Option<Arc<EntryQuery>>,
     /// 被归档筛选排除掉的条目数，由存储层 COUNT 得出。
     pub(crate) archived_count: usize,
     /// 匹配的文章多于列表返回的（`MAX_LISTED_ENTRIES`）。
@@ -89,7 +90,7 @@ impl EntriesPageState {
             entries_page_size: settings.entries_page_size.max(1),
             current_page: FIRST_PAGE_NUMBER,
             entries_loaded: false,
-            listed_feed_ids: None,
+            listed_query: None,
             status: "正在加载文章列表…".to_string(),
             status_tone: "info".to_string(),
             preferences_load: PreferencesLoadState::Pending,
@@ -129,6 +130,16 @@ impl EntriesPageState {
         library_revision: u64,
     ) -> QueryClockTrigger {
         self.list_context(feed_id).clock_trigger(title, library_revision, self.reload_revision)
+    }
+
+    pub(super) fn reader_listing(&self) -> Option<ReaderListing> {
+        self.listed_query.as_ref().map(|query| {
+            ReaderListing::from_list(
+                Arc::clone(query),
+                self.browsing.grouping_mode,
+                self.page_size(),
+            )
+        })
     }
 
     pub(crate) fn page_size(&self) -> usize {

@@ -1,3 +1,4 @@
+use rssr_presentation::article_list::reader_directory::ReaderListing;
 use rssr_domain::EntriesWorkspacePatch;
 use rssr_presentation::article_list::labels;
 use rssr_presentation::{article_list::FilterAction, article_writes::EntryWriteAvailability};
@@ -21,7 +22,7 @@ pub(crate) struct EntriesPageFacade {
     ui: AppShellState,
     session: EntriesPageSession,
     snapshot: Arc<EntriesPageState>,
-    pub(super) reader_sources: Option<crate::router::ReaderSources>,
+    reader_sources: Option<crate::router::ReaderSources>,
     presenter: Arc<EntriesPagePresenter>,
 }
 
@@ -65,8 +66,23 @@ impl EntriesPageFacade {
         snapshot: Arc<EntriesPageState>,
         presenter: Arc<EntriesPagePresenter>,
     ) -> Self {
-        let reader_sources = snapshot.listed_feed_ids.clone().map(crate::router::ReaderSources);
+        let reader_sources = snapshot.reader_listing().and_then(|listing| {
+            listing.sources().map(|ids| crate::router::ReaderSources(Arc::from(ids)))
+        });
         Self { ui, session, snapshot, presenter, reader_sources }
+    }
+
+    pub(super) fn reader_link(
+        &self,
+        id: i64,
+    ) -> (
+        crate::router::AppRoute,
+        Option<ReaderListing>,
+    ) {
+        (
+            crate::router::AppRoute::reader(id, self.reader_sources.clone()),
+            self.snapshot.reader_listing(),
+        )
     }
 
     pub(crate) fn clear_filters(&self) {

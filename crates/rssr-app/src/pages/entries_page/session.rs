@@ -1,3 +1,4 @@
+use rssr_presentation::article_list::reader_directory::ReaderListing;
 //! Entries page session: owns UI task scopes and publishes reducer intents.
 //! Read coordination, preference saving and article mutations stay in private
 //! modules; callers use this single session interface. See session/README.md.
@@ -51,6 +52,14 @@ impl EntriesPageSession {
             shell: consume_context(),
             owner: dioxus::core::current_scope_id(),
         }
+    }
+
+    pub(super) fn stage_reader(
+        self,
+        id: i64,
+        listing: ReaderListing,
+    ) {
+        self.shell.stage_reader(id, listing);
     }
 
     pub(crate) fn snapshot(self) -> EntriesPageState {
