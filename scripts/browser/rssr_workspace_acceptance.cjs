@@ -58,6 +58,9 @@ async function selection(page) {
   assert.equal(await page.locator(rows).count(), 8, 'page refills after archive');
   await page.reload(); await ready(page);
   assert.equal(await page.locator('[data-position-entry="70"]').count(), 0, 'archive persists across reload');
+  const summary = page.locator('[data-slot=entry-archive-summary]');
+  await expect(summary.locator('[data-part=value]')).toHaveText('2');
+  await expect(summary).toHaveText('当前已归档 2 篇文章，可打开“显示已归档文章”查看。');
 }
 
 async function sources(page) {

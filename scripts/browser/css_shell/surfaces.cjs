@@ -107,13 +107,18 @@ module.exports = async function surfaces(page) {
       field: name, part: 'label',
     });
   }
+  for (const [field, unit] of [['refresh-interval', '（分钟）'], ['archive-after-months', '（月）']]) {
+    const root = '[data-for="' + field + '"]';
+    await check(root, { part: 'unit' }, unique);
+    await expect(page.locator(root + ' [data-part=unit]')).toHaveText(unit);
+  }
   await page.locator('[data-field=entries-page-size]').fill('');
   await check('[data-for=entries-page-size]', { part: 'error' }, unique);
   await page.locator('[data-field=entries-page-size]').fill('8');
 
   await goto('/entries/66');
   await nav();
-  await check('[data-page=reader]', h.reader);
+  await check('[data-page=reader][data-layout=reader-page]', h.reader);
   await check('[data-slot=reader-meta]', { part: 'label value' }, each);
   await check('[data-layout=reader-bottom-bar]', h.bar, unique);
   await check('[data-layout=reader-bottom-bar] button', {
@@ -138,5 +143,31 @@ module.exports = async function surfaces(page) {
   await goto('/feeds');
   await check('[data-page=feeds]', { layout: 'feed-list-state' });
   const selectors = new Set(Object.values(coverage).flat());
-  return { distinct: selectors.size, coverage };
+  return { distinct: selectors.size, coverage, appearance: await retryAppearance(page) };
 };
+
+// The initial read succeeded. Fail only its replacement so that the
+// previous theme is retained and the separate retry belongs to this visit.
+async function retryAppearance(page) {
+  await seed(page);
+  const url = fixture.origin + '/api/v1/settings';
+  const corrupt = async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { unexpected: true } });
+  };
+  await page.route(url, corrupt, { times: 1 });
+  try {
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    const notice = page.locator('[data-slot=app-notice][data-notice=settings-reread][role=alert]');
+    await expect(notice.locator('[data-feedback=visible] [data-slot=notice-message]')).toBeVisible();
+    const retry = notice.locator(action('retry-settings-reread'));
+    await expect(retry).toBeEnabled();
+    const response = page.waitForResponse(r => r.url() === url && r.ok());
+    await retry.click();
+    await response;
+    await expect(notice).toHaveCount(0);
+    return { retry: true };
+  } finally {
+    await page.unroute(url, corrupt);
+  }
+}

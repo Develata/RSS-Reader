@@ -28,7 +28,7 @@ async function exercise(page, route) {
   const expand = async text => {
     await expect(section).toHaveAttribute('data-directory-placement', 'drawer');
     await open.click();
-    await expect(drawer.locator(nav)).toBeVisible();
+    await expect(drawer.locator('[data-layout=workspace-navigation] ' + nav)).toBeVisible();
     await input.fill(text);
     await expect(drawer.locator(nav)).toHaveAttribute('data-search-open', 'true');
   };

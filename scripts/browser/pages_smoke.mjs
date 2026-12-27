@@ -110,7 +110,7 @@ try {
   const icon = await fetch(icons[0], { redirect: 'error' });
   assert.equal(icon.status, 200, 'Pages icon must be served');
   assert.deepEqual(Buffer.from(await icon.arrayBuffer()), await readFile('icons/icon.ico'), 'Pages icon must match the app icon');
-  assert.match(await evaluate(client, 'document.body.textContent'), /公开静态演示/);
+  assert.match(await evaluate(client, `document.querySelector('[data-slot="pages-demo-notice"][role="note"]').textContent`), /公开静态演示/);
   assert.ok((await evaluate(client, 'document.body.textContent')).includes(entries[1].title), 'reader shows the fetched RSS title');
   assert.ok(await evaluate(client, `document.querySelector('[data-slot="reader-body-html"]').textContent.trim().length > 100`), 'real article body renders');
   assert.equal(await evaluate(client, 'location.pathname'), new URL(direct).pathname);

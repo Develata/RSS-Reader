@@ -136,7 +136,10 @@ async function revisit(page, stored) {
     const reread = page.waitForResponse(r => r.url().endsWith('/api/v1/entries/72') && r.ok());
     gate.resolve();
     assert.ifError(await delivery.promise);
-    await expect(page.locator('[data-notice="job"] [role="status"]')).toHaveText('已收藏当前文章。');
+    const job = page.locator('[data-slot=app-notice][data-notice=job]');
+    await expect(job.locator('[role=status]')).toHaveText('已收藏当前文章。');
+    await job.locator('[data-action=dismiss-job-notice]').click();
+    await expect(job).toHaveCount(0);
     await reread;
     assert.equal(snapshot.is_starred, false);
     await expect(star).toHaveAttribute('data-state', 'unstarred');

@@ -901,6 +901,7 @@ define('stopped-departure-restores-once', {}, async (s) => {
   // list, the navigation is stopped.
   await evaluate(main.client, `sessionStorage.setItem('rssr.settings-draft', JSON.stringify({version: 1, edits: {theme: 'dark'}}))`);
   await leaveToSignIn(s, 'stop');
+  await selectorExists(main.client, '[data-slot="app-notice"][data-notice="sign-in"] [data-action="sign-in"]');
   await clickSelector(main.client, '[data-nav="settings"]');
   await selectorExists(main.client, SETTINGS);
   await textShown(main.client, RESTORED);
