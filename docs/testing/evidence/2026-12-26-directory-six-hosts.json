@@ -1,0 +1,337 @@
+{
+  "date": "2026-12-26",
+  "testedCommit": "12f859a8d6b1312abdc55c346445edfdc571ae5d",
+  "base": "e35ff32c953e11bbbbb95047bb2255306e14a5a1",
+  "remote": {
+    "branch": "codex/verify-directory-12f859a8",
+    "workflow": "CI",
+    "event": "workflow_dispatch",
+    "url": "https://github.com/Develata/RSS-Reader/actions/runs/51964644069",
+    "runId": 51964644069,
+    "attempt": 1,
+    "completedUtc": "2026-12-26T15:12:08Z",
+    "jobsPassed": 19,
+    "artifacts": {
+      "ci-native-linux": {
+        "id": 17919115245,
+        "bytes": 1999,
+        "sha256": "b2cd63bc8d1330449e53249a3f3b2033ad495a034827c0322fdc78896b022169"
+      },
+      "ci-matrix": {
+        "id": 17919112518,
+        "bytes": 4742,
+        "sha256": "bad3f8ee6abf50e5ba0f4e0a519ef9b5a1fb61eee3327be284ab0f8f9a0faaa7"
+      },
+      "ci-ui-workflow-results": {
+        "id": 17918986408,
+        "bytes": 97729,
+        "sha256": "93b129a4dcfd3c186c96d1aeab9b4ba1c365ef9abf594cf2c7f0f8ce08e811d3"
+      },
+      "ci-native-windows": {
+        "id": 17918935765,
+        "bytes": 2585108,
+        "sha256": "5c63075e3aad81a20d262f35584c80176767694e6fd0cb3061e65e3451c1d4cc"
+      },
+      "ci-native-android": {
+        "id": 17918602819,
+        "bytes": 11184784,
+        "sha256": "55d2d96c7925525c330e68c2489f7f997cf9f67976ec5a52ea668b5dcb6686a3"
+      },
+      "ci-native-macos": {
+        "id": 17918316977,
+        "bytes": 38522,
+        "sha256": "f312db6e47441de34cd4180e18a048b8a2480bc4bf3420eb8e66f6d48c494b1f"
+      }
+    }
+  },
+  "localReusedBinaries": {
+    "build": "dev-12f859a8d6b1",
+    "rustc": "1.101.0",
+    "dx": "0.7.9",
+    "node": "24.24.0",
+    "chrome": "159.0.8154.113",
+    "playwright": "1.64.1",
+    "artifactSha256": {
+      "index.html": "851336dc18d5c36a1184ac20cb353bd8ab798537a567dcda35a7abad5a8ac6d4",
+      "rssr-app-dxh2a554e495641375a.js": "10ce243ddf178e78d4e958ac5fcf9344334ffcdd704f1ac8d2c34b83e9633ed7",
+      "rssr-app_bg-dxh4772f2621dccd159.wasm": "9b682dff7b55f0cd9e3300a0792ed425ab0fa68a2c2e9b3e76c8a0c39afefa2a",
+      "rssr-web": "c1d6d67435907d7439e1de6dcdb1271a6e308909b6c7497dfe3fccf2cc6cdc09",
+      "browser_fixture_library": "8933f2431961b3232d8679b3f0b1835cf1d3d6001d5a6c2aa57b848c515fddb3"
+    }
+  },
+  "matrix": {
+    "localPlusWindows": {
+      "sha256": "2e137afdeb98fda1e8232382eb3f0d957abe91948e7ad46786bba41018f8c0db",
+      "passed": 60,
+      "checks": 271,
+      "hosts": {
+        "android": {
+          "origin": "local",
+          "passed": 11,
+          "checks": 35,
+          "receiptSha256": "2f2a611c33dce6421193802246e2cb62a63135ea431890f37286a4d6bc07c4f1",
+          "webView": "124.0.6367.219",
+          "system": "API 35 arm64-v8a",
+          "firstInstallScreen": "empty-library",
+          "apk": "28045be39645aeacaec43020cc9c4a756d57a7b3c9516d8fd1bc959c10d83a8f",
+          "r8": "cb8b0b9987fab3c794acd1c7b81e3bacebeb84beec958c568c281a92b6756680"
+        },
+        "linux": {
+          "origin": "local",
+          "passed": 2,
+          "checks": 2,
+          "receiptSha256": "5345710996336efaabd1658a775af4fe6fbeb68eb7aa31c78d32cd22dfb4eac6",
+          "host": "Linux aarch64 / WebKitGTK",
+          "binarySha256": "b460cab0e356768b5d133bd4ad9f50845275db8a8a7172cfdc3c09f97137859c"
+        },
+        "macos": {
+          "origin": "local",
+          "passed": 2,
+          "checks": 2,
+          "receiptSha256": "733c418982dd26e7c6c0af5e1345a32299abcb3d08c81f07674dff680dbaad8a",
+          "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+          "binarySha256": "3533074b0bcd14f9d00fd474dcf28f3725f01cf3968923dcf93d0e31ffba9fb1"
+        },
+        "pages": {
+          "origin": "local",
+          "passed": 1,
+          "checks": 4,
+          "receiptSha256": "007a6bf65fa8d00ba61d0557dd3b64604c17bc390ed8ddbc87a7a0c7da8a5957",
+          "build": {
+            "commit": "12f859a8d6b1312abdc55c346445edfdc571ae5d",
+            "indexSha256": "a0b7ef7413fa06e72b0377a7a4445c64cb92a6e91c1c0317928b52e4c2a76dd4",
+            "wasm": {
+              "assets/rssr-app_bg-dxh937a65992ee5bb81.wasm": "90b0790d88c8dbf2191b9befba6a49cdf9bb3c3b6488b829288c1a3be1fb3b74"
+            }
+          }
+        },
+        "web": {
+          "origin": "local",
+          "passed": 40,
+          "checks": 207,
+          "receiptSha256": "64202276745fece19aed767f4f6324fe7788b0a35f241ee303f2a8f478b9beed"
+        },
+        "windows": {
+          "origin": "CI",
+          "passed": 4,
+          "checks": 21,
+          "receiptSha256": "c8ba6d4857a3c24e3410d87ce918eb80f2214c3f158ea55a79c8ac241d2d07aa",
+          "binarySha256": "014582469e17cd3e74f679224055baa43056c766e0d06f1b9fa5270304f0bba2",
+          "webView": "158.0.4370.61",
+          "viewports": {
+            "WIN": [
+              1280,
+              390
+            ],
+            "WINREADER": [
+              1280,
+              390
+            ],
+            "WINFILES": [
+              1028
+            ]
+          },
+          "inputLanguage": "0409",
+          "exactPathReadback": true
+        }
+      }
+    },
+    "ciAlone": {
+      "sha256": "b62f31a6d8f59af71e62fd003add079cbc3a7f923a136fd89f3689fc456d408c",
+      "passed": 59,
+      "checks": 267
+    },
+    "ciPlusLocalPages": {
+      "sha256": "7eed24055659646b8161e585407caf89b478429e32c6590fa619539e146bf2ea",
+      "passed": 60,
+      "checks": 271,
+      "hosts": {
+        "android": {
+          "origin": "CI",
+          "passed": 11,
+          "checks": 35,
+          "receiptSha256": "d349582cb33f863e50260b77da704c3d3ac49f3aed0d7f56d68372ced410693d",
+          "webView": "124.0.6367.219",
+          "system": "API 35 x86_64",
+          "firstInstallScreen": "empty-library",
+          "apk": "d496d4bd0599d90f2208d7caa7f373c302971ac84a0ddadeac833f847dfbd529",
+          "r8": "53dd5600624795be89b67c5e431b1b473d2307b27c8ee97f8292617406ce6969"
+        },
+        "linux": {
+          "origin": "CI",
+          "passed": 2,
+          "checks": 2,
+          "receiptSha256": "6017948480ca2bcf818f2d2886428e4588289ace98591ad4a54756f408a08f93",
+          "host": "Linux x86_64 / WebKitGTK",
+          "binarySha256": "d6b9f271e1a848322aad04eda224aa6c352d11001a5eb4082c98ffa701cdecd5"
+        },
+        "macos": {
+          "origin": "CI",
+          "passed": 2,
+          "checks": 2,
+          "receiptSha256": "0b0847b2dbf712cfba26f622c9aa5db6053bb2f025a6fa22bb7e4ad2d056f212",
+          "host": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+          "binarySha256": "2db75dc11fb4c7fd4fb64d64f4b8bc7b72f4332278363e84b82f1f532f9081cf"
+        },
+        "pages": {
+          "origin": "local",
+          "passed": 1,
+          "checks": 4,
+          "receiptSha256": "007a6bf65fa8d00ba61d0557dd3b64604c17bc390ed8ddbc87a7a0c7da8a5957",
+          "build": {
+            "commit": "12f859a8d6b1312abdc55c346445edfdc571ae5d",
+            "indexSha256": "a0b7ef7413fa06e72b0377a7a4445c64cb92a6e91c1c0317928b52e4c2a76dd4",
+            "wasm": {
+              "assets/rssr-app_bg-dxh937a65992ee5bb81.wasm": "90b0790d88c8dbf2191b9befba6a49cdf9bb3c3b6488b829288c1a3be1fb3b74"
+            }
+          }
+        },
+        "web": {
+          "origin": "CI",
+          "passed": 40,
+          "checks": 207,
+          "receiptSha256": "e3f996fc21ca82812b3744525fd59c6de2dfe4258fd65c05b7f71cc96323ec25"
+        },
+        "windows": {
+          "origin": "CI",
+          "passed": 4,
+          "checks": 21,
+          "receiptSha256": "c8ba6d4857a3c24e3410d87ce918eb80f2214c3f158ea55a79c8ac241d2d07aa",
+          "binarySha256": "014582469e17cd3e74f679224055baa43056c766e0d06f1b9fa5270304f0bba2",
+          "webView": "158.0.4370.61",
+          "viewports": {
+            "WIN": [
+              1280,
+              390
+            ],
+            "WINREADER": [
+              1280,
+              390
+            ],
+            "WINFILES": [
+              1028
+            ]
+          },
+          "inputLanguage": "0409",
+          "exactPathReadback": true
+        }
+      }
+    }
+  },
+  "replay": {
+    "name": "RSS-Reader-12f859a8-six-hosts-replay.zip",
+    "bytes": 22336577,
+    "sha256": "452e224c8c9882acb667c28afc5658e4b5e2167f73875d97b0a29bd9241311bb",
+    "files": 411,
+    "replay": "python3 -B -X utf8 replay.py",
+    "byteIdenticalAfterExtraction": [
+      "remote/ci59.json",
+      "remote/full.json",
+      "local/full.json"
+    ]
+  },
+  "sharedReceipts": [
+    "windows",
+    "pages"
+  ],
+  "manualPending": [
+    "H01",
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06"
+  ],
+  "androidPhysicalRuns": 0,
+  "b08EmulatorOnly": {
+    "local": {
+      "empty": {
+        "queryAtEscape": "empty",
+        "ime": "hiding",
+        "focusToRemovalMs": 12.9,
+        "removalToDownMs": 24.0,
+        "contractedAtRemoval": false,
+        "contracted": false,
+        "hits": [
+          true,
+          true,
+          true
+        ],
+        "strictFocusFirstInput": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 328.7
+        }
+      },
+      "nonempty": {
+        "queryAtEscape": "nonempty",
+        "ime": "hiding",
+        "focusToRemovalMs": 5.7,
+        "removalToDownMs": 26.2,
+        "contractedAtRemoval": false,
+        "contracted": false,
+        "hits": [
+          true,
+          true,
+          true
+        ],
+        "strictFocusFirstInput": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 330.1
+        }
+      }
+    },
+    "ci": {
+      "empty": {
+        "queryAtEscape": "empty",
+        "ime": "hidden",
+        "focusToRemovalMs": 88.9,
+        "removalToDownMs": 228.8,
+        "contractedAtRemoval": false,
+        "contracted": false,
+        "hits": [
+          true,
+          true,
+          true
+        ],
+        "strictFocusFirstInput": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 572.1
+        }
+      },
+      "nonempty": {
+        "queryAtEscape": "nonempty",
+        "ime": "hidden",
+        "focusToRemovalMs": 18.8,
+        "removalToDownMs": 598.5,
+        "contractedAtRemoval": false,
+        "contracted": false,
+        "hits": [
+          true,
+          true,
+          true
+        ],
+        "strictFocusFirstInput": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 599.8
+        }
+      }
+    }
+  },
+  "b08DiagnosticCommit": "60762bc7696f90135e3fbb5255946d4ea6043040"
+}

@@ -31,6 +31,12 @@ const fixture=require('./directory_fixture.cjs');
     }});
   });
   const page=await context.newPage(),results=[],errors=[];
+  const setups=[];
+  page.on('request',request=>{
+    if(request.url().startsWith(fixture.origin+'/__codex/setup-local-auth?')){
+      setups.push(new URL(request.url()).search);
+    }
+  });
   page.on('pageerror',e=>errors.push(e.message));
   const rail='[data-directory-consumer="rail"]';
   const idle=()=>page.evaluate(()=>window.__rssrEntryDirectoryTracker.whenSettled());
@@ -49,8 +55,15 @@ const fixture=require('./directory_fixture.cjs');
     await page.locator('[data-action="select-entry"]').first().check();
     await page.locator('[data-virtual-index]').first().focus();
   };
-  const scenario=async(name,run)=>{
-    try{await reset();const evidence=await run();results.push({name,pass:true,evidence});}
+  const scenario=async(name,run,suffix='')=>{
+    const start=setups.length;
+    try{
+      await reset(suffix);
+      const evidence=await run();
+      const requests=setups.slice(start);
+      if(requests.length!==1)throw Error('Expected one library setup: '+JSON.stringify(requests));
+      results.push({name,pass:true,evidence});
+    }
     catch(e){results.push({name,pass:false,error:String(e),state:await state().catch(()=>null)});}
   };
   let status = 'failed';
@@ -109,7 +122,6 @@ const fixture=require('./directory_fixture.cjs');
       return {before,after};
     });
     for(const action of ['mark-selected-read','archive-selected'])await scenario(action+' still processes only the selected main-list rows',async()=>{
-      if(action==='archive-selected')await reset('&archived=false');
       await page.locator('[data-action="select-entry"]').nth(1).check();
       await page.locator('[data-virtual-index]').first().focus();
       await page.keyboard.press('End');await wait(()=>document.activeElement.dataset.virtualIndex==='599');await idle();
@@ -131,25 +143,41 @@ const fixture=require('./directory_fixture.cjs');
       await idle();
       if(!await page.locator('[data-action="mark-selected-read"]').isDisabled()||!await page.locator('[data-action="archive-selected"]').isDisabled())throw Error('Empty-selection actions remain enabled');
       return {before,after:await state(),logical:await page.locator('[data-virtual-articles]').getAttribute('data-virtual-count')};
-    });
+    },action==='archive-selected'?'&archived=false':'');
     await scenario('Multiple expanded windows preserve the middle article across hidden resize',async()=>{
-      await reset('&branches=2');
+      // Local indices restart at zero in each branch. Check each while
+      // visible, since virtualization can unmount the offscreen rows.
+      const checkTargets=async(source,first)=>page
+        .locator('#directory-articles-entry-source-'+source+'-month-2026-09 [data-virtual-index]')
+        .evaluateAll((rows,first)=>{
+          if(!rows.length)throw Error('No visible article rows');
+          for(const {dataset:row} of rows){
+            const id=first-Number(row.virtualIndex);
+            if(row.directoryAnchor!=='entry-card-'+id||Number(row.directoryPage)!==1+Math.floor((600-id)/50)){
+              throw Error('Wrong directory target: '+JSON.stringify(row));
+            }
+          }
+        },first);
       await page.keyboard.press('End');await wait(()=>document.activeElement.dataset.virtualIndex==='299');
+      await idle();await checkTargets(1,600);
       await page.locator(rail+' [data-directory-anchor="entry-source-2"]').click();
       await page.locator(rail+' [data-directory-anchor="entry-source-2-month-2026-09"][data-can-toggle="true"]').click();await idle();
       await page.locator('#directory-articles-entry-source-2-month-2026-09 [data-virtual-index]').first().focus();
       await page.keyboard.press('Home');await wait(()=>document.activeElement.dataset.virtualIndex==='0');
       for(let i=1;i<=45;i++){await page.keyboard.press('ArrowDown');await wait(i=>document.activeElement.dataset.virtualIndex===String(i),i);}
       await idle();const before=await state();
+      await checkTargets(2,300);
       await page.keyboard.press('Escape');await page.setViewportSize({width:390,height:844});
       await page.locator('[data-action="open-directory"]').click();await idle();const after=await state();
-      if(before.first!==after.first||after.mode!=='manual'||after.selected.join()!=='600'||await page.locator('[data-virtual-articles]').count()!==2)throw Error(JSON.stringify({before,after}));
+      await checkTargets(2,300);
+      if(await page.locator('[data-virtual-articles]').count()!==2)throw Error('Expected both source windows');
+      if(before.first!==after.first||after.mode!=='manual'||after.selected.join()!=='600')throw Error(JSON.stringify({before,after}));
       return {before,after};
-    });
+    },'&branches=2');
     if(errors.length)results.push({name:'No page errors',pass:false,errors});
     if (results.every(item => item.pass)) status = 'passed';
   }finally{
-    await fs.writeFile(path.join(output,'review.json'),JSON.stringify({suite:'directory_window_review', serverBuild:fixture.get(page).server.buildId, status, results,errors},null,2));
+    await fs.writeFile(path.join(output,'review.json'),JSON.stringify({suite:'directory_window_review', serverBuild:fixture.get(page).server.buildId, status, setups,results,errors},null,2));
     await browser.close();
   }
   console.log(JSON.stringify(results));if(results.some(r=>!r.pass))process.exitCode=1;

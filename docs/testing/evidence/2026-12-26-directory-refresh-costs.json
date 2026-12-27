@@ -1,0 +1,381 @@
+{
+  "date": "2026-12-26",
+  "base": "e35ff32c953e11bbbbb95047bb2255306e14a5a1",
+  "testedCommit": "12f859a8d6b1312abdc55c346445edfdc571ae5d",
+  "native": {
+    "os": "macOS 27.2 arm64",
+    "rustc": "1.100.1",
+    "debugInfo": 0,
+    "workspace": {
+      "binariesAndDocTestGroups": 87,
+      "lastSummaryPerGroup": true,
+      "passed": 1460,
+      "failed": 0,
+      "ignored": 8,
+      "logSha256": "ada7d8e16fef1a80be455e72e7665638a9a24c4f29b756fc6059127801a7ee9c"
+    },
+    "selectedTests": {
+      "baseline-names": 3,
+      "baseline-queries": 8,
+      "baseline-directory": 20,
+      "recheck-directory_navigation": 3,
+      "recheck-feeds_snapshot_service": 3,
+      "recheck-test_library_queries": 9,
+      "plans": 5,
+      "recheck-refresh_failures_carry_the_subscription_name": 1
+    }
+  },
+  "titleLookup": {
+    "oldImplementationNegativeControl": "no such table: app_settings",
+    "feeds": 200,
+    "database": "SQLite in memory",
+    "warmups": 1,
+    "samples": 11,
+    "unit": "median microseconds",
+    "measurements": [
+      {
+        "articles": 50000,
+        "failedFeeds": 1,
+        "before": 11153,
+        "after": 20,
+        "pinnedRepeat": 17
+      },
+      {
+        "articles": 50000,
+        "failedFeeds": 200,
+        "before": 10442,
+        "after": 143,
+        "pinnedRepeat": 144
+      },
+      {
+        "articles": 250000,
+        "failedFeeds": 1,
+        "before": 44216,
+        "after": 16,
+        "pinnedRepeat": 16
+      },
+      {
+        "articles": 250000,
+        "failedFeeds": 200,
+        "before": 42358,
+        "after": 142,
+        "pinnedRepeat": 142
+      }
+    ]
+  },
+  "web": {
+    "build": "dev-12f859a8d6b1",
+    "rustc": "1.101.0",
+    "dx": "0.7.9",
+    "node": "24.24.0",
+    "chrome": "159.0.8154.113",
+    "playwright": "1.64.1",
+    "artifactSha256": {
+      "index.html": "851336dc18d5c36a1184ac20cb353bd8ab798537a567dcda35a7abad5a8ac6d4",
+      "rssr-app-dxh2a554e495641375a.js": "10ce243ddf178e78d4e958ac5fcf9344334ffcdd704f1ac8d2c34b83e9633ed7",
+      "rssr-app_bg-dxh4772f2621dccd159.wasm": "9b682dff7b55f0cd9e3300a0792ed425ab0fa68a2c2e9b3e76c8a0c39afefa2a",
+      "rssr-web": "c1d6d67435907d7439e1de6dcdb1271a6e308909b6c7497dfe3fccf2cc6cdc09",
+      "browser_fixture_library": "8933f2431961b3232d8679b3f0b1835cf1d3d6001d5a6c2aa57b848c515fddb3"
+    },
+    "fixtureControl": [
+      {
+        "run": "setup-red",
+        "build": "dev-e00c8fec7070",
+        "setupRequests": 10,
+        "seeds": 10,
+        "serverStarts": 10,
+        "failedScenarios": 2
+      },
+      {
+        "run": "setup-green",
+        "build": "dev-e00c8fec7070",
+        "setupRequests": 8,
+        "seeds": 8,
+        "serverStarts": 8,
+        "failedScenarios": 0
+      },
+      {
+        "run": "branch-baseline2",
+        "build": "dev-e00c8fec7070",
+        "setupRequests": 8,
+        "seeds": 8,
+        "serverStarts": 8,
+        "failedScenarios": 0
+      },
+      {
+        "run": "web/directory_window_review",
+        "build": "dev-12f859a8d6b1",
+        "setupRequests": 8,
+        "seeds": 8,
+        "serverStarts": 8,
+        "failedScenarios": 0
+      }
+    ],
+    "suites": [
+      {
+        "receipt": "web/directory_window_review/review.json",
+        "passed": 8,
+        "failed": 0,
+        "sha256": "e6f637ae6e0b5b439c02ab3ce6b181c87eaccf6facc3893371882af7c1394ca1"
+      },
+      {
+        "receipt": "web/directory_window_boundaries/acceptance.json",
+        "passed": 11,
+        "failed": 0,
+        "sha256": "c3c4cb66e05b20cea30dea3630729b78207a6549cc3ac4266a52a18b61b16ddb"
+      },
+      {
+        "receipt": "web/directory_window_acceptance/acceptance.json",
+        "passed": 26,
+        "failed": 0,
+        "sha256": "444fd2aaf1cff7d4ddba2ffb40ccccdcd838c6d7f9fb5da97dcfcac0b73baa86"
+      },
+      {
+        "receipt": "web/directory_page_order_acceptance/acceptance.json",
+        "passed": 26,
+        "failed": 0,
+        "sha256": "996b3c935f65f4949d7d35d07be75fc46746284052445a6e3f71811ffb85da7d"
+      },
+      {
+        "receipt": "web/transport/transport-acceptance.json",
+        "passed": 5,
+        "failed": 0,
+        "sha256": "88d9b1914869141f4b5ea66273101cc73aad2a24a46a92617a6c213f85b101c3"
+      }
+    ]
+  },
+  "browserSQLite": {
+    "suite": "test_library_queries",
+    "passed": 9,
+    "logSha256": "1ae99c6d489717a4f7df1afa6807b10ee395a6c600622a75531b5d263c46b4f6"
+  },
+  "androidHistoricalOnly": {
+    "probeCommit": "1608c2e4e3becd5841f8d02e0b682d9fa1d2a779",
+    "newPhoneTrials": 0,
+    "phone": "Xiaomi 2201123C / Android 15 / WebView 157.0.8103.50",
+    "early": {
+      "source": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+      "apkSha256": "411b8455654ccce0dfb9fa8a2b5faee4d659c675c73071baf8e169ea9799083f",
+      "trials": [
+        "D1",
+        "D2",
+        "D3",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "F7",
+        "F8",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5",
+        "E6"
+      ],
+      "strictFocusFirst": 0,
+      "rows": "event, callbackMs, clientY, viewportOffsetTop, viewportHeight, hitParagraph",
+      "selected": {
+        "D1": {
+          "tap": "PASS",
+          "ime": "hiding",
+          "queryAtEscape": "nonempty",
+          "focusToRemovalMs": -3.7,
+          "removalToDownMs": 12.5,
+          "deliveryLagMs": 6.8,
+          "strictDown": true,
+          "strictNonempty": true,
+          "strictFocusFirst": false,
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "contracted": true,
+          "focusFirstTap": false,
+          "archive": "6a3bdebb47cdc04addb955be120ffc047bd2b0424ef9d64905074d5d07f7cb34",
+          "samples": [
+            [
+              "search-removed",
+              6192902.8,
+              null,
+              298.182,
+              520,
+              null
+            ],
+            [
+              "focusin",
+              6192906.5,
+              null,
+              298.182,
+              520,
+              null
+            ],
+            [
+              "pointerdown",
+              6192922.1,
+              546.085,
+              298.182,
+              520,
+              true
+            ],
+            [
+              "pointerup",
+              6192928.9,
+              546.085,
+              298.182,
+              520,
+              true
+            ],
+            [
+              "click",
+              6192935.2,
+              546,
+              298.182,
+              520,
+              true
+            ],
+            [
+              "viewport-resize",
+              6192966.6,
+              null,
+              0,
+              818.182,
+              null
+            ]
+          ]
+        },
+        "F8": {
+          "tap": "expected one trusted tap on the intended, unselected paragraph",
+          "ime": "hiding",
+          "queryAtEscape": "nonempty",
+          "focusToRemovalMs": 30.1,
+          "removalToDownMs": 13.8,
+          "deliveryLagMs": 9.5,
+          "strictDown": true,
+          "strictNonempty": false,
+          "strictFocusFirst": false,
+          "hits": [
+            true,
+            true,
+            false
+          ],
+          "contracted": true,
+          "focusFirstTap": false,
+          "archive": "43be6820a931cee5532908d5e7a32f92449112504803b73cd98e69a68269423d",
+          "samples": [
+            [
+              "focusin",
+              9269743.3,
+              null,
+              298.182,
+              520,
+              null
+            ],
+            [
+              "search-removed",
+              9269773.4,
+              null,
+              298.182,
+              520,
+              null
+            ],
+            [
+              "pointerdown",
+              9269796.7,
+              546.085,
+              298.182,
+              520,
+              true
+            ],
+            [
+              "pointerup",
+              9269797.6,
+              546.085,
+              298.182,
+              520,
+              true
+            ],
+            [
+              "click",
+              9269800.9,
+              248,
+              0,
+              818.182,
+              false
+            ],
+            [
+              "viewport-resize",
+              9269809,
+              null,
+              0,
+              818.182,
+              null
+            ]
+          ]
+        }
+      }
+    },
+    "later": {
+      "source": "3231b623afc468486e51793d2f2c4d7fb96df1f5",
+      "archiveSha256": "830deb5b55181017e89190cf28a0dcf44410fcd28b3c1419742d19c867485931",
+      "trials": [
+        "Q1",
+        "Q2",
+        "Q3",
+        "Q4",
+        "Q5",
+        "Q6",
+        "Q7",
+        "Q8"
+      ],
+      "contractedAtRemoval": 8,
+      "contractedAtDownCallback": 0,
+      "strictFocusFirst": 0
+    },
+    "emulatorFaultArchiveSha256": "fbff0df69262054caaa737db1d8df6681023744ee306adb4e75fe5a48ae457ca",
+    "emulatorFaults": [
+      {
+        "pid": 20213,
+        "tid": 20227,
+        "thread": "RenderThread",
+        "address": "0x40",
+        "frame": "#00 pc 00000000004e57f8  /system/lib64/libhwui.so (android::uirenderer::WebViewFunctorManager::destroyFunctor(int)+76) (BuildId: ef1b07470a106b29f768d74baf71122d)",
+        "graphics": null,
+        "exitTiming": {
+          "task": 46,
+          "finishToDestroyMs": 203,
+          "destroyToSignalMs": 149
+        }
+      },
+      {
+        "pid": 3187,
+        "tid": 3204,
+        "thread": "Thread-6",
+        "address": "0x0",
+        "frame": "#00 pc 0000000004e9b5ac  /product/app/webview/webview.apk!libwebviewchromium.so (offset 0xd18000) (BuildId: ded47e362d7d55aec5351e475b8df0a6ef4b81a0)",
+        "graphics": [
+          {
+            "kind": "context-busy",
+            "beforeSignalMs": 912
+          },
+          {
+            "kind": "egl-bad-access",
+            "beforeSignalMs": 911
+          },
+          {
+            "kind": "skia-context-lost",
+            "beforeSignalMs": 911
+          }
+        ],
+        "exitTiming": {
+          "task": 12,
+          "finishToDestroyMs": 132,
+          "destroyToSignalMs": 915
+        }
+      }
+    ]
+  }
+}

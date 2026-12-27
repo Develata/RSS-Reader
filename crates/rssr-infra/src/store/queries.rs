@@ -14,7 +14,7 @@ use super::entries::{
     count_entries, get_content, get_entry_record, list_entries, reader_navigation,
 };
 use super::executor::LibraryStore;
-use super::feeds::{config_fingerprint, get_active, list_active, list_summaries};
+use super::feeds::{active_titles, config_fingerprint, get_active, list_active, list_summaries};
 
 #[derive(Clone)]
 pub struct LibraryQueries {
@@ -98,6 +98,13 @@ impl LibraryQueryPort for LibraryQueries {
                 Ok(StartupState { settings, last_opened_feed_id })
             })
             .await?)
+    }
+
+    async fn active_feed_titles(&self, ids: Vec<i64>) -> DomainResult<Vec<Option<String>>> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        Ok(self.store.read(move |conn| active_titles(conn, &ids)).await?)
     }
 
     async fn feeds_overview(&self) -> DomainResult<FeedsOverview> {

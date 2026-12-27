@@ -10,12 +10,77 @@ wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
 mod library;
 
 use library::{Library, published};
-use rssr_application::LibraryQueryPort;
+use rssr_application::{ErrorKind, FeedsSnapshotService, LibraryQueryPort, RefreshFailureItem};
 use rssr_domain::{
     AppStateRepository, ArchiveFilter, EntryIndexRepository, EntryQuery, FeedRepository,
     SettingsRepository, StartupView, UserSettings,
 };
+use std::sync::Arc;
 use time::Duration;
+
+fn failure(feed_id: i64) -> RefreshFailureItem {
+    RefreshFailureItem {
+        feed_id,
+        url: format!("https://original.example/{feed_id}"),
+        name: None,
+        kind: ErrorKind::Network,
+        message: "offline".into(),
+    }
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+async fn refresh_failures_need_only_requested_active_feed_titles() {
+    let library = Library::memory().await;
+    let chosen = library.add_feed("https://example.com/chosen").await;
+    let source = library.add_feed("https://example.com/source").await;
+    let unnamed = library.add_feed("https://example.com/unnamed").await;
+    let removed = library.add_feed("https://example.com/removed").await;
+    let long = "读".repeat(600);
+    library
+        .exec(format!(
+            "UPDATE feeds SET custom_title='我的订阅', title='原标题' WHERE id={};
+             UPDATE feeds SET title='{long}' WHERE id={};",
+            chosen.id, source.id
+        ))
+        .await;
+    library.feeds.set_deleted(removed.id, true).await.unwrap();
+    let service = FeedsSnapshotService::new(Arc::new(library.queries.clone()));
+    let mut failures = [source.id, removed.id, chosen.id, unnamed.id, source.id, -1].map(failure);
+    // Make a full overview impossible, even for a single failure.
+    library
+        .exec(
+            "ALTER TABLE entries RENAME TO unavailable_entries;
+             ALTER TABLE app_settings RENAME TO unavailable_settings;",
+        )
+        .await;
+    service.name_refresh_failures(&mut failures).await.unwrap();
+    let title = rssr_domain::listed_title(&long);
+    let names = [
+        Some(title.as_str()),
+        None,
+        Some("我的订阅"),
+        Some(unnamed.url.as_str()),
+        Some(title.as_str()),
+        None,
+    ];
+    for (item, name) in failures.iter().zip(names) {
+        let mut expected = failure(item.feed_id);
+        expected.name = name.map(str::to_owned);
+        assert_eq!(item, &expected);
+    }
+    let added = library.add_feed(removed.url.as_str()).await;
+    assert_eq!(added.id, removed.id);
+    service.name_refresh_failures(&mut failures[1..2]).await.unwrap();
+    assert_eq!(failures[1].name.as_deref(), Some(added.url.as_str()));
+
+    // An unavailable lookup must not replace any prior details or fallback URL.
+    let before = failures.clone();
+    library.exec("ALTER TABLE feeds RENAME TO unavailable_feeds").await;
+    service.name_refresh_failures(&mut []).await.unwrap();
+    assert!(service.name_refresh_failures(&mut failures).await.is_err());
+    assert_eq!(failures, before);
+}
 
 async fn remember(library: &Library, feed_id: i64) {
     library
@@ -257,4 +322,53 @@ async fn unread_neighbours_follow_the_originating_feeds_across_both_boundaries()
     assert_eq!(snap.navigation.previous_unread_entry_id, None);
     assert_eq!(snap.navigation.next_unread_entry_id, None);
     assert_eq!(snap.navigation.next_feed_entry_id, Some(id(6)));
+}
+
+/// Compare the same failing IDs on small and large libraries, outside the fixture write.
+#[cfg(not(target_arch = "wasm32"))]
+#[tokio::test]
+#[ignore = "measurement"]
+async fn measure_refresh_failure_titles() {
+    let library = Library::memory().await;
+    let service = FeedsSnapshotService::new(Arc::new(library.queries.clone()));
+    let now = "2026-01-01T00:00:00Z";
+    library
+        .exec(format!(
+            "WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<200)
+             INSERT INTO feeds(id,url,title,created_at,updated_at)
+             SELECT i,'https://example.com/'||i,'Feed '||i,'{now}','{now}' FROM n"
+        ))
+        .await;
+    for batch in 1..=5 {
+        let end = batch * 50_000;
+        let start = end - 49_999;
+        library
+            .exec(format!(
+                "WITH RECURSIVE n(i) AS (VALUES({start}) UNION ALL SELECT i+1 FROM n WHERE i<{end})
+                 INSERT INTO entries(feed_id,external_id,dedup_key,title,title_search,
+                                     first_seen_at,created_at,updated_at)
+                 SELECT i%200+1,i,i,'Entry','entry','{now}','{now}','{now}' FROM n"
+            ))
+            .await;
+        if batch == 1 || batch == 5 {
+            for count in [1, 200] {
+                let mut failures: Vec<_> = (1..=count).map(failure).collect();
+                service.name_refresh_failures(&mut failures).await.unwrap();
+                let mut times = [0; 11];
+                for t in &mut times {
+                    let start = std::time::Instant::now();
+                    service.name_refresh_failures(&mut failures).await.unwrap();
+                    *t = start.elapsed().as_micros();
+                }
+                assert!(
+                    failures
+                        .iter()
+                        .all(|f| f.name.as_ref() == Some(&format!("Feed {}", f.feed_id)))
+                );
+                times.sort_unstable();
+                println!("entries={end} failures={count} median_us={}", times[5]);
+            }
+        }
+    }
+    library.store.close().await.unwrap();
 }
