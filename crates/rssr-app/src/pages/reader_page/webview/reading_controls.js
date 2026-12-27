@@ -23,7 +23,23 @@ const protectedFocus = () => {
 };
 const cancelTap = () => { tap = null; clearTimeout(tapTimer); };
 const endScroll = () => { scroll = null; clearTimeout(scrollTimer); };
-const reset = () => { cancelTap(); endScroll(); lastTextClick = null; lastY = window.scrollY; lastEdge = edge(lastY); visible(true); };
+// Values and effects come from the Rust reading policy for this visit.
+function apply(effect) {
+    if (effect.cancelTap) cancelTap();
+    if (effect.endScroll) endScroll();
+    switch (effect.bars) {
+        case 'show': visible(true); break;
+        case 'hide': visible(false); break;
+        case 'toggle': visible(reader.dataset.readerControls === 'hidden'); break;
+        case 'restore': if (lastTextClick) visible(lastTextClick.shown); break;
+    }
+    if (effect.forgetClick) lastTextClick = null;
+}
+function reset() {
+    lastY = window.scrollY;
+    lastEdge = edge(lastY);
+    apply(controls.reset);
+}
 const ready = () => reader.dataset.positionReady === 'true';
 const plain = node => (reader.contains(node) || node === reader.parentElement || node === document.body) &&
     !node.closest(chrome + ', ' + interactive);
@@ -32,8 +48,7 @@ observer.observe(reader, {attributes: true, attributeFilter: ['data-position-key
 reset();
 
 listen(window, 'pointerdown', event => {
-    cancelTap();
-    endScroll();
+    apply(controls.pointerDown);
     if (event.target === document.documentElement) armScroll(); // Dragging the page scrollbar.
     if (ready() && event.isPrimary && event.button === 0 && plain(event.target) &&
         !selected() && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {
@@ -41,34 +56,33 @@ listen(window, 'pointerdown', event => {
     }
 });
 listen(window, 'pointermove', event => {
-    if (tap && event.pointerId === tap.id && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 8) cancelTap();
+    if (tap && event.pointerId === tap.id && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > controls.tapSlopPx) apply(controls.interrupt);
 });
-listen(window, 'pointercancel', cancelTap);
-listen(window, 'contextmenu', cancelTap);
+listen(window, 'pointercancel', () => apply(controls.interrupt));
+listen(window, 'contextmenu', () => apply(controls.interrupt));
 listen(window, 'click', event => {
     const start = tap;
-    cancelTap();
+    apply(controls.interrupt);
     // The browser owns the double-click interval, including extended OS settings.
     if (event.detail === 2 && lastTextClick?.target === event.target && selected()) {
-        visible(lastTextClick.shown);
-        lastTextClick = null;
+        apply(controls.wordSelection);
         return;
     }
     lastTextClick = null;
-    if (!start || event.detail !== 1 || !plain(event.target) || event.timeStamp - start.time > 450 || selected()) return;
+    if (!start || event.detail !== 1 || !plain(event.target) || event.timeStamp - start.time > controls.maxTapMs || selected()) return;
     lastTextClick = {target: event.target, shown: reader.dataset.readerControls === 'visible'};
     // Allow native double-click word selection to supersede the first click.
     tapTimer = setTimeout(() => {
-        if (ready() && !selected() && !protectedFocus()) visible(reader.dataset.readerControls === 'hidden');
-    }, 280);
+        if (ready() && !selected() && !protectedFocus()) apply(controls.tap);
+    }, controls.wordSelectionMs);
 });
-listen(document, 'selectionchange', () => { if (selected()) cancelTap(); });
+listen(document, 'selectionchange', () => { if (selected()) apply(controls.interrupt); });
 
 function edge(y) {
     const max = document.scrollingElement.scrollHeight - document.documentElement.clientHeight;
-    if (max <= 2) return 'short';
-    if (y <= 2) return 'start';
-    return y >= max - 2 ? 'end' : 'middle';
+    if (max <= controls.edgeSlopPx) return 'short';
+    if (y <= controls.edgeSlopPx) return 'start';
+    return y >= max - controls.edgeSlopPx ? 'end' : 'middle';
 }
 function renewScroll(delay) {
     clearTimeout(scrollTimer);
@@ -76,8 +90,7 @@ function renewScroll(delay) {
 }
 function armScroll() {
     if (!ready() || selected() || protectedFocus()) return;
-    cancelTap();
-    lastTextClick = null;
+    apply(controls.scrollStart);
     if (!scroll) {
         const body = reader.querySelector('[data-layout="reader-body"]');
         // Passive wheel/touch listeners can run after the compositor moved the viewport.
@@ -85,7 +98,7 @@ function armScroll() {
         // A custom theme may use 'normal', whose computed value has no pixel length.
         scroll = {from: lastY, line: parseFloat(style.lineHeight) || parseFloat(style.fontSize)};
     }
-    renewScroll(1000);
+    renewScroll(controls.scrollStartMs);
 }
 listen(window, 'wheel', event => {
     if (event.deltaY && !event.ctrlKey && !event.target.closest?.('[data-directory-consumer]')) armScroll();
@@ -93,8 +106,7 @@ listen(window, 'wheel', event => {
 listen(window, 'touchmove', event => {
     if (event.target.closest?.('[data-directory-consumer]')) return;
     if (event.touches.length !== 1) {
-        cancelTap();
-        endScroll();
+        apply(controls.multiTouch);
         return;
     }
     // Pointer movement owns the tap threshold. A touchmove can arrive even for
@@ -107,8 +119,7 @@ listen(window, 'keydown', event => {
         scrollKeys.has(event.key) && !event.target.closest?.(interactive)) armScroll();
 });
 listen(window, 'focusin', event => {
-    endScroll();
-    if (event.target.closest(chrome)) { cancelTap(); visible(true); }
+    apply(event.target.closest(chrome) ? controls.focusControls : controls.focusContent);
 });
 listen(window, 'scroll', () => {
     if (tap && window.scrollY !== lastY) armScroll();
@@ -119,12 +130,12 @@ listen(window, 'scroll', () => {
     if (selected() || protectedFocus()) return;
     // Long native flings and Home/End may reach an edge long after the input event.
     if (arrived) {
-        visible(true);
+        apply(controls.reachedEdge);
         if (scroll) scroll.from = lastY;
     } else if (scroll && next === 'middle' && Math.abs(lastY - scroll.from) >= scroll.line) {
-        visible(false);
+        apply(controls.scrollLine);
     }
-    if (scroll) renewScroll(240);
+    if (scroll) renewScroll(controls.scrollIdleMs);
 });
 
 await dioxus.recv();

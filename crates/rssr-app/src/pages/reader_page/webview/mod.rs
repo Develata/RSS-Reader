@@ -23,11 +23,17 @@ fn use_listener_cleanup() -> Rc<Cell<Option<document::Eval>>> {
     bridge
 }
 
+fn reading_controls_script() -> String {
+    let rules = rssr_presentation::reader::ReadingControls::default();
+    let rules = serde_json::to_string(&rules).expect("control rules contain only values");
+    format!("const controls = {rules};\n{}", include_str!("reading_controls.js"))
+}
+
 /// Reading gestures only change the current document's presentation.
 pub(super) fn use_reading_controls() -> Callback<()> {
     let bridge = use_listener_cleanup();
     use_callback(move |()| {
-        bridge.set(Some(document::eval(include_str!("reading_controls.js"))));
+        bridge.set(Some(document::eval(&reading_controls_script())));
     })
 }
 
@@ -74,4 +80,23 @@ pub(super) fn use_shortcut_keys(on_key: Callback<String>) {
             }
         }
     });
+}
+
+#[cfg(test)]
+#[test]
+fn standalone_gesture_probes_use_the_policy_in_the_live_listener() {
+    let expected: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../../scripts/browser/fixtures/reader-controls.json"
+    ))
+    .unwrap();
+    let script = reading_controls_script();
+    let policy = script
+        .lines()
+        .next()
+        .unwrap()
+        .strip_prefix("const controls = ")
+        .unwrap()
+        .strip_suffix(';')
+        .unwrap();
+    assert_eq!(serde_json::from_str::<serde_json::Value>(policy).unwrap(), expected);
 }

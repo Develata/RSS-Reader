@@ -81,7 +81,10 @@ test('Android tap reports either protocol failure without retrying', async () =>
 });
 
 test('reader tap during and after search dismissal', async t => {
-  const script = await fs.readFile(path.join(__dirname,
+  // This job downloads the Web build without a Rust toolchain. A Rust test
+  // compares this fixed input to the exact policy projected by the application.
+  const controls = require('./fixtures/reader-controls.json');
+  const script = 'const controls = ' + JSON.stringify(controls) + ';\n' + await fs.readFile(path.join(__dirname,
     '../../crates/rssr-app/src/pages/reader_page/webview/reading_controls.js'), 'utf8');
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN});
   t.after(() => browser.close());

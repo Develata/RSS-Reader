@@ -2,6 +2,7 @@
 //! Enable `reader-html` to select a body through the existing HTML pipeline.
 
 mod actions;
+mod controls;
 mod image;
 mod metadata;
 #[cfg(feature = "command-types")]
@@ -10,6 +11,7 @@ mod visit;
 pub use actions::{
     ReaderAction, ReaderFlag, ReaderTarget, SHORTCUTS, ToolbarLabels, resolve_shortcut,
 };
+pub use controls::{Bars, ControlsEffect, ReadingControls};
 pub use image::{ImageViewerState, ReaderImage};
 pub use metadata::ReaderMetadata;
 #[cfg(feature = "command-types")]
