@@ -41,15 +41,18 @@ function selectAnchor() {
         anchors = [...root.querySelectorAll('[data-entry-scroll-anchor], [data-position-entry]')];
         dirty = false;
     }
+    const viewport = readableViewport(nav, root.querySelector('[data-layout="entry-pagination"]'));
     let candidate = null;
     for (const anchor of anchors) {
         const rect = anchor.getBoundingClientRect();
-        if (!rect.width && !rect.height) continue;
-        if (rect.top <= 96) { candidate = anchor; continue; }
-        if (!candidate && rect.bottom >= 0) candidate = anchor;
+        if (rect.bottom <= 0 || !rect.width) continue;
+        const view = viewport(rect);
+        if (rect.top >= view.bottom) break;
+        if (!view.visible) continue;
+        if (rect.top <= Math.max(96, view.top)) { candidate = anchor; continue; }
+        candidate ||= anchor;
         break;
     }
-    candidate ||= anchors.at(-1);
     const section = candidate?.closest('[data-entry-scroll-anchor]');
     return {group: section?.dataset.entryScrollGroupAnchor || null, item: section?.dataset.entryScrollAnchor || null,
         leaf: candidate?.hasAttribute('data-position-entry') ? candidate.id : null};
@@ -160,7 +163,11 @@ function finishCommand() {
             // Extra WebView history entries consume Android Back as fragment navigation.
             const hash = '#' + encodeURIComponent(navigation.anchor);
             if (location.hash !== hash) history.replaceState(history.state, '', hash);
-            element.scrollIntoView({behavior: 'smooth', block: 'start', inline: 'nearest'});
+            const rect = element.getBoundingClientRect();
+            const {top} = readableViewport(nav)(rect);
+            const margin = parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
+            if (top > margin) window.scrollBy({top: rect.top - top, behavior: 'smooth'});
+            else element.scrollIntoView({behavior: 'smooth', block: 'start', inline: 'nearest'});
         }
         // The ready page no longer containing a target also retires the request.
         navigation = null;

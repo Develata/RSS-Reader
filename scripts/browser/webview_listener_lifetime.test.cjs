@@ -22,7 +22,9 @@ test('WebView listeners stay reachable until Rust releases their scope', async t
   t.after(() => browser.close());
 
   async function exercise(t, file, retire) {
-    const source = await fs.readFile(path.join(__dirname, '../../crates/rssr-app/src/pages', file), 'utf8');
+    const src = path.join(__dirname, '../../crates/rssr-app/src');
+    const helpers = file === directory ? await fs.readFile(path.join(src, 'ui/readable_viewport.js'), 'utf8') : '';
+    const source = helpers + '\n' + await fs.readFile(path.join(src, 'pages', file), 'utf8');
     const page = await browser.newPage();
     t.after(() => page.close());
     const errors = [];
@@ -71,5 +73,64 @@ test('WebView listeners stay reachable until Rust releases their scope', async t
   }
   for (const file of [directory, virtual]) {
     await t.test('reply after DOM cleanup: ' + file, {timeout: 10000}, t => exercise(t, file, true));
+  }
+});
+
+test('reading anchors exclude a covering bar but keep the original line beside a rail', async t => {
+  const browser = await chromium.launch({executablePath: process.env.CHROME_BIN});
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 1200, height: 936}});
+  const load = name => fs.readFile(path.join(__dirname, '../../crates/rssr-app/src/ui', name), 'utf8');
+  const common = await load('readable_viewport.js');
+  const capture = await load('reading_position.js');
+  const directoryAdapter = await load('../pages/' + directory);
+  await page.setContent(`<style>
+      nav { position:fixed;inset:0 0 auto;height:184px;background:Canvas;z-index:2 }
+      main { width:520px;margin:73px auto }
+      p { height:72px;margin:0 }
+    </style>
+    <main data-page="entries" data-position-key="list:test" data-position-ready="true">
+      <nav data-layout="app-nav-shell"></nav>
+      <section data-directory-controller data-directory-epoch="1" data-entry-scroll-anchor="group" data-layout="reader-body">
+        <p id="row1" data-position-entry="1">First</p><p id="row2" data-position-entry="2">Second</p>
+      </section>
+    </main>`);
+  const results = await page.evaluate(async ({common, capture, directoryAdapter}) => {
+    // Use both production adapters. Only the local return channel is a fixture.
+    const AsyncFunction = (async () => {}).constructor;
+    const nav = document.querySelector('nav');
+    let stop;
+    const end = new Promise(resolve => { stop = resolve; });
+    const channel = {send() {}, recv: () => end};
+    const script = new AsyncFunction('dioxus', common + '\n' + capture)(channel);
+    const directory = new AsyncFunction('dioxus', common + '\n' + directoryAdapter);
+    // Keep the observation channel mounted, inspect the first path delivered by it.
+    const observations = {};
+    for (const [name, css] of Object.entries({
+      normal: 'height:46px', tall: '', side: 'right:auto;width:164px;height:100vh',
+      hidden: 'opacity:0;pointer-events:none', bottom: 'inset:auto 0 0;height:800px',
+      invisible: 'visibility:hidden', short: 'height:135px',
+    })) {
+      nav.style.cssText = css;
+      const messages = [];
+      let release;
+      const run = directory({
+        send(message) { messages.push(message); queueMicrotask(() => release(message)); },
+        recv() { return new Promise(resolve => { release = resolve; }); },
+      });
+      await new Promise(requestAnimationFrame);
+      const capture = new CustomEvent('rssr-capture-position', {detail: {}});
+      document.dispatchEvent(capture);
+      release(null);
+      await run;
+      observations[name] = [capture.detail.fact.point.anchor, messages.find(m => m.kind === 'observe')?.leaf];
+    }
+    stop(null);
+    await script;
+    return observations;
+  }, {common, capture, directoryAdapter});
+  for (const [name, observed] of Object.entries(results)) {
+    const expected = name === 'tall' ? ['entry:2', 'row2'] : ['entry:1', 'row1'];
+    assert.deepEqual(observed, expected, name);
   }
 });

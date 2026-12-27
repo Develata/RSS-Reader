@@ -10,6 +10,9 @@ mod shell;
 pub(crate) mod shell_browser;
 mod shell_prefs;
 
+// Kept local to each Eval. No globals or lifetime shared by page listeners.
+pub(crate) const READABLE_VIEWPORT: &str = include_str!("readable_viewport.js");
+
 pub(crate) use self::{
     helpers::{apply_projected_ui_intents, use_reactive_side_effect, use_reactive_task},
     recovery::run_ui_command,

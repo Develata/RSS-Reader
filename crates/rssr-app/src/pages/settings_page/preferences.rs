@@ -159,7 +159,9 @@ fn NumericError(id: &'static str) -> Element {
         p {
             id, role: "status", "data-slot": "page-intro", "data-state": "invalid",
             onmounted: move |_| {
+                let viewport = crate::ui::READABLE_VIEWPORT;
                 let _ = document::eval(&format!(r#"
+                    {viewport}
                     requestAnimationFrame(() => {{
                         const hint = document.getElementById({id:?});
                         const input = document.activeElement;
@@ -167,8 +169,10 @@ fn NumericError(id: &'static str) -> Element {
                         const page = hint.closest('[data-page="settings"]');
                         const footer = page.querySelector('[data-layout="settings-save-region"]');
                         const nav = page.querySelector('[data-layout="app-nav-shell"]');
-                        const overlap = hint.getBoundingClientRect().bottom - footer.getBoundingClientRect().top + 8;
-                        const spaceAbove = input.getBoundingClientRect().top - nav.getBoundingClientRect().bottom - 8;
+                        const view = readableViewport(nav, footer);
+                        const note = hint.getBoundingClientRect(), field = input.getBoundingClientRect();
+                        const overlap = note.bottom - view(note).bottom + 8;
+                        const spaceAbove = field.top - view(field).top - 8;
                         const distance = Math.min(overlap, spaceAbove);
                         if (distance > 0) window.scrollBy({{top: distance, behavior: 'instant'}});
                     }});

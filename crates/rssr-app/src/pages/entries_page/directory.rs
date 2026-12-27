@@ -28,7 +28,11 @@ fn adapter_script() -> String {
         "waiting": transitions(JumpProgress::Waiting),
         "arrived": transitions(JumpProgress::Arrived),
     });
-    format!("const jumpTransitions = {policy};\n{}", include_str!("directory/adapter.js"))
+    format!(
+        "const jumpTransitions = {policy};\n{}\n{}",
+        crate::ui::READABLE_VIEWPORT,
+        include_str!("directory/adapter.js")
+    )
 }
 
 #[derive(Clone, Copy)]
