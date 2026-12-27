@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 
 from android_field_apks import BASE, ROLES, patch_gradle, verify_role
 from android_field_device import decide, installed, provision
-from android_installed_relaunch import verify_exit
+from android_installed_relaunch import verify_exit, verify_resume
 from prepare_android_emulator import prepare_emulator
 
 
@@ -232,6 +232,29 @@ class DelayedExit(unittest.TestCase):
             data = deepcopy(self.result)
             data["rechecked"]["processExit"][key] = value
             self.assertRaises(ValueError, verify_exit, data, 13)
+
+    def test_resume_needs_the_original_task_on_the_launcher_then_the_original_pid(self):
+        pkg = self.result["identity"]["package"]
+        reader = {"foreground": pkg + "/dev.dioxus.main.MainActivity", "foregroundTask": 13,
+                  "activities": [13], "recents": [13]}
+        self.result.update(launcherBefore=HOME, background=dict(reader, foreground=HOME, foregroundTask=7),
+                           resumedTask=reader, launches={"release-resume": {
+                               "launch": {"pid": "21", "launchState": "HOT"}, "samples": [{"hint": False}]}})
+        verify_resume(self.result, 13)
+        for key, value in [("foreground", "other/.Window"), ("foregroundTask", 13),
+                           ("activities", []), ("recents", [13, 14])]:
+            data = deepcopy(self.result)
+            data["background"][key] = value
+            self.assertRaises(ValueError, verify_resume, data, 13)
+        for key, value in [("pid", "22"), ("launchState", "COLD")]:
+            data = deepcopy(self.result)
+            data["launches"]["release-resume"]["launch"][key] = value
+            self.assertRaises(ValueError, verify_resume, data, 13)
+        data = deepcopy(self.result)
+        data["resumedTask"].update(activities=[14], recents=[14], foregroundTask=14)
+        self.assertRaises(ValueError, verify_resume, data, 13)
+        self.result["launches"]["release-resume"]["samples"].insert(0, {"hint": True})
+        self.assertRaises(ValueError, verify_resume, self.result, 13)
 
     def test_no_clean_sample_can_hide_a_fault_in_the_other_sample(self):
         for stage in ("removed", "rechecked"):

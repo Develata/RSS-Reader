@@ -41,3 +41,43 @@ python3 scripts/native_ui/android_field_device.py \
 ```
 
 仅在新包首次部署时加 `--first-install`，更新时改用 `--upgrade-from "$PREVIOUS_APK_SHA256"`。二者互斥。设备报告的旧版本、用户、包名、旧包字节摘要不符或新包证书不对均拒绝更新。确认安装完成后读回 SHA-256 和版本，结果为 verified 才可开始测试。安装返回不明时先只读复查，禁止重复提交。复用 Tap 时还需确认测试资料库的来源和内容，应用更新不提供全新安装证据。
+
+## B08 专项的正文变更检查
+
+只在隔离 Tap 上用 `scripts/browser/android_search_guard.cjs` 做搜索层移除时的快速检查。
+对预先选定的段落调用 `paragraph.evaluateHandle(watchSearchBody)`，将返回的句柄传入页内的移除观察器。
+在该回调中同步读取一次 `guard.finish()`，将 `!stable` 作为拦截理由。在 finally 内调用
+`guard.cancel()` 并释放句柄，避免提前离页后遗留观察器。
+不要为读取结果额外往返一次 CDP。只记录已交付、待处理和同值写入的数量，不导出属性内容。
+
+除仍连接、处在原正文且位于目标段落外的图片重复写入已有属性外，任何正文变更都阻止点按。
+四个可比较属性是 `tabindex`、`role`、`data-action` 和 `aria-label`。逐条比较旧值和最终值，
+缺少旧值、旧值为空、先改再还原、属性更名和子树变化都不能放行。正文稳定只是其中一项条件，还须原文、
+焦点、输入状态、覆盖层、选区、滚动、段落与行框、触点均符合原检查。不能补点或改换段落。
+严格窗口仍由同一条原始回执上的 `focusFirstTap && strictNonempty` 判定，未发送的点按单列。
+
+### 重判非空搜索
+
+单次现场回执直接运行 `python3 scripts/android_search_timing.py "$TRIAL"`。矩阵回执内有两次点按，
+默认读外层的空查询。重判非空查询时显式指定内层记录，并把同轮独立的输入法日志交给脚本。
+
+```bash
+python3 scripts/android_search_timing.py "$ROOT/android/reader/acceptance.json" \
+  --nonempty --ime-log "$ROOT/processes/reader/ime.log"
+```
+
+`--nonempty` 只选择记录，是否非空仍看 Esc 当刻的输入框。只认单条记录内的
+`strictFocusFirst`。移层时收缩、按下回调时已恢复的样本仅作对照。
+`strictFocusFirstInput` 单列同一轨迹上满足上述时序、按下到 click 均命中且未被取消的输入。
+它不要求工具栏成功收起。若输入成立而 `strictFocusFirst` 为假，保留原始回执，核对
+`toolbar` 的变更序列、结束状态和 click 回调后的观察时长，并复查两栏可见性、焦点与选区。
+按下至 click 的事件时间差用于判定手势。工具栏的 280 ms 单击计时则从 click 回调开始。
+若未观察到变化，`toolbar.endedBeforeTapDelay` 标出回调后记录是否不足 280 ms。
+例如 WebView 延迟约 301 ms 才交付 click 时，从发点后等 550 ms 仍可能过早结束。
+即使已经等满 280 ms，也要结合两栏的绘制与命中证据才能判断是否漏收栏。
+现场驱动在原来的观察器内调用 `expectBars(page, false)`，保留失败与未决记录，不补点。
+此诊断不改变矩阵判分。
+`firstRestored` 指移层时仍收缩、到按下回调为止首次观测到恢复的事件和相对移层的毫秒数。
+它可能就是按下回调。不能拿恢复通知的时刻反推按下时的视口。
+若隐藏请求早于本次 Esc，或新的显示/隐藏请求与该次隐藏交叠，时序保持未知。
+输入法原始日志缺失时仍可判断命中和回焦顺序，不能认定严格窗口。

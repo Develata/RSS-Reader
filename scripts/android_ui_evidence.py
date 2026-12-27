@@ -170,6 +170,13 @@ def search_tap_pair(data):
 
 
 def search_tap(data):
+    failure = search_tap_feedback(data)
+    if failure:
+        raise ValueError(failure)
+
+
+def search_tap_feedback(data):
+    """Reject invalid input. For a valid tap, return any toolbar failure separately."""
     trace = data["searchTap"]
     events = trace["events"]
     if trace.get("captureError") or [trace["width"]] != data["viewportWidths"] or not isinstance(events, list) or not events:
@@ -215,11 +222,15 @@ def search_tap(data):
         raise ValueError("Android tap event timestamps out of order")
     if not 0 <= end - start <= 450:
         raise ValueError(f"pointerdown to click outside the 0–450 ms tap interval: {end - start:.3f} ms")
-    if len(actions) != 5 or actions[4]["type"] != "data-reader-controls":
-        raise ValueError("expected one toolbar transition after the click")
-    change = actions[4]
+    changes = actions[4:]
+    if any(e["type"] != "data-reader-controls" for e in changes):
+        raise ValueError("expected only one Android tap")
+    if any(e["bars"] != "visible" for e in (escape, down, up, click)):
+        raise ValueError("expected the bars to remain visible through the click")
+    # Without a transition, keep checking for cancellation through the end.
+    stop = events.index(changes[0]) if changes else len(events)
     during_touch = True
-    for event in events[events.index(down) + 1:events.index(change)]:
+    for event in events[events.index(down) + 1:stop]:
         if event["type"] == "focusin" and event.get("focus") == "toggle-search":
             raise ValueError("search button regained focus during tap or pending toolbar change")
         if event is click:
@@ -231,11 +242,13 @@ def search_tap(data):
         if (during_touch and event["type"] == "pointermove" and event["id"] == down["id"]
                 and math.dist(origin, touch_point(event)) > 8):
             raise ValueError("pointer moved outside the tap radius")
-    if any(e["bars"] != "visible" for e in (escape, down, up, click)) or any(
+    if len(changes) != 1:
+        return "expected one toolbar transition after the click"
+    if any(
         e["bars"] != "hidden" or e["search"] or abs(e["scroll"] - down["scroll"]) > 1
-        for e in (change, events[-1])
+        for e in (changes[0], events[-1])
     ):
-        raise ValueError("search tap did not hide both bars in place")
+        return "search tap did not hide both bars in place"
 
 
 def active_task(state, package):

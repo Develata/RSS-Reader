@@ -96,14 +96,15 @@ async function main() {
       back('4');
       assert.deepEqual(state(), before);
       back('4');
-      return await expectTaskRemoved(shell, pkg, report.identity.pid, {report});
+      return await expectTaskRemoved(shell, pkg, report.identity.pid, {report, taskId: before.foregroundTask});
     });
     await check('release-relaunch-and-immediate-double-back', async () => {
       const fresh = await launch('release-relaunch');
       assert.notEqual(fresh.foregroundTask, before.foregroundTask);
       report.launcher = report.launches['release-relaunch'].launch;
       back('4', '4');
-      return {fresh, after: await expectTaskRemoved(shell, pkg, report.launcher.pid, {report})};
+      const after = await expectTaskRemoved(shell, pkg, report.launcher.pid, {report, taskId: fresh.foregroundTask});
+      return {fresh, after};
     });
     report.status = 'passed';
   } catch (error) {

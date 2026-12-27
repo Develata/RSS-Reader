@@ -17,7 +17,7 @@ const previousExit = `timestamp=2026-12-18 00:58:59.811 pid=2968 realUid=10148\n
 
 const clean = `timestamp=2026-12-18 00:59:11.954 pid=${pid} realUid=10148\n  process=${pkg} reason=1 (EXIT_SELF) status=0`;
 
-async function collect(events, info, native, debuggerd) {
+async function collect(events, info, native, debuggerd, timing) {
   let samples = 0;
   const shell = (...args) => {
     if (args[0] === 'dumpsys') {
@@ -34,6 +34,7 @@ async function collect(events, info, native, debuggerd) {
     assert.equal(samples, 2, 'wait for this exit before capturing the logs');
     if (args.includes('events')) {
       assert.ok(!args.some(arg => arg.startsWith('--pid')));
+      if (args.includes('wm_on_destroy_called:I')) return timing.read();
       return [crash, start, finish, crash.replace(pkg, pkg + '.other'), ...events, death]
         .map(line => '12-18 00:59:11.954   553  3412 I ' + line).join('\r\n');
     }
@@ -45,7 +46,7 @@ async function collect(events, info, native, debuggerd) {
     assert.ok(args.includes('crash') && args.includes('--pid=' + pid));
     return '--------- beginning of crash\r\n' + native;
   };
-  const result = await expectTaskRemoved(shell, pkg, pid);
+  const result = await expectTaskRemoved(shell, pkg, pid, {taskId: timing?.taskId});
   return result.processExit;
 }
 
@@ -101,6 +102,162 @@ test('the reporter PID differs from the faulting app for both native exit signat
     const missing = await collect([crash], clean, signal, Error('log unavailable'));
     assert.equal(missing.crash, signal);
     assert.match(missing.nativeFaultError, /unavailable/);
+  }
+});
+
+test('an old SIGSEGV cannot diagnose a later SIGABRT under a reused PID', () => {
+  const signal = fatal.replace(' in tid', ', fault addr 0x0 in tid') + ', pid 3187 (elata.rssreader)';
+  const prefix = '12-18 00:59:11.949  3407  3407 F DEBUG   : ';
+  const dump = [signal, prefix + 'pid: 3187, tid: 3204, name: Thread-6  >>> ' + pkg + ' <<<',
+    prefix + 'signal 11 (SIGSEGV), fault addr 0x0',
+    prefix + '    #00 pc 0000000004e9b5ac  /lib/libwebviewchromium.so'].join('\n');
+  const fortify = '12-18 00:59:10.946  3187  3252 F libc    : FORTIFY: pthread_mutex_lock called on a destroyed mutex';
+  const abort = '12-18 01:00:28.207  4450  4512 F libc    : Fatal signal 6 (SIGABRT), ' +
+    'code -1 (SI_QUEUE) in tid 4512 (hwuiTask0), pid 4450 (elata.rssreader)';
+  const reused = abort.replaceAll('4450', '3187');
+  const replay = (app, buffer, target = pid) => {
+    const record = {crash: app};
+    captureFault((...args) => args.includes('crash') ? buffer : '', pkg, target, record);
+    assert.equal(record.crash, app);
+    return record.nativeFault;
+  };
+  // The two original processes had separate PIDs. Only the counterexample reuses 3187.
+  assert.equal(replay([fortify, signal].join('\n'), [fortify, dump, abort].join('\n')).thread, 'Thread-6');
+  assert.equal(replay(abort, [dump, abort].join('\n'), 4450), undefined);
+  assert.equal(replay([signal, reused].join('\n'), dump), undefined);
+  assert.equal(replay(signal, [dump, reused].join('\n')), undefined);
+  assert.equal(replay(signal, [reused, dump].join('\n')), undefined);
+});
+
+test('a destroy callback belongs to one foreground task, activity token and process lifetime', async () => {
+  const signal = fatal.replace(' in tid', ', fault addr 0x0 in tid') + ', pid 3187 (elata.rssreader)';
+  const prefix = '12-18 00:59:11.949  3407  3407 F DEBUG   : ';
+  const dump = [signal, prefix + 'pid: 3187, tid: 3204, name: Thread-6  >>> ' + pkg + ' <<<',
+    prefix + 'signal 11 (SIGSEGV), fault addr 0x0',
+    prefix + '    #00 pc 0000000004e9b5ac  /lib/libwebviewchromium.so (BuildId: bb55)'].join('\n');
+  const began = '12-18 00:59:02.363   553   589 I ' + start;
+  const finishing = '12-18 00:59:10.814   553   889 I ' + finish;
+  const destroyed = '12-18 00:59:10.946  3187  3187 I wm_on_destroy_called: ' +
+    '[102410162,dev.dioxus.main.MainActivity,performDestroy,0]';
+  const died = '12-18 00:59:11.964   553  2019 I ' + death;
+  const expected = {task: 12, finishToDestroyMs: 132, destroyToSignalMs: 915};
+  const lines = [began, finishing, destroyed, died].join('\r\n');
+  const value = await collect([crash], clean, signal, dump, {taskId: 12, read: () => lines});
+  assert.deepEqual(value.nativeFault.exitTiming, expected);
+  const replay = (raw, task = 12) => {
+    const record = {crash: signal};
+    captureFault((...args) => {
+      if (args.includes('crash')) return dump;
+      if (args.includes('main')) return '';
+      if (raw === null) throw Error('private event log unavailable');
+      return raw;
+    }, pkg, pid, record, task);
+    assert.match(record.nativeFault.frame, /bb55/);
+    assert.equal(record.crash, signal);
+    assert.ok(!JSON.stringify(record).includes('private'));
+    return record.nativeFault.exitTiming;
+  };
+  assert.deepEqual(replay([began, finishing, destroyed.replaceAll('3187', '4242'), destroyed, died,
+    '12-18 00:59:13.001  4242  4242 I private: text'].join('\n')), expected);
+  assert.equal(replay(lines, 13), null);
+  for (const raw of [signal.replace('3187  3204 F', '3187  3205 F'),
+    signal.replace('3187  3204 F', '3188  3204 F'), signal + '\n' + signal]) {
+    const record = {crash: raw};
+    captureFault((...args) => args.includes('crash') ? dump.replace(signal, raw) : lines, pkg, pid, record, 12);
+    assert.equal(record.nativeFault, undefined, 'do not attribute ambiguous or foreign fatal signals');
+    assert.equal(record.crash, raw);
+  }
+  for (const wrong of [null, '', lines.replace(began, ''), lines.replace(destroyed, ''),
+    lines.replace(finishing, finishing + '\n' + died.replace('11.964', '10.899')),
+    lines.replace(finishing, finishing.replace('finish-activity', 'proc died without state saved')),
+    lines.replace(finishing, finishing.replace(pkg, pkg + '.other')),
+    lines.replace(destroyed, destroyed.replace('102410162', '123')),
+    lines.replace(destroyed, destroyed.replace('3187  3187', '3187  3191')),
+    lines.replace(destroyed, destroyed.replace('12-18', '12-17')),
+    lines.replace('10.946', '11.862'), lines.replace('10.946', '10.813'),
+    lines.replace(destroyed, destroyed + '\n' + destroyed),
+    lines.replace(finishing, finishing + '\n' + began.replace('02.363', '10.900'))]) {
+    assert.equal(replay(wrong), null);
+  }
+});
+
+test('RenderThread failure keeps peer EGL errors separate and only inside the verified exit', () => {
+  // Reduced from PID 20213. Chromium reported the errors on TID 20231, not 20227.
+  const signal = '12-17 20:49:36.529 20213 20227 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x40 in tid 20227 (RenderThread), pid 20213 (elata.rssreader)';
+  const debug = '12-17 20:49:36.653 20482 20482 F DEBUG   : ';
+  const dump = [signal, debug + 'pid: 20213, tid: 20227, name: RenderThread  >>> ' + pkg + ' <<<',
+    debug + 'signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000040',
+    debug + '#00 pc 00000000004e57f8  /system/lib64/libhwui.so (android::uirenderer::WebViewFunctorManager::destroyFunctor(int)+76)'].join('\n');
+  const events = [
+    '12-17 20:49:26.780 553 593 I am_proc_start: [0,20213,10168,' + pkg + ',next-top-activity]',
+    '12-17 20:49:36.177 553 1028 I wm_finish_activity: [0,165196535,46,' + pkg + '/dev.dioxus.main.MainActivity,finish-activity]',
+    '12-17 20:49:36.380 20213 20213 I wm_on_destroy_called: [165196535,dev.dioxus.main.MainActivity,performDestroy,0]',
+  ].join('\n');
+  const peer = '12-17 20:49:36.382 20213 20231 E chromium: ';
+  const error = peer + 'eglMakeCurrent failed with error EGL_BAD_ACCESS';
+  const lines = [peer + 'eglMakeCurrent: Context can only be current on one thread', error,
+    error.replace('E chromium', 'I RustStdoutStderr'), error.replace('20213', '20212'),
+    error.replace('.382', '.380'), error.replace('.382', '.379'), error.replace('.382', '.529'),
+    error.replace('12-17', '12-16'), peer.replace('.382', '.394') + 'SkiaRenderer detected lost context.'];
+  const replay = task => {
+    const record = {crash: signal};
+    captureFault((...args) => args.includes('crash') ? dump : args.includes('events') ? events : lines.join('\n'),
+      pkg, 20213, record, task);
+    return record.nativeFault;
+  };
+  const result = replay(46);
+  assert.deepEqual(result.exitTiming, {task: 46, finishToDestroyMs: 203, destroyToSignalMs: 149});
+  assert.deepEqual(result.graphics, []);
+  assert.deepEqual(result.otherThreadGraphics, [
+    {tid: 20231, kind: 'context-busy', beforeSignalMs: 147},
+    {tid: 20231, kind: 'egl-bad-access', beforeSignalMs: 147},
+    {tid: 20231, kind: 'skia-context-lost', beforeSignalMs: 135},
+  ]);
+  assert.equal(replay(47).otherThreadGraphics, undefined);
+  assert.equal(replay(undefined).otherThreadGraphics, undefined);
+});
+
+test('native graphics evidence belongs to the faulting thread before the exact signal', () => {
+  for (const [tid, thread, addr, lib] of [
+    [3204, 'Thread-6', '0', 'libwebviewchromium.so'],
+    [3227, 'RenderThread', '40', 'libhwui.so'],
+  ]) {
+    const signal = `12-18 00:59:11.861  ${pid}  ${tid} F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x${addr} in tid ${tid} (${thread}), pid ${pid} (elata.rssreader)`;
+    const prefix = '12-18 00:59:11.949  3407  3407 F DEBUG   : ';
+    const dump = [signal, prefix + `pid: ${pid}, tid: ${tid}, name: ${thread}  >>> ${pkg} <<<`,
+      prefix + 'signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x' + addr,
+      prefix + '    #00 pc 00000000004e57f8  /lib/' + lib + ' (BuildId: abcd1234)'].join('\n');
+    const log = `12-18 00:59:10.950  ${pid}  ${tid} E chromium: [ERROR:test] `;
+    const error = log + 'eglMakeCurrent failed with error EGL_BAD_ACCESS';
+    const messages = [
+      error.replace('12-18', '12-17'), error.replace('10.950', '09.860'),
+      error.replace('10.950', '11.861'), error.replace('10.950', '11.862'), error.replace('3187', '3188'),
+      error.replace(String(tid), '1122'), error.replace('E chromium', 'I RustStdoutStderr'),
+      log + 'private data',
+    ];
+    if (thread === 'Thread-6') messages.push(
+      log.replace('10.950', '10.949') + 'eglMakeCurrent: Context can only be current on one thread',
+      error, log + 'SkiaRenderer detected lost context.');
+    const record = {crash: signal};
+    captureFault((...args) => {
+      if (args.includes('crash')) return dump;
+      assert.ok(args.includes('main') && args.includes('--pid=' + pid));
+      return messages.join('\r\n');
+    }, pkg, pid, record);
+    assert.deepEqual(record.nativeFault.graphics, thread === 'Thread-6' ? [
+      {kind: 'context-busy', beforeSignalMs: 912},
+      {kind: 'egl-bad-access', beforeSignalMs: 911},
+      {kind: 'skia-context-lost', beforeSignalMs: 911},
+    ] : []);
+    assert.ok(!JSON.stringify(record).includes('private data'));
+    const unavailable = {crash: signal};
+    captureFault((...args) => {
+      if (args.includes('crash')) return dump;
+      throw Error('private data');
+    }, pkg, pid, unavailable);
+    assert.equal(unavailable.nativeFault.frame, record.nativeFault.frame);
+    assert.equal(unavailable.nativeFault.graphics, null);
+    assert.ok(!JSON.stringify(unavailable).includes('private data'));
   }
 });
 

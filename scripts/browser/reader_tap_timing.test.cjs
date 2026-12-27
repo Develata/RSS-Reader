@@ -95,6 +95,79 @@ test('reader tap during and after search dismissal', async t => {
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN});
   t.after(() => browser.close());
 
+  await t.test('B08 distinguishes repeated image setup from a changed touch target', async t => {
+    const {watchSearchBody} = require('./android_search_guard.cjs');
+    const imageEvents = await fs.readFile(path.join(__dirname,
+      '../../crates/rssr-app/src/pages/reader_page/webview/image_events.js'), 'utf8');
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    await page.setContent('<main data-page="reader"><nav></nav><section data-layout="reader-body">' +
+      '<article data-slot="reader-body-html"><p>target</p>' + '<img alt="private">'.repeat(4) + '</article></section></main>');
+    await page.evaluate(source => {
+      const AsyncFunction = (async () => {}).constructor;
+      return new Promise(ready => {
+        new AsyncFunction('dioxus', source)({recv: () => { ready(); return new Promise(() => {}); }});
+      });
+    }, imageEvents);
+    const target = page.locator('p');
+    const quiet = await target.evaluateHandle(watchSearchBody);
+    assert.deepEqual(await quiet.evaluate(guard => guard.finish()),
+      {delivered: 0, pending: 0, repeated: 0, stable: true});
+    await assert.rejects(quiet.evaluate(guard => guard.finish()), /already consumed/);
+    await quiet.dispose();
+    const cancelled = await target.evaluateHandle(watchSearchBody);
+    await cancelled.evaluate(guard => guard.cancel());
+    await assert.rejects(cancelled.evaluate(guard => guard.finish()), /already consumed/);
+    await cancelled.dispose();
+    for (const mode of ['pending', 'delivered', 'changed', 'roundtrip', 'src', 'missing', 'empty',
+      'attribute', 'text', 'subtree', 'inside', 'detached', 'replaced']) {
+      await page.evaluate(mode => {
+        const p = document.querySelector('p'), image = document.querySelector('img');
+        if (mode === 'inside') p.append(image);
+        if (mode === 'missing') image.removeAttribute('aria-label');
+        if (mode === 'empty') image.setAttribute('aria-label', '');
+      }, mode);
+      const guard = await target.evaluateHandle(watchSearchBody);
+      const sample = await page.evaluate(async ({guard, mode}) => {
+        const p = document.querySelector('p'), image = document.querySelector('img');
+        if (mode === 'pending' || mode === 'delivered') {
+          // The production observer runs before the dismissal callback and queues 4×4 image writes.
+          const nav = document.querySelector('nav');
+          return new Promise(resolve => {
+            const observer = new MutationObserver(() => {
+              observer.disconnect();
+              if (mode === 'pending') resolve(guard.finish());
+              else queueMicrotask(() => resolve(guard.finish()));
+            });
+            observer.observe(nav, {childList: true});
+            nav.replaceChildren(document.createElement('form'));
+          });
+        }
+        if (mode === 'changed' || mode === 'roundtrip') image.setAttribute('role', 'link');
+        if (mode === 'roundtrip') image.setAttribute('role', 'button');
+        if (mode === 'src') image.setAttribute('src', 'data:,');
+        if (mode === 'missing') image.setAttribute('aria-label', 'new');
+        if (mode === 'empty') image.setAttribute('aria-label', '');
+        if (mode === 'attribute') p.setAttribute('role', 'paragraph');
+        if (mode === 'text') p.firstChild.data = 'new text';
+        if (mode === 'subtree') p.after(document.createElement('span'));
+        if (mode === 'inside') image.setAttribute('role', 'button');
+        if (mode === 'detached') image.remove();
+        if (mode === 'replaced') p.replaceWith(p.cloneNode(true));
+        const sample = guard.finish();
+        if (mode === 'inside') p.after(image);
+        return sample;
+      }, {guard, mode});
+      assert.equal(sample.stable, ['pending', 'delivered'].includes(mode), mode);
+      if (sample.stable) {
+        assert.equal(sample[mode], 16);
+        assert.equal(sample.repeated, 16);
+      }
+      assert.ok(!JSON.stringify(sample).includes('private'));
+      await guard.dispose();
+    }
+  });
+
   await t.test('Android CDP uses the current visible viewport while hit testing stays in layout coordinates', async t => {
     const page = await browser.newPage({viewport: {width: 392, height: 818}});
     t.after(() => page.close());
@@ -361,6 +434,7 @@ test('reader tap during and after search dismissal', async t => {
     ['Escape returns toolbar focus just after click', 0, false, 'closing-click'],
     ['touching the icon without a click leaves the search open during the paragraph tap', 0, false, 'icon-no-click'],
     ['same target with a delayed release', 461.9, false],
+    ['WebView 133 delivers a short touch click 301 ms after pointerup', 0.1, true, 'delayed-delivery'],
     ['observed in-range click', 219.4, true],
     ['inclusive limit', 450, true],
     ['late click after a quick pointerup', 450.1, false, 'late-click'],
@@ -443,6 +517,13 @@ test('reader tap during and after search dismissal', async t => {
           send(interrupt === 'cancel' ? 'pointercancel' : 'pointerup', interrupt === 'late-click' ? 10 : elapsed);
           if (interrupt === 'closing-up' || interrupt === 'closing-removed') button.focus();
           if (interrupt === 'closing-early') dismiss();
+          if (interrupt === 'delayed-delivery') {
+            setTimeout(() => {
+              p.parentElement.focus();
+              send('click', elapsed);
+            }, 301);
+            return;
+          }
           p.parentElement.focus();
           send('click', elapsed);
           if (interrupt === 'focus' || interrupt === 'closing-click') button.focus();
@@ -450,6 +531,7 @@ test('reader tap during and after search dismissal', async t => {
           if (interrupt === 'selection') getSelection().selectAllChildren(p);
           if (interrupt === 'navigate') document.querySelector('article').dataset.positionKey = 'reader:99';
         }, {elapsed, interrupt, closing});
+        if (interrupt === 'delayed-delivery') await page.clock.runFor(301);
         await page.clock.runFor(279);
         assert.equal(await bars(), 'visible');
         await page.clock.runFor(1);
@@ -468,6 +550,14 @@ test('reader tap during and after search dismissal', async t => {
         assert.ok(trace.events.every(e => e.search));
       }
       const down = trace.events.find(e => e.type === 'pointerdown' && e.paragraph);
+      if (interrupt === 'delayed-delivery') {
+        const up = trace.events.find(e => e.type === 'pointerup');
+        const click = trace.events.find(e => e.type === 'click');
+        const change = trace.events.find(e => e.type === 'data-reader-controls');
+        assert.equal(click.time, up.time);
+        assert.equal(click.now - up.now, 301);
+        assert.equal(change.now - click.now, 280);
+      }
       assert.equal(down.hitParagraph, true);
       assert.equal(down.focus, icon || (closing && interrupt !== 'closing-early') ? 'INPUT' : 'toggle-search');
       assert.equal(down.trusted, false);
