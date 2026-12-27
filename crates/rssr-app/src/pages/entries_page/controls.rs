@@ -1,6 +1,9 @@
 use super::{facade::EntriesPageFacade, intent::EntriesPageIntent, state::EntryGroupingMode};
 use crate::components::status_banner::StatusBanner;
-use crate::components::{entry_filters::EntryFilters, icon::Icon};
+use crate::components::{
+    entry_filters::{EntryFilters, render_count},
+    icon::Icon,
+};
 use dioxus::prelude::*;
 use rssr_presentation::article_list::labels;
 
@@ -19,13 +22,15 @@ pub(super) fn render_entry_controls(
     let time_mode = facade.clone();
     let archive = facade.clone();
     let clear = facade.clone();
-    let count_label = labels::count_label(facade.selected_count(), facade.visible_entries_len());
+    let count_label =
+        labels::CountLabel::list(facade.selected_count(), facade.visible_entries_len());
     rsx! {
-        div { class: "entries-toolbar",
-            div { class: "entries-toolbar-title",
+        div { class: "entries-toolbar", "data-layout": "entries-toolbar",
+            div { class: "entries-toolbar-title", "data-layout": "entries-toolbar-title",
                 button { class: "entry-select-hit entry-select-all", role: "checkbox", aria_checked: facade.page_selection_state(), aria_label: "选择当前页", title: "选择当前页", disabled: facade.visible_entries_is_empty() || facade.bulk_busy(),
                     "data-action": "select-current-page", onclick: move |_| session.dispatch(EntriesPageIntent::TogglePageSelection),
-                    span { class: "entry-select-box", "data-checked": facade.page_selection_state(), aria_hidden: "true" }
+                    span { class: "entry-select-box", "data-part": "icon", "data-checked": facade.page_selection_state(), aria_hidden: "true" }
+                    span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "选择当前页" }
                 }
                 button {
                     r#type: "button", class: "button", "data-action": "toggle-entry-selection",
@@ -36,7 +41,11 @@ pub(super) fn render_entry_controls(
                     span { "data-part": "text", if facade.selection_mode() { "退出选择" } else { "选择" } }
                 }
                 h1 { "data-slot": "page-title", "文章" }
-                span { class: "entries-count", aria_live: "polite", title: "{count_label}", "{count_label}" }
+                span { class: "entries-count", "data-slot": "entry-count", aria_live: "polite", title: "{count_label}",
+                    span { "data-slot": if facade.selected_count() > 0 { "entry-selected-count" } else { "entry-visible-count" },
+                        {render_count(count_label)}
+                    }
+                }
             }
             EntryFilters {
                 source_filter_open,
@@ -46,22 +55,26 @@ pub(super) fn render_entry_controls(
                 on_toggle_starred_filter: move |option| starred.toggle_starred_filter(option),
                 on_change_selected_feed_urls: move |value| sources.set_selected_feed_urls(value),
             }
-            div { class: "entry-group-toggle", role: "group", aria_label: "文章分组方式",
-                button { aria_pressed: facade.grouping_mode() == EntryGroupingMode::Source, "data-action": "group-by-source", onclick: move |_| source_mode.set_grouping_mode(EntryGroupingMode::Source), "来源" }
-                button { aria_pressed: facade.grouping_mode() == EntryGroupingMode::Time, "data-action": "group-by-time", onclick: move |_| time_mode.set_grouping_mode(EntryGroupingMode::Time), "时间" }
+            div { class: "entry-group-toggle", "data-layout": "entry-group-toggle", role: "group", aria_label: "文章分组方式",
+                button { aria_pressed: facade.grouping_mode() == EntryGroupingMode::Source, "data-action": "group-by-source", onclick: move |_| source_mode.set_grouping_mode(EntryGroupingMode::Source), Icon { name: "directory", alternative: true } span { "data-part": "text", "来源" } }
+                button { aria_pressed: facade.grouping_mode() == EntryGroupingMode::Time, "data-action": "group-by-time", onclick: move |_| time_mode.set_grouping_mode(EntryGroupingMode::Time), Icon { name: "calendar", alternative: true } span { "data-part": "text", "时间" } }
             }
-            div { class: "entries-toolbar-actions",
+            div { class: "entries-toolbar-actions", "data-layout": "entries-toolbar-actions",
                 { super::bulk::render_bulk_controls(facade) }
-                details { class: "entries-view-options",
+                details { class: "entries-view-options", "data-layout": "entry-view-options",
                     onmounted: move |_| super::browser_interactions::bind_view_options(),
-                    summary { class: "workspace-icon-button", title: "列表选项", aria_label: "列表选项", Icon { name: "more" } }
-                    div { class: "entries-view-options-body",
-                        label { input { r#type: "checkbox", checked: facade.show_archived(), onchange: move |event| archive.set_show_archived(event.checked()) } "显示已归档文章" }
-                        button { class: "button", "data-variant": "secondary", "data-action": "clear-entry-filters", onclick: move |_| clear.clear_filters(), "清除筛选" }
+                    summary { class: "workspace-icon-button", "data-action": "toggle-entry-options", title: "列表选项", aria_label: "列表选项",
+                        Icon { name: "more" }
+                        span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "列表选项" }
+                    }
+                    div { class: "entries-view-options-body", "data-layout": "entry-view-options-body",
+                        label { input { r#type: "checkbox", "data-action": "toggle-archived", checked: facade.show_archived(), onchange: move |event| archive.set_show_archived(event.checked()) } span { "data-part": "label", "显示已归档文章" } }
+                        button { class: "button", "data-variant": "secondary", "data-action": "clear-entry-filters", onclick: move |_| clear.clear_filters(), Icon { name: "close", alternative: true } span { "data-part": "text", "清除筛选" } }
                     }
                 }
                 button { id: "directory-trigger", class: "directory-open-button workspace-icon-button", "data-action": "open-directory", title: "打开目录", aria_label: "打开目录", aria_controls: "reading-directory", aria_expanded: directory_open, disabled: facade.group_nav_items().is_empty(),
                     onclick: move |_| on_open_directory.call(()), Icon { name: "directory" }
+                    span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "打开目录" }
                 }
             }
         }
@@ -69,7 +82,9 @@ pub(super) fn render_entry_controls(
             StatusBanner { message: facade.truncated_entries_message(), tone: "info".to_string() }
         }
         if facade.archived_entry_count() > 0 && !facade.show_archived() {
-            p { class: "entry-archive-summary", "{facade.archived_entries_message()}" }
+            p { class: "entry-archive-summary", "data-slot": "entry-archive-summary",
+                {render_count(labels::CountLabel::archived(facade.archived_entry_count()))}
+            }
         }
         if let Some(summary) = filter_summary {
             p { class: "entry-filter-summary", "data-layout": "entry-filter-summary", span { "data-slot": "entry-filter-summary-text", "{summary}" } }
@@ -98,10 +113,13 @@ pub(super) fn render_entry_pagination_controls(facade: &EntriesPageFacade) -> El
                     aria_label: "上一页", title: "上一页",
                     disabled: !facade.can_go_previous_page(),
                     onclick: move |_| previous_facade.go_to_previous_page(),
-                    "‹"
+                    span { "data-part": "icon", aria_hidden: "true", "‹" }
+                    span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "上一页" }
                 }
                 span { "data-slot": "entry-pagination-status",
-                    "{facade.current_page()} / {facade.total_pages()}"
+                    span { "data-slot": "entry-page-number", "{facade.current_page()}" }
+                    " / "
+                    span { "data-slot": "entry-page-count", "{facade.total_pages()}" }
                 }
                 button {
                     class: "button",
@@ -110,7 +128,8 @@ pub(super) fn render_entry_pagination_controls(facade: &EntriesPageFacade) -> El
                     aria_label: "下一页", title: "下一页",
                     disabled: !facade.can_go_next_page(),
                     onclick: move |_| next_facade.go_to_next_page(),
-                    "›"
+                    span { "data-part": "icon", aria_hidden: "true", "›" }
+                    span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "下一页" }
                 }
             }
         }

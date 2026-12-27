@@ -82,6 +82,36 @@ pub struct EntryDateSourceGroup {
     pub entry_cards: Vec<EntryCardRef>,
 }
 
+impl EntryMonthGroup {
+    pub fn article_count(&self) -> usize {
+        self.dates.iter().map(EntryDateGroup::article_count).sum()
+    }
+}
+
+impl EntryDateGroup {
+    pub fn article_count(&self) -> usize {
+        self.sources.iter().map(EntryDateSourceGroup::article_count).sum()
+    }
+}
+
+impl EntryDateSourceGroup {
+    pub fn article_count(&self) -> usize {
+        self.entry_cards.len()
+    }
+}
+
+impl EntrySourceGroup {
+    pub fn article_count(&self) -> usize {
+        self.months.iter().map(EntrySourceMonthGroup::article_count).sum()
+    }
+}
+
+impl EntrySourceMonthGroup {
+    pub fn article_count(&self) -> usize {
+        self.entry_cards.len()
+    }
+}
+
 pub(super) fn group_entries_by_time_tree(
     entries: &[EntryGroupKey<'_>],
     page_size: usize,

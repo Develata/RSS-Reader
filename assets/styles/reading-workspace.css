@@ -137,14 +137,14 @@
   position: relative; min-height: var(--directory-hit-size);
   padding-right: calc(var(--directory-hit-size) + var(--directory-meta-gap));
 }
-[data-page="entries"] [data-layout="entry-directory-toggle"]::before {
-  content: ""; position: absolute; top: 50%;
+[data-page="entries"] [data-layout="entry-directory-toggle"] > [data-part="icon"] {
+  position: absolute; top: 50%;
   right: calc((var(--directory-hit-size) - var(--directory-group-arrow-size)) / 2);
   width: var(--directory-group-arrow-size); height: var(--directory-group-arrow-size);
   border: solid currentColor; border-width: 0 1.5px 1.5px 0;
   transform: translateY(-50%) rotate(-45deg);
 }
-[data-page="entries"] [data-layout="entry-directory-toggle"][data-open="true"]::before { transform: translateY(-50%) rotate(45deg); }
+[data-page="entries"] [data-layout="entry-directory-toggle"][data-open="true"] > [data-part="icon"] { transform: translateY(-50%) rotate(45deg); }
 [data-page="entries"] [data-slot="entry-directory-title"] { flex: 1 1 auto; font-size: 0.825rem; font-weight: 400; }
 [data-page="entries"] [data-slot="entry-directory-meta"] { flex: 0 0 auto; font-size: 0.75rem; color: var(--muted); }
 [data-page="entries"] [data-layout="entry-directory-children"], [data-page="entries"] [data-layout="entry-directory-grandchildren"] { padding-left: 6px; border: 0; gap: 2px; }
@@ -160,12 +160,12 @@
   flex: 0 0 var(--directory-hit-size);
   width: var(--directory-hit-size); height: var(--directory-hit-size);
 }
-.directory-branch-toggle::before {
-  content: ""; width: var(--directory-branch-arrow-size); height: var(--directory-branch-arrow-size);
+.directory-branch-toggle > [data-part="icon"] {
+  width: var(--directory-branch-arrow-size); height: var(--directory-branch-arrow-size);
   border: solid currentColor; border-width: 0 1.5px 1.5px 0;
   transform: rotate(-45deg); flex: 0 0 var(--directory-branch-arrow-size);
 }
-.directory-branch-toggle[data-open="true"]::before { transform: rotate(45deg); }
+.directory-branch-toggle[data-open="true"] > [data-part="icon"] { transform: rotate(45deg); }
 /* A small content indent preserves hierarchy without reserving an icon column. */
 [data-layout="entry-directory-articles"] { display: grid; min-width: 0; padding-left: var(--directory-article-indent); }
 [data-page="entries"] [data-directory-level="article"] { min-height: var(--directory-hit-size); padding: 4px 8px; }

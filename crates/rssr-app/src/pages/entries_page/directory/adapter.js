@@ -123,7 +123,7 @@ function align(command) {
         if (target) {
             const r = rail.getBoundingClientRect(), t = target.getBoundingClientRect();
             const edge = r.top + rail.clientTop, bottom = edge + rail.clientHeight;
-            const heading = rail.querySelector('.directory-heading-row');
+            const heading = rail.querySelector('[data-layout="entry-directory-header"]');
             const top = Math.min(bottom, Math.max(edge, heading?.getBoundingClientRect().bottom || edge));
             if (t.top < top) rail.scrollTop += t.top - top;
             else if (t.bottom > bottom) rail.scrollTop += t.bottom - bottom;

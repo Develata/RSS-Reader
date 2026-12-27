@@ -61,22 +61,25 @@ fn render_entry_card(
             "data-variant": "reading",
             "data-list-edge": "{list_edge}",
             "data-selected": selected,
-            "data-read": entry.is_read,
-            label { class: "entry-select-hit", title: "选择文章",
+            "data-read": entry.is_read, "data-starred": entry.is_starred,
+            label { class: "entry-select-hit", "data-slot": "entry-select-hit", title: "选择文章",
                 input { r#type: "checkbox", class: "entry-select-box", aria_label: labels.select,
                     "data-action": "select-entry", checked: selected, disabled: bulk_busy,
                     onchange: move |_| session.dispatch(super::intent::EntriesPageIntent::ToggleSelected(id)),
                 }
             }
-            div { class: "entry-card-copy",
+            div { class: "entry-card-copy", "data-layout": "entry-card-copy",
               Link {
-                "data-slot": "entry-card-title",
+                "data-slot": "entry-card-title", "data-nav": "reader",
                 to: route,
                 "{entry.title}"
               }
             div { "data-slot": "entry-card-meta",
-                "{entry.feed_title}"
-                if let Some(date) = labels.date { " · {date}" }
+                span { "data-slot": "entry-card-source", "{entry.feed_title}" }
+                if let Some(date) = labels.date {
+                    span { "data-slot": "entry-card-separator", " · " }
+                    span { "data-slot": "entry-card-date", "{date}" }
+                }
               }
             }
             div { "data-layout": "entry-card-actions", aria_busy: labels.busy,
@@ -93,6 +96,7 @@ fn render_entry_card(
                         session.toggle_read(id, read_entry.title.clone(), read_entry.is_read);
                     },
                     Icon { name: read_icon }
+                    span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "{labels.read}" }
                 }
                 button {
                     class: "workspace-icon-button",
@@ -111,6 +115,7 @@ fn render_entry_card(
                         );
                     },
                     Icon { name: "star", filled: entry.is_starred }
+                    span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "{labels.star}" }
                 }
             }
         }

@@ -66,6 +66,9 @@ fn localized_cards_groups_and_directory_share_a_day_and_invalidate_on_offset_cha
         let card = CardLabels::for_entry(&item, Ready);
         assert_eq!(card.date.as_deref(), at.map(|_| day));
         assert_eq!(page.time_grouped_entries[0].title, month);
+        let group = &page.time_grouped_entries[0];
+        assert_eq!(CountLabel::group(group.article_count()).to_string(), group.subtitle);
+        assert_eq!(group.dates[0].article_count(), 1);
         assert_eq!(page.time_grouped_entries[0].dates[0].title, day);
         assert_eq!(directory.months[0].dates[0].title, day);
         assert_eq!(compact_count(&directory.months[0].subtitle), "1");
@@ -108,6 +111,11 @@ fn current_card_labels_change_without_rebuilding_the_directory() {
 
 #[test]
 fn feedback_distinguishes_the_current_selection_and_announcement_visibility() {
+    assert_eq!(CountLabel::sources(0), None);
+    assert_eq!(CountLabel::sources(5).unwrap().value, 5);
+    assert_eq!(CountLabel::list(2, 13).prefix, "已选 ");
+    assert_eq!(CountLabel::list(0, 13).suffix, " 篇");
+    assert_eq!(CountLabel::archived(0).to_string(), archived_message(0));
     assert_eq!(selected_count_label(0), "已选 0");
     assert_eq!(selected_count_label(2), "已选 2");
     assert_eq!(count_label(0, 13), "13 篇");

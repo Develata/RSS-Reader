@@ -122,6 +122,8 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
             "data-position-ready": if facade.positions_ready() { "true" } else { "false" },
             "data-has-selection": facade.selected_count() > 0,
             "data-selection-mode": facade.selection_mode(),
+            "data-source-open": source_filter_open(),
+            "data-filter-open": source_filter_open(),
             "data-directory-collapsed": directory_collapsed(),
             "data-mobile-directory-open": mobile_directory_open(),
             directory::DirectoryBridge {
@@ -141,7 +143,8 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                                 "data-variant": "secondary",
                                 "data-nav": "entries",
                                 to: AppRoute::EntriesPage {},
-                                "返回全部文章"
+                                crate::components::icon::Icon { name: "chevron-left", alternative: true }
+                                span { "data-part": "text", "返回全部文章" }
                             }
                         }
                     }
@@ -169,7 +172,8 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                                                 browser_interactions::focus_filter_control();
                                             }
                                         },
-                                        "清除筛选"
+                                        crate::components::icon::Icon { name: "close", alternative: true }
+                                        span { "data-part": "text", "清除筛选" }
                                     }
                                 }
                             }
@@ -191,7 +195,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                                     section { key: "{month.anchor_id}", id: "{month.anchor_id}", "data-layout": "entry-group", "data-grouping-mode": "time", "data-group-level": "month",
                                         div { "data-layout": "entry-group-header", "data-group-level": "primary",
                                             h2 { "data-slot": "entry-group-title", "{month.title}" }
-                                            p { "data-slot": "entry-group-meta", "{month.subtitle}" }
+                                            { group_count(month.article_count()) }
                                         }
                                         for date_group in &month.dates {
                                             section { key: "{date_group.anchor_id}", id: "{date_group.anchor_id}", "data-layout": "entry-date-group", "data-grouping-mode": "time",
@@ -199,13 +203,13 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                                                 "data-entry-scroll-group-anchor": "{month.anchor_id}",
                                                 div { "data-layout": "entry-group-header", "data-group-level": "date",
                                                     h3 { "data-slot": "entry-group-title", "{date_group.title}" }
-                                                    p { "data-slot": "entry-group-meta", "{date_group.subtitle}" }
+                                                    { group_count(date_group.article_count()) }
                                                 }
                                                 for source in &date_group.sources {
                                                     section { key: "{source.anchor_id}", id: "{source.anchor_id}", "data-layout": "entry-source-group", "data-grouping-mode": "time",
                                                         div { "data-layout": "entry-group-header", "data-group-level": "source",
                                                             h4 { "data-slot": "entry-group-title", "{source.title}" }
-                                                            p { "data-slot": "entry-group-meta", "{source.subtitle}" }
+                                                            { group_count(source.article_count()) }
                                                         }
                                                         ul { "data-layout": "entry-list", "data-state": "populated",
                                                             for (position , card) in source.entry_cards.iter().copied().enumerate() {
@@ -223,7 +227,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                                     section { key: "{group.anchor_id}", id: "{group.anchor_id}", "data-layout": "entry-group", "data-grouping-mode": "source", "data-group-level": "source",
                                         div { "data-layout": "entry-group-header", "data-group-level": "primary",
                                             h2 { "data-slot": "entry-group-title", "{group.title}" }
-                                            p { "data-slot": "entry-group-meta", "{group.subtitle}" }
+                                            { group_count(group.article_count()) }
                                         }
                                         for month in &group.months {
                                             section { key: "{month.anchor_id}", id: "{month.anchor_id}", "data-layout": "entry-date-group", "data-grouping-mode": "source",
@@ -231,7 +235,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                                                 "data-entry-scroll-group-anchor": "{group.anchor_id}",
                                                 div { "data-layout": "entry-group-header", "data-group-level": "date",
                                                     h3 { "data-slot": "entry-group-title", "{month.title}" }
-                                                    p { "data-slot": "entry-group-meta", "{month.subtitle}" }
+                                                    { group_count(month.article_count()) }
                                                 }
                                                 ul { "data-layout": "entry-list", "data-state": "populated",
                                                     for (position , card) in month.entry_cards.iter().copied().enumerate() {
@@ -264,6 +268,12 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
             p { "data-layout": "exit-hint", role: "status", "再按一次返回键退出" }
         }
     }
+}
+
+fn group_count(count: usize) -> Element {
+    rsx! { p { "data-slot": "entry-group-meta",
+        {crate::components::entry_filters::render_count(labels::CountLabel::group(count))}
+    } }
 }
 
 fn use_entries_page_workspace(

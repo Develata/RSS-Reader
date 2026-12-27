@@ -47,6 +47,8 @@ pub(super) fn bind_view_options() {
         r#"
         const menu = document.querySelector('.entries-view-options');
         const trigger = menu.querySelector('summary');
+        const page = menu.closest('[data-page="entries"]');
+        page.dataset.optionsOpen = String(menu.open);
         const outside = e => { if (!menu.contains(e.target)) menu.open = false; };
         const escape = e => {
             if (e.key === 'Escape' && !e.isComposing && menu.open) {
@@ -56,6 +58,7 @@ pub(super) fn bind_view_options() {
             }
         };
         menu.addEventListener('toggle', () => {
+            page.dataset.optionsOpen = String(menu.open);
             if (menu.open) {
                 document.addEventListener('pointerdown', outside, true);
                 document.addEventListener('focusin', outside, true);

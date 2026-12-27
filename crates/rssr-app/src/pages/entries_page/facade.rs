@@ -195,9 +195,6 @@ impl EntriesPageFacade {
     pub(crate) fn truncated_entries_message(&self) -> String {
         labels::truncated_message(rssr_application::MAX_LISTED_ENTRIES)
     }
-    pub(crate) fn archived_entries_message(&self) -> String {
-        labels::archived_message(self.archived_entry_count())
-    }
 
     pub(crate) fn source_filter_options(&self) -> &[(i64, String, String, u64)] {
         &self.presenter.source_filter_options
