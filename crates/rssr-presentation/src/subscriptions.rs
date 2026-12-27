@@ -8,7 +8,7 @@ mod refresh;
 
 pub use discovery::{AddRequest, Discovery};
 pub use edit::{FeedEditState, FeedEditSubmission};
-pub use refresh::{RefreshFeedback, RefreshState, RefreshSummary};
+pub use refresh::{RefreshFeedback, RefreshState, RefreshSummary, RefreshTimes};
 pub use rssr_domain::{ConfigFingerprint, FeedEditDetails, FeedEditRequest, FeedSummary};
 
 /// Both the edit and per-feed refresh controls follow the confirmed removal.

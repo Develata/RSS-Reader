@@ -11,6 +11,38 @@ pub enum RefreshState {
     Failed,
 }
 
+impl RefreshState {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Never => "never",
+            Self::Attempted => "attempted",
+            Self::Success => "success",
+            Self::Failed => "failed",
+        }
+    }
+}
+
+/// The text label and split rendering must refer to the same attempts.
+pub struct RefreshTimes {
+    pub attempt: Option<String>,
+    pub success: Option<String>,
+}
+
+impl RefreshTimes {
+    pub const ATTEMPT: &'static str = "最近尝试：";
+    pub const SUCCESS: &'static str = "最近成功：";
+    pub const NEVER: &'static str = "尚未刷新";
+
+    pub fn label(&self) -> String {
+        match (&self.attempt, &self.success) {
+            (Some(at), Some(ok)) => format!("{}{at} · {}{ok}", Self::ATTEMPT, Self::SUCCESS),
+            (Some(at), None) => format!("{}{at}", Self::ATTEMPT),
+            (None, Some(ok)) => format!("{}{ok}", Self::SUCCESS),
+            (None, None) => Self::NEVER.into(),
+        }
+    }
+}
+
 /// The card and refresh button share one local-time label.
 #[derive(Debug, PartialEq, Eq)]
 pub struct RefreshSummary {
@@ -23,6 +55,13 @@ impl RefreshSummary {
         feed: &FeedSummary,
         format_local: impl Fn(OffsetDateTime) -> Option<String>,
     ) -> Self {
+        Self::with_times(feed, format_local).0
+    }
+
+    pub fn with_times(
+        feed: &FeedSummary,
+        format_local: impl Fn(OffsetDateTime) -> Option<String>,
+    ) -> (Self, RefreshTimes) {
         let success = feed.last_success_at;
         let attempt = feed.last_fetched_at.filter(|time| success.is_none_or(|last| *time > last));
         let state = if feed.fetch_error.is_some() {
@@ -35,13 +74,8 @@ impl RefreshSummary {
             RefreshState::Never
         };
         let local = |time| format_local(time).unwrap_or_else(|| "未知".into());
-        let label = match (attempt, success) {
-            (Some(at), Some(ok)) => format!("最近尝试：{} · 最近成功：{}", local(at), local(ok)),
-            (Some(at), None) => format!("最近尝试：{}", local(at)),
-            (None, Some(ok)) => format!("最近成功：{}", local(ok)),
-            (None, None) => "尚未刷新".into(),
-        };
-        Self { state, label }
+        let times = RefreshTimes { attempt: attempt.map(local), success: success.map(local) };
+        (Self { state, label: times.label() }, times)
     }
 }
 

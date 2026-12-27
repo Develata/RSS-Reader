@@ -21,7 +21,7 @@ pub(crate) fn ConfigExchangeSection(facade: FeedsPageFacade) -> Element {
                 div { "data-slot": "settings-card-header",
                     h3 { "data-slot": "card-title", "配置包 JSON" }
                 }
-                label { class: "sr-only", r#for: "config-text", "配置包 JSON 文本" }
+                label { class: "sr-only", "data-part": "label", r#for: "config-text", "配置包 JSON 文本" }
                 textarea {
                     id: "config-text",
                     name: "config_text",
@@ -39,7 +39,8 @@ pub(crate) fn ConfigExchangeSection(facade: FeedsPageFacade) -> Element {
                         disabled: facade.is_exporting(Format::Config),
                         aria_busy: facade.is_exporting(Format::Config),
                         onclick: move |_| export_config_facade.export_config(),
-                        "导出配置"
+                        crate::components::icon::Icon { name: "download", alternative: true }
+                        span { "data-part": "text", "导出配置" }
                     }
                     button {
                         class: "button inline-actions__item",
@@ -49,7 +50,8 @@ pub(crate) fn ConfigExchangeSection(facade: FeedsPageFacade) -> Element {
                         disabled: facade.is_importing(Format::Config),
                         aria_busy: facade.is_importing(Format::Config),
                         onclick: move |_| import_config_facade.import_config(),
-                        "{facade.config_import_button_label()}"
+                        crate::components::icon::Icon { name: "upload", alternative: true }
+                        span { "data-part": "text", "{facade.config_import_button_label()}" }
                     }
                 }
                 if facade.is_confirming_config_import() {
@@ -62,7 +64,7 @@ pub(crate) fn ConfigExchangeSection(facade: FeedsPageFacade) -> Element {
                 div { "data-slot": "settings-card-header",
                     h3 { "data-slot": "card-title", "OPML" }
                 }
-                label { class: "sr-only", r#for: "opml-text", "OPML 文本" }
+                label { class: "sr-only", "data-part": "label", r#for: "opml-text", "OPML 文本" }
                 textarea {
                     id: "opml-text",
                     name: "opml_text",
@@ -80,7 +82,8 @@ pub(crate) fn ConfigExchangeSection(facade: FeedsPageFacade) -> Element {
                         disabled: facade.is_exporting(Format::Opml),
                         aria_busy: facade.is_exporting(Format::Opml),
                         onclick: move |_| export_opml_facade.export_opml(),
-                        "导出 OPML"
+                        crate::components::icon::Icon { name: "download", alternative: true }
+                        span { "data-part": "text", "导出 OPML" }
                     }
                     button {
                         class: "button inline-actions__item",
@@ -89,7 +92,8 @@ pub(crate) fn ConfigExchangeSection(facade: FeedsPageFacade) -> Element {
                         disabled: facade.is_importing(Format::Opml),
                         aria_busy: facade.is_importing(Format::Opml),
                         onclick: move |_| import_opml_facade.import_opml(),
-                        "导入 OPML"
+                        crate::components::icon::Icon { name: "upload", alternative: true }
+                        span { "data-part": "text", "导入 OPML" }
                     }
                 }
             }

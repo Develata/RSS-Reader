@@ -31,20 +31,20 @@ pub fn FeedsPage() -> Element {
                 }
                 div { "data-layout": "stats-grid", "data-layout-variant": "airy",
                     div { "data-layout": "stat-card", "data-stat": "feeds",
-                        div { "data-slot": "stat-card-label", "订阅数" }
-                        div { "data-slot": "stat-card-value", "{facade.total_feed_count()}" }
+                        div { "data-slot": "stat-card-label", "data-part": "label", "订阅数" }
+                        div { "data-slot": "stat-card-value", "data-part": "value", "{facade.total_feed_count()}" }
                     }
                     div { "data-layout": "stat-card", "data-stat": "entries",
-                        div { "data-slot": "stat-card-label", "文章数" }
-                        div { "data-slot": "stat-card-value", "{facade.total_entry_count()}" }
+                        div { "data-slot": "stat-card-label", "data-part": "label", "文章数" }
+                        div { "data-slot": "stat-card-value", "data-part": "value", "{facade.total_entry_count()}" }
                     }
                     div { "data-layout": "stat-card", "data-stat": "unread",
-                        div { "data-slot": "stat-card-label", "未读" }
-                        div { "data-slot": "stat-card-value", "{facade.unread_count()}" }
+                        div { "data-slot": "stat-card-label", "data-part": "label", "未读" }
+                        div { "data-slot": "stat-card-value", "data-part": "value", "{facade.unread_count()}" }
                     }
                     div { "data-layout": "stat-card", "data-stat": "archived",
-                        div { "data-slot": "stat-card-label", "已归档" }
-                        div { "data-slot": "stat-card-value", "{facade.archived_count()}" }
+                        div { "data-slot": "stat-card-label", "data-part": "label", "已归档" }
+                        div { "data-slot": "stat-card-value", "data-part": "value", "{facade.archived_count()}" }
                     }
                 }
                 StatusBanner { message: facade.status_message().to_string(), tone: facade.status_tone().to_string(), announce: true }
