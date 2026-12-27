@@ -74,6 +74,16 @@ class WorkflowResultsTests(unittest.TestCase):
         rows = receipt["workflows"]
         self.assertEqual([rows[key]["status"] for key in self.cases], ["passed", "other-host", "manual"])
 
+    def test_reader_preference_receipt_requires_one_reread_in_the_same_scope(self):
+        self.cases = {"R02": ("web", [("CSS", "latePreference")])}
+        observed = {"entry": 72, "filter": "unread_only", "loads": 2}
+        for change in [{}, {"loads": 1}, {"loads": 3}, {"entry": 70}, {"filter": "all"}]:
+            with self.subTest(change=change):
+                self.write("CSS", {"suite": "css_shell", "serverBuild": self.report["serverBuild"], "status": "passed",
+                                   "results": [{"name": "latePreference", "pass": True, "evidence": {**observed, **change}}]})
+                status = self.receipt()["workflows"]["R02"]["status"]
+                self.assertEqual(status, "invalid" if change else "passed")
+
     def test_css_shell_requires_real_observations_for_each_layout_and_default_reader(self):
         self.cases = {"R01": ("web", [("CSS", "readerOptIn")]), "S03": ("web", [("CSS", "oneAxis")])}
         reader = {"defaultLoads": 0, "drawerLoads": 1, "railLoads": 1, "queries": [{"limit": None}] * 2}

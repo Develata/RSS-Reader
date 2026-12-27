@@ -194,6 +194,9 @@ def check_shell_evidence(name, evidence):
         if (not all(type(n) is int for n in counts) or counts != [0, 1, 1]
                 or not isinstance(evidence["queries"], list) or len(evidence["queries"]) != sum(counts)):
             raise ValueError("unexpected default, drawer or rail directory loads")
+    if name == "latePreference":
+        if not isinstance(evidence, dict) or (evidence["entry"], evidence["filter"], evidence["loads"]) != (72, "unread_only", 2):
+            raise ValueError("expected one unread directory reread after the detached preference save")
     if name == "oneAxis":
         expected = set(product(("light", "dark"), ((1200, 936), (760, 1024), (390, 844))))
         cases = evidence["cases"]

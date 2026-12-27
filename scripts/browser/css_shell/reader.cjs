@@ -222,6 +222,24 @@ async function coldRoutes(page) {
   }
 }
 
+// The new rows and the preference save travel independently. A PATCH
+// completing after navigation legitimately triggers a library reread.
+async function selectReaderFilter(page, starred = false) {
+  const patch = starred ? { starred_filter: 'starred_only' } : { read_filter: 'unread_only' };
+  const [save, rows] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === '/api/v1/workspace' && r.request().method() === 'PATCH'),
+    page.waitForResponse(r => new URL(r.url()).pathname === '/api/v1/entries'),
+    page.locator(action(starred ? 'filter-starred' : 'filter-unread')).click(),
+  ]);
+  assert.deepEqual(save.request().postDataJSON(), patch);
+  for (const response of [save, rows]) {
+    assert(response.ok());
+    assert.equal(await response.finished(), null);
+  }
+  const query = JSON.parse(new URL(rows.url()).searchParams.get('query'));
+  for (const [key, value] of Object.entries(patch)) assert.equal(query[key], value);
+}
+
 async function readerWrites(page) {
   const results = [];
   for (const starred of [false, true]) {
@@ -232,10 +250,7 @@ async function readerWrites(page) {
       row.starred_at = '2026-09-03 10:00:00.0 +00:00:00';
     });
     await setDirectory(page, 'rail');
-    await Promise.all([
-      page.waitForResponse(r => new URL(r.url()).pathname === '/api/v1/entries'),
-      page.locator(action(starred ? 'filter-starred' : 'filter-unread')).click(),
-    ]);
+    await selectReaderFilter(page, starred);
     if (starred) await expect(page.locator('[data-slot=entry-visible-count] [data-part=value]')).toHaveText('1');
     await page.locator(card(72)).click();
     await active(page, 72);
@@ -271,13 +286,50 @@ async function readerWrites(page) {
   return results;
 }
 
-async function lateDirectory(page) {
+async function latePreference(page) {
   await seed(page);
   await setDirectory(page, 'rail');
+  // Keep the actual write on the server, but release its receipt only
+  // after the reader owns its directory. No timer chooses the order.
+  let save;
+  await page.route('**/api/v1/workspace', async route => {
+    save = { route, response: await route.fetch() };
+  }, { times: 1 });
   await Promise.all([
     page.waitForResponse(r => new URL(r.url()).pathname === '/api/v1/entries'),
     page.locator(action('filter-unread')).click(),
   ]);
+  await expect.poll(() => !!save).toBe(true);
+  const { queries, stop } = observeQueries(page);
+  try {
+    assert(save.response.ok());
+    assert.deepEqual(save.route.request().postDataJSON(), { read_filter: 'unread_only' });
+    await page.locator(card(72)).click();
+    await active(page, 72);
+    assert.equal(queries.length, 1);
+    const receipt = save;
+    save = null;
+    const [reload] = await Promise.all([
+      page.waitForResponse(r => new URL(r.url()).pathname === '/api/v1/entries'),
+      receipt.route.fulfill({ response: receipt.response }),
+    ]);
+    assert(reload.ok());
+    assert.equal(await reload.finished(), null);
+    await active(page, 72);
+    assert.equal(queries.length, 2);
+    assert.equal(queries[0].read_filter, 'unread_only');
+    assert.deepEqual(queries[1], queries[0]);
+    return { entry: 72, filter: queries[0].read_filter, loads: queries.length };
+  } finally {
+    stop();
+    if (save) await save.route.fulfill({ response: save.response });
+  }
+}
+
+async function lateDirectory(page) {
+  await seed(page);
+  await setDirectory(page, 'rail');
+  await selectReaderFilter(page);
   const open = async id => { await page.locator(card(id)).click(); await ready(page, id); };
   const back = async () => {
     await page.locator('[data-nav=back]').click();
@@ -319,10 +371,7 @@ async function lateDirectory(page) {
 async function directoryFailure(page) {
   await seed(page);
   const style = await setDirectory(page, 'rail');
-  await Promise.all([
-    page.waitForResponse(r => new URL(r.url()).pathname === '/api/v1/entries'),
-    page.locator(action('filter-unread')).click(),
-  ]);
+  await selectReaderFilter(page);
   await page.locator(card(72)).click();
   await active(page, 72);
   const { queries, stop } = observeQueries(page);
@@ -397,4 +446,4 @@ async function virtualReader(page) {
   return { ...geometry, start, endScroll };
 }
 
-module.exports = { readerOptIn, readerScope, coldRoutes, readerWrites, lateDirectory, directoryFailure, virtualReader };
+module.exports = { readerOptIn, readerScope, coldRoutes, readerWrites, latePreference, lateDirectory, directoryFailure, virtualReader };

@@ -36,7 +36,8 @@ const tokens = require('./css_shell/tokens.cjs');
     });
     for (const run of [
       list.parts, list.panels, anchors, filters, filters.quick, layoutFocus, reader.readerOptIn, reader.readerScope, reader.coldRoutes,
-      reader.lateDirectory, reader.virtualReader, reader.readerWrites, reader.directoryFailure, tokens, surfaces, oneAxis,
+      reader.latePreference, reader.lateDirectory, reader.virtualReader, reader.readerWrites, reader.directoryFailure,
+      tokens, surfaces, oneAxis,
     ]) {
       const result = { name: run.name, pass: false };
       report.results.push(result);
