@@ -30,7 +30,7 @@ pub use self::{
     reader::{ReaderCommand, ReaderPageIntent, ReaderPageLoadedContent},
     reader_page::{ReaderResultScope, reduce_reader_page_intent},
     request_policy::for_command as feed_request,
-    settings::{SettingsCommand, SettingsPageIntent},
+    settings::{SettingsCommand, SettingsPageIntent, profile_reply, settings_reply},
     shell::ShellCommand,
     snapshot::{AuthenticatedShellSnapshot, UiIntent},
 };

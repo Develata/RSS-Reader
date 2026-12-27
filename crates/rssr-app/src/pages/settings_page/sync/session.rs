@@ -107,19 +107,8 @@ impl SettingsPageSyncSession {
         if !self.page.is_open() {
             return;
         }
-        let mut view = None;
-        let mut status = None;
-        for intent in intents {
-            match intent {
-                UiIntent::RemoteSyncLoaded(loaded) => view = Some(adapter::summary(loaded)),
-                other => {
-                    if let Some(intent) = other.into_settings_page_intent() {
-                        status = Some(intent);
-                    }
-                }
-            }
-        }
-        let result = self.page.rules.write().finish_profile(ticket, view);
+        let (view, status) = rssr_presentation::commands::profile_reply(intents);
+        let result = self.page.rules.write().finish_profile(ticket, view.map(adapter::summary));
         let ProfileResult::Applied { follow } = result else { return };
         if let Some(intent) = status {
             self.page.dispatch(intent);

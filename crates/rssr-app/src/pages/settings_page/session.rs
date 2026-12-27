@@ -1,3 +1,4 @@
+use rssr_presentation::commands::settings_reply;
 use rssr_presentation::settings::{
     LoadProjection, LoadTicket, LoadedSettings, Notice, NumericField, Projection, PullOutcome,
     SaveEvent, SaveOutcome, SaveState, SaveTicket, SettingsSession, Submission, ThemeAction,
@@ -15,10 +16,7 @@ use rssr_domain::UserSettings;
 use super::{browser::open_repository_url, intent::SettingsPageIntent};
 use crate::{
     theme::ThemeController,
-    ui::{
-        AppShellState, SettingsCommand, UiCommand, UiIntent, apply_projected_ui_intents, drafts,
-        run_ui_command,
-    },
+    ui::{AppShellState, SettingsCommand, UiCommand, UiIntent, drafts, run_ui_command},
 };
 
 /// The settings page shows the stored settings with the user's edits on top (B2-D4).
@@ -243,17 +241,8 @@ impl SettingsPageSession {
         ticket: TransferTicket,
         intents: impl IntoIterator<Item = SettingsPageIntent>,
     ) -> Option<(String, String)> {
-        let mut stored = None;
         let mut notice = None;
-        for intent in intents {
-            match intent {
-                SettingsPageIntent::SettingsLoaded(settings) => stored = Some(settings),
-                SettingsPageIntent::SetStatus { message, tone } => notice = Some((message, tone)),
-                SettingsPageIntent::Failed(failure) => {
-                    notice = Some((failure.message(), failure.tone().to_string()))
-                }
-            }
-        }
+        let stored = settings_reply(intents, |message, tone| notice = Some((message, tone)));
         let recipient = if self.is_open() {
             ticket.finish(Some(&mut self.rules.write()), stored)
         } else {
@@ -312,13 +301,10 @@ impl SettingsPageSession {
             if !self.rules.peek().accepts_load(&request) {
                 return;
             }
-            let mut stored = None;
-            apply_projected_ui_intents(intents, UiIntent::into_settings_page_intent, |intent| {
-                match intent {
-                    SettingsPageIntent::SettingsLoaded(settings) => stored = Some(settings),
-                    status => self.dispatch(status),
-                }
-            });
+            let stored = settings_reply(
+                intents.into_iter().filter_map(UiIntent::into_settings_page_intent),
+                |message, tone| self.set_status(message, tone),
+            );
             self.receive_load(request, stored);
         });
     }

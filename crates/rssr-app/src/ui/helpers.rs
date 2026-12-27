@@ -1,17 +1,5 @@
 use dioxus::prelude::*;
 
-use super::UiIntent;
-
-pub(crate) fn apply_projected_ui_intents<T>(
-    intents: Vec<UiIntent>,
-    project: fn(UiIntent) -> Option<T>,
-    mut apply: impl FnMut(T),
-) {
-    for intent in intents.into_iter().filter_map(project) {
-        apply(intent);
-    }
-}
-
 pub(crate) fn use_reactive_task<T>(dependency: T, mut task: impl FnMut(T) + Copy + 'static)
 where
     T: Clone + PartialEq + 'static,

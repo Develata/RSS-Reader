@@ -261,3 +261,45 @@ fn the_reader_keeps_the_body_but_rejects_prior_visit_and_pre_write_results() {
         before.body_html.as_ref().unwrap()
     ));
 }
+
+#[test]
+fn settings_messages_keep_order_and_profiles_do_not_drop_the_last_relevant_status() {
+    use rssr_presentation::commands::{UiFailure, profile_reply, settings_reply};
+    let fail = UiFailure::new("读取设置", BackendError::new(ErrorCode::OutcomeUnknown, "中断"));
+    let loaded = |n| {
+        SettingsPageIntent::SettingsLoaded(rssr_domain::UserSettings {
+            entries_page_size: n,
+            ..Default::default()
+        })
+    };
+    let mut notices = Vec::new();
+    let result = settings_reply(
+        [
+            loaded(10),
+            SettingsPageIntent::SetStatus { message: "first".into(), tone: "info".into() },
+            SettingsPageIntent::Failed(fail.clone()),
+            loaded(20),
+        ],
+        |message, tone| notices.push((message, tone)),
+    );
+    assert_eq!(result.unwrap().entries_page_size, 20);
+    assert_eq!(
+        notices,
+        [
+            ("first".to_string(), "info".to_string()),
+            ("读取设置：中断".to_string(), "unknown".to_string()),
+        ]
+    );
+    let (view, status) = profile_reply([
+        UiIntent::RemoteSyncLoaded(Default::default()),
+        UiIntent::SetStatus { message: "first".into(), tone: "success".into() },
+        UiIntent::RemoteSyncLoaded(rssr_application::RemoteSyncView {
+            syncing: true,
+            ..Default::default()
+        }),
+        UiIntent::Failed(fail),
+        UiIntent::AutoRefreshStarted,
+    ]);
+    assert!(view.unwrap().syncing);
+    assert!(matches!(status, Some(SettingsPageIntent::Failed(e)) if e.is_unknown()));
+}

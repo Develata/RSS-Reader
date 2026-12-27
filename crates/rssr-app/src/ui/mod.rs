@@ -15,7 +15,7 @@ mod shell_prefs;
 pub(crate) const READABLE_VIEWPORT: &str = include_str!("readable_viewport.js");
 
 pub(crate) use self::{
-    helpers::{apply_projected_ui_intents, use_reactive_side_effect, use_reactive_task},
+    helpers::{use_reactive_side_effect, use_reactive_task},
     recovery::run_ui_command,
     runtime::execute_ui_command,
     shell::{
