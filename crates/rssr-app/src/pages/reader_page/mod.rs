@@ -46,7 +46,7 @@ pub fn ScopedReaderPage(entry_id: i64, sources: ReaderSources) -> Element {
 
 #[component]
 fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
-    let mut layout = crate::ui::page_layout::use_page_layout();
+    let (mut layout, mount_layout) = crate::ui::page_layout::use_page_layout();
     let placement = layout();
     let drawer = placement.drawer_open();
     let joined = drawer && placement.joined;
@@ -105,7 +105,10 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
     rsx! {
         article {
             class: "reader-page",
-            onmounted: move |_| reading_controls.call(()),
+            onmounted: move |_| {
+                mount_layout.call(());
+                reading_controls.call(());
+            },
             "data-page": "reader",
             "data-position-key": rssr_presentation::reading_position::reader_key(entry_id),
             "data-reader-generation": "{facade.load_generation()}",

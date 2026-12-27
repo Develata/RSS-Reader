@@ -76,6 +76,46 @@ test('WebView listeners stay reachable until Rust releases their scope', async t
   }
 });
 
+test('a mounted page initializes and changes placement without painting a background WebView', async t => {
+  const browser = await chromium.launch({executablePath: process.env.CHROME_BIN});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const source = await fs.readFile(path.join(__dirname, '../../crates/rssr-app/src/ui/page_layout.js'), 'utf8');
+  await page.setContent(`<main data-layout="app-workspace">
+    <section data-page="entries" style="--rssr-default-directory:rail"></section></main>`);
+  const actual = await page.evaluate(async source => {
+    const section = document.querySelector('[data-page]');
+    let stop, hidden = true;
+    const seen = [];
+    Object.defineProperty(document, 'hidden', {get: () => hidden});
+    // In a background WKWebView resize can arrive without a single animation frame.
+    window.requestAnimationFrame = () => 1;
+    const run = new ((async () => {}).constructor)('dioxus', source)({
+      send([placement]) { seen.push(placement); },
+      recv() { return new Promise(resolve => {stop = resolve;}); },
+    });
+    const resize = placement => {
+      section.style.setProperty('--rssr-default-directory', placement);
+      window.dispatchEvent(new Event('resize'));
+    };
+    resize('drawer');
+    resize('drawer');
+    hidden = false;
+    resize('rail');
+    // A foreground resize may have queued a frame just before being hidden.
+    hidden = true;
+    document.dispatchEvent(new Event('visibilitychange'));
+    if (stop) {
+      stop(null);
+      await run;
+    }
+    resize('drawer');
+    document.dispatchEvent(new Event('visibilitychange'));
+    return seen;
+  }, source);
+  assert.deepEqual(actual, ['rail', 'drawer', 'rail']);
+});
+
 test('page layout observes the cascade, live preview and rollback once, then disconnects', async t => {
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN});
   t.after(() => browser.close());

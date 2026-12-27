@@ -102,29 +102,36 @@ fn focus_directory_control(open: bool) {
     ));
 }
 
-pub(crate) fn use_page_layout() -> Signal<PageLayout> {
-    let mut layout = use_signal(PageLayout::default);
-    let bridge = use_hook(|| document::eval(include_str!("page_layout.js")));
-    use_drop(move || {
-        let _ = bridge.send(());
-    });
-    use_future(move || async move {
-        let mut bridge = bridge;
-        while let Ok((placement, filters, joined, inline_search)) =
-            bridge.recv::<(String, Filters, bool, bool)>().await
-        {
-            let directory = match placement.as_str() {
-                "drawer" => DirectoryPlacement::Drawer,
-                "rail" => DirectoryPlacement::Rail,
-                _ => DirectoryPlacement::Off,
-            };
-            let current = *layout.peek();
-            let mut next = PageLayout { directory, filters, joined, inline_search, ..current };
-            next.panel.adapt(directory);
-            if next != current {
-                layout.set(next);
-            }
+// The shell can still be showing the startup placeholder when this hook runs.
+// Bind the listener to the committed page, even when WebKit suspends animation frames.
+pub(crate) fn use_page_layout() -> (Signal<PageLayout>, Callback<()>) {
+    let layout = use_signal(PageLayout::default);
+    let listener = super::use_listener_cleanup();
+    let mounted = use_callback(move |()| {
+        if listener.get().is_some() {
+            return;
         }
+        let bridge = document::eval(include_str!("page_layout.js"));
+        listener.set(Some(bridge));
+        spawn(observe_layout(layout, bridge));
     });
-    layout
+    (layout, mounted)
+}
+
+async fn observe_layout(mut layout: Signal<PageLayout>, mut bridge: document::Eval) {
+    while let Ok((placement, filters, joined, inline_search)) =
+        bridge.recv::<(String, Filters, bool, bool)>().await
+    {
+        let directory = match placement.as_str() {
+            "drawer" => DirectoryPlacement::Drawer,
+            "rail" => DirectoryPlacement::Rail,
+            _ => DirectoryPlacement::Off,
+        };
+        let current = *layout.peek();
+        let mut next = PageLayout { directory, filters, joined, inline_search, ..current };
+        next.panel.adapt(directory);
+        if next != current {
+            layout.set(next);
+        }
+    }
 }

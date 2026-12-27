@@ -1,27 +1,14 @@
 //! Reader's current WebView adapter. Selectors, mount timing, synchronous input
 //! handling, modal focus/scroll and bridge cleanup belong here. Page rules only
 //! receive image values, raw keys and close requests; this is not a general host API.
-use std::{cell::Cell, rc::Rc};
+use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-use crate::ui::reader_shortcuts;
+use crate::ui::{reader_shortcuts, use_listener_cleanup};
 
 mod image_activation;
 pub(super) use image_activation::ReaderImageActivation;
-
-// Keep cancellation in the owning Dioxus scope, including a scope dropped while
-// its receive task is waiting. The task itself keeps its existing scope lifetime.
-fn use_listener_cleanup() -> Rc<Cell<Option<document::Eval>>> {
-    let bridge = use_hook(|| Rc::new(Cell::new(None::<document::Eval>)));
-    let cleanup = Rc::clone(&bridge);
-    use_drop(move || {
-        if let Some(eval) = cleanup.get() {
-            let _ = eval.send(());
-        }
-    });
-    bridge
-}
 
 fn reading_controls_script() -> String {
     let rules = rssr_presentation::reader::ReadingControls::default();

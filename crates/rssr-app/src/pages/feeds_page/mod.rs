@@ -18,13 +18,14 @@ use crate::{
 
 #[component]
 pub fn FeedsPage() -> Element {
-    let layout = crate::ui::page_layout::use_page_layout();
+    let (layout, mount_layout) = crate::ui::page_layout::use_page_layout();
     let facade = use_feeds_page_workspace();
     let session = facade.session();
     use_mobile_back_navigation(move || session.dismiss_edit());
 
     rsx! {
         section { "data-page": "feeds",
+            onmounted: move |_| mount_layout.call(()),
             AppNav { inline_search: layout().inline_search }
             div { "data-layout": "page-main",
                 div { "data-layout": "page-header", "data-slot": "page-section-header", "data-section": "feeds",

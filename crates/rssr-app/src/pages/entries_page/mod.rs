@@ -77,7 +77,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
     let ui = use_context::<AppShellState>();
     let (facade, filters) = use_entries_page_workspace(feed_id, ui);
     let directory_state = use_signal(directory::DirectoryState::default);
-    let mut layout = crate::ui::page_layout::use_page_layout();
+    let (mut layout, mount_layout) = crate::ui::page_layout::use_page_layout();
     let placement = layout();
     let has_directory = !facade.group_nav_items().is_empty();
     // A partial query can have no matches, including during composition.
@@ -130,6 +130,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
 
     rsx! {
         section {
+            onmounted: move |_| mount_layout.call(()),
             "data-page": "entries",
             "data-entry-scope": if feed_id.is_some() { "feed" } else { "all" },
             "data-position-key": facade.position_key(),

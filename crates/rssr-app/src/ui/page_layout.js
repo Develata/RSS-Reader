@@ -1,6 +1,5 @@
 // Read the cascade on the persistent page, never on a conditionally mounted panel.
 // The host receives only the supported presentation choices. No CSS parsing or polling.
-await new Promise(requestAnimationFrame);
 const page = document.querySelector('[data-page]');
 if (!page) return dioxus.recv();
 const shell = page.closest('[data-layout="app-workspace"]');
@@ -77,7 +76,13 @@ const publish = () => {
         dioxus.send([placement, {mode, quick}, joined, inline]);
     }
 };
-const schedule = () => { if (!frame) frame = requestAnimationFrame(publish); };
+const schedule = () => {
+    // Background WKWebViews can receive resize and style changes without a paint.
+    if (document.hidden) {
+        cancelAnimationFrame(frame);
+        publish();
+    } else if (!frame) frame = requestAnimationFrame(publish);
+};
 const resize = new ResizeObserver(schedule);
 resize.observe(page);
 if (shell) resize.observe(shell);
@@ -103,6 +108,7 @@ const media = ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)
     '(forced-colors: active)', '(pointer: coarse)'].map(query => matchMedia(query));
 for (const query of media) query.addEventListener('change', schedule);
 window.addEventListener('resize', schedule, {passive:true});
+document.addEventListener('visibilitychange', schedule);
 publish();
 try { await dioxus.recv(); }
 finally {
@@ -113,5 +119,6 @@ finally {
     resize.disconnect();
     cancelAnimationFrame(frame);
     window.removeEventListener('resize', schedule);
+    document.removeEventListener('visibilitychange', schedule);
     for (const query of media) query.removeEventListener('change', schedule);
 }
