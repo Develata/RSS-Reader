@@ -50,7 +50,7 @@ CLI 直接复用 `AppUseCases`，不依赖 UI 命令类型。实现边界见
 - `toggle-entry-selection` 只控制本页显式选择模式。进入时可选零篇，退出时清空勾选，批量操作进行中不允许退出。默认勾选入口、点按区域、同页与跨页语义不变。
 - 默认由 `open-source-filter` 打开来源弹层，`toggle-entry-options` 展开原生选项。主题选用统一面板时入口为 `toggle-entry-filters`。`filter-read` / `filter-unread` 和 `filter-starred` / `filter-unstarred` 各自切换，`toggle-archived` 即时生效。常驻的未读与收藏按钮和面板内的互斥项作用于同一个筛选。`toggle-source` 与 `toggle-all-sources` 只改草稿，`apply-source-filter` 应用，`cancel-source-filter`、`close-source-filter`、Escape 或系统返回放弃来源草稿。窗口变化不算一次用户选择。
 - 列表目录的 `data-nav=locate-entry` 在原列表定位。阅读页按主题打开目录后，`data-nav=reader` 直接在当前来源范围切篇。进入时以实际生成所点卡片的列表快照为准，直达按路由和基础筛选重建并注明范围。关闭目录、切换列表或换库后不接收旧结果。详见[阅读目录边界](css-complete-shell.md)。
-- 搜索会话和输入框是否常驻分开。焦点进入常驻输入框才开始输入，关闭搜索回到入口。组词中的 Escape 不关闭。搜索位于目录抽屉时先结束搜索，再关闭抽屉。读屏、焦点、系统返回与输入的责任仍在宿主。
+- 搜索会话和输入框是否常驻分开。焦点进入常驻输入框才开始输入，关闭搜索回到入口。组词和组合键中的 Escape 不关闭。搜索位于目录抽屉时，Escape、返回按钮、系统返回或点遮罩先结束搜索，再关闭抽屉。显式点击目录项或目录自己的关闭按钮仍执行相应操作。读屏、焦点、系统返回与输入的责任仍在宿主。
 - 锚点测量保留默认参考线，排除已被可见浮栏完全盖住的目标。侧边栏只在实际遮挡时参与测量。导航、目录、筛选采用 CSS 计算出的形态，只有实际打开的模态对话框限制焦点。
 
 ### Home、搜索与阅读交互

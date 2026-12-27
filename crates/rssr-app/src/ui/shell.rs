@@ -56,6 +56,25 @@ pub(crate) struct AppShellState {
 }
 
 impl AppShellState {
+    pub(crate) fn escape_search(
+        mut self,
+        modified: bool,
+        composing: bool,
+        prevent_scroll: bool,
+    ) -> bool {
+        let Some(mode) = self.nav_mode.peek().escape(modified, composing) else {
+            return false;
+        };
+        self.nav_mode.set(mode);
+        // Android WebView can scroll the article to center this sticky button.
+        document::eval(if prevent_scroll {
+            "document.querySelector('[data-action=toggle-search]')?.focus({preventScroll:true})"
+        } else {
+            "document.querySelector('[data-action=toggle-search]')?.focus()"
+        });
+        true
+    }
+
     pub(crate) fn workspace_write_order(self) -> Arc<tokio::sync::Mutex<()>> {
         Arc::clone(&self.workspace_write_order.peek())
     }
@@ -359,12 +378,8 @@ impl AppNavShell {
         let mode = self.shell.nav_mode.peek().toggle_search();
         self.shell.nav_mode.set(mode);
     }
-    pub(crate) fn escape_search(mut self, modified: bool, composing: bool) -> bool {
-        let mode = self.shell.nav_mode.peek().escape(modified, composing);
-        if let Some(mode) = mode {
-            self.shell.nav_mode.set(mode);
-        }
-        mode.is_some()
+    pub(crate) fn escape_search(self, modified: bool, composing: bool) -> bool {
+        self.shell.escape_search(modified, composing, self.is_reader())
     }
 
     pub(crate) fn labels(&self, refresh: &str) -> NavLabels {

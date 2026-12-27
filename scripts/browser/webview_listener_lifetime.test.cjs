@@ -102,8 +102,27 @@ test('page layout observes the cascade, live preview and rollback once, then dis
     await frames();
     theme.remove();
     await frames();
+    const input = document.createElement('input');
+    document.querySelector('[data-page]').append(input);
+    const compose = () => input.dispatchEvent(new CompositionEvent('compositionstart', {bubbles:true}));
+    input.focus();
+    compose();
+    document.head.append(theme);
+    await frames();
+    theme.textContent = '[data-page]{--rssr-directory:rail;--rssr-filters:drawer}';
+    await frames();
+    // An editor can be blurred without receiving compositionend. Only
+    // the final layout is applied and a late end cannot restart a disposed host.
+    input.blur();
+    await frames();
+    input.focus();
+    compose();
+    theme.remove();
+    await frames();
     stop(null);
     await run;
+    input.dispatchEvent(new CompositionEvent('compositionend', {bubbles:true}));
+    input.blur();
     document.head.append(theme);
     window.dispatchEvent(new Event('resize'));
     await frames();
@@ -113,6 +132,7 @@ test('page layout observes the cascade, live preview and rollback once, then dis
   assert.deepEqual(observed, [
     original, ['rail', {mode: 'popover', quick: true}, true, true], original,
     ['rail', {mode: 'inline', quick: false}, false, false], original,
+    ['rail', {mode: 'drawer', quick: false}, false, false],
   ]);
 });
 

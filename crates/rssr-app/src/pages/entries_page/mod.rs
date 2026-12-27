@@ -80,8 +80,11 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
     let mut layout = crate::ui::page_layout::use_page_layout();
     let placement = layout();
     let has_directory = !facade.group_nav_items().is_empty();
-    let drawer = placement.drawer_open() && has_directory;
-    crate::ui::use_reactive_side_effect(has_directory, move |available| {
+    // A partial query can have no matches, including during composition.
+    // Its editor belongs to the open drawer, not to the result set.
+    let hosts_drawer = has_directory || placement.joined;
+    let drawer = placement.drawer_open() && hosts_drawer;
+    crate::ui::use_reactive_side_effect(hosts_drawer, move |available| {
         if !available && layout.peek().drawer_open() {
             layout.write().dismiss_drawer();
         }
@@ -103,7 +106,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
         match top {
             Some(ListOverlay::SourceFilter) => source.set(false),
             Some(ListOverlay::Directory) => {
-                panel.write().dismiss_drawer();
+                panel.write().dismiss_top(ui);
             }
             None => return false,
         }
@@ -139,7 +142,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
             "data-filter-open": source_filter_open(),
             "data-directory-collapsed": placement.collapsed(),
             "data-mobile-directory-open": drawer,
-            "data-directory-open": placement.directory_open() && has_directory,
+            "data-directory-open": drawer || (placement.directory_open() && has_directory),
             "data-directory-placement": placement.placement(),
             "data-navigation": if placement.joined { "joined" } else { "separate" },
             directory::DirectoryBridge {
@@ -269,14 +272,14 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                         }
                     }
                 }
-                if has_directory {
+                if has_directory || drawer {
                     if drawer {
                         crate::components::dialog::Dialog {
                             id: "directory-dialog", label: "文章目录", presentation: "drawer", opener: "directory-trigger",
-                            on_close: move |_| layout.write().set_open(false),
+                            on_close: move |_| { layout.write().dismiss_top(ui); },
                             if joined {
                                 div { "data-layout": "workspace-navigation",
-                                    AppNav { inline_search: placement.inline_search }
+                                    AppNav { inline_search: placement.inline_search, in_drawer: true }
                                 }
                             }
                             {rail}

@@ -85,6 +85,11 @@ impl PageLayout {
         }
     }
 
+    pub fn dismiss_top(&mut self, shell: super::AppShellState) -> bool {
+        self.drawer_open()
+            && ((self.joined && shell.escape_search(false, false, true)) || self.dismiss_drawer())
+    }
+
     pub fn dismiss_drawer(&mut self) -> bool {
         self.panel.dismiss_drawer()
     }
@@ -115,12 +120,9 @@ pub(crate) fn use_page_layout() -> Signal<PageLayout> {
             };
             let current = *layout.peek();
             let mut next = PageLayout { directory, filters, joined, inline_search, ..current };
-            let dismissed = next.panel.adapt(directory);
+            next.panel.adapt(directory);
             if next != current {
                 layout.set(next);
-                if dismissed && directory == DirectoryPlacement::Rail {
-                    focus_directory_control(next.directory_open());
-                }
             }
         }
     });

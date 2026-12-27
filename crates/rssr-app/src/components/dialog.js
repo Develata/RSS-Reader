@@ -33,10 +33,11 @@ function bindDialog(id, anchorId, openerId) {
         position();
     };
     // Some hosts move Tab from the last control to browser chrome.
+    const tabbable = () => [...dialog.querySelectorAll('button,input,select,textarea,a[href],summary,[tabindex]')]
+        .filter(el => el.tabIndex >= 0 && available(el));
     const tab = event => {
         if (!modal || event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey) return;
-        const items = [...dialog.querySelectorAll('button,input,select,textarea,a[href],summary,[tabindex]')]
-            .filter(el => el.tabIndex >= 0 && available(el));
+        const items = tabbable();
         const edge = event.shiftKey ? items[0] : items.at(-1);
         if (edge && document.activeElement === edge) {
             event.preventDefault();
@@ -46,6 +47,12 @@ function bindDialog(id, anchorId, openerId) {
     const observer = new MutationObserver(records => {
         if (dialog.isConnected) {
             if (records.some(record => record.target === dialog && record.type === 'attributes')) present();
+            // A breakpoint can move the focused quick filter outside a
+            // still-open modal. Do not leave focus in the inert background.
+            if (modal && document.activeElement === document.body &&
+                records.some(record => record.removedNodes.length && dialog.contains(record.target))) {
+                tabbable()[0]?.focus({preventScroll:true});
+            }
             return;
         }
         observer.disconnect();

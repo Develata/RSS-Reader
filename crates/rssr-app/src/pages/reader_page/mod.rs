@@ -66,7 +66,7 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
         }
         if layout.peek().drawer_open() {
             let mut panel = layout;
-            return panel.write().dismiss_drawer();
+            return panel.write().dismiss_top(shell);
         }
         false
     };
@@ -124,10 +124,10 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
             if drawer {
                 crate::components::dialog::Dialog {
                     id: "directory-dialog", label: "文章目录", presentation: "drawer", opener: "directory-trigger",
-                    on_close: move |_| layout.write().set_open(false),
+                    on_close: move |_| { layout.write().dismiss_top(shell); },
                     if joined {
                         div { "data-layout": "workspace-navigation",
-                            AppNav { inline_search: placement.inline_search, consume_back: move |_| dismiss_top() }
+                            AppNav { inline_search: placement.inline_search, in_drawer: true, consume_back: move |_| dismiss_top() }
                         }
                     }
                     {directory}

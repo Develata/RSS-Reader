@@ -8,6 +8,7 @@ pub fn AppNav(
     consume_back: Option<Callback<(), bool>>,
     open_directory: Option<EventHandler>,
     #[props(default)] inline_search: bool,
+    #[props(default)] in_drawer: bool,
 ) -> Element {
     let shell = use_app_nav_shell();
     let refresh = shell.refresh_state();
@@ -91,17 +92,14 @@ pub fn AppNav(
                             },
                             oninput: move |event| shell.record_entry_search(event.value()),
                             onkeydown: move |event| {
-                                if event.key() == Key::Escape && shell.escape_search(!event.modifiers().is_empty(), event.is_composing()) {
-                                    // A search inside a navigation drawer owns this Escape. Do
-                                    // not close its parent or let native search erase the query.
-                                    event.prevent_default();
-                                    event.stop_propagation();
-                                    // Android WebView may scroll the article to center the sticky search button.
-                                    document::eval(if shell.is_reader() {
-                                        "document.querySelector('[data-action=toggle-search]')?.focus({preventScroll:true})"
-                                    } else {
-                                        "document.querySelector('[data-action=toggle-search]')?.focus()"
-                                    });
+                                if event.key() == Key::Escape {
+                                    let closed = shell.escape_search(!event.modifiers().is_empty(), event.is_composing());
+                                    // Keep modified and composing keys in their original editor.
+                                    // In a dialog, also prevent native dismissal of the parent.
+                                    if closed || in_drawer {
+                                        event.prevent_default();
+                                        event.stop_propagation();
+                                    }
                                 }
                             },
                         }
