@@ -41,6 +41,7 @@ pub enum EntriesCommand {
 pub enum EntriesPageIntent {
     ToggleSelected(i64),
     TogglePageSelection,
+    ToggleSelectionMode,
     /// The host observed a change to the opened subscription or search text after mounting.
     SearchScopeChanged,
     ReloadEntries,

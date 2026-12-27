@@ -39,6 +39,9 @@ pub(super) fn reduce_with_workspace_write(
             let rows = &state.entries[state.current_page_range()];
             state.selection.toggle(id, rows.iter().map(|row| row.id), state.writes.batch_busy());
         }
+        EntriesPageIntent::ToggleSelectionMode => {
+            state.selection.toggle_mode(state.writes.batch_busy());
+        }
         EntriesPageIntent::TogglePageSelection => {
             let rows = &state.entries[state.current_page_range()];
             state.selection.toggle_all(rows.iter().map(|row| row.id), state.writes.batch_busy());

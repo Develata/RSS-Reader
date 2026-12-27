@@ -42,17 +42,37 @@ impl PageChange {
 
 /// Selected IDs belong to one page. Cloned snapshots share their immutable IDs.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct PageSelection(Arc<BTreeSet<i64>>);
+pub struct PageSelection {
+    ids: Arc<BTreeSet<i64>>,
+    explicit: bool,
+}
 
 impl PageSelection {
+    /// Explicit touch selection stays open even when its last check is removed.
+    /// Ordinary checkboxes enter implicitly for as long as a row is checked.
+    pub fn in_mode(&self) -> bool {
+        self.explicit || !self.ids.is_empty()
+    }
+
+    pub fn toggle_mode(&mut self, busy: bool) {
+        if busy {
+            return;
+        }
+        if self.in_mode() {
+            self.clear();
+        } else {
+            self.explicit = true;
+        }
+    }
+
     pub fn ids(&self) -> &BTreeSet<i64> {
-        &self.0
+        &self.ids
     }
 
     pub fn state(&self, visible_count: usize) -> Selection {
-        if self.0.is_empty() {
+        if self.ids.is_empty() {
             Selection::Empty
-        } else if self.0.len() == visible_count {
+        } else if self.ids.len() == visible_count {
             Selection::All
         } else {
             Selection::Partial
@@ -61,7 +81,7 @@ impl PageSelection {
 
     pub fn toggle(&mut self, id: i64, mut visible: impl Iterator<Item = i64>, busy: bool) {
         if !busy && visible.any(|candidate| candidate == id) {
-            let ids = Arc::make_mut(&mut self.0);
+            let ids = Arc::make_mut(&mut self.ids);
             if !ids.remove(&id) {
                 ids.insert(id);
             }
@@ -71,10 +91,10 @@ impl PageSelection {
     pub fn toggle_all(&mut self, visible: impl Iterator<Item = i64>, busy: bool) {
         if !busy {
             let ids: BTreeSet<_> = visible.collect();
-            if ids == *self.0 {
-                self.clear();
+            if ids == *self.ids {
+                Arc::make_mut(&mut self.ids).clear();
             } else {
-                self.0 = Arc::new(ids);
+                self.ids = Arc::new(ids);
             }
         }
     }
@@ -87,27 +107,27 @@ impl PageSelection {
         change: PageChange,
         visible: impl Iterator<Item = i64> + Clone,
     ) {
-        if self.0.is_empty() {
-            return;
-        }
         if change == PageChange::NewScope || previous_page != page {
             self.clear();
-        } else {
+        } else if !self.ids.is_empty() {
             let on_page = |id: &i64| visible.clone().any(|candidate| candidate == *id);
-            if !self.0.iter().all(on_page) {
-                Arc::make_mut(&mut self.0).retain(on_page);
+            if !self.ids.iter().all(on_page) {
+                Arc::make_mut(&mut self.ids).retain(on_page);
             }
         }
     }
 
     pub fn remove_applied(&mut self, ids: impl IntoIterator<Item = i64>) {
-        let selected = Arc::make_mut(&mut self.0);
+        let selected = Arc::make_mut(&mut self.ids);
         for id in ids {
             selected.remove(&id);
         }
     }
 
     pub fn clear(&mut self) {
-        Arc::make_mut(&mut self.0).clear();
+        self.explicit = false;
+        if !self.ids.is_empty() {
+            Arc::make_mut(&mut self.ids).clear();
+        }
     }
 }

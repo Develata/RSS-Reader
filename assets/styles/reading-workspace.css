@@ -31,6 +31,7 @@
   padding: 16px; border-radius: var(--radius-panel); background: var(--surface-reader);
 }
 .entries-toolbar { display: grid; grid-template-columns: minmax(0, max-content) max-content minmax(max-content, 1fr) max-content; align-items: center; gap: 8px; min-height: 44px; }
+[data-action="toggle-entry-selection"] { display: none; }
 .entries-toolbar-title { display: flex; align-items: center; min-width: 0; gap: 8px; margin-right: 8px; }
 .entries-toolbar-title [data-slot="page-title"] { flex: 0 0 auto; margin: 0; font-size: 1.8rem; white-space: nowrap; }
 .entries-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 0.8rem; white-space: nowrap; }

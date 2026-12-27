@@ -121,6 +121,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
             "data-position-page": "{facade.current_page()}",
             "data-position-ready": if facade.positions_ready() { "true" } else { "false" },
             "data-has-selection": facade.selected_count() > 0,
+            "data-selection-mode": facade.selection_mode(),
             "data-directory-collapsed": directory_collapsed(),
             "data-mobile-directory-open": mobile_directory_open(),
             directory::DirectoryBridge {

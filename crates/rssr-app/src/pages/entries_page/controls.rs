@@ -27,6 +27,14 @@ pub(super) fn render_entry_controls(
                     "data-action": "select-current-page", onclick: move |_| session.dispatch(EntriesPageIntent::TogglePageSelection),
                     span { class: "entry-select-box", "data-checked": facade.page_selection_state(), aria_hidden: "true" }
                 }
+                button {
+                    r#type: "button", class: "button", "data-action": "toggle-entry-selection",
+                    disabled: facade.bulk_busy() || (!facade.selection_mode() && facade.visible_entries_is_empty()),
+                    aria_pressed: facade.selection_mode(), aria_label: "选择文章",
+                    onclick: move |_| session.dispatch(EntriesPageIntent::ToggleSelectionMode),
+                    Icon { name: "check" }
+                    span { "data-part": "text", if facade.selection_mode() { "退出选择" } else { "选择" } }
+                }
                 h1 { "data-slot": "page-title", "文章" }
                 span { class: "entries-count", aria_live: "polite", title: "{count_label}", "{count_label}" }
             }

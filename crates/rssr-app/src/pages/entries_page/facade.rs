@@ -26,6 +26,10 @@ pub(crate) struct EntriesPageFacade {
 }
 
 impl EntriesPageFacade {
+    pub(super) fn selection_mode(&self) -> bool {
+        self.snapshot.selection.in_mode()
+    }
+
     pub(crate) fn selected_count(&self) -> usize {
         self.snapshot.selection.ids().len()
     }
