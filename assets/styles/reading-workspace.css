@@ -189,7 +189,12 @@
 
 .workspace-dialog { box-sizing: border-box; width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel-strong); color: var(--ink); box-shadow: var(--shadow-float); font-family: var(--font-ui); }
 .workspace-dialog::backdrop { background: color-mix(in srgb, var(--ink) 18%, transparent); }
-.workspace-dialog[data-anchored="true"] { width: min(336px, calc(100vw - 24px)); }
+.workspace-dialog[data-anchored="true"] {
+  width: min(336px, calc(100vw - 24px));
+  margin: 0;
+  left: clamp(12px, var(--anchor-left), var(--available-x) - 12px);
+  top: clamp(12px, var(--anchor-bottom) + 8px, var(--available-y) - 12px);
+}
 .workspace-dialog[data-anchored="true"]::backdrop { background: transparent; }
 .workspace-dialog-body { padding: 16px; }
 .workspace-dialog[data-anchored="true"] .workspace-dialog-body { display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100dvh - 26px); }

@@ -253,7 +253,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                 if !facade.group_nav_items().is_empty() {
                     if mobile_directory_open() {
                         crate::components::dialog::Dialog {
-                            id: "directory-dialog", label: "文章目录", opener: "directory-trigger",
+                            id: "directory-dialog", label: "文章目录", presentation: "drawer", opener: "directory-trigger",
                             on_close: move |_| mobile_directory_open.set(false),
                             {rail}
                         }

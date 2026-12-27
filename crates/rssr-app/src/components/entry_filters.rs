@@ -104,7 +104,7 @@ fn SourceChooser(
             Icon { name: "chevron-down" }
         }
         if open() {
-            Dialog { id: "source-filter-dialog", label: "筛选来源", anchor: Some("source-filter-trigger"), on_close: move |_| { draft.write().clear(); open.set(false); },
+            Dialog { id: "source-filter-dialog", label: "筛选来源", presentation: "popover", anchor: Some("source-filter-trigger"), on_close: move |_| { draft.write().clear(); open.set(false); },
                 div { class: "workspace-dialog-heading", "data-layout": "dialog-heading",
                     h2 { "data-slot": "dialog-title", "筛选来源" }
                     button { class: "workspace-icon-button", "data-action": "close-source-filter", aria_label: "关闭来源筛选", onclick: move |_| { draft.write().clear(); open.set(false); }, Icon { name: "close" } span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "关闭来源筛选" } }

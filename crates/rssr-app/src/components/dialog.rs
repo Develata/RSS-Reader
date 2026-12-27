@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 pub(crate) fn Dialog(
     id: &'static str,
     label: &'static str,
+    #[props(default = "modal")] presentation: &'static str,
     #[props(default)] anchor: Option<&'static str>,
     #[props(default)] opener: Option<&'static str>,
     on_close: EventHandler,
@@ -12,7 +13,9 @@ pub(crate) fn Dialog(
 ) -> Element {
     rsx! {
         dialog {
-            id, class: "workspace-dialog", "data-anchored": anchor.is_some(), aria_label: label, aria_modal: "true",
+            id, class: "workspace-dialog", "data-layout": "workspace-dialog",
+            "data-dialog": id.strip_suffix("-dialog").unwrap_or(id),
+            "data-presentation": presentation, "data-anchored": anchor.is_some(), aria_label: label, aria_modal: "true",
             onmounted: move |_| {
                 let script = format!(r#"(() => {{
                     const dialog = document.getElementById({id:?});
@@ -33,9 +36,10 @@ pub(crate) fn Dialog(
                     const anchor = document.getElementById({anchor:?});
                     const position = () => {{ if (anchor) {{
                         const rect = anchor.getBoundingClientRect();
-                        dialog.style.margin = '0';
-                        dialog.style.left = Math.max(12, Math.min(rect.left, innerWidth - dialog.offsetWidth - 12)) + 'px';
-                        dialog.style.top = Math.max(12, Math.min(rect.bottom + 8, innerHeight - dialog.offsetHeight - 12)) + 'px';
+                        dialog.style.setProperty('--anchor-left', rect.left + 'px');
+                        dialog.style.setProperty('--anchor-bottom', rect.bottom + 'px');
+                        dialog.style.setProperty('--available-x', (innerWidth - dialog.offsetWidth) + 'px');
+                        dialog.style.setProperty('--available-y', (innerHeight - dialog.offsetHeight) + 'px');
                     }} }};
                     position();
                     window.addEventListener('resize', position);
@@ -69,7 +73,7 @@ pub(crate) fn Dialog(
                 on_close.call(());
             },
             onclick: move |_| on_close.call(()),
-            div { class: "workspace-dialog-body", onclick: move |event| event.stop_propagation(), {children} }
+            div { class: "workspace-dialog-body", "data-layout": "dialog-body", onclick: move |event| event.stop_propagation(), {children} }
         }
     }
 }
