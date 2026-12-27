@@ -35,6 +35,7 @@ SOURCES = {
     "FEED": Source("web/feed-smoke/assertions.json", "feed-smoke", "assertions", "default"),
     "SERVER": Source("web/acceptance/assertions.json", "acceptance", "scenarios"),
     "UI": Source("workspace/ui_feedback/feedback.json", "ui_feedback", "cases"),
+    "CSS": Source("workspace/css_shell/acceptance.json", "css_shell", "results"),
     "WS": Source("workspace/workspace/acceptance.json", "workspace", "results"),
     "LIFE": Source("workspace/entries_lifecycle/acceptance.json", "entries_lifecycle", "results"),
     "PREF": Source("workspace/native_preparation/acceptance.json", "native_preparation", "results"),
@@ -185,8 +186,26 @@ def check_status(row):
     raise ValueError("unknown or missing result")
 
 
+def check_shell_evidence(name, evidence):
+    if not isinstance(evidence, (list, dict)) or not evidence:
+        raise ValueError("missing CSS shell observations")
+    if name == "readerOptIn":
+        counts = [evidence[key] for key in ("defaultLoads", "drawerLoads", "railLoads")]
+        if (not all(type(n) is int for n in counts) or counts != [0, 1, 1]
+                or not isinstance(evidence["queries"], list) or len(evidence["queries"]) != sum(counts)):
+            raise ValueError("unexpected default, drawer or rail directory loads")
+    if name == "oneAxis":
+        expected = set(product(("light", "dark"), ((1200, 936), (760, 1024), (390, 844))))
+        cases = evidence["cases"]
+        measured = {(c["mode"], (c["width"], c["height"])) for c in cases if c["list"] and c["reader"]}
+        if len(cases) != len(expected) or measured != expected:
+            raise ValueError("expected one list and reader measurement per theme and viewport")
+
+
 def verify_observation(source, row, data, directory):
     name = row["name"]
+    if source.suite == "css_shell":
+        return check_shell_evidence(name, row["evidence"])
     if source.profile == "windows" and source.suite == "native_files" and name == "select-preview-save-reopen":
         cancel, select = data["dialogs"]
         pid = data["identity"]["pid"]

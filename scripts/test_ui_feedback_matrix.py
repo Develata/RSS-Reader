@@ -74,6 +74,31 @@ class WorkflowResultsTests(unittest.TestCase):
         rows = receipt["workflows"]
         self.assertEqual([rows[key]["status"] for key in self.cases], ["passed", "other-host", "manual"])
 
+    def test_css_shell_requires_real_observations_for_each_layout_and_default_reader(self):
+        self.cases = {"R01": ("web", [("CSS", "readerOptIn")]), "S03": ("web", [("CSS", "oneAxis")])}
+        reader = {"defaultLoads": 0, "drawerLoads": 1, "railLoads": 1, "queries": [{"limit": None}] * 2}
+        cases = [{"mode": mode, "width": w, "height": h, "list": {"x": 0}, "reader": {"x": 0}}
+                 for mode in ("light", "dark") for w, h in [(390, 844), (760, 1024), (1200, 936)]]
+
+        def statuses(loads=reader, cells=cases, build=self.report["serverBuild"]):
+            self.write("CSS", {"suite": "css_shell", "serverBuild": build, "status": "passed", "results": [
+                {"name": "readerOptIn", "pass": True, "evidence": loads},
+                {"name": "oneAxis", "pass": True, "evidence": {"cases": cells}},
+            ]})
+            rows = self.receipt()["workflows"]
+            return [rows[key]["status"] for key in self.cases]
+
+        self.assertEqual(statuses(), ["passed", "passed"])
+        self.assertEqual(statuses(build="dev-aabbccddeeff"), ["invalid", "invalid"])
+        for loads in [None, {}, True, {**reader, "defaultLoads": False}, {**reader, "defaultLoads": 1},
+                      {**reader, "queries": reader["queries"][:1]}]:
+            with self.subTest(loads=loads):
+                self.assertEqual(statuses(loads=loads), ["invalid", "passed"])
+        for cells in [cases[:-1], cases + cases[:1], cases[:-1] + cases[:1],
+                      cases[:-1] + [{**cases[-1], "reader": {}}]]:
+            with self.subTest(cells=cells):
+                self.assertEqual(statuses(cells=cells), ["passed", "invalid"])
+
     def test_absent_report_and_scenario_are_missing(self):
         self.assertEqual(self.receipt()["workflows"]["A01"]["status"], "missing")
         for name in ["correct feedback extra", "prefix correct feedback"]:

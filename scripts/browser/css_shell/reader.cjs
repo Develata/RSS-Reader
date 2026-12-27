@@ -60,18 +60,21 @@ async function readerOptIn(page) {
     const style = await setDirectory(page, 'drawer');
     await expect(section).toHaveAttribute('data-directory-placement', 'drawer');
     await noDirectory();
-    assert.equal(queries.length, 0, 'ordinary readers and unopened drawers must not list entries');
+    const defaultLoads = queries.length;
+    assert.equal(defaultLoads, 0, 'ordinary readers and unopened drawers must not list entries');
     await page.locator(action('open-directory')).click();
     await expect(page.locator('#directory-dialog:modal')).toBeVisible();
     await active(page, 72);
     await expect(page.locator('[data-slot=directory-scope]')).toContainText('进入阅读时');
-    assert.equal(queries.length, 1);
+    const drawerLoads = queries.length - defaultLoads;
+    assert.equal(drawerLoads, 1);
     await page.keyboard.press('Escape');
     await noDirectory();
     await expect(page.locator(action('open-directory'))).toBeFocused();
     await style.evaluate(el => { el.textContent = '[data-page=reader]{--rssr-directory:rail}'; });
     await active(page, 72);
-    assert.equal(queries.length, 2);
+    const railLoads = queries.length - defaultLoads - drawerLoads;
+    assert.equal(railLoads, 1);
     const currentBranch = page.locator(rail + ' [data-directory-kind=item][data-active=true]');
     await currentBranch.focus();
     const writes = [];
@@ -110,7 +113,7 @@ async function readerOptIn(page) {
     await noDirectory();
     await expect(section).toHaveAttribute('data-directory-placement', 'off');
     await expect(page.locator(nav)).toHaveCount(1);
-    return { queries, defaultLoads: 0, drawerLoads: 1, railLoads: 1, articles: [72, 71] };
+    return { queries, defaultLoads, drawerLoads, railLoads, articles: [72, 71] };
   } finally {
     stop();
   }

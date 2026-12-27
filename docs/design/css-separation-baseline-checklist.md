@@ -161,7 +161,7 @@ node --test scripts/browser/reader_tap_timing.test.cjs scripts/browser/webview_l
 bash scripts/run_ui_workflows.sh web
 ```
 
-[主题巡检](../../scripts/browser/rssr_css_shell_acceptance.cjs)写出 `workspace/css_shell/acceptance.json`。图片与离页标记见 `reader_host`，归档与订阅编辑见 `workspace`，WebDAV 见 `native_preparation`，启动和会话错误见 `web/acceptance`。静态演示通知和 Android 退出提示分别由 Pages 与 Android 脚本验证。CSS 场景不另计入发布矩阵。
+[主题巡检](../../scripts/browser/rssr_css_shell_acceptance.cjs)写出 `workspace/css_shell/acceptance.json`。图片与离页标记见 `reader_host`，归档与订阅编辑见 `workspace`，WebDAV 见 `native_preparation`，启动和会话错误见 `web/acceptance`。静态演示通知和 Android 退出提示分别由 Pages 与 Android 脚本验证。CSS 场景作为[发布矩阵](../testing/release-ui-coverage-matrix.md)中既有流程的必需见证，不增加流程编号。
 
 ## 完成标准
 
