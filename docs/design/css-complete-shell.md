@@ -68,6 +68,21 @@ CSS 在常驻页面根上给出有限取值。`--rssr-directory` 取 `off / rail
 | `--rail-width` 200px、`--shell-max-width` 1080px、`--reader-measure` 72ch、现有圆角与按钮尺寸 | `--margin-column` 0px、`--entry-row-min-height` 72px、`--space-1…4` 分别 4、8、12、16px |
 | 从 `reading-workspace.css` 集中 `--workspace-panel-gap / --entry-text-indent / --radius-row / --radius-selection / --directory-hit-size / --directory-heading-height` | 保留紧凑屏覆盖。44px 触控目标独立于视觉行高。790 处 px/rem 字面量含边线、断点等，无需逐个命名 |
 
+## 两份提案怎样复用同一套界面
+
+[一条轴线](../../tests/fixtures/themes/one-axis.css)仅是 CSS 测试夹具。它从设置页预览、撤销、保存，重载后核对服务器回读、浏览器实际解析的选择器和几何。测试拒绝私有类、ID、位置选择器与未记录的变量。默认预设不加载该文件。
+
+桌面把导航和目录排在左侧，日期或来源排在页边，标题与正文共用起点。来源和时间只显示组标题没有提供的另一项。阅读操作放在页边，分页在列表末尾。760 和 390 宽度用合并抽屉，底栏仍跟随阅读输入。测试样式取 48px 行高，保留至少 44px 的操作范围。画板中的示意尺寸没有成为产品约束。
+
+| 另一份提案的结构 | 可用的界面接口 | 保留的边界 |
+| --- | --- | --- |
+| 连续纸面、强调未读、两行条目 | `app-workspace`、`entry-card[data-read]`、`entry-card-title`、`entry-card-meta` | 内容与已读判据保持一致 |
+| 文字导航、当前页下划线 | `data-page`、`data-nav`、`data-part=text/icon`、`activate-home`、`data-refresh-state` | 全局文章页原有首页按钮兼任刷新，不添加第二个刷新动作 |
+| 选择后显示批量区、分组切换 | `data-selection-mode`、`data-has-selection`、`entry-bulk-actions`、`entry-group-toggle` | 选择零项与已有勾选分开。隐藏时保留可操作的退出入口 |
+| 右侧目录与非换行计数 | `entry-directory-rail`、`entry-directory-meta`、`data-active` | 计数与名称各自排版，目录展开、跟随和虚拟窗口仍由宿主落实 |
+| 阅读列、单行元信息与底栏 | `--reader-measure`、`reader-meta-block`、`data-meta`、`reader-bottom-bar`、`entry-pagination` | 保留选字、可见焦点、文章末尾和安全区。当前没有主题可读的进度数值 |
+| 订阅操作和设置网格 | `feed-card-actions`、`data-state`、`settings-form-grid`、`theme-gallery`、`settings-save-region` | 触摸端不能只靠悬停露出动作。确认、保存、同步沿用现有规则 |
+
 ## 实施顺序与停止条件
 
 1. **先协调目录性能分支。** `codex/directory-refresh-costs@706978ae` 尚未合入，`f3074430` 改虚拟行分支查找，`079a7b20` 改测试初始化，另有刷新取名。本轮沿已核实的主线独立推进，保留该分支，交付前另核对代码交集。

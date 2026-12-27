@@ -9,6 +9,7 @@ const fixture = require('./directory_fixture.cjs');
 const list = require('./css_shell/list.cjs');
 const filters = require('./css_shell/filters.cjs');
 const reader = require('./css_shell/reader.cjs');
+const oneAxis = require('./css_shell/one_axis.cjs');
 const surfaces = require('./css_shell/surfaces.cjs');
 const tokens = require('./css_shell/tokens.cjs');
 
@@ -33,7 +34,7 @@ const tokens = require('./css_shell/tokens.cjs');
     });
     for (const run of [
       list.parts, list.panels, filters, filters.quick, reader.readerOptIn, reader.readerScope, reader.coldRoutes,
-      reader.lateDirectory, reader.virtualReader, reader.readerWrites, reader.directoryFailure, tokens, surfaces,
+      reader.lateDirectory, reader.virtualReader, reader.readerWrites, reader.directoryFailure, tokens, surfaces, oneAxis,
     ]) {
       const result = { name: run.name, pass: false };
       report.results.push(result);
