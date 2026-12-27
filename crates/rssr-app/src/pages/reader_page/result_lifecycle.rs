@@ -1,57 +1,6 @@
-//! Result ownership for one Reader visit. The existing reducer owns the entry
-//! identity and load generation; the session owns tasks and publishes intents.
-
-use super::{
-    intent::ReaderPageIntent,
-    state::{ReaderFlag, ReaderPageState},
-};
-
-use rssr_presentation::reader::ReaderVisit;
+use super::state::ReaderPageState;
+pub(super) use rssr_presentation::commands::ReaderResultScope;
 pub(super) use rssr_presentation::reader::{FlagWriteDelivery, RereadPlan};
-
-pub(super) struct ReaderResultScope {
-    visit: ReaderVisit,
-    reread_generation: Option<u64>,
-}
-
-impl ReaderResultScope {
-    /// Loads capture after BeginLoading; other commands share the current visit.
-    pub(super) fn capture(entry_id: i64, state: &ReaderPageState) -> Self {
-        Self {
-            visit: ReaderVisit { entry_id, generation: state.load_generation },
-            reread_generation: None,
-        }
-    }
-
-    /// Capture after RereadIssued. A later refresh or applied flag write also retires this read.
-    pub(super) fn capture_reread(entry_id: i64, state: &ReaderPageState) -> Self {
-        Self { reread_generation: Some(state.reread_generation), ..Self::capture(entry_id, state) }
-    }
-
-    pub(super) fn is_current(&self, state: &ReaderPageState) -> bool {
-        state.visit().accepts(self.visit, self.reread_generation, state.reread_generation)
-    }
-
-    /// A confirmed write outlives its page. Only the issuing visit can release its flag.
-    pub(super) fn flag_write_delivery(
-        &self,
-        current: Option<&ReaderPageState>,
-        flag: ReaderFlag,
-    ) -> FlagWriteDelivery {
-        self.visit.flag_write_delivery(current.map(ReaderPageState::visit), flag)
-    }
-
-    pub(super) fn complete<I: IntoIterator<Item = ReaderPageIntent>>(
-        self,
-        state: &ReaderPageState,
-        intents: I,
-    ) -> impl Iterator<Item = ReaderPageIntent> + use<I> {
-        let current = self.is_current(state);
-        // Gate the entire result, including status intents that have no entry ID.
-        // Rejected payloads are dropped without traversal; accepted bodies move.
-        current.then_some(intents).into_iter().flatten()
-    }
-}
 
 pub(super) fn plan_reread(entry_id: i64, state: &ReaderPageState) -> RereadPlan {
     state.load(entry_id).reread()
@@ -59,6 +8,7 @@ pub(super) fn plan_reread(entry_id: i64, state: &ReaderPageState) -> RereadPlan 
 
 #[cfg(test)]
 mod tests {
+    use super::super::{intent::ReaderPageIntent, state::ReaderFlag};
     use super::*;
     use crate::pages::reader_page::{
         reducer::reduce_reader_page_intent as reduce, state::ReaderPageLoadedContent,

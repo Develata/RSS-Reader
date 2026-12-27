@@ -208,3 +208,56 @@ fn edit_reopens_with_a_new_generation_and_refresh_withdraws_the_confirmation() {
     assert!(state.exchange.confirmation().is_none());
     assert!(state.feedback.message.is_empty());
 }
+
+#[test]
+fn the_reader_keeps_the_body_but_rejects_prior_visit_and_pre_write_results() {
+    use rssr_presentation::{
+        commands::{
+            ReaderPageLoadedContent, ReaderResultScope, reduce_reader_page_intent as apply,
+        },
+        reader::{FlagWriteDelivery, ReaderFlag, ReaderPageState},
+    };
+    let mut reader = ReaderPageState::new();
+    reader.begin_loading(7);
+    let old = ReaderResultScope::capture(7, &reader);
+    reader.begin_loading(8);
+    reader.begin_loading(7);
+    let stale = std::iter::from_fn(|| panic!("retired result was consumed"));
+    assert_eq!(
+        old.flag_write_delivery(Some(&reader), ReaderFlag::Starred),
+        FlagWriteDelivery::NotifyShellAndReread
+    );
+    assert_eq!(old.complete(&reader, stale).count(), 0);
+    apply(
+        &mut reader,
+        ReaderPageIntent::ApplyLoadedContent {
+            entry_id: 7,
+            content: ReaderPageLoadedContent {
+                title: "Article".into(),
+                body_text: "Text".into(),
+                body_html: Some("<p>Text</p>".into()),
+                source: "Feed".into(),
+                author: None,
+                original_url: None,
+                published_at: String::new(),
+                navigation_state: Default::default(),
+                is_read: false,
+                is_starred: false,
+            },
+        },
+    );
+    let before = reader.clone();
+    apply(&mut reader, ReaderPageIntent::RereadIssued);
+    let refresh = ReaderResultScope::capture_reread(7, &reader);
+    apply(
+        &mut reader,
+        ReaderPageIntent::PatchEntryFlags { entry_id: 7, is_read: Some(true), is_starred: None },
+    );
+    assert!(!refresh.is_current(&reader));
+    assert!(reader.is_read);
+    assert!(std::sync::Arc::ptr_eq(&reader.body_text, &before.body_text));
+    assert!(std::sync::Arc::ptr_eq(
+        reader.body_html.as_ref().unwrap(),
+        before.body_html.as_ref().unwrap()
+    ));
+}

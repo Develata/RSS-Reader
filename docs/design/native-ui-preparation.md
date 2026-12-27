@@ -60,9 +60,9 @@
 
 当前宿主负责观察订阅和搜索词，首次挂载沿用恢复的页码，范围确实改变时才派发一次重置。会话持有信号、读取代次和副作用；只有获准的查询回执能替换文章，返回页码在列表装入后才按新行数约束。规则编译使用同一份生产状态、回执和测试。[阅读工作区命令](./frontend-command-reference.md#阅读工作区2026-10-24) · [会话归属](../../crates/rssr-app/src/pages/entries_page/session/README.md)
 
-## Reader 规则与装配边界（2026-10-30）
+## Reader 规则与装配边界（2026-12-27）
 
-- `state.rs`、`intent.rs`、`reducer.rs` 和 `result_lifecycle.rs` 不依赖 Dioxus。导航值直接复用 domain 的 `EntryNavigation`，不再经平台 bootstrap 引入；错误仍复用普通 Rust `UiFailure`，没有复制状态或类型。`Signal` dispatch 归 session；图片状态 hook 与组件归 `image_viewer.rs`，当前宿主桥接归 `webview/`。
+- 在 `command-types` 下，`reader::ReaderPageState` 保存单次访问快照，`commands::ReaderResultScope` 判定整批回执归属，`commands::reduce_reader_page_intent` 原地更新。宿主借用元数据与正文，快照克隆时共享 `Arc<str>`。导航值直接复用 domain 的 `EntryNavigation`，不再经平台 bootstrap 引入；错误仍复用普通 Rust `UiFailure`，没有复制状态或类型。`Signal` dispatch 归 session；图片状态 hook 与组件归 `image_viewer.rs`，当前宿主桥接归 `webview/`。
 - `ReaderResultScope` 读取现有状态中的文章 ID 与访问代次。加载、图片处理回执和标记写入共用访问归属；只读刷新在 `RereadIssued` 后额外捕获刷新代次，后续刷新或已应用标记使旧刷新失效。刷新代次不能作废同一次访问的标记写入，旧载荷不遍历、不复制正文。
 - 刷新准入按原顺序判定：非当前文章忽略，读取失败走恢复加载，加载中记一次待刷新，内容就绪仅读标记与邻居。恢复加载仍先 `BeginLoading`、再标记不重复本地化图片；加载回执发布后才处理待刷新。执行与发布次序仍由 session 装配，保留原 Dioxus 集成测试。
 - 加载和自动图片处理属于页面访问；用户已确认的标记写入属于 App。离页后写入继续，回执交给原有 Shell 提示与重读；不把取消页面等待解释为撤销写入。UI runtime 整体仍依赖当前装配，本批不声称全部 session/runtime 可原样移植。

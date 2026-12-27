@@ -4,12 +4,16 @@
 mod actions;
 mod image;
 mod metadata;
+#[cfg(feature = "command-types")]
+mod page;
 mod visit;
 pub use actions::{
     ReaderAction, ReaderFlag, ReaderTarget, SHORTCUTS, ToolbarLabels, resolve_shortcut,
 };
 pub use image::{ImageViewerState, ReaderImage};
 pub use metadata::ReaderMetadata;
+#[cfg(feature = "command-types")]
+pub use page::ReaderPageState;
 pub use rssr_domain::EntryNavigation;
 pub use visit::{FlagWriteDelivery, ReaderLoad, ReaderVisit, RereadPlan};
 
