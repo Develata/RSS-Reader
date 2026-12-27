@@ -1,40 +1,16 @@
-//! Project a shared query completion onto the application's intent stream.
-use super::intent::EntriesPageIntent;
-use rssr_presentation::article_list::QueryCompletion;
-
-/// Restore the page only after a successful list has arrived, so the existing
-/// reducer clamps it against the new list. Preserve every other intent's order.
-/// Rejected results are dropped without traversing or copying their payload.
-pub(super) fn completion_intents(
-    completion: QueryCompletion,
-    intents: impl IntoIterator<Item = EntriesPageIntent>,
-) -> impl Iterator<Item = EntriesPageIntent> {
-    let reload =
-        matches!(completion, QueryCompletion::Reload).then_some(EntriesPageIntent::ReloadEntries);
-    let (accepted, return_page) = match completion {
-        QueryCompletion::Accept { return_page } => (Some(intents), return_page),
-        QueryCompletion::Discard | QueryCompletion::Reload => (None, None),
-    };
-    reload.into_iter().chain(accepted.into_iter().flatten().flat_map(move |intent| {
-        let restore = if matches!(&intent, EntriesPageIntent::SetEntries { .. }) {
-            return_page.map(EntriesPageIntent::SetCurrentPage)
-        } else {
-            None
-        };
-        [Some(intent), restore].into_iter().flatten()
-    }))
-}
-
+//! Run shared query transitions against the page reducer, without a renderer.
 #[cfg(test)]
 mod tests {
+    use super::super::intent::EntriesPageIntent;
     use super::super::{
         intent,
         reducer::reduce_entries_page_intent,
         state::{EntriesPageState, PreferencesLoadState},
     };
-    use super::*;
     use rssr_domain::{EntryBatchAction, EntrySummary, ReadFilter};
+    use rssr_presentation::article_list::QueryCompletion;
     use rssr_presentation::article_list::{ListRequests, QueryRequest};
+    use rssr_presentation::commands::list_completion;
 
     fn loaded(ids: &[i64]) -> EntriesPageIntent {
         EntriesPageIntent::SetEntries {
@@ -69,7 +45,7 @@ mod tests {
         intents: impl IntoIterator<Item = EntriesPageIntent>,
     ) {
         for intent in
-            completion_intents(lifecycle.complete_query(request, state.query_revisions()), intents)
+            list_completion(lifecycle.complete_query(request, state.query_revisions()), intents)
         {
             reduce_entries_page_intent(state, intent);
         }
@@ -315,7 +291,7 @@ mod tests {
             )
             .unwrap();
         let completion = lifecycle.complete_query(request, state.query_revisions());
-        let intents = completion_intents(
+        let intents = list_completion(
             completion,
             [
                 loaded(&[3, 4]),
@@ -372,7 +348,7 @@ mod tests {
         assert_eq!(state.status, "latest error");
         for completion in [QueryCompletion::Discard, QueryCompletion::Reload] {
             let never_read = std::iter::from_fn(|| panic!("discarded payload was traversed"));
-            let intents = completion_intents(completion, never_read).collect::<Vec<_>>();
+            let intents = list_completion(completion, never_read).collect::<Vec<_>>();
             assert_eq!(intents.len(), usize::from(completion == QueryCompletion::Reload));
             assert!(
                 intents.iter().all(|intent| matches!(intent, EntriesPageIntent::ReloadEntries))

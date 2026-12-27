@@ -14,6 +14,7 @@ pub(crate) mod intent;
 mod presenter;
 mod pull_refresh;
 pub(crate) mod reducer;
+#[cfg(test)]
 mod request_lifecycle;
 mod session;
 pub(crate) mod state;

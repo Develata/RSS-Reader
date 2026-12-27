@@ -15,42 +15,23 @@ use crate::{
     },
 };
 use dioxus::prelude::*;
-use rssr_domain::EntrySummary;
 use rssr_presentation::{
     article_list::{
         projection::EntriesDirectoryCache,
         reader_directory::{DirectoryRead, DirectoryReads, DirectoryRevision, ReaderListing},
     },
-    commands::EntriesPageIntent,
+    commands::{DirectoryNotice, DirectoryRows},
 };
-use std::sync::Arc;
-
-struct Rows {
-    entries: Arc<Vec<Arc<EntrySummary>>>,
-    truncated: bool,
-}
 
 struct Receipt {
     request: DirectoryRead,
-    rows: Result<Rows, String>,
+    rows: Result<DirectoryRows, String>,
 }
 
-async fn load(listing: &ReaderListing) -> Result<Rows, String> {
+async fn load(listing: &ReaderListing) -> Result<DirectoryRows, String> {
     let command = EntriesCommand::LoadEntries { query: listing.query().clone() };
     let result = run_ui_command(UiCommand::Entries(command)).await;
-    for intent in result.into_iter().filter_map(UiIntent::into_entries_page_intent) {
-        match intent {
-            EntriesPageIntent::SetEntries { entries, truncated, .. } => {
-                return Ok(Rows {
-                    entries: Arc::new(entries.into_iter().map(Arc::new).collect()),
-                    truncated,
-                });
-            }
-            EntriesPageIntent::ReadFailed(failure) => return Err(failure.message()),
-            _ => {}
-        }
-    }
-    Err("无法读取文章目录".into())
+    DirectoryRows::from_replies(result.into_iter().filter_map(UiIntent::into_entries_page_intent))
 }
 
 fn use_rows(
@@ -108,14 +89,18 @@ pub(super) fn ReaderDirectory(
         .map(|rows| cache.write().reader_model(&listing, &rows.entries, entry_id));
     let info = rsx! {
         p { "data-slot": "directory-scope", "{listing.scope_label()}" }
-        if listing.is_empty_scope() || matches!(current, Some(Ok(rows)) if rows.entries.is_empty()) {
-            p { "data-slot": "directory-status", "data-state": "empty", role: "status", "此范围内没有文章" }
-        } else if let Some(Err(message)) = current {
-            p { "data-slot": "directory-status", "data-state": "error", role: "alert", "{message}" }
-        } else if current.is_none() {
-            p { "data-slot": "directory-status", "data-state": "pending", role: "status", "正在读取目录…" }
-        } else if matches!(current, Some(Ok(rows)) if rows.truncated) {
-            p { "data-slot": "directory-status", "data-state": "truncated", role: "status", "仅显示列表返回的文章" }
+        if let Some(notice) = DirectoryNotice::for_read(&listing, current) {
+            p {
+                "data-slot": "directory-status",
+                "data-state": match notice {
+                    DirectoryNotice::Pending => "pending",
+                    DirectoryNotice::Empty => "empty",
+                    DirectoryNotice::Error(_) => "error",
+                    DirectoryNotice::Truncated => "truncated",
+                },
+                role: if matches!(notice, DirectoryNotice::Error(_)) { "alert" } else { "status" },
+                "{notice.message()}"
+            }
         }
     };
     rsx! {

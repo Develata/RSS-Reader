@@ -19,6 +19,62 @@ fn failed_open(command: UiCommand, error: BackendError) -> Vec<UiIntent> {
 }
 
 #[test]
+fn the_same_list_read_can_drive_a_return_or_a_read_only_directory() {
+    use rssr_domain::{EntryGroupingPreference, EntrySummary};
+    use rssr_presentation::{
+        article_list::{QueryCompletion, reader_directory::ReaderListing},
+        commands::{DirectoryNotice, DirectoryRows, list_completion},
+    };
+    let scope = ReaderListing::from_list(Default::default(), EntryGroupingPreference::Time, 8);
+    let loaded = |truncated| EntriesPageIntent::SetEntries {
+        entries: vec![EntrySummary {
+            id: 9,
+            feed_id: 3,
+            title: "Example".into(),
+            feed_title: "Feed".into(),
+            published_at: None,
+            is_read: false,
+            is_starred: false,
+        }],
+        archived_count: 0,
+        truncated,
+    };
+    let accept = QueryCompletion::Accept { return_page: Some(3) };
+    let list: Vec<_> = list_completion(accept, [loaded(false)]).collect();
+    assert!(matches!(
+        &list[..],
+        [EntriesPageIntent::SetEntries { .. }, EntriesPageIntent::SetCurrentPage(3)]
+    ));
+    let directory = DirectoryRows::from_replies(list);
+    assert_eq!(directory.as_ref().unwrap().entries[0].id, 9);
+    assert_eq!(DirectoryNotice::for_read(&scope, Some(&directory)), None);
+    assert_eq!(DirectoryNotice::for_read(&scope, None), Some(DirectoryNotice::Pending));
+
+    let truncated = DirectoryRows::from_replies([loaded(true)]);
+    assert_eq!(
+        DirectoryNotice::for_read(&scope, Some(&truncated)),
+        Some(DirectoryNotice::Truncated)
+    );
+    let failure = failed_open(
+        UiCommand::Entries(EntriesCommand::LoadEntries { query: Default::default() }),
+        BackendError::new(ErrorCode::Storage, "无法打开"),
+    );
+    let reply = DirectoryRows::from_replies(
+        failure.into_iter().filter_map(UiIntent::into_entries_page_intent),
+    );
+    assert!(
+        matches!(DirectoryNotice::for_read(&scope, Some(&reply)), Some(DirectoryNotice::Error(message)) if message.contains("无法打开"))
+    );
+    for rejected in [QueryCompletion::Discard, QueryCompletion::Reload] {
+        let never = std::iter::from_fn(|| panic!("rejected data must stay unread"));
+        assert_eq!(
+            list_completion(rejected, never).count(),
+            usize::from(rejected == QueryCompletion::Reload)
+        );
+    }
+}
+
+#[test]
 fn opening_failure_precedes_the_fallback_and_does_not_acknowledge_a_start() {
     let error = BackendError::new(ErrorCode::Storage, "打开失败").with_request_id("library-1");
     let run = |cmd| failed_open(UiCommand::Shell(cmd), error.clone());

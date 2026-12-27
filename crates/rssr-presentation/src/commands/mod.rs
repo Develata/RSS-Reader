@@ -20,7 +20,7 @@ pub use crate::datetime::format_timestamp;
 pub use runtime::execute;
 
 pub use self::{
-    entries::{EntriesCommand, EntriesPageIntent},
+    entries::{DirectoryNotice, DirectoryRows, EntriesCommand, EntriesPageIntent, list_completion},
     failure::{ReadFallback, TONE_UNKNOWN, UiFailure},
     feeds::{FeedsCommand, FeedsPageIntent, FeedsPageSnapshot},
     off_page::finish as finish_detached_feed,

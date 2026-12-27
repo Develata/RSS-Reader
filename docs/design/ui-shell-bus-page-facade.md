@@ -99,7 +99,7 @@ Web 装配与存储边界核对于 2026-10-22（v0.2 C4c）。共享命令执行
 
 页面 session 还负责自己发起的异步结果归属：Entries 只接纳最新查询，Reader 按文章身份及加载代际隔离迟到结果，Settings 保存区分提交快照与后续草稿。这些均为 UI 生命周期状态，不下沉到 domain / application，也不让 CSS 决定业务命令。
 
-Entries 的初始化/查询代次、接纳/重查和返回页码顺序由页面内普通 Rust 模块 `request_lifecycle.rs` 决定；session 保留 Dioxus 任务作用域、命令执行及状态发布。会话内部由 `session/queries.rs`、`session/workspace.rs`、`session/articles.rs` 分别负责读取、偏好保存、文章写入；保存队列与查询代次独立，`write_feedback.rs` 只投影文案。页面通过一个装配 hook 获取会话，偏好以 `EntriesWorkspaceState` 整体传至 Backend。维护入口和生命周期约束见[会话模块说明](../../crates/rssr-app/src/pages/entries_page/session/README.md)，普通 Rust 请求规则见[原生界面前置模块](./native-ui-preparation.md)。
+`article_list::ListRequests` 控制列表的初始化、查询代次和接纳，`commands::list_completion` 安排重查与返回页码。`request_lifecycle.rs` 只用来验证这些决定对页面的影响。session 保留 Dioxus 任务作用域、命令执行及状态发布。会话内部由 `session/queries.rs`、`session/workspace.rs`、`session/articles.rs` 分别负责读取、偏好保存、文章写入；保存队列与查询代次独立，`write_feedback.rs` 只投影文案。页面通过一个装配 hook 获取会话，偏好以 `EntriesWorkspaceState` 整体传至 Backend。维护入口和生命周期约束见[会话模块说明](../../crates/rssr-app/src/pages/entries_page/session/README.md)，普通 Rust 请求规则见[原生界面前置模块](./native-ui-preparation.md)。
 
 不再负责：
 

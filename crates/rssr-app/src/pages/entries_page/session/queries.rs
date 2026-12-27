@@ -1,16 +1,22 @@
 //! Page-owned bootstrap and article reads; request policy is framework-independent.
-use super::super::{intent::EntriesPageIntent, request_lifecycle::completion_intents};
+use super::super::intent::EntriesPageIntent;
 use super::EntriesPageSession;
 use crate::ui::{EntriesCommand, UiCommand, UiIntent, run_ui_command};
 use dioxus::prelude::*;
 use rssr_domain::EntryQuery;
 use rssr_presentation::article_list::QueryCompletion;
+use rssr_presentation::commands::list_completion;
 use std::future::Future;
 use std::sync::Arc;
 
 impl EntriesPageSession {
     pub(crate) fn bootstrap(self) {
-        self.spawn_bootstrap(move |_| run_ui_command(self.bootstrap_command()));
+        self.spawn_bootstrap(|load_preferences| {
+            run_ui_command(UiCommand::Entries(EntriesCommand::Bootstrap {
+                load_preferences,
+                load_feeds: true,
+            }))
+        });
     }
 
     pub(super) fn spawn_bootstrap<F: Future<Output = Vec<UiIntent>> + 'static>(
@@ -53,13 +59,6 @@ impl EntriesPageSession {
         } else {
             self.reread();
         }
-    }
-
-    fn bootstrap_command(self) -> UiCommand {
-        // Reading readiness must not subscribe the bootstrap effect to its own
-        // completion and start a second feed-summary query.
-        let load_preferences = !self.state.peek().preferences_load.is_loaded();
-        UiCommand::Entries(EntriesCommand::Bootstrap { load_preferences, load_feeds: true })
     }
 
     pub(crate) fn load_entries_query(self, query: EntryQuery) {
@@ -109,7 +108,7 @@ impl EntriesPageSession {
                 return;
             }
             let listed_query = Arc::new(listed_query);
-            for intent in completion_intents(
+            for intent in list_completion(
                 completion,
                 intents.into_iter().filter_map(UiIntent::into_entries_page_intent),
             ) {

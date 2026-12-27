@@ -1,8 +1,10 @@
 use super::UiFailure;
+use crate::article_list::QueryCompletion;
 use rssr_domain::{
     EntriesWorkspacePatch, EntriesWorkspaceState, EntryQuery, EntrySummary, FeedSummary,
     UserSettings,
 };
+use std::sync::Arc;
 
 #[derive(Debug, Clone)]
 pub enum EntriesCommand {
@@ -35,6 +37,41 @@ pub enum EntriesCommand {
     SaveBrowsingPreferences {
         patch: EntriesWorkspacePatch,
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DirectoryNotice<'a> {
+    Pending,
+    Empty,
+    Error(&'a str),
+    Truncated,
+}
+
+impl<'a> DirectoryNotice<'a> {
+    pub fn for_read(
+        listing: &crate::article_list::reader_directory::ReaderListing,
+        current: Option<&'a Result<DirectoryRows, String>>,
+    ) -> Option<Self> {
+        if listing.is_empty_scope() {
+            return Some(Self::Empty);
+        }
+        match current {
+            None => Some(Self::Pending),
+            Some(Err(message)) => Some(Self::Error(message)),
+            Some(Ok(rows)) if rows.entries.is_empty() => Some(Self::Empty),
+            Some(Ok(rows)) if rows.truncated => Some(Self::Truncated),
+            Some(Ok(_)) => None,
+        }
+    }
+
+    pub fn message(self) -> &'a str {
+        match self {
+            Self::Pending => "正在读取目录…",
+            Self::Empty => "此范围内没有文章",
+            Self::Error(message) => message,
+            Self::Truncated => "仅显示列表返回的文章",
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -138,5 +175,56 @@ impl EntriesPageIntent {
             | Self::ReadFailed(failure) => Some(failure),
             _ => None,
         }
+    }
+}
+
+/// Restore the page only after a successful list has arrived, so the existing
+/// reducer clamps it against the new list. Preserve every other intent's order.
+/// Rejected results are dropped without traversing or copying their payload.
+pub fn list_completion(
+    completion: QueryCompletion,
+    intents: impl IntoIterator<Item = EntriesPageIntent>,
+) -> impl Iterator<Item = EntriesPageIntent> {
+    let reload =
+        matches!(completion, QueryCompletion::Reload).then_some(EntriesPageIntent::ReloadEntries);
+    let (accepted, return_page) = match completion {
+        QueryCompletion::Accept { return_page } => (Some(intents), return_page),
+        QueryCompletion::Discard | QueryCompletion::Reload => (None, None),
+    };
+    reload.into_iter().chain(accepted.into_iter().flatten().flat_map(move |intent| {
+        let restore = if matches!(&intent, EntriesPageIntent::SetEntries { .. }) {
+            return_page.map(EntriesPageIntent::SetCurrentPage)
+        } else {
+            None
+        };
+        [Some(intent), restore].into_iter().flatten()
+    }))
+}
+
+/// A read-only reader directory receives the same list replies, but cannot
+/// publish them to the list, move its page or update its selection.
+#[derive(Debug)]
+pub struct DirectoryRows {
+    pub entries: Arc<Vec<Arc<EntrySummary>>>,
+    pub truncated: bool,
+}
+
+impl DirectoryRows {
+    pub fn from_replies(
+        intents: impl IntoIterator<Item = EntriesPageIntent>,
+    ) -> Result<Self, String> {
+        for intent in intents {
+            match intent {
+                EntriesPageIntent::SetEntries { entries, truncated, .. } => {
+                    return Ok(Self {
+                        entries: Arc::new(entries.into_iter().map(Arc::new).collect()),
+                        truncated,
+                    });
+                }
+                EntriesPageIntent::ReadFailed(failure) => return Err(failure.message()),
+                _ => {}
+            }
+        }
+        Err("无法读取文章目录".into())
     }
 }
