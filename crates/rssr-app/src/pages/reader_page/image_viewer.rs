@@ -32,15 +32,16 @@ pub(super) fn ReaderImageViewer(image: Arc<ReaderImage>, on_close: EventHandler<
     let on_mounted = webview::use_image_dialog(on_close);
     rsx! {
         dialog {
-            "data-layout": "reader-image-viewer", aria_label: "图片查看器",
+            "data-layout": "reader-image-viewer", "data-presentation": "modal", aria_label: "图片查看器",
             onmounted: move |_| on_mounted.call(()),
             button {
                 class: "icon-link-button", "data-action": "close-reader-image", r#type: "button",
                 aria_label: "关闭图片", title: "关闭图片", onclick: move |_| on_close.call(()),
-                "×"
+                span { "data-part": "icon", aria_hidden: "true", "×" }
+                span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "关闭图片" }
             }
             div { "data-layout": "reader-image-viewport",
-                img { src: "{image.src}", alt: "{image.alt}" }
+                img { "data-slot": "reader-image", src: "{image.src}", alt: "{image.alt}" }
             }
         }
     }

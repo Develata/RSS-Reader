@@ -51,7 +51,7 @@ pub fn StartupPage() -> Element {
     use_startup_route_bus(navigator, status, status_tone);
 
     rsx! {
-        section { "data-page": "entries",
+        section { "data-page": "entries", "data-startup": "true",
             AppNav {}
             h1 { "data-slot": "page-title", "文章" }
             StatusBanner { message: status(), tone: status_tone(), announce: true }

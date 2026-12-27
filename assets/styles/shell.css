@@ -1,3 +1,6 @@
+/* Real labels and icons share one control. The built-in themes show the original part. */
+[data-alternative] { display: none; }
+
 .app-shell {
   width: min(var(--shell-max-width), calc(100% - 32px));
   margin: 0 auto;

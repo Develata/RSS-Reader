@@ -53,6 +53,7 @@ pub fn App() -> Element {
         div {
             class: "app-shell {theme_class(current_settings.theme)}",
             // Compatibility selector through 0.2.x; density is no longer a preference.
+            "data-layout": "app-workspace",
             "data-density": "comfortable",
             style: "--reader-font-scale: {current_settings.reader_font_scale};",
             if crate::demo::ENABLED {

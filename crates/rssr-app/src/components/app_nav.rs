@@ -10,7 +10,7 @@ pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
     let labels = shell.labels(refresh.label());
 
     rsx! {
-        nav { "data-layout": "app-nav-shell", "data-state": shell.nav_state(), aria_label: "主导航",
+        nav { "data-layout": "app-nav-shell", "data-state": shell.nav_state(), "data-search-open": shell.is_search(), aria_label: "主导航",
             div { "data-layout": "app-nav-topline", id: "app-nav-content",
               if !shell.is_collapsed() {
                 if shell.is_reader() {
@@ -22,7 +22,8 @@ pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
                                 shell.back();
                             }
                         },
-                        span { aria_hidden: "true", "←" }
+                        span { "data-part": "icon", aria_hidden: "true", "←" }
+                        span { "data-alternative": "text", "data-part": "text", aria_hidden: "true", "返回" }
                     }
                 }
                 button {
@@ -31,23 +32,26 @@ pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
                     r#type: "button", aria_label: labels.home, title: labels.home_title,
                     aria_busy: refresh.is_refreshing(),
                     onclick: move |_| shell.activate(NavCommand::Home),
-                    span { "data-slot": "app-nav-brand-mark", aria_hidden: "true", "R" }
+                    span { "data-slot": "app-nav-brand-mark", "data-part": "icon", aria_hidden: "true", "R" }
+                    span { "data-alternative": "text", "data-part": "text", aria_hidden: "true", "{labels.home}" }
                 }
                 button {
                     class: "icon-link-button", "data-action": "toggle-search", r#type: "button",
                     aria_label: "搜索", title: "展开 / 收起搜索", aria_expanded: shell.is_search(),
                     aria_controls: "app-nav-search-input",
                     onclick: move |_| shell.toggle_search(),
-                    svg { width: "20", height: "20", view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "2", "aria-hidden": "true",
+                    svg { "data-part": "icon", width: "20", height: "20", view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "2", "aria-hidden": "true",
                         circle { cx: "10", cy: "10", r: "6" }
                         path { d: "m15 15 6 6" }
                     }
+                    span { "data-alternative": "text", "data-part": "text", aria_hidden: "true", "搜索" }
                 }
                 if shell.is_search() {
                     form {
                         key: "{shell.search_replacement()}",
                         "data-layout": "app-nav-search",
                         onsubmit: move |event| { event.prevent_default(); shell.activate(NavCommand::SubmitSearch); },
+                        label { "data-part": "label", "data-alternative": "text", "data-slot": "search-label", r#for: "app-nav-search-input", "搜索文章标题" }
                         input {
                             id: "app-nav-search-input", "data-slot": "app-nav-search-input", "data-field": "entry-search",
                             r#type: "search", placeholder: "搜索文章标题", aria_label: "搜索文章标题",
@@ -80,15 +84,17 @@ pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
                     div { "data-layout": "app-nav-links",
                         Link { class: "icon-link-button", "data-nav": "feeds", to: AppRoute::FeedsPage {}, aria_label: "订阅", title: "Subscribe / 订阅",
                             // 订阅用通行的 feed 波纹图形；单个字母 "S" 需要用户记忆含义。
-                            svg { width: "20", height: "20", view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", "aria-hidden": "true",
+                            svg { "data-part": "icon", width: "20", height: "20", view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "2", stroke_linecap: "round", "aria-hidden": "true",
                                 path { d: "M5 11a8 8 0 0 1 8 8" }
                                 path { d: "M5 5a14 14 0 0 1 14 14" }
                                 circle { cx: "6", cy: "18", r: "1.5", fill: "currentColor", stroke: "none" }
                             }
+                            span { "data-alternative": "text", "data-part": "text", aria_hidden: "true", "订阅" }
                         }
                         Link { class: "icon-link-button", "data-nav": "settings", to: AppRoute::SettingsPage {}, aria_label: "设置", title: "设置",
                             // 与搜索图标同一描边体系；"⚙" 字符在各平台会落到不同 emoji 字体。
                             crate::components::icon::Icon { name: "gear" }
+                            span { "data-alternative": "text", "data-part": "text", aria_hidden: "true", "设置" }
                         }
                     }
                 }
@@ -104,9 +110,10 @@ pub fn AppNav(consume_back: Option<Callback<(), bool>>) -> Element {
                 title: labels.toggle_title,
                 aria_expanded: !shell.is_collapsed(), aria_controls: "app-nav-content",
                 onclick: move |_| shell.toggle_collapsed(),
-                svg { width: "12", height: "20", view_box: "0 0 12 20", fill: "none", stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round", "aria-hidden": "true",
+                svg { "data-part": "icon", width: "12", height: "20", view_box: "0 0 12 20", fill: "none", stroke: "currentColor", stroke_width: "1.8", stroke_linecap: "round", stroke_linejoin: "round", "aria-hidden": "true",
                     path { d: if shell.is_collapsed() { "m4 5 5 5-5 5" } else { "m8 5-5 5 5 5" } }
                 }
+                span { "data-alternative": "text", "data-part": "text", aria_hidden: "true", "{labels.toggle}" }
             }
             output { "data-slot": "manual-refresh-status", "data-state": refresh.phase(), role: "status", aria_live: "polite", "{refresh.label()}" }
         }

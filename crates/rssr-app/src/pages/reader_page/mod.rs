@@ -86,7 +86,7 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
                 aria_label: "文章阅读区",
                 aria_describedby: "reader-shortcuts-help",
                 tabindex: 0,
-            p { id: "reader-shortcuts-help", class: "sr-only",
+            p { id: "reader-shortcuts-help", "data-part": "help", class: "sr-only",
                 "轻点正文可显示或隐藏工具栏，按 Tab 可显示工具栏并移动焦点。阅读页可用 J、K 或左右方向键切换未读文章，M 切换已读，F 切换收藏；在输入框里不生效。"
             }
             header { class: "reader-header", "data-layout": "reader-header",
@@ -94,18 +94,28 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
             }
             if facade.positions_ready(entry_id) {
             div { class: "reader-meta-block", "data-layout": "reader-meta-block",
-                p { class: "reader-meta", "data-slot": "reader-meta", "来源：{facade.source()}" }
-                if let Some(author) = facade.author() {
-                    p { class: "reader-meta", "data-slot": "reader-meta", "作者：{author}" }
+                p { class: "reader-meta", "data-slot": "reader-meta", "data-meta": "source",
+                    span { "data-part": "label", "来源：" }
+                    span { "data-part": "value", "{facade.source()}" }
                 }
-                p { class: "reader-meta", "data-slot": "reader-meta", "发布时间：{facade.published_at()}" }
+                if let Some(author) = facade.author() {
+                    p { class: "reader-meta", "data-slot": "reader-meta", "data-meta": "author",
+                    span { "data-part": "label", "作者：" }
+                    span { "data-part": "value", "{author}" }
+                }
+                }
+                p { class: "reader-meta", "data-slot": "reader-meta", "data-meta": "published",
+                    span { "data-part": "label", "发布时间：" }
+                    span { "data-part": "value", "{facade.published_at()}" }
+                }
                 if let Some(url) = facade.original_url() {
                     a {
                         "data-action": "open-original",
                         href: "{url}",
                         target: crate::bootstrap::external_link::TARGET,
                         rel: "noopener noreferrer",
-                        "打开原文"
+                        Icon { name: "external", alternative: true }
+                        span { "data-part": "text", "打开原文" }
                     }
                 }
             }
@@ -131,7 +141,8 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
                             "data-variant": "secondary",
                             "data-nav": "previous-feed-entry",
                             onclick: move |_| { navigator.push(session.route(previous_feed_entry_id)); },
-                            "上一篇同订阅文章"
+                            Icon { name: "chevron-left", alternative: true }
+                        span { "data-part": "text", "上一篇同订阅文章" }
                         }
                     }
                     if let Some(next_feed_entry_id) = facade.target(ReaderTarget::NextInFeed) {
@@ -140,7 +151,8 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
                             "data-variant": "secondary",
                             "data-nav": "next-feed-entry",
                             onclick: move |_| { navigator.push(session.route(next_feed_entry_id)); },
-                            "下一篇同订阅文章"
+                            Icon { name: "chevron-right", alternative: true }
+                        span { "data-part": "text", "下一篇同订阅文章" }
                         }
                     }
                 }
@@ -159,10 +171,10 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
                     onclick: move |_| {
                         on_action(ReaderAction::Navigate(ReaderTarget::PreviousUnread));
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", Icon { name: "chevron-left" } }
-                    span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", "data-part": "icon", aria_hidden: "true", Icon { name: "chevron-left" } }
+                    span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label", "data-part": "text",
                         "上一未读"
-                        span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "（K）" }
+                        span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "data-part": "shortcut", "（K）" }
                     }
                 }
                 button {
@@ -177,10 +189,10 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
                     onclick: move |_| {
                         on_action(ReaderAction::Toggle(ReaderFlag::Read));
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", Icon { name: read_icon } }
-                    span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", "data-part": "icon", aria_hidden: "true", Icon { name: read_icon } }
+                    span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label", "data-part": "text",
                         "{labels.read}"
-                        span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "（M）" }
+                        span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "data-part": "shortcut", "（M）" }
                     }
                 }
                 button {
@@ -193,10 +205,10 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
                     onclick: move |_| {
                         on_action(ReaderAction::Toggle(ReaderFlag::Starred));
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", Icon { name: "star", filled: facade.is_starred() } }
-                    span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", "data-part": "icon", aria_hidden: "true", Icon { name: "star", filled: facade.is_starred() } }
+                    span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label", "data-part": "text",
                         {ToolbarLabels::STAR}
-                        span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "（F）" }
+                        span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "data-part": "shortcut", "（F）" }
                     }
                 }
                 button {
@@ -208,10 +220,10 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
                     onclick: move |_| {
                         on_action(ReaderAction::Navigate(ReaderTarget::NextUnread));
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", aria_hidden: "true", Icon { name: "chevron-right" } }
-                    span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label",
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", "data-part": "icon", aria_hidden: "true", Icon { name: "chevron-right" } }
+                    span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label", "data-part": "text",
                         "下一未读"
-                        span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "（J）" }
+                        span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "data-part": "shortcut", "（J）" }
                     }
                 }
             }
