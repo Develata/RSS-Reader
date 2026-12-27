@@ -1,11 +1,11 @@
 //! Read-only directory rendering. State transitions stay in `controller.rs`;
 //! event delegation consumes the stable `data-directory-*` attributes below.
 use super::{DirectoryModel, DirectoryState, DirectoryStore};
-use crate::pages::entries_page::{
-    groups::{EntryCardRef, EntryDirectoryDate, EntryDirectorySourceMonth},
-    state::EntryGroupingMode,
-};
 use dioxus::prelude::*;
+use rssr_domain::EntryGroupingPreference as EntryGroupingMode;
+use rssr_presentation::article_list::groups::{
+    EntryCardRef, EntryDirectoryDate, EntryDirectorySourceMonth, entry_anchor_id,
+};
 use rssr_presentation::directory::{branch_toggle_label, locate_label};
 
 const VIRTUAL_ARTICLE_THRESHOLD: usize = 80;
@@ -150,7 +150,7 @@ fn article_rows(
             if state.is_open(anchor) {
                 for article in cards.iter().filter_map(|card| model.resolve_article(card)) {
                     DirectoryArticle { key: "{article.entry.id}", entry: std::sync::Arc::clone(article.entry),
-                        active: state.active_leaf() == Some(&super::super::groups::entry_anchor_id(article.entry.id)),
+                        active: state.active_leaf() == Some(&entry_anchor_id(article.entry.id)),
                         page: article.page }
                 }
             }
@@ -182,7 +182,7 @@ pub(super) fn DirectoryArticle(
     #[props(default)] window_index: Option<usize>,
     #[props(default)] window_count: usize,
 ) -> Element {
-    let anchor = super::super::groups::entry_anchor_id(entry.id);
+    let anchor = entry_anchor_id(entry.id);
     let title = &entry.title;
     rsx! {
         button { r#type: "button", "data-layout": "entry-directory-link",

@@ -6,8 +6,8 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright/test');
 
-const directory = 'entries_page/directory/adapter.js';
-const virtual = 'entries_page/directory/window_adapter.js';
+const directory = 'directory/adapter.js';
+const virtual = 'directory/window_adapter.js';
 const listeners = [
   'reader_page/webview/reading_controls.js',
   'reader_page/webview/image_events.js',

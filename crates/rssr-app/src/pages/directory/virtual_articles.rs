@@ -107,7 +107,7 @@ pub(super) fn VirtualArticles(
         Part::Row(index) => model.page.directory.article_cards(&anchor).get(*index)
             .and_then(|card| model.resolve_article(card))
             .map(|article| rsx! { super::view::DirectoryArticle {
-                key: "{article.entry.id}", entry: article.entry.clone(), active: active.as_deref() == Some(&super::super::groups::entry_anchor_id(article.entry.id)),
+                key: "{article.entry.id}", entry: article.entry.clone(), active: active.as_deref() == Some(&rssr_presentation::article_list::groups::entry_anchor_id(article.entry.id)),
                 page: article.page,
                 window_index: Some(*index), window_count: count,
             }}),

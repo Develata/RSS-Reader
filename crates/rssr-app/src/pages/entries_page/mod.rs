@@ -3,9 +3,9 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 mod browser_interactions;
 mod bulk;
 mod cards;
-mod clock;
 mod controls;
-mod directory;
+#[cfg(test)]
+mod directory_tests;
 mod facade;
 #[cfg(test)]
 mod filter_feedback;
@@ -27,12 +27,15 @@ use rssr_presentation::{
 };
 
 use self::cards::render_entry_card_at;
-use self::clock::{current_time_utc, use_sampled_clock};
 use self::controls::{render_entry_controls, render_entry_pagination_controls};
 use self::{
     facade::EntriesPageFacade,
     presenter::{EntriesDirectoryCache, EntriesPagePresenter},
     session::use_entries_page_session,
+};
+use super::{
+    clock::{current_time_utc, use_sampled_clock},
+    directory,
 };
 use crate::{
     app::AppNav,
@@ -141,7 +144,10 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
             directory::DirectoryBridge {
                 model: facade.directory_model(),
                 context_key: facade.position_key(),
-                session: facade.session(),
+                on_page: {
+                    let session = facade.session();
+                    move |page| session.dispatch(intent::EntriesPageIntent::SetCurrentPage(page))
+                },
             }
             if !joined { AppNav { inline_search: placement.inline_search } }
             if feed_id.is_none() { pull_refresh::PullRefresh {} }
