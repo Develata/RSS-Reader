@@ -55,8 +55,9 @@
 
 | 日期 | 记录 |
 | --- | --- |
-| 2026-12-27 | [阅读输入、页面语义、按需目录和六端 60/60](./2026-12-27-css-shell-implementation.md) · [改造前基线与反例](./2026-12-27-css-complete-shell.md) |
-| 2026-12-26 | [v0.4.0 正式发布与发布后复验](./2026-12-26-v040-release.md) |
+| 2026-12-28 | [v0.5.0 整合候选、离页回执与导航热区复验](./2026-12-28-v050-integration.md) |
+| 2026-12-27 | [阅读输入、页面语义、按需目录和六端 60/60](./2026-12-27-css-shell-implementation.md) · [改造前基线与反例](./2026-12-27-css-complete-shell.md) · [Android 输入反馈](./2026-12-27-android-input-feedback.md) |
+| 2026-12-26 | [v0.4.0 正式发布与发布后复验](./2026-12-26-v040-release.md) · [目录与刷新开销](./2026-12-26-directory-refresh-costs.md) · [目录六端验证](./2026-12-26-directory-six-hosts.md) · [Android 严格窗口](./2026-12-26-android-strict-window.md) · [现场证据](./2026-12-26-android-field-evidence.md) |
 | 2026-12-21 | [固定真机包与输入跳位](./2026-12-21-android-field-packages.md) · [Android 搜索聚焦跳位与六端复验](./2026-12-21-android-search-position.md) · [真机重开与六端重判](./2026-12-21-android-phone-six.md) · [Android 重开白屏与焦点唤醒](./2026-12-21-android-startup-wake.md) · [Android 离页、输入法与阅读范围](./2026-12-21-android-reader-followup.md) |
 | 2026-12-20 | [六端矩阵重判、首启 OCR 与发版条件](./2026-12-20-matrix-preflight.md) · [搜索先回焦命中、真机全新安装及渲染对照](./2026-12-20-android-focus-first.md) · [非空搜索时序、真机严格命中与启动首帧](./2026-12-20-android-nonempty.md) |
 | 2026-12-19 | [输入法收起期间的正文触摸与启动、退出取证](./2026-12-19-android-ime-window.md) · [小米真机退出、启动与 B08 复判](./2026-12-19-android-phone.md) · [真机安装受阻、首次启动与搜索后点按](./2026-12-19-android-startup-touch.md) |
