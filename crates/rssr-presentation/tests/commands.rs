@@ -182,3 +182,29 @@ fn read_fallback_preserves_the_original_error_and_tone() {
     );
     assert_eq!(unknown.tone(), "unknown");
 }
+
+#[test]
+fn edit_reopens_with_a_new_generation_and_refresh_withdraws_the_confirmation() {
+    use rssr_presentation::commands::{FeedsPageState, reduce_feeds_page_intent as apply};
+    let mut state = FeedsPageState::new();
+    let open = |state: &mut FeedsPageState| {
+        let load = apply(state, FeedsPageIntent::EditRequested(7));
+        let [UiCommand::Feeds(FeedsCommand::LoadEdit { feed_id: 7, generation })] = &load[..]
+        else {
+            panic!("expected a single load for feed 7")
+        };
+        *generation
+    };
+    let first = open(&mut state);
+    assert_ne!(first, open(&mut state));
+    apply(&mut state, FeedsPageIntent::EditClosed);
+    state
+        .exchange
+        .show_snapshot(rssr_domain::ConfigFingerprint::compute(Vec::new(), &Default::default()));
+    assert!(apply(&mut state, FeedsPageIntent::ImportConfigRequested).is_empty());
+    assert!(state.exchange.confirmation().is_some());
+    let refresh = apply(&mut state, FeedsPageIntent::RefreshAllRequested);
+    assert!(matches!(&refresh[..], [UiCommand::Shell(ShellCommand::ManualRefresh)]));
+    assert!(state.exchange.confirmation().is_none());
+    assert!(state.feedback.message.is_empty());
+}

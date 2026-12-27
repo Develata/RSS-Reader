@@ -198,3 +198,33 @@ fn refresh_card_keeps_attempt_and_success_distinct() {
     assert_eq!(summary(&feed).state, RefreshState::Failed);
     assert_eq!(summary(&feed).label, "最近尝试：5");
 }
+
+#[test]
+fn only_the_latest_feedback_owner_can_clear_a_prompt_or_identical_refresh() {
+    use rssr_presentation::subscriptions::{FeedFeedback, FeedPrompt};
+    let mut feedback = FeedFeedback::default();
+    feedback.publish_status("done", "success");
+    let old = feedback.refresh_timer();
+    feedback.publish_status("done", "success");
+    feedback.expire_refresh(&old);
+    assert_eq!(feedback.message, "done");
+    let current = feedback.refresh_timer();
+    feedback.expire_refresh(&current);
+    assert!(feedback.message.is_empty());
+
+    // Even equal words cannot give a refresh timer ownership of a prompt.
+    feedback.publish_status("choose", "info");
+    let old = feedback.refresh_timer();
+    feedback.show_prompt(FeedPrompt::Discovery, "choose");
+    feedback.expire_refresh(&old);
+    assert_eq!(feedback.message, "choose");
+    feedback.show_prompt(FeedPrompt::Confirmation, "confirm");
+    feedback.dismiss_prompt(FeedPrompt::Discovery);
+    assert_eq!(feedback.message, "confirm");
+    feedback.publish_status("confirm", "error");
+    feedback.dismiss_prompt(FeedPrompt::Confirmation);
+    assert_eq!((feedback.message.as_str(), feedback.tone.as_str()), ("confirm", "error"));
+    feedback.show_prompt(FeedPrompt::Confirmation, "remove");
+    feedback.dismiss_prompt(FeedPrompt::Confirmation);
+    assert!(feedback.message.is_empty());
+}

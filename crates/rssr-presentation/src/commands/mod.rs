@@ -5,6 +5,7 @@
 mod entries;
 mod failure;
 mod feeds;
+mod feeds_page;
 mod off_page;
 mod reader;
 mod request_policy;
@@ -23,6 +24,7 @@ pub use self::{
     entries::{DirectoryNotice, DirectoryRows, EntriesCommand, EntriesPageIntent, list_completion},
     failure::{ReadFallback, TONE_UNKNOWN, UiFailure},
     feeds::{FeedsCommand, FeedsPageIntent, FeedsPageSnapshot},
+    feeds_page::{FeedsPageState, reduce_feeds_page_intent},
     off_page::finish as finish_detached_feed,
     reader::{ReaderCommand, ReaderPageIntent, ReaderPageLoadedContent},
     request_policy::for_command as feed_request,

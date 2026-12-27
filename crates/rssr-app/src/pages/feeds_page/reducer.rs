@@ -1,227 +1,17 @@
-use super::{
-    intent::FeedsPageIntent,
-    state::{FeedPrompt, FeedsPageState},
-};
-use crate::ui::{FeedsCommand, ShellCommand, UiCommand};
-use rssr_presentation::subscriptions::{
-    AddRequest,
-    exchange::{Decision, Format, Submission},
-    labels, row_available,
-};
-
-pub(crate) fn reduce_feeds_page_intent(
-    state: &mut FeedsPageState,
-    intent: FeedsPageIntent,
-) -> Vec<UiCommand> {
-    match intent {
-        FeedsPageIntent::EditRequested(feed_id)
-        | FeedsPageIntent::RefreshFeedRequested { feed_id, .. }
-            if !row_available(feed_id, state.exchange.removing()) =>
-        {
-            Vec::new()
-        }
-        FeedsPageIntent::EditRequested(feed_id) => {
-            let Some(generation) = state.edit.begin_load(feed_id) else {
-                return Vec::new();
-            };
-            clear_pending_confirmations(state);
-            vec![UiCommand::Feeds(FeedsCommand::LoadEdit { feed_id, generation })]
-        }
-        FeedsPageIntent::EditLoaded { feed_id, generation, result } => {
-            state.edit.finish_load(feed_id, generation, result.map_err(|error| error.message()));
-            Vec::new()
-        }
-        FeedsPageIntent::EditTitleChanged(title) => {
-            state.edit.change_title(title);
-            Vec::new()
-        }
-        FeedsPageIntent::EditUrlChanged(url) => {
-            state.edit.change_url(url);
-            Vec::new()
-        }
-        FeedsPageIntent::EditClosed => {
-            state.edit.close();
-            Vec::new()
-        }
-        FeedsPageIntent::EditSaveRequested => {
-            let Some(submission) = state.edit.begin_save() else {
-                return Vec::new();
-            };
-            vec![UiCommand::Feeds(FeedsCommand::SaveEdit {
-                generation: submission.generation,
-                edit: submission.request,
-            })]
-        }
-        FeedsPageIntent::EditSaved { feed_id, generation, result } => {
-            if state.edit.finish_save(feed_id, generation, result.map_err(|error| error.message()))
-            {
-                state.reload_tick += 1;
-                state.set_status(labels::SOURCE_UPDATED, "success");
-            }
-            Vec::new()
-        }
-        FeedsPageIntent::FeedCandidates { token, page_url, candidates } => {
-            if state.discovery.offer(token, page_url, candidates) {
-                state.show_prompt(FeedPrompt::Discovery, labels::CHOOSE_FEED);
-            }
-            Vec::new()
-        }
-        FeedsPageIntent::CancelFeedCandidates => {
-            state.discovery.cancel_choices();
-            state.dismiss_prompt(FeedPrompt::Discovery);
-            Vec::new()
-        }
-        FeedsPageIntent::SelectFeedCandidate(index) => {
-            let Some(request) = state.discovery.select(index, |candidate| candidate.url) else {
-                return Vec::new();
-            };
-            state.dismiss_prompt(FeedPrompt::Discovery);
-            clear_pending_confirmations(state);
-            vec![add_command(request)]
-        }
-        FeedsPageIntent::ClearRefreshStatus(feedback) => {
-            if feedback.matches(state.status_revision, &state.status) {
-                state.status.clear();
-            }
-            Vec::new()
-        }
-        FeedsPageIntent::LoadRequested => vec![UiCommand::Feeds(FeedsCommand::LoadSnapshot)],
-        FeedsPageIntent::FeedUrlChanged(value) => {
-            clear_pending_confirmations(state);
-            state.discovery.change_draft(value);
-            state.dismiss_prompt(FeedPrompt::Discovery);
-            Vec::new()
-        }
-        FeedsPageIntent::ConfigTextChanged(value) => {
-            state.exchange.change_text(Format::Config, value);
-            state.dismiss_prompt(FeedPrompt::Confirmation);
-            Vec::new()
-        }
-        FeedsPageIntent::OpmlTextChanged(value) => {
-            state.exchange.change_text(Format::Opml, value);
-            state.dismiss_prompt(FeedPrompt::Confirmation);
-            Vec::new()
-        }
-        FeedsPageIntent::AddFeedRequested => {
-            let Some(request) = state.discovery.begin_add() else {
-                return Vec::new();
-            };
-            clear_pending_confirmations(state);
-            vec![add_command(request)]
-        }
-        FeedsPageIntent::AddFeedFinished { token, saved } => {
-            state.discovery.finish(token, saved);
-            Vec::new()
-        }
-        FeedsPageIntent::RefreshAllRequested => {
-            clear_pending_confirmations(state);
-            vec![UiCommand::Shell(ShellCommand::ManualRefresh)]
-        }
-        FeedsPageIntent::RefreshFeedRequested { feed_id, feed_title } => {
-            clear_pending_confirmations(state);
-            vec![UiCommand::Feeds(FeedsCommand::RefreshFeed { feed_id, feed_title })]
-        }
-        FeedsPageIntent::RemoveFeedRequested { feed_id, feed_title, revision } => {
-            let decision = state.exchange.remove(feed_id, &feed_title, revision);
-            exchange_decision(state, decision, || labels::removal_prompt(&feed_title))
-        }
-        FeedsPageIntent::CancelRemoveFeed(feed_id) => {
-            if state.exchange.cancel_remove(feed_id) {
-                state.publish_status(labels::REMOVE_CANCELLED, "info");
-            }
-            Vec::new()
-        }
-        FeedsPageIntent::ImportConfigRequested => {
-            let decision = state.exchange.import_config();
-            exchange_decision(state, decision, || labels::CONFIG_PROMPT.into())
-        }
-        FeedsPageIntent::ExportConfigRequested => {
-            let task = state.exchange.export(Format::Config);
-            submit(state, task)
-        }
-        FeedsPageIntent::ExportOpmlRequested => {
-            let task = state.exchange.export(Format::Opml);
-            submit(state, task)
-        }
-        FeedsPageIntent::ImportOpmlRequested => {
-            let task = state.exchange.import_opml();
-            submit(state, task)
-        }
-        FeedsPageIntent::SnapshotLoaded(result) => {
-            match result {
-                Ok(snapshot) => {
-                    if state.exchange.show_snapshot(snapshot.fingerprint) {
-                        state.publish_status(labels::SNAPSHOT_CHANGED, "info");
-                    }
-                    state.feed_count = snapshot.feed_count;
-                    state.entry_count = snapshot.entry_count;
-                    state.unread_count = snapshot.unread_count;
-                    state.archived_count = snapshot.archived_count;
-                    state.feeds = snapshot.feeds;
-                }
-                Err(failure) => {
-                    state.publish_status(failure.message(), failure.tone());
-                }
-            }
-            Vec::new()
-        }
-        // The originating task consumes the exported document with its ticket.
-        FeedsPageIntent::ConfigTextExported(_) | FeedsPageIntent::OpmlTextExported(_) => Vec::new(),
-        FeedsPageIntent::SetStatus { message, tone } => {
-            state.publish_status(message, tone);
-            Vec::new()
-        }
-        FeedsPageIntent::Failed(failure) => {
-            state.publish_status(failure.message(), failure.tone());
-            Vec::new()
-        }
-        FeedsPageIntent::BumpReload => {
-            state.reload_tick += 1;
-            Vec::new()
-        }
-        // 外观属于 shell 而不是订阅页状态，`FeedsPageSession` 在进入 reducer 之前处理。
-        FeedsPageIntent::SettingsReplaced(_) => Vec::new(),
-    }
-}
-
-fn add_command(AddRequest { raw_url, fallback_site_url, token }: AddRequest) -> UiCommand {
-    UiCommand::Feeds(FeedsCommand::AddFeed { raw_url, fallback_site_url, token })
-}
-
-fn clear_pending_confirmations(state: &mut FeedsPageState) {
-    state.exchange.dismiss();
-    state.dismiss_prompt(FeedPrompt::Confirmation);
-}
-
-fn exchange_decision(
-    state: &mut FeedsPageState,
-    decision: Decision,
-    prompt: impl FnOnce() -> String,
-) -> Vec<UiCommand> {
-    match decision {
-        Decision::Busy => {}
-        Decision::NeedsSnapshot => state.set_status(labels::NEEDS_SNAPSHOT, "info"),
-        Decision::Confirm => state.show_prompt(FeedPrompt::Confirmation, prompt()),
-        Decision::Run(task) => return submit(state, Some(task)),
-    }
-    Vec::new()
-}
-
-fn submit(state: &mut FeedsPageState, task: Option<Submission>) -> Vec<UiCommand> {
-    let Some(task) = task else { return Vec::new() };
-    state.dismiss_prompt(FeedPrompt::Confirmation);
-    if task.ticket().request() == rssr_presentation::subscriptions::Request::ImportConfig {
-        state.set_status(labels::CONFIG_PENDING, "info");
-    }
-    vec![UiCommand::Feeds(FeedsCommand::Exchange(task))]
-}
+pub(crate) use rssr_presentation::commands::reduce_feeds_page_intent;
 
 #[cfg(test)]
 mod tests {
-    use super::super::intent::FeedsPageSnapshot;
-    use super::*;
+    use super::super::{
+        intent::{FeedsPageIntent, FeedsPageSnapshot},
+        state::FeedsPageState,
+    };
+    use super::reduce_feeds_page_intent;
+    use crate::ui::{FeedsCommand, ShellCommand, UiCommand};
 
-    use rssr_presentation::subscriptions::exchange::{Confirmation, Work};
+    use rssr_presentation::subscriptions::exchange::{
+        Confirmation, Decision, Format, Submission, Work,
+    };
 
     fn task(commands: Vec<UiCommand>) -> Submission {
         let [UiCommand::Feeds(FeedsCommand::Exchange(work))] = commands.as_slice() else {
@@ -337,8 +127,8 @@ mod tests {
             state.exchange.remove(7, "A", rssr_domain::FeedRevision("fixture".into())),
             Decision::Confirm
         );
-        state.status = "existing".into();
-        state.status_revision = u64::MAX;
+        state.feedback.message = "existing".into();
+        state.feedback.revision = u64::MAX;
         let before = state.clone();
         assert!(reduce_feeds_page_intent(&mut state, FeedsPageIntent::EditRequested(7)).is_empty());
         assert_eq!(state, before);
@@ -354,14 +144,14 @@ mod tests {
         );
         reduce_feeds_page_intent(&mut state, FeedsPageIntent::EditSaveRequested);
         state.reload_tick = 5;
-        state.status_revision = 9;
+        state.feedback.revision = 9;
         state.feed_count = 6;
         let complete = FeedsPageIntent::EditSaved { feed_id: 42, generation, result: Ok(()) };
         assert!(reduce_feeds_page_intent(&mut state, complete.clone()).is_empty());
         assert_eq!(state.reload_tick, 6);
-        assert_eq!(state.status, "来源已更新。");
-        assert_eq!(state.status_tone, "success");
-        assert_eq!(state.status_revision, 9);
+        assert_eq!(state.feedback.message, "来源已更新。");
+        assert_eq!(state.feedback.tone, "success");
+        assert_eq!(state.feedback.revision, 9);
         assert_eq!(state.feed_count, 6);
         assert!(state.edit.feed_id().is_none());
         let completed = state.clone();
@@ -443,8 +233,8 @@ mod tests {
 
         assert!(effects.is_empty());
         assert_eq!(state.exchange.confirmation(), Some(Confirmation::Remove(42)));
-        assert_eq!(state.status, "再次点击即可删除订阅：Example");
-        assert_eq!(state.status_tone, "info");
+        assert_eq!(state.feedback.message, "再次点击即可删除订阅：Example");
+        assert_eq!(state.feedback.tone, "info");
     }
 
     #[test]
@@ -497,7 +287,7 @@ mod tests {
             reduce_feeds_page_intent(&mut state, FeedsPageIntent::CancelRemoveFeed(42)).is_empty()
         );
         assert_eq!(state.exchange.confirmation(), None);
-        assert_eq!(state.status, "已取消删除订阅。");
+        assert_eq!(state.feedback.message, "已取消删除订阅。");
         assert!(
             reduce_feeds_page_intent(
                 &mut state,
@@ -568,7 +358,7 @@ mod tests {
 
         assert!(effects.is_empty());
         assert_eq!(state.exchange.confirmation(), None);
-        assert!(state.status.contains("尚未载入"));
+        assert!(state.feedback.message.contains("尚未载入"));
     }
 
     #[test]
@@ -580,10 +370,10 @@ mod tests {
         assert!(effects.is_empty());
         assert_eq!(state.exchange.confirmation(), Some(Confirmation::ImportConfig));
         assert_eq!(
-            state.status,
+            state.feedback.message,
             "导入配置会按配置包覆盖当前订阅集合，并清理缺失订阅的本地文章；再次点击才会执行。"
         );
-        assert_eq!(state.status_tone, "info");
+        assert_eq!(state.feedback.tone, "info");
     }
 
     #[test]
@@ -608,7 +398,7 @@ mod tests {
         assert!(state.exchange.importing(Format::Config));
         assert!(reduce_feeds_page_intent(&mut state, import.clone()).is_empty());
         assert_eq!(state.exchange.confirmation(), None);
-        assert_eq!(state.status, "正在导入配置包…");
+        assert_eq!(state.feedback.message, "正在导入配置包…");
 
         assert!(state.exchange.finish(work.ticket(), None));
         assert_eq!(state.exchange.text(Format::Config), "next");
@@ -672,10 +462,10 @@ mod tests {
             ] {
                 let mut state = loaded_state();
                 reduce_feeds_page_intent(&mut state, ask.clone());
-                assert!(state.status.contains("再次点击"));
+                assert!(state.feedback.message.contains("再次点击"));
                 reduce_feeds_page_intent(&mut state, change.clone());
                 assert_eq!(state.exchange.confirmation(), None);
-                assert!(state.status.is_empty());
+                assert!(state.feedback.message.is_empty());
 
                 reduce_feeds_page_intent(&mut state, ask.clone());
                 reduce_feeds_page_intent(
@@ -684,8 +474,8 @@ mod tests {
                 );
                 reduce_feeds_page_intent(&mut state, change);
                 assert_eq!(state.exchange.confirmation(), None);
-                assert_eq!(state.status, "刷新订阅失败");
-                assert_eq!(state.status_tone, "error");
+                assert_eq!(state.feedback.message, "刷新订阅失败");
+                assert_eq!(state.feedback.tone, "error");
             }
         }
     }
@@ -742,7 +532,7 @@ mod tests {
         assert_eq!(state.exchange.confirmation(), Some(Confirmation::ImportConfig), "unchanged");
         reduce_feeds_page_intent(&mut state, snapshot_of("B"));
         assert_eq!(state.exchange.confirmation(), None);
-        assert_eq!(state.status, "订阅或设置已变化，请重新确认。");
+        assert_eq!(state.feedback.message, "订阅或设置已变化，请重新确认。");
 
         assert_eq!(
             state.exchange.remove(7, "A", rssr_domain::FeedRevision("fixture".into())),

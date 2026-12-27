@@ -24,7 +24,7 @@
 
 ## 订阅页的状态更新与命令执行
 
-现有应用和独立 Rust 宿主通过 [`rssr_presentation::subscriptions`](../../crates/rssr-presentation/src/subscriptions.rs) 使用下列同步规则。每次挂载订阅页创建独立状态，异步任务持有发起页的句柄。操作编号和编辑代次只在各自页面内有效。
+现有应用和独立 Rust 宿主通过 [`rssr_presentation::subscriptions`](../../crates/rssr-presentation/src/subscriptions.rs) 使用下列同步规则。每次挂载订阅页创建独立的 `commands::FeedsPageState`，异步任务持有发起页的句柄。`commands::reduce_feeds_page_intent` 原地更新状态，返回待执行的命令。`subscriptions::FeedFeedback` 区分发现提示、确认提示和刷新回执，即使文字相同，先前的刷新计时器也不能清除新提示。操作编号和编辑代次只在各自页面内有效。
 
 - **发现与添加。** `Discovery<C>` 持有地址草稿、在途地址、操作编号和本次发现的候选。宿主传入后端返回的整批候选，选择时只取选中项的 URL 和发现页的地址。共享库不重新探测或解析订阅。添加未结束前不能再次提交或选择。旧回执不解锁新的添加，提交期间改写的地址不能被旧候选或成功结果覆盖。
 - **编辑。** `FeedEditState` 按来源和编辑代次接收详情，详情中的来源 ID 也须与请求一致。关闭再打开同一来源也区分两次加载。保存期间不接受关闭、修改或再次提交。保存错误保留草稿，重试沿用本次编辑代次。是否正在删除该行同时约束编辑和单来源刷新。域服务仍负责地址校验和规范化。
