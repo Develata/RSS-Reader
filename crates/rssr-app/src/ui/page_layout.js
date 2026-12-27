@@ -13,39 +13,47 @@ const finish = event => {
     composing = null;
     schedule();
 };
-const controller = new AbortController();
-const capture = {capture:true, signal:controller.signal};
-page.addEventListener('compositionstart', begin, capture);
-page.addEventListener('compositionend', finish, capture);
-page.addEventListener('focusout', finish, capture);
+let controller;
+function watchEditors(needed) {
+    if (needed === !!controller) return;
+    if (!needed) {
+        controller.abort();
+        controller = composing = null;
+        return;
+    }
+    controller = new AbortController();
+    const capture = {capture:true, signal:controller.signal};
+    page.addEventListener('compositionstart', begin, capture);
+    page.addEventListener('compositionend', finish, capture);
+    page.addEventListener('focusout', finish, capture);
+}
 
 // A joined drawer and the page header cannot share a mounted control:
 // content outside a native modal is inert. Carry only focus and range,
 // never a second copy of the search value. Wait for the actual DOM commit.
-const recover = new MutationObserver(() => {
-    if (!transfer || page.dataset.mobileDirectoryOpen === 'true') return;
-    const {selector, range} = transfer;
-    transfer = null;
-    if (!page.isConnected || page.querySelector('dialog[open][aria-modal=true]')) return;
-    const el = page.querySelector('[data-layout="app-nav-shell"] ' + selector);
-    if (!el?.getClientRects().length) return;
-    el.focus({preventScroll:true});
-    if (range && document.activeElement === el) el.setSelectionRange(...range);
-});
-recover.observe(page, {attributes:true, attributeFilter:['data-mobile-directory-open']});
 function rememberNavigation(placement) {
+    transfer?.disconnect();
     transfer = null;
     if (placement === 'drawer' || page.dataset.navigation !== 'joined' ||
         page.dataset.mobileDirectoryOpen !== 'true') return;
     const el = document.activeElement;
     if (!el?.closest('[data-layout="workspace-navigation"]')) return;
-    for (const attr of ['data-field', 'data-action', 'data-nav']) {
-        if (!el.hasAttribute(attr)) continue;
-        transfer = {selector:'[' + attr + '="' + CSS.escape(el.getAttribute(attr)) + '"]',
-            range:el.matches('[data-field="entry-search"]')
-                ? [el.selectionStart, el.selectionEnd, el.selectionDirection] : null};
-        break;
-    }
+    const attr = ['data-field', 'data-action', 'data-nav'].find(name => el.hasAttribute(name));
+    if (!attr) return;
+    const selector = '[' + attr + '="' + CSS.escape(el.getAttribute(attr)) + '"]';
+    const range = el.matches('[data-field="entry-search"]')
+        ? [el.selectionStart, el.selectionEnd, el.selectionDirection] : null;
+    transfer = new MutationObserver(() => {
+        transfer.disconnect();
+        transfer = null;
+        if (!page.isConnected || page.dataset.mobileDirectoryOpen === 'true' ||
+            page.querySelector('dialog[open][aria-modal=true]')) return;
+        const target = page.querySelector('[data-layout="app-nav-shell"] ' + selector);
+        if (!target?.getClientRects().length) return;
+        target.focus({preventScroll:true});
+        if (range && document.activeElement === target) target.setSelectionRange(...range);
+    });
+    transfer.observe(page, {attributes:true, attributeFilter:['data-mobile-directory-open']});
 }
 const publish = () => {
     frame = 0;
@@ -62,6 +70,8 @@ const publish = () => {
     const joined = value('navigation') === 'joined', inline = value('search') === 'inline';
     const next = [placement, mode, quick, joined, inline];
     if (!last || next.some((field, index) => field !== last[index])) {
+        // Only the list filter panel and a joined drawer can move live editors.
+        watchEditors(list || (joined && placement === 'drawer'));
         rememberNavigation(placement);
         last = next;
         dioxus.send([placement, {mode, quick}, joined, inline]);
@@ -98,8 +108,8 @@ try { await dioxus.recv(); }
 finally {
     changes.disconnect();
     appearance.disconnect();
-    recover.disconnect();
-    controller.abort();
+    transfer?.disconnect();
+    controller?.abort();
     resize.disconnect();
     cancelAnimationFrame(frame);
     window.removeEventListener('resize', schedule);
