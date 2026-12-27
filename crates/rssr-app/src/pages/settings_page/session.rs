@@ -140,17 +140,7 @@ impl SettingsPageSession {
         let owner = use_hook(move || theme.begin_preview());
         let preview_owner = use_signal(|| owner.clone());
         use_drop(move || theme.end_preview(&owner));
-        let status = use_signal(|| {
-            if !rules.peek().pending().is_empty() {
-                let mut message = "已恢复重新加载前未保存的设置修改，尚未保存。".to_string();
-                if rules.peek().pending().custom_css.is_some() {
-                    message.push_str(" CSS 草稿已恢复，需重新预览。");
-                }
-                message
-            } else {
-                String::new()
-            }
-        });
+        let status = use_signal(|| rules.peek().restored_message().to_owned());
         let status_tone = use_signal(|| "info".to_string());
         let shell = try_consume_context::<AppShellState>();
 

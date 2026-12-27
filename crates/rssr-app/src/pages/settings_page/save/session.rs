@@ -23,7 +23,7 @@ impl SettingsPageSaveSession {
     }
 
     pub(crate) fn save(self) {
-        self.save_with_message("设置已保存。");
+        self.save_with_message(rssr_presentation::settings::SETTINGS_SAVED);
     }
 
     pub(crate) fn save_with_message(self, success_message: impl Into<String>) {

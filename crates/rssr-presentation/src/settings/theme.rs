@@ -55,6 +55,14 @@ pub enum ThemeImport {
     Dismissed,
 }
 
+impl ThemeImport {
+    /// A picker that could not start has no ticket. Format its error without
+    /// consuming or replacing a request already in progress.
+    pub fn failure_notice(error: &str) -> Notice {
+        Notice { message: format!("载入 CSS 文件失败：{error}"), tone: "error" }
+    }
+}
+
 #[derive(Debug)]
 pub enum ThemeUpdate {
     Preview { editor_changed: bool, notice: Notice },
@@ -165,10 +173,7 @@ impl SettingsSession {
                 message: "已取消载入 CSS 文件。".into(),
                 tone: "info",
             }),
-            ThemeImport::Failed(err) => ThemeUpdate::Feedback(Notice {
-                message: format!("载入 CSS 文件失败：{err}"),
-                tone: "error",
-            }),
+            ThemeImport::Failed(err) => ThemeUpdate::Feedback(ThemeImport::failure_notice(&err)),
             ThemeImport::Css(raw) => self.preview_css(raw, "已从文件载入并预览自定义 CSS。"),
         })
     }

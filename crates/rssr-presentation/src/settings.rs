@@ -44,6 +44,8 @@ pub struct SettingsSession {
     webdav: webdav::WebDav,
 }
 
+pub const SETTINGS_SAVED: &str = "设置已保存。";
+
 impl SettingsSession {
     /// Restoring a draft never starts a save or applies a CSS preview.
     pub fn new(stored: UserSettings, restored: SettingsPatch) -> Self {
@@ -58,6 +60,18 @@ impl SettingsSession {
             feedback: NumericFeedback::default(),
             numeric_revisions: [0; 4],
             requests: Requests::default(),
+        }
+    }
+
+    /// Read once while mounting. Restored CSS still requires explicit preview.
+    pub fn restored_message(&self) -> &'static str {
+        let pending = self.pending();
+        if pending.is_empty() {
+            ""
+        } else if pending.custom_css.is_some() {
+            "已恢复重新加载前未保存的设置修改，尚未保存。 CSS 草稿已恢复，需重新预览。"
+        } else {
+            "已恢复重新加载前未保存的设置修改，尚未保存。"
         }
     }
 
