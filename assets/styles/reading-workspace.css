@@ -102,6 +102,13 @@
 .app-shell [data-page="entries"] [data-layout="entry-card"]:hover { transform: none; }
 .app-shell [data-page="entries"] [data-layout="entry-card"][data-selected="true"], .app-shell [data-page="entries"] [data-layout="entry-card"][data-return-highlight="true"] { background: var(--selection-row-bg); }
 .entry-card-copy { min-width: 0; }
+/* Newly named links keep their original treatment under broad [data-nav] themes. */
+[data-slot="entry-card-title"][data-nav="reader"] { border-radius: 0; transition: none; }
+[data-layout="entry-directory-link"][data-nav="locate-entry"] {
+  font-weight: inherit;
+  transition: color var(--transition-quick), transform var(--transition-quick);
+}
+[data-page="entries"] :is([data-slot="entry-card-title"][data-nav], [data-nav="locate-entry"]):hover { transform: none; }
 .app-shell [data-page="entries"] [data-layout="entry-card"] [data-slot="entry-card-title"] { font-family: var(--font-ui); font-size: 1rem; font-weight: 550; letter-spacing: 0; line-height: 1.55; overflow-wrap: anywhere; color: var(--ink); }
 .app-shell [data-page="entries"] [data-layout="entry-card"][data-read="true"] [data-slot="entry-card-title"] { font-weight: 400; color: var(--muted); }
 .app-shell [data-page="entries"] [data-layout="entry-card"] [data-slot="entry-card-meta"] { margin-top: 4px; font-size: 0.8125rem; color: var(--muted); line-height: 1.5; }
@@ -138,7 +145,7 @@
   padding-right: calc(var(--directory-hit-size) + var(--directory-meta-gap));
 }
 [data-page="entries"] [data-layout="entry-directory-toggle"] > [data-part="icon"] {
-  position: absolute; top: 50%;
+  box-sizing: content-box; position: absolute; top: 50%;
   right: calc((var(--directory-hit-size) - var(--directory-group-arrow-size)) / 2);
   width: var(--directory-group-arrow-size); height: var(--directory-group-arrow-size);
   border: solid currentColor; border-width: 0 1.5px 1.5px 0;
@@ -161,7 +168,7 @@
   width: var(--directory-hit-size); height: var(--directory-hit-size);
 }
 .directory-branch-toggle > [data-part="icon"] {
-  width: var(--directory-branch-arrow-size); height: var(--directory-branch-arrow-size);
+  box-sizing: content-box; width: var(--directory-branch-arrow-size); height: var(--directory-branch-arrow-size);
   border: solid currentColor; border-width: 0 1.5px 1.5px 0;
   transform: rotate(-45deg); flex: 0 0 var(--directory-branch-arrow-size);
 }

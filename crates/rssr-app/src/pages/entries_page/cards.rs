@@ -51,6 +51,7 @@ fn render_entry_card(
     let id = entry.id;
     let read_icon = if entry.is_read { "check" } else { "circle" };
     let labels = CardLabels::for_entry(&entry, availability);
+    let space = if labels.date.is_some() { " " } else { "" };
 
     rsx! {
         li {
@@ -75,10 +76,10 @@ fn render_entry_card(
                 "{entry.title}"
               }
             div { "data-slot": "entry-card-meta",
-                span { "data-slot": "entry-card-source", "{entry.feed_title}" }
+                span { "data-slot": "entry-card-source", "{entry.feed_title}{space}" }
                 if let Some(date) = labels.date {
-                    span { "data-slot": "entry-card-separator", " · " }
-                    span { "data-slot": "entry-card-date", "{date}" }
+                    span {  "data-slot": "entry-card-separator", "·" }
+                    span { "data-slot": "entry-card-date", " {date}" }
                 }
               }
             }

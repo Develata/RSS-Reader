@@ -117,9 +117,9 @@ pub(super) fn render_entry_pagination_controls(facade: &EntriesPageFacade) -> El
                     span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "上一页" }
                 }
                 span { "data-slot": "entry-pagination-status",
-                    span { "data-slot": "entry-page-number", "{facade.current_page()}" }
-                    " / "
-                    span { "data-slot": "entry-page-count", "{facade.total_pages()}" }
+                    span { "data-slot": "entry-page-number", "{facade.current_page()} " }
+                    "/"
+                    span { "data-slot": "entry-page-count", " {facade.total_pages()}" }
                 }
                 button {
                     class: "button",
