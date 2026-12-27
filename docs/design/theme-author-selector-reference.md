@@ -46,6 +46,12 @@ Reader 的操作成功信息保留在 `sr-only` live region 中，由按钮状�
 
 不要用 `display:none` 关闭打开的模态层。布局切换不提交草稿。读屏与 Tab 按 DOM 顺序，CSS 不能替换控件、重写名称或改变操作顺序。保留可见焦点、命中宽高和输入法所需的空间。
 
+## 文字、图标与数值
+
+同一按钮用 `[data-part=icon]` 和 `[data-part=text]` 区分已有图形和文字。`data-alternative=icon|text` 是默认不绘制的备选内容。阅读底栏的图标钩子在 `reader-bottom-bar-icon` 容器上，快捷键是标签内的 `[data-part=shortcut]`。只隐藏装饰时保留可访问名称，按钮本身可点击的范围不能变小。原生输入、选项和正文链接仍用其原生语义。
+
+计数与字段按实际内容拆为 `data-part=label|value|unit|help|error`。用 `[data-for]` 对应 `[data-field]`，例如 `[data-for=entries-page-size] [data-part=error]`。`[data-layout=status-banner]` 里的 `[data-slot=notice-message]` 受 `data-feedback=live|visible` 限定。live 只做辅助技术通知，visible 保留可见内容。
+
 ## 使用原则
 
 订阅与设置页采用与文章工作区相同的两层布局：`app-nav-shell` 与 `page-main` 是 `data-page` 下的同级区域，外层页面不再绘制包住导航的大卡片。`page-main` 承载标题、状态信息和内容，默认使用 `surface-reader`、`radius-panel` 及 16px 内边距（600px 以下 12px）；页面外侧留白和导航的吸顶／收起行为保持共享。主题应通过 `data-page` 与 `page-main` 限定内容区域，不依赖内容是页面直属子节点。

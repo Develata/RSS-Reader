@@ -128,6 +128,8 @@ async function revisit(page, stored) {
     await expect(dialog).toHaveCount(0);
     await image.click();
     await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('data-presentation', 'modal');
+    await expect(dialog.locator('[data-layout=reader-image-viewport] [data-slot=reader-image]')).toBeVisible();
     await dialog.locator('[data-action="close-reader-image"]').click();
     await expect(dialog).toHaveCount(0);
     await page.route(readPattern, observeRead);

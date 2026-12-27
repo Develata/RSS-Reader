@@ -105,6 +105,7 @@ async function editing(page) {
   await page.locator('#feed-edit-url').fill(occupiedURL);
   await page.locator(action('save-feed-edit')).click();
   await page.locator('#feed-edit-dialog [role="alert"]').waitFor();
+  await expect(page.locator('[data-dialog=feed-edit] [role=alert][data-slot=feed-edit-error][data-part=error]')).toBeVisible();
   assert.equal(await page.locator('#feed-edit-name').inputValue(), '少数派 · 精选', 'failed save preserves draft');
   assert.equal(await page.locator('[data-feed-id="1"]').getAttribute('data-feed-title'), 'Alpha');
   await page.locator('#feed-edit-url').fill(`${oldURL}?edited=1`);

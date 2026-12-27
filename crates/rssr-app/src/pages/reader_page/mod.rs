@@ -228,7 +228,7 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
                     onclick: move |_| {
                         on_action(ReaderAction::Navigate(ReaderTarget::PreviousUnread));
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", "data-part": "icon", aria_hidden: "true", Icon { name: "chevron-left" } }
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", "data-part": "icon", aria_hidden: "true", Icon { wrapped: true, name: "chevron-left" } }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label", "data-part": "text",
                         "上一未读"
                         span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "data-part": "shortcut", "（K）" }
@@ -246,7 +246,7 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
                     onclick: move |_| {
                         on_action(ReaderAction::Toggle(ReaderFlag::Read));
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", "data-part": "icon", aria_hidden: "true", Icon { name: read_icon } }
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", "data-part": "icon", aria_hidden: "true", Icon { wrapped: true, name: read_icon } }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label", "data-part": "text",
                         "{labels.read}"
                         span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "data-part": "shortcut", "（M）" }
@@ -262,7 +262,7 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
                     onclick: move |_| {
                         on_action(ReaderAction::Toggle(ReaderFlag::Starred));
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", "data-part": "icon", aria_hidden: "true", Icon { name: "star", filled: facade.is_starred() } }
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", "data-part": "icon", aria_hidden: "true", Icon { wrapped: true, name: "star", filled: facade.is_starred() } }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label", "data-part": "text",
                         {ToolbarLabels::STAR}
                         span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "data-part": "shortcut", "（F）" }
@@ -277,7 +277,7 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
                     onclick: move |_| {
                         on_action(ReaderAction::Navigate(ReaderTarget::NextUnread));
                     },
-                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", "data-part": "icon", aria_hidden: "true", Icon { name: "chevron-right" } }
+                    span { class: "reader-bottom-bar__icon", "data-slot": "reader-bottom-bar-icon", "data-part": "icon", aria_hidden: "true", Icon { wrapped: true, name: "chevron-right" } }
                     span { class: "reader-bottom-bar__label", "data-slot": "reader-bottom-bar-label", "data-part": "text",
                         "下一未读"
                         span { class: "reader-bottom-bar__shortcut", "data-slot": "reader-bottom-bar-shortcut", "data-part": "shortcut", "（J）" }

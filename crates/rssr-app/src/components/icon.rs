@@ -5,6 +5,8 @@ pub(crate) fn Icon(
     name: &'static str,
     #[props(default)] filled: bool,
     #[props(default)] alternative: bool,
+    // When a slotted container owns the icon part, expose the hook only there.
+    #[props(default)] wrapped: bool,
 ) -> Element {
     let path = match name {
         "check" => "m5 12 4 4L19 6",
@@ -32,5 +34,5 @@ pub(crate) fn Icon(
         }
         _ => "M5 12h.01M12 12h.01M19 12h.01",
     };
-    rsx! { svg { "data-part": "icon", "data-alternative": alternative.then_some("icon"), width: "20", height: "20", view_box: "0 0 24 24", fill: if filled { "currentColor" } else { "none" }, stroke: "currentColor", stroke_width: "1.75", stroke_linecap: "round", stroke_linejoin: "round", "aria-hidden": "true", "focusable": "false", path { d: path } } }
+    rsx! { svg { "data-part": (!wrapped).then_some("icon"), "data-alternative": alternative.then_some("icon"), width: "20", height: "20", view_box: "0 0 24 24", fill: if filled { "currentColor" } else { "none" }, stroke: "currentColor", stroke_width: "1.75", stroke_linecap: "round", stroke_linejoin: "round", "aria-hidden": "true", "focusable": "false", path { d: path } } }
 }
