@@ -121,6 +121,23 @@ impl DirectoryInput {
 pub struct EntriesDirectoryCache(Option<(DirectoryInput, Arc<EntriesDirectory>)>);
 
 impl EntriesDirectoryCache {
+    /// A reader needs the full directory and one current path. Projecting list
+    /// cards, selection, source choices or a second page is unnecessary.
+    pub fn reader_model(
+        &mut self,
+        listing: &super::reader_directory::ReaderListing,
+        entries: &Arc<Vec<Arc<EntrySummary>>>,
+        entry_id: i64,
+    ) -> crate::directory::DirectoryModel {
+        let input = DirectoryInput::new(entries, listing.page_size, listing.grouping);
+        crate::directory::DirectoryModel::in_reader(
+            self.resolve(&input),
+            Arc::clone(entries),
+            input.page_size,
+            entry_id,
+        )
+    }
+
     fn resolve(&mut self, input: &DirectoryInput) -> Arc<EntriesDirectory> {
         if let Some((previous, directory)) = &self.0
             && previous == input

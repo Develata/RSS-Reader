@@ -4,6 +4,7 @@ mod feedback;
 pub mod groups;
 pub mod labels;
 pub mod projection;
+pub mod reader_directory;
 mod requests;
 mod selection;
 mod source_draft;
