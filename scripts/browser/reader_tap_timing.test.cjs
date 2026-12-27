@@ -170,6 +170,57 @@ test('reader tap during and after search dismissal', async t => {
     }
   });
 
+  await t.test('only active search or a real modal protects the paragraph after focus returns', async t => {
+    const page = await browser.newPage({hasTouch: true, viewport: {width: 390, height: 844}});
+    t.after(() => page.close());
+    const observed = {};
+    for (const variant of ['removed', 'hidden-marker', 'hidden-plain', 'inline', 'search', 'modal', 'nonmodal']) {
+      // Keep the paragraph at the same physical point, independently of editor layout.
+      await page.goto('about:blank');
+      await page.setContent(`<article data-page="reader" data-position-ready="true">
+        <nav data-layout="app-nav-shell" data-state="search">
+          <button data-action="toggle-search" aria-expanded="true">Search</button>
+          <form data-layout="app-nav-search"><input type="search" data-field="entry-search"></form>
+        </nav>
+        <p style="position:absolute;inset:260px 0 auto;height:80px;margin:0">Paragraph</p>
+        <dialog style="margin:0">Panel</dialog>
+      </article>`);
+      await page.evaluate(source => {
+        const AsyncFunction = (async () => {}).constructor;
+        new AsyncFunction('dioxus', source)({recv: () => new Promise(() => {})});
+      }, script);
+      await page.locator('input').fill('阅读');
+      await page.keyboard.press('Escape');
+      await page.evaluate(variant => {
+        const nav = document.querySelector('nav'), button = document.querySelector('button');
+        const form = document.querySelector('form');
+        button.focus({preventScroll: true});
+        if (variant !== 'search') {
+          nav.dataset.state = 'normal';
+          button.setAttribute('aria-expanded', 'false');
+        }
+        if (variant.startsWith('hidden')) {
+          form.hidden = form.inert = true;
+          if (variant === 'hidden-plain') delete form.dataset.layout;
+        } else if (variant !== 'inline' && variant !== 'search') form.remove();
+        if (variant === 'nonmodal') document.querySelector('dialog').show();
+        document.querySelector('p').onclick = event => {
+          if (event.isTrusted) document.body.dataset.hit = 'true';
+          // Open after dispatch, before the deferred tap decision.
+          if (variant === 'modal') document.querySelector('dialog').showModal();
+        };
+      }, variant);
+      await page.touchscreen.tap(195, 299);
+      await page.waitForTimeout(350);
+      assert.equal(await page.locator('body').getAttribute('data-hit'), 'true', variant);
+      observed[variant] = await page.locator('article').getAttribute('data-reader-controls');
+    }
+    assert.deepEqual(observed, {
+      removed: 'hidden', 'hidden-marker': 'hidden', 'hidden-plain': 'hidden', inline: 'hidden',
+      search: 'visible', modal: 'visible', nonmodal: 'hidden',
+    });
+  });
+
   await t.test('a nonempty Escape can clear before either ordering of removal and focus', async t => {
     for (const focusFirst of [false, true]) {
       const page = await browser.newPage({hasTouch: true, viewport: {width: 392, height: 818}});
@@ -321,7 +372,7 @@ test('reader tap during and after search dismissal', async t => {
       await page.clock.install({time: new Date('2026-01-01T00:00:00Z')});
       await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
       await page.setContent(`<article data-page="reader" data-position-ready="true" data-position-key="reader:100">
-        <nav data-layout="app-nav-shell"><button data-action="toggle-search">Search</button>
+        <nav data-layout="app-nav-shell" data-state="search"><button data-action="toggle-search">Search</button>
         <div data-layout="app-nav-search"><input></div></nav>
         <section data-layout="reader-shortcut-scope" tabindex="-1"><p>Paragraph</p></section>
       </article>`);
@@ -339,6 +390,10 @@ test('reader tap during and after search dismissal', async t => {
         await page.evaluate(({elapsed, interrupt, closing}) => {
           const search = document.querySelector('[data-layout="app-nav-search"]');
           const button = document.querySelector('button');
+          const dismiss = () => {
+            button.closest('nav').dataset.state = 'normal';
+            search.remove();
+          };
           // ADB can deliver the body touch before the host has closed the field.
           // Retain the real event order so a cancelled tap cannot cross a toolbar focus change.
           const icon = interrupt === 'icon-no-click';
@@ -351,7 +406,7 @@ test('reader tap during and after search dismissal', async t => {
             }
           } else {
             document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
-            if (!closing) search.remove();
+            if (!closing) dismiss();
             if (!closing || interrupt === 'closing-early') button.focus();
           }
           const p = document.querySelector('p');
@@ -365,7 +420,7 @@ test('reader tap during and after search dismissal', async t => {
             p.dispatchEvent(event);
           }
           send('pointerdown', 0);
-          if (interrupt === 'closing-removed') search.remove();
+          if (interrupt === 'closing-removed') dismiss();
           if (interrupt === 'edge' || interrupt === 'drag') send('pointermove', 5, interrupt === 'edge' ? 8 : 9);
           if (interrupt === 'jitter' || interrupt === 'pinch') {
             p.parentElement.focus();
@@ -378,11 +433,11 @@ test('reader tap during and after search dismissal', async t => {
           if (interrupt === 'menu') send('contextmenu', 10);
           send(interrupt === 'cancel' ? 'pointercancel' : 'pointerup', interrupt === 'late-click' ? 10 : elapsed);
           if (interrupt === 'closing-up' || interrupt === 'closing-removed') button.focus();
-          if (interrupt === 'closing-early') search.remove();
+          if (interrupt === 'closing-early') dismiss();
           p.parentElement.focus();
           send('click', elapsed);
           if (interrupt === 'focus' || interrupt === 'closing-click') button.focus();
-          if (!icon && search.isConnected) search.remove();
+          if (!icon && search.isConnected) dismiss();
           if (interrupt === 'selection') getSelection().selectAllChildren(p);
           if (interrupt === 'navigate') document.querySelector('article').dataset.positionKey = 'reader:99';
         }, {elapsed, interrupt, closing});

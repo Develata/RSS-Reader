@@ -4,7 +4,8 @@ const reader = document.querySelector('[data-page="reader"]');
 if (!reader) return dioxus.recv();
 const controller = new AbortController();
 const listen = (node, type, fn) => node.addEventListener(type, fn, {signal: controller.signal, passive: true});
-const chrome = '[data-layout="app-nav-shell"], [data-layout="reader-bottom-bar"]';
+const chrome = '[data-layout="app-nav-shell"], [data-layout="reader-bottom-bar"], [data-directory-consumer]';
+const modal = CSS.supports('selector(dialog:modal)') ? 'dialog:modal' : 'dialog[open]';
 const interactive = 'a, button, input, textarea, select, label, summary, img, video, audio, iframe, [role="button"], [contenteditable]:not([contenteditable="false"])';
 const scrollKeys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 let tap, tapTimer, lastTextClick, scroll, scrollTimer;
@@ -16,7 +17,8 @@ const visible = show => {
 const selected = () => !window.getSelection()?.isCollapsed;
 const protectedFocus = () => {
     const active = document.activeElement;
-    return document.querySelector('dialog[open]') || reader.querySelector('[data-layout="app-nav-search"]') ||
+    // An idle inline editor and a live search session have different input ownership.
+    return document.querySelector(modal) || reader.querySelector('[data-layout="app-nav-shell"][data-state="search"]') ||
         (active?.closest(chrome) && active.matches('input, textarea, select, :focus-visible'));
 };
 const cancelTap = () => { tap = null; clearTimeout(tapTimer); };
@@ -85,8 +87,11 @@ function armScroll() {
     }
     renewScroll(1000);
 }
-listen(window, 'wheel', event => { if (event.deltaY && !event.ctrlKey) armScroll(); });
+listen(window, 'wheel', event => {
+    if (event.deltaY && !event.ctrlKey && !event.target.closest?.('[data-directory-consumer]')) armScroll();
+});
 listen(window, 'touchmove', event => {
+    if (event.target.closest?.('[data-directory-consumer]')) return;
     if (event.touches.length !== 1) {
         cancelTap();
         endScroll();
