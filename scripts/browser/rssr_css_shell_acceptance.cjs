@@ -6,6 +6,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright/test');
 const fixture = require('./directory_fixture.cjs');
+const anchors = require('./css_shell/anchors.cjs');
 const list = require('./css_shell/list.cjs');
 const filters = require('./css_shell/filters.cjs');
 const reader = require('./css_shell/reader.cjs');
@@ -33,7 +34,7 @@ const tokens = require('./css_shell/tokens.cjs');
       if (message.type() === 'error') report.errors.push(message.text());
     });
     for (const run of [
-      list.parts, list.panels, filters, filters.quick, reader.readerOptIn, reader.readerScope, reader.coldRoutes,
+      list.parts, list.panels, anchors, filters, filters.quick, reader.readerOptIn, reader.readerScope, reader.coldRoutes,
       reader.lateDirectory, reader.virtualReader, reader.readerWrites, reader.directoryFailure, tokens, surfaces, oneAxis,
     ]) {
       const result = { name: run.name, pass: false };

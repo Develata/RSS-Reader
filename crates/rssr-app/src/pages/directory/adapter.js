@@ -37,20 +37,29 @@ function queue(key, kind, fields = {}) {
     sendNext();
     return sequence;
 }
+const followLine = 96;
 function selectAnchor() {
     if (dirty) {
         anchors = [...root.querySelectorAll('[data-entry-scroll-anchor], [data-position-entry]')];
         dirty = false;
     }
-    const viewport = readableViewport(nav, root.querySelector('[data-layout="entry-pagination"]'));
+    const viewport = readableViewport(nav, document.querySelector('[data-layout="entry-pagination"]'));
     let candidate = null;
     for (const anchor of anchors) {
         const rect = anchor.getBoundingClientRect();
         if (rect.bottom <= 0 || !rect.width) continue;
         const view = viewport(rect);
         if (rect.top >= view.bottom) break;
+        const crossed = rect.top <= Math.max(followLine, view.top);
+        // In a gap between months the next source heading can be visible
+        // before its month reaches the line. Retain the preceding section
+        // until then, without highlighting a fully obscured article.
+        if (crossed && anchor.hasAttribute('data-entry-scroll-anchor')) {
+            candidate = anchor;
+            continue;
+        }
         if (!view.visible) continue;
-        if (rect.top <= Math.max(96, view.top)) { candidate = anchor; continue; }
+        if (crossed) { candidate = anchor; continue; }
         candidate ||= anchor;
         break;
     }
@@ -181,7 +190,9 @@ function finishCommand() {
             const rect = element.getBoundingClientRect();
             const {top} = readableViewport(nav)(rect);
             const margin = parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
-            if (top > margin) window.scrollBy({top: rect.top - top, behavior: 'smooth'});
+            // Only a bar covering the reference line needs extra clearance.
+            // Otherwise preserve native alignment, including zero-margin groups.
+            if (top > Math.max(followLine, margin)) window.scrollBy({top: rect.top - top, behavior: 'smooth'});
             else element.scrollIntoView({behavior: 'smooth', block: 'start', inline: 'nearest'});
         }
         // The ready page no longer containing a target also retires the request.
