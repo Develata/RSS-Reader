@@ -1,6 +1,7 @@
 use rssr_domain::EntryNavigation as ReaderNavigation;
 use std::sync::Arc;
 
+use rssr_presentation::article_list::reader_directory::ListingChanges;
 pub(crate) use rssr_presentation::reader::ReaderFlag;
 use rssr_presentation::reader::{ReaderLoad, ReaderMetadata, ReaderVisit};
 
@@ -27,6 +28,7 @@ pub(crate) struct ReaderPageState {
     /// earlier refresh's answer is dropped, since it may have read before the later one or before
     /// the write (C4b item 2; review C4B-B-01).
     pub(crate) reread_generation: u64,
+    pub(super) directory_changes: ListingChanges,
     /// A read-only refresh was asked for while the entry's load was on its way: it follows the
     /// load (review C4B-B-R3-03).
     pub(crate) reread_wanted: bool,
@@ -77,6 +79,7 @@ impl ReaderPageState {
             read_write_pending: false,
             starred_write_pending: false,
             reread_generation: 0,
+            directory_changes: ListingChanges::default(),
             reread_wanted: false,
             asset_localization_requested: false,
             status: String::new(),

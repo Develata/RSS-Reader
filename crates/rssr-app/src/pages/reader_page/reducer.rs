@@ -68,6 +68,7 @@ pub(crate) fn reduce_reader_page_intent(state: &mut ReaderPageState, intent: Rea
             if entry_id != state.current_entry_id {
                 return;
             }
+            state.directory_changes.applied(is_read, is_starred);
             if let Some(is_read) = is_read {
                 state.is_read = is_read;
             }
