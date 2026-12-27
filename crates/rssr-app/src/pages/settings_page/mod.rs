@@ -53,7 +53,7 @@ pub fn SettingsPage() -> Element {
     });
 
     rsx! {
-        section { "data-page": "settings",
+        section { "data-page": "settings", "data-preview": theme.preview_changed(),
             AppNav {}
             div { "data-layout": "page-main",
                 div { "data-slot": "page-section-header", "data-layout": "page-header", "data-section": "settings",
@@ -66,7 +66,8 @@ pub fn SettingsPage() -> Element {
                             aria_label: "打开项目 GitHub 仓库",
                             title: "打开项目 GitHub 仓库",
                             onclick: move |_| repository_facade.open_repository(),
-                            svg {
+                            span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "打开项目 GitHub 仓库" }
+                            svg { "data-part": "icon",
                                 xmlns: "http://www.w3.org/2000/svg",
                                 view_box: "0 0 24 24",
                                 width: "18",

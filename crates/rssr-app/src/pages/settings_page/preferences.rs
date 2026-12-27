@@ -29,8 +29,8 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                 h3 { "data-slot": "settings-card-section-title", "阅读节奏" }
             }
             div { "data-layout": "settings-form-grid",
-                div { "data-slot": "settings-form-grid-item",
-                    label { class: "field-label", r#for: "settings-theme-mode", "外观" }
+                div { "data-slot": "settings-form-grid-item", "data-for": "theme-mode",
+                    label { class: "field-label", "data-part": "label", r#for: "settings-theme-mode", "外观" }
                     select {
                         id: "settings-theme-mode",
                         name: "theme_mode",
@@ -47,8 +47,8 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         option { value: "dark", "深色" }
                     }
                 }
-                div { "data-slot": "settings-form-grid-item",
-                    label { class: "field-label", r#for: "settings-startup-view", "启动视图" }
+                div { "data-slot": "settings-form-grid-item", "data-for": "startup-view",
+                    label { class: "field-label", "data-part": "label", r#for: "settings-startup-view", "启动视图" }
                     select {
                         id: "settings-startup-view",
                         name: "startup_view",
@@ -64,8 +64,8 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         option { value: "last_feed", "上次订阅" }
                     }
                 }
-                div { "data-slot": "settings-form-grid-item",
-                    label { class: "field-label", r#for: "settings-refresh-interval", "刷新间隔（分钟）" }
+                div { "data-slot": "settings-form-grid-item", "data-for": "refresh-interval",
+                    label { class: "field-label", "data-part": "label", r#for: "settings-refresh-interval", "刷新间隔" span { "data-part": "unit", "（分钟）" } }
                     input {
                         id: "settings-refresh-interval",
                         name: "refresh_interval_minutes",
@@ -84,8 +84,8 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         NumericError { id: "refresh-interval-error" }
                     }
                 }
-                div { "data-slot": "settings-form-grid-item",
-                    label { class: "field-label", r#for: "settings-archive-after-months", "自动归档阈值（月）" }
+                div { "data-slot": "settings-form-grid-item", "data-for": "archive-after-months",
+                    label { class: "field-label", "data-part": "label", r#for: "settings-archive-after-months", "自动归档阈值" span { "data-part": "unit", "（月）" } }
                     input {
                         id: "settings-archive-after-months",
                         name: "archive_after_months",
@@ -104,8 +104,8 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                         NumericError { id: "archive-after-months-error" }
                     }
                 }
-                div { "data-slot": "settings-form-grid-item",
-                    label { class: "field-label", r#for: "settings-entries-page-size", "文章页每页数量" }
+                div { "data-slot": "settings-form-grid-item", "data-for": "entries-page-size",
+                    label { class: "field-label", "data-part": "label", r#for: "settings-entries-page-size", "文章页每页数量" }
                     input {
                         id: "settings-entries-page-size",
                         name: "entries_page_size",
@@ -123,12 +123,12 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
                     if entries_page_size_error.is_some() {
                         NumericError { id: "entries-page-size-error" }
                     }
-                    p { id: "entries-page-size-help", "data-slot": "page-intro",
+                    p { id: "entries-page-size-help", "data-part": "help", "data-slot": "page-intro",
                         "建议设置为 80 到 100；输入 0 时保存会自动回退到默认值 {DEFAULT_ENTRIES_PAGE_SIZE}。"
                     }
                 }
-                div { "data-slot": "settings-form-grid-item",
-                    label { class: "field-label", r#for: "settings-reader-font-scale", "阅读字号缩放" }
+                div { "data-slot": "settings-form-grid-item", "data-for": "reader-font-scale",
+                    label { class: "field-label", "data-part": "label", r#for: "settings-reader-font-scale", "阅读字号缩放" }
                     input {
                         id: "settings-reader-font-scale",
                         name: "reader_font_scale",
@@ -157,7 +157,7 @@ pub(crate) fn ReadingPreferencesSection(facade: SettingsPageFacade) -> Element {
 fn NumericError(id: &'static str) -> Element {
     rsx! {
         p {
-            id, role: "status", "data-slot": "page-intro", "data-state": "invalid",
+            id, role: "status", "data-slot": "page-intro", "data-part": "error", "data-state": "invalid",
             onmounted: move |_| {
                 let viewport = crate::ui::READABLE_VIEWPORT;
                 let _ = document::eval(&format!(r#"
