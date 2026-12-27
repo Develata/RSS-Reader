@@ -81,9 +81,10 @@ pub fn AppNav(
                             oninput: move |event| shell.record_entry_search(event.value()),
                             onkeydown: move |event| {
                                 if event.key() == Key::Escape && shell.escape_search(!event.modifiers().is_empty(), event.is_composing()) {
-                                    // An inline search stays mounted. Native Escape would erase the
-                                    // input without changing the saved query.
-                                    if inline_search { event.prevent_default(); }
+                                    // A search inside a navigation drawer owns this Escape. Do
+                                    // not close its parent or let native search erase the query.
+                                    event.prevent_default();
+                                    event.stop_propagation();
                                     // Android WebView may scroll the article to center the sticky search button.
                                     document::eval(if shell.is_reader() {
                                         "document.querySelector('[data-action=toggle-search]')?.focus({preventScroll:true})"
