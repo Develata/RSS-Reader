@@ -1489,6 +1489,11 @@ async function checkNavCollapse(client) {
     await fillField(client, '[data-field="entry-search"]', 'preserved query');
     await pointerClick(client, '[data-action="toggle-nav"]');
     await waitFor(client, `document.querySelector('[data-layout="app-nav-shell"]').dataset.state === 'collapsed'`);
+    // The toggle moves away from the pointer. During its hover translation,
+    // Chromium can report a 44px box as 43.999992px. Check the settled target
+    // without rounding away a genuine undersized button.
+    await waitFor(client, `!document.querySelector('[data-action="toggle-nav"]').getAnimations()
+      .some(animation => animation.transitionProperty === 'transform')`);
     const collapsedState = await evaluate(client, `(() => {
       const nav = document.querySelector('[data-layout="app-nav-shell"]');
       const toggle = document.querySelector('[data-action="toggle-nav"]');
