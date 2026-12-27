@@ -206,9 +206,11 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 
 ## 目录控制器的使用约束
 
+- [列表与阅读页](../../crates/rssr-app/src/pages/directory/README.md)各自持有控制器。列表的 `set_page` 交给分页适配器，阅读目录只发当前来源范围内的切篇意图。阅读页正文滚动不驱动列表的跟随判定。
+- [ReaderListing](../../crates/rssr-presentation/src/article_list/reader_directory.rs)沿用实际生成卡片的查询，分组和页大小取激活时的视图。`ReaderHandoff::take` 消费一次交接，目标或来源不符即丢弃。直达使用路由和默认筛选重建并显示范围。明确空范围跳过读取，不把缺失文章替换成第一篇。
+- 当前文章只影响路径，不能单独成为新查询的理由。`DirectoryReads` 校验请求身份、查询和版本，正文标记只在相应筛选生效时使结果失效。关闭面板销毁任务作用域，换库或重开后拒绝旧请求。失败只影响目录。
 - `reset` 只从页面/查询/分组的现有身份变化触发，提升 epoch 和渲染 revision；保留可见性，清除旧交互上下文。
 - `receive` 一次检查 epoch/sequence，再完成状态转移和回复构造。过期事实不改变状态、不导航、不恢复滚动，但仍回复当前 epoch 和原请求 sequence，释放适配器的单条在途消息。
-- 返回的 `set_page` 交给现有分页 reducer；同页是否需要更新不由控制器另行判断。
 - `publish` 只表达渲染 revision 是否改变。序号变化或相同路径观测不要求发布 Dioxus signal；跟随命令仍可在无重新渲染时对齐。
 - 单个 epoch 内桥接的本地控制器是唯一写者。另一写者只有重置 effect，且每次必定提升 epoch。适配器在处理下一事实前按 epoch 同步，保留“派发分页 → 按需发布 → 回复”的顺序。
 - 展示层仅通过只读访问器读取状态；目录操作不进入文章查询/分组输入，不清空同页勾选。
@@ -246,6 +248,29 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 | 设置与全局任务 | `settings` 决定保存和主题文件反馈，`commands` 按操作归并加载、同步、启动和手动刷新结果 | 处理文件选择、任务和票据生命周期。先处理全局恢复请求，再向当前页面发布 |
 
 以上只改变规则归属。目录没有可靠来路时显示路由重建范围，空来源不扩展。阅读页默认不创建目录。显式选择模式允许零勾选，默认热区与批量提交规则保持原样。内联来源筛选沿用同一份待应用草稿，已读、收藏和归档仍立即生效。
+
+### 逐文件复核
+
+下表对应[基线职责表](../testing/evidence/2026-12-27-css-shell/rssr-app.tsv)中标记待核实的 18 个文件。路径相对 `crates/rssr-app/src`，省略了页面路径的 `pages/` 前缀。
+
+| 原入口 | 当前决定由谁做 | 宿主执行什么 |
+| --- | --- | --- |
+| `components/dialog.rs`、`entries_page/browser_interactions.rs` | CSS 指定呈现方式，`navigation::panels` 维护展开与收起。`ui/page_layout` 读取最终计算值 | 真实模态、选区、焦点恢复、按键默认行为、测量和清理 |
+| `entries_page/mod.rs` | `article_list` 维护显式选择与勾选，`navigation` 维护导航模式和弹层顺序 | 绑定面板、移动端返回和页面生命周期 |
+| `entries_page/reducer.rs`、`entries_page/session.rs` | `article_writes::apply_flag_patch` 原地更新相关文章，`article_list::ReadAfterWrite` 决定是否补读 | 提交信号，持有写入顺序锁和在途任务 |
+| `entries_page/state.rs`、`entries_page/request_lifecycle.rs`、`entries_page/session/queries.rs` | `PreferencesLoadState` 判断就绪，列表请求规则核对代次，`commands::list_completion` 判定结果和顺序 | 采集时钟，读取后端，绑定实际查询和初始位置 |
+| `feeds_page/reducer.rs`、`feeds_page/state.rs` | `commands::reduce_feeds_page_intent` 更新共享状态，`subscriptions::FeedFeedback` 校验提示归属 | 只维护一份快照，执行定时和取消 |
+| `reader_page/reducer.rs`、`reader_page/state.rs` | `reader::ReaderPageState` 持有访问与正文，`commands::reduce_reader_page_intent` 核对整批回执 | 页面信号、路由和耗时任务 |
+| `reader_page/webview/reading_controls.js` | `reader::ReadingControls` 一次提供手势阈值与取消、显隐效果 | 同步处理指针、选字、滚动和计时，避免逐帧跨进程 |
+| `settings_page/save/session.rs`、`settings_page/themes/theme_io.rs` | `settings` 提供默认成功、恢复和文件选择失败提示 | 表单、系统面板与可用的平台错误 |
+| `settings_page/session.rs`、`settings_page/sync/session.rs` | `commands::settings_reply` 和 `profile_reply` 裁定读取、同步结果及消息顺序 | 保存与同步的执行、回填和通知 |
+| `ui/shell.rs` | `commands::startup_resolution`、`manual_refresh_status` 及 `navigation::Destination` 归并启动和刷新结果 | 启动顺序、页面切换、重读和用户反馈 |
+
+```bash
+cargo test --locked -p rssr-presentation --test reader_directory --test list_reader_return --test write_queues
+cargo test --locked -p rssr-presentation --features commands --test commands
+python3 scripts/check_rule_boundary.py entries entries_state feeds settings reader --target-dir target
+```
 
 ## 暂时保留在宿主适配器中的工作
 

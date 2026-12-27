@@ -44,6 +44,8 @@ Reader 的操作成功信息保留在 `sr-only` live region 中，由按钮状�
 | `--rssr-filters` | 默认 `split` 保留来源弹窗、工具栏状态和列表选项。`inline`、`popover`、`drawer` 合为一个面板。内联可以移出焦点，后两种为模态 |
 | `--rssr-quick-filters` | 统一面板默认 `none`。`unread-starred` 将未读和收藏留在工具栏 `[data-layout=entry-quick-filters]`。面板 `[data-layout=entry-status-filters]` 中不重复 |
 
+合用抽屉使用 `[data-layout=workspace-navigation]` 容纳唯一的导航。搜索中短暂无匹配结果时保留输入框，空列表仍不可新开目录。组词期间暂缓会移动该输入框的布局切换。来源草稿与即时筛选分开，取消来源草稿不会撤销未读、收藏和归档筛选。主题应为键盘保留可见的开关和退出入口。
+
 通用弹窗用 `[data-layout=workspace-dialog]` 结合 `[data-dialog=source-filter]`、`[data-dialog=directory]` 或 `[data-dialog=feed-edit]`。用 `data-presentation=inline|popover|drawer|modal` 区分已落实的形态。内置定位样式不使用 ID，兼容原有 ID。对于 `[data-anchored=true]` 的浮层，宿主报告 `--anchor-left`、`--anchor-bottom`、`--available-x`、`--available-y`，CSS 决定留白与限位。图片查看器保留独立 `[data-layout=reader-image-viewer]`。
 
 不要用 `display:none` 关闭打开的模态层。布局切换不提交草稿。读屏与 Tab 按 DOM 顺序，CSS 不能替换控件、重写名称或改变操作顺序。保留可见焦点、命中宽高和输入法所需的空间。

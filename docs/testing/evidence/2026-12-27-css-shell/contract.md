@@ -1,5 +1,7 @@
 # CSS 页面契约草案与核对表
 
+> 这是改动前的审阅记录。四项选择已确认，保留当时的提案文字和失败对照。实现后的接口以[主题作者参考](../../../design/theme-author-selector-reference.md)和[命令参考](../../../design/frontend-command-reference.md)为准。
+
 2026-12-27 · [决策正文](../../../design/css-complete-shell.md) · [现有选择器](hooks.tsv) · [壳层分工](rssr-app.tsv)
 
 ## 口径与兼容
@@ -48,7 +50,7 @@
 
 ## 改变导航位置时如何保持阅读位置
 
-现有 [目录跟随](../../../../crates/rssr-app/src/pages/entries_page/directory/adapter.js#L48) 用元素顶部不超过 96px 选当前条目，[位置保存](../../../../crates/rssr-app/src/ui/reading_position.js#L13) 用底部超过 120px 选锚点。两种判据用途不同。在 1200×936 的正式 Web 上，用自定义 CSS 把顶栏固定为 184px 高，列表第 69 篇和正文第 11 段的底部都放在约 145px。两处仍被选作锚点，实际已被顶栏完全遮住。此例用了测试主题，默认布局没有这一遮挡。
+基线的[目录跟随](https://github.com/Develata/RSS-Reader/blob/e35ff32c953e11bbbbb95047bb2255306e14a5a1/crates/rssr-app/src/pages/entries_page/directory/adapter.js#L48) 用元素顶部不超过 96px 选当前条目，[位置保存](https://github.com/Develata/RSS-Reader/blob/e35ff32c953e11bbbbb95047bb2255306e14a5a1/crates/rssr-app/src/ui/reading_position.js#L13) 用底部超过 120px 选锚点。两种判据用途不同。在 1200×936 的正式 Web 上，用自定义 CSS 把顶栏固定为 184px 高，列表第 69 篇和正文第 11 段的底部都放在约 145px。两处仍被选作锚点，实际已被顶栏完全遮住。此例用了测试主题，默认布局没有这一遮挡。
 
 - 宿主测量实际可读区域。只计与目标水平相交、当前可见且盖住内容的固定栏，分别处理上下边缘。沿用 96px 与 120px 的默认选取规则，在目标被完全遮住时排除它。侧栏即使等高于视口，也不能按全高顶栏处理。控件沉浸隐藏时不能仅凭保留的布局框扣除高度。
 - 目录滚动仍避开真实目录标题。两处适配器共同改用已标记的标题行，保留原类名。设置数字错误的避让也要检验导航、保存栏与输入区的水平交集。对照默认、加高顶栏、侧栏和沉浸隐藏，复验同页锚点、切篇、返回与手动中断，保持原 2 秒恢复上限。

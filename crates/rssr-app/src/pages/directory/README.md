@@ -7,6 +7,7 @@
 | 修改内容 | 入口 | 保持的边界 |
 | --- | --- | --- |
 | 展示快照、文章身份、全局页码 | [共享目录模型](../../../../rssr-presentation/src/directory/mod.rs) | 复用当前页、完整目录与最新文章的 Arc |
+| 阅读页请求和回执 | [阅读页](../reader_page/directory.rs)和[查询身份](../../../../rssr-presentation/src/article_list/reader_directory.rs) | 只在面板打开时读取。离开列表不保留列表会话。阅读标题直接切篇，列表标题仍定位 |
 | 分组树与控件结构 | [view.rs](view.rs) | `article_branch` 共用标签→展开按钮→文章的结构；读取状态，不写控制器 |
 | 展开、跟随／手动、上下文失效 | [共享控制器](../../../../rssr-presentation/src/directory/controller.rs) | 纯 Rust 状态转移；不读取 DOM 或执行 I/O |
 | Dioxus 生命周期与页面命令 | [../directory.rs](../directory.rs) 的 `DirectoryBridge` | 仅列表页将 `set_page` 送入 session / intent，保留 epoch / revision 提交顺序 |
@@ -18,6 +19,7 @@
 
 ## 修改时必须守住的关系
 
+- 列表按可读范围定位，不能把完全被浮栏遮住的文章当成当前行。阅读页由当前文章决定路径，正文滚动不重置用户在目录中的手动浏览。两处都等当前渲染版本提交后才对齐。
 - 目录和虚拟窗口的 DOM 清理与 Dioxus 通道结束是两件事。节点消失或窗口过期时，立即停止监听、测量和回焦，丢弃在途回执。等 Rust 的 `null` 停止消息后，脚本才可返回。安装时未找到节点也要等这次停止。
 
 - `DirectoryModel` 的 `page` 与 `entries` 是不同身份：渲染 props 用 Arc 身份比较，交互重置使用较窄的 `DirectoryResetIdentity`，不要把任意 presenter 变化都变成目录重置。
@@ -38,7 +40,9 @@
 3. `cargo clippy -p rssr-app --all-targets --locked -- -D warnings`
 4. 使用与锁文件匹配的 dx 0.7.9：`dx build --platform web --package rssr-app --release --locked --debug-symbols false`。release 保留完整优化，省去会触发本机 Binaryen DWARF 写出异常的调试信息；不要仅凭 dx 退出 0 判断优化成功，见[构建验收说明](../../../../../docs/testing/release-ui-runner.md#web-release-构建约定)。
 5. 用 `PUBLIC_DIR=target/dx/rssr-app/release/web/public` 指向刚构建的产物，依次执行已有脚本 `scripts/browser/rssr_directory_offline_regression.cjs` 和 `scripts/browser/rssr_directory_window_acceptance.cjs`。脚本使用隔离无头 Chrome 和离线样例；依赖解析按本机已有 Playwright 安装设置。
-6. `scripts/browser/rssr_directory_page_order_acceptance.cjs` 覆盖5000篇同日多来源夹具，逐帧检查来源交界处往返滚动、固定标题、手机/平板浮层、浅深色、勾选保留与末篇跨页定位；已接入 CI。
+6. `scripts/browser/rssr_directory_page_order_acceptance.cjs` 覆盖 5000 篇同日多来源夹具，逐帧检查来源交界处往返滚动、固定标题、手机/平板浮层、浅深色、勾选保留与末篇跨页定位；已接入 CI。
+
+7. `cargo test --locked -p rssr-presentation --test reader_directory` 验证独立消费。`bash scripts/run_ui_workflows.sh workspace` 使用同一提交构建的服务端、夹具和静态页，覆盖列表与阅读页的查询、焦点、锚点、窗口和过期回执。
 
 身份／分页规则修改需覆盖过期 ID、越界引用、页边界；视图／样式修改需覆盖时间与来源分组、手机浮层、鼠标／键盘展开。窗口路径修改还需检查焦点、跨页和收起后恢复；专项入口见下列契约。
 
