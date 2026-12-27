@@ -36,6 +36,11 @@
     "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "WenQuanYi Micro Hei",
     "Helvetica Neue", Arial, sans-serif;
   --reader-font-scale: 1;
+  --reader-title-size: clamp(2rem, 3vw, 2.7rem);
+  --reader-body-size: 1.08rem;
+  --font-size-page: 1.8rem;
+  --font-size-entry: 1rem;
+  --font-size-meta: 0.8125rem;
 
   /* ---- 第 2 层：应用底色 ---- */
   --app-bg: #f4efe6;
@@ -115,11 +120,45 @@
   /* ---- 第 2 层：布局尺寸 ---- */
   --shell-max-width: 1080px;
   --rail-width: 200px;
+  --margin-column: 0px;
+  --entry-row-min-height: 72px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
 
   /* ---- 第 2 层：动效 ---- */
   --transition-quick: 120ms ease;
 
   color-scheme: light;
+}
+
+/* 保持原作用域。预设和用户样式仍在内置样式之后加载。 */
+.app-shell {
+  --radius-selection: 3.5px;
+  --radius-row: 12px;
+  --workspace-panel-gap: 8px;
+  --entry-text-indent: 56px;
+}
+.app-shell :is([data-page="entries"], [data-page="reader"]) [data-layout="entry-directory-rail"] {
+  --directory-hit-size: 44px;
+  --directory-heading-height: 64px;
+}
+@media (max-width: 720px) {
+  :root {
+    --reader-title-size: 1.8rem;
+    --reader-body-size: 1rem;
+  }
+}
+@media (max-width: 600px) {
+  :root {
+    --font-size-page: 1.5rem;
+    --font-size-entry: 0.94rem;
+  }
+  [data-page="entries"] { --entry-text-indent: 48px; }
+}
+@media (max-width: 480px) {
+  :root { --reader-title-size: 1.6rem; }
 }
 
 /* 暗色主题（墨青账本配色，原 Midnight Ledger）：只覆写 token，不重复结构样式。

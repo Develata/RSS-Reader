@@ -66,7 +66,7 @@ pub(super) fn ThemeLabSection(facade: SettingsPageFacade) -> Element {
                     complete_css_import(&import_trigger_facade, request, Err(err));
                 }
             },
-            "导入主题文件"
+            crate::components::icon::Icon { name: "upload", alternative: true } span { "data-part": "text", "导入主题文件" }
         }
     };
 
@@ -79,18 +79,21 @@ pub(super) fn ThemeLabSection(facade: SettingsPageFacade) -> Element {
             onclick: move |_| {
                 import_css_file(&import_trigger_facade);
             },
-            "导入主题文件"
+            crate::components::icon::Icon { name: "upload", alternative: true } span { "data-part": "text", "导入主题文件" }
         }
     };
 
     rsx! {
         details {
             "data-layout": "theme-advanced",
-            summary { "data-slot": "theme-advanced-toggle", "高级：自定义 CSS" }
+            summary { "data-slot": "theme-advanced-toggle", "data-action": "toggle-theme-advanced",
+                crate::components::icon::Icon { name: "chevron-down", alternative: true }
+                span { "data-part": "text", "高级：自定义 CSS" }
+            }
             div {
-                "data-layout": "theme-lab",
+                "data-layout": "theme-lab", "data-for": "custom-css",
                 "data-section": "settings-theme-lab",
-                label { class: "field-label", r#for: "settings-custom-css", "自定义 CSS" }
+                label { class: "field-label", "data-part": "label", r#for: "settings-custom-css", "自定义 CSS" }
                 // A new DOM editor is needed only when a file, preset or stored revision replaces its text.
                 for revision in [facade.css_editor_revision()] {
                     textarea {
@@ -116,7 +119,7 @@ pub(super) fn ThemeLabSection(facade: SettingsPageFacade) -> Element {
                         onclick: move |_| {
                             apply_facade.preview_theme(ThemeAction::Editor);
                         },
-                        "预览当前 CSS"
+                        crate::components::icon::Icon { name: "check", alternative: true } span { "data-part": "text", "预览当前 CSS" }
                     }
                     button {
                         class: "button inline-actions__item",
@@ -125,7 +128,7 @@ pub(super) fn ThemeLabSection(facade: SettingsPageFacade) -> Element {
                         onclick: move |_| {
                             export_css_file(&export_facade);
                         },
-                        "导出当前 CSS"
+                        crate::components::icon::Icon { name: "download", alternative: true } span { "data-part": "text", "导出当前 CSS" }
                     }
                 }
             }

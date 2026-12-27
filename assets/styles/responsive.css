@@ -74,7 +74,7 @@
     padding-bottom: 14px;
   }
 
-  [data-layout="entry-directory-rail"] {
+  :where([data-page]:not([data-directory-placement="rail"])) [data-layout="entry-directory-rail"] {
     display: none;
   }
 
@@ -197,17 +197,12 @@
     padding: 24px 20px 28px;
   }
 
-  [data-slot="reader-title"] {
-    font-size: 1.8rem;
-  }
-
   [data-layout="reader-meta-block"] {
     margin-bottom: 18px;
     padding-bottom: 14px;
   }
 
   [data-layout="reader-body"] {
-    font-size: calc(1rem * var(--reader-font-scale, 1));
     line-height: 1.75;
   }
 
@@ -242,14 +237,6 @@
   [data-layout="exchange-card"] {
     padding-left: 14px;
     padding-right: 14px;
-  }
-
-  [data-layout="reader-body"] {
-    font-size: calc(1rem * var(--reader-font-scale, 1));
-  }
-
-  [data-slot="reader-title"] {
-    font-size: 1.6rem;
   }
 
   [data-layout="settings-save-region"] {

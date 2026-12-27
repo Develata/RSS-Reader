@@ -172,11 +172,11 @@ impl FeedsPageFacade {
     }
 
     pub(crate) fn status_message(&self) -> &str {
-        &self.snapshot.status
+        &self.snapshot.feedback.message
     }
 
     pub(crate) fn status_tone(&self) -> &str {
-        &self.snapshot.status_tone
+        &self.snapshot.feedback.tone
     }
 
     pub(crate) fn add_feed(&self) {

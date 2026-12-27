@@ -274,7 +274,7 @@
   cursor: pointer;
 }
 [data-layout="entry-filters-source-chip"] input { flex: 0 0 auto; margin-top: 4px; }
-[data-layout="entry-filters-source-chip"] span {
+[data-layout="entry-filters-source-chip"] > span {
   min-width: 0;
   white-space: normal;
   overflow-wrap: anywhere;

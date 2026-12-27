@@ -61,6 +61,7 @@ impl DirectoryState {
             identity.page.active_group_anchor.clone(),
             identity.page.active_directory_anchor.clone(),
         );
+        self.initial.leaf = identity.leaf.clone();
         self.page = Some(Arc::new(identity));
         true
     }
@@ -182,7 +183,7 @@ impl DirectoryState {
             self.revision += 1;
         }
         if matches!(fact.kind, Kind::Visibility) {
-            return changed && self.visible && !self.manual;
+            return (changed || fact.reflow) && self.visible && !self.manual;
         }
         !self.manual
             && (first_observation

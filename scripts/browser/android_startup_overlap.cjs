@@ -57,7 +57,9 @@ async function main(serial, output, apk) {
         assert.deepEqual(taskState(shell, pkg), record.home);
         shell('input', 'keyevent', '4');
       }
-      record.exit = await expectTaskRemoved(shell, pkg, pid, {report: record});
+      record.exit = await expectTaskRemoved(shell, pkg, pid, {
+        report: record, taskId: record.home.foregroundTask,
+      });
       assert.match(record.exit.processExit.exitInfo, /\(EXIT_SELF\).* status=0\b/);
       assert.equal(record.exit.processExit.crash, '');
     }

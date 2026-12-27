@@ -3,7 +3,9 @@
 //! modules; callers use this single session interface. See session/README.md.
 
 use crate::ui::UiIntent;
-use rssr_presentation::article_list::ListRequests;
+use rssr_presentation::article_list::{
+    ListRequests, ReadAfterWrite, reader_directory::ReaderListing,
+};
 use rssr_presentation::write_receipts::{DetachedFeedback, ListWrite, ReceiptDestination};
 
 mod articles;
@@ -51,6 +53,10 @@ impl EntriesPageSession {
             shell: consume_context(),
             owner: dioxus::core::current_scope_id(),
         }
+    }
+
+    pub(super) fn stage_reader(self, id: i64, listing: ReaderListing) {
+        self.shell.stage_reader(id, listing);
     }
 
     pub(crate) fn snapshot(self) -> EntriesPageState {
@@ -107,37 +113,22 @@ impl EntriesPageSession {
     }
 
     pub(crate) fn dispatch(mut self, intent: EntriesPageIntent) {
-        let supersedes_query = matches!(intent, EntriesPageIntent::PatchEntryFlags { .. })
-            && self.state.peek().query_in_flight;
-        // A read of the preferences still on its way when a save of them landed, or ended with an
-        // unknown outcome, may have read the store before the save: its answer would put the
-        // saved filters back, or tell an old baseline for an unknown one. A new read replaces it
-        // (C4b item 2, R2-03; review C4B-B-R3-02).
-        let supersedes_reread = matches!(
-            intent,
-            EntriesPageIntent::WorkspaceSaved(_) | EntriesPageIntent::WorkspaceSaveUnknown
-        ) && self.state.peek().bootstrap_in_flight;
         let edit = match &intent {
             EntriesPageIntent::EditWorkspace(patch) => Some(patch.clone()),
             _ => None,
         };
-        // Another page may have changed the URL of a selected source. Refresh the URL-to-ID
-        // mapping when a receipt reveals such a change alongside this page's own edit.
-        let migrated_sources = matches!(&intent, EntriesPageIntent::WorkspaceSaved(saved)
-            if self.state.with_peek(|state| state.preference_edits.sources_changed(&state.browsing, saved)));
         let saving = matches!(&intent, EntriesPageIntent::PreferencesReread { .. })
             && self.workspace_saves.peek().borrow().is_saving();
-        self.state.with_mut(|state| reduce_with_workspace_write(state, intent, saving));
+        let after_write =
+            self.state.with_mut(|state| reduce_with_workspace_write(state, intent, saving));
         if let Some(edit) = edit {
             self.save_workspace_edit(edit);
         }
-        if supersedes_query {
-            // 写入成功时还在途的查询可能读的是写入前的存储：丢弃它的结果，由 reducer 递增的
-            // requery_revision 触发的新查询接替（审计 A3）。
-            self.requests.with_mut(ListRequests::invalidate_query);
-        }
-        if supersedes_reread || migrated_sources {
-            self.reread();
+        match after_write {
+            ReadAfterWrite::ReplaceQuery => self.requests.with_mut(ListRequests::invalidate_query),
+            ReadAfterWrite::RereadPreferences => self.reread(),
+            // The existing revision effect initiates the new query.
+            ReadAfterWrite::Keep | ReadAfterWrite::Requery => {}
         }
     }
 }

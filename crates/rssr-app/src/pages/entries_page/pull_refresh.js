@@ -27,7 +27,7 @@ const emit = (kind, event) => {
     // A contactless end/cancel is still an event, so Rust can clear an armed pull.
     dioxus.send({kind, point: touch ? {x: touch.clientX, y: touch.clientY} : null,
         at_top: (document.scrollingElement?.scrollTop ?? scrollY) <= 1,
-        on_control: !!event.target.closest('input, textarea, select, button, a, [contenteditable]'),
+        on_control: !!event.target.closest('input, textarea, select, button, a, [contenteditable], [data-directory-consumer], dialog, [data-layout="entry-filter-panel"]'),
         has_selection: !!window.getSelection()?.toString(),
         nested_above: nested.above, nested_below: nested.below,
         touches: event.touches.length});

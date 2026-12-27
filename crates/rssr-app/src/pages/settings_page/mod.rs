@@ -26,6 +26,7 @@ use crate::{
 
 #[component]
 pub fn SettingsPage() -> Element {
+    let (layout, mount_layout) = crate::ui::page_layout::use_page_layout();
     use_mobile_back_navigation(|| false);
 
     let theme = use_context::<ThemeController>();
@@ -53,8 +54,9 @@ pub fn SettingsPage() -> Element {
     });
 
     rsx! {
-        section { "data-page": "settings",
-            AppNav {}
+        section { "data-page": "settings", "data-preview": theme.preview_changed(),
+            onmounted: move |_| mount_layout.call(()),
+            AppNav { inline_search: layout().inline_search }
             div { "data-layout": "page-main",
                 div { "data-slot": "page-section-header", "data-layout": "page-header", "data-section": "settings",
                     h1 { "data-slot": "page-title", "设置" }
@@ -66,7 +68,8 @@ pub fn SettingsPage() -> Element {
                             aria_label: "打开项目 GitHub 仓库",
                             title: "打开项目 GitHub 仓库",
                             onclick: move |_| repository_facade.open_repository(),
-                            svg {
+                            span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "打开项目 GitHub 仓库" }
+                            svg { "data-part": "icon",
                                 xmlns: "http://www.w3.org/2000/svg",
                                 view_box: "0 0 24 24",
                                 width: "18",

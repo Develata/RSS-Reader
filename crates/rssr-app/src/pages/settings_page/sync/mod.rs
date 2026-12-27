@@ -11,7 +11,7 @@ use rssr_presentation::settings::webdav::{Card, Edit, Profile};
 #[component]
 fn PasswordEye(shown: bool) -> Element {
     rsx! {
-        svg {
+        svg { "data-part": "icon",
             xmlns: "http://www.w3.org/2000/svg",
             view_box: "0 0 24 24",
             width: "20",
@@ -60,7 +60,7 @@ fn render_card(facade: &SettingsPageFacade, card: &Card) -> Element {
                     div { "data-slot": "settings-card-section-header",
                         h3 { "data-slot": "settings-card-section-title", "自动同步" }
                     }
-                    p { "data-slot": "page-intro", "data-state": "invalid", "data-field": "webdav-sync-status",
+                    p { "data-slot": "page-intro", "data-part": "error", "data-state": "invalid", "data-field": "webdav-sync-status",
                         {card.profile().description()}
                     }
                     div { class: "inline-actions", "data-layout": "settings-card-actions",
@@ -69,7 +69,7 @@ fn render_card(facade: &SettingsPageFacade, card: &Card) -> Element {
                             "data-variant": "secondary",
                             "data-action": "clear-webdav-sync",
                             onclick: move |_| clear_damaged_facade.clear_remote_sync(),
-                            "停用自动同步"
+                            crate::components::icon::Icon { name: "close", alternative: true } span { "data-part": "text", "停用自动同步" }
                         }
                     }
                 }
@@ -78,12 +78,13 @@ fn render_card(facade: &SettingsPageFacade, card: &Card) -> Element {
                     div { "data-slot": "settings-card-section-header",
                         h3 { "data-slot": "settings-card-section-title", "自动同步" }
                     }
-                    p { "data-slot": "page-intro", "data-field": "webdav-saved-endpoint",
+                    p { "data-slot": "page-intro", "data-field": "webdav-saved-endpoint", "data-part": "value",
                         {card.profile().description()}
                     }
                     if !status.is_empty() {
                         p {
                             "data-slot": "page-intro",
+                            "data-part": if *attention { "error" } else { "help" },
                             "data-state": if *attention { "invalid" } else { "idle" },
                             "data-field": "webdav-sync-status",
                             "{status}"
@@ -95,7 +96,7 @@ fn render_card(facade: &SettingsPageFacade, card: &Card) -> Element {
                             "data-variant": "secondary",
                             "data-action": "clear-webdav-sync",
                             onclick: move |_| clear_sync_facade.clear_remote_sync(),
-                            "停用自动同步"
+                            crate::components::icon::Icon { name: "close", alternative: true } span { "data-part": "text", "停用自动同步" }
                         }
                     }
                 }
@@ -105,8 +106,8 @@ fn render_card(facade: &SettingsPageFacade, card: &Card) -> Element {
                         h3 { "data-slot": "settings-card-section-title", "远端配置端点" }
                     }
                     div { "data-layout": "settings-form-grid",
-                        div { "data-slot": "settings-form-grid-item", "data-span": "full",
-                            label { class: "field-label", r#for: "settings-webdav-endpoint", "Endpoint" }
+                        div { "data-slot": "settings-form-grid-item", "data-span": "full", "data-for": "webdav-endpoint",
+                            label { class: "field-label", "data-part": "label", r#for: "settings-webdav-endpoint", "Endpoint" }
                             input {
                                 id: "settings-webdav-endpoint",
                                 name: "webdav_endpoint",
@@ -116,12 +117,12 @@ fn render_card(facade: &SettingsPageFacade, card: &Card) -> Element {
                                 placeholder: "https://example.com/dav/path/",
                                 oninput: move |event| endpoint_facade.edit_webdav(Edit::Endpoint(event.value()))
                             }
-                            p { "data-slot": "page-intro",
+                            p { "data-slot": "page-intro", "data-part": "help",
                                 "Endpoint 只填文件夹地址，配置保存为其中的 rss-reader.json；需要登录的 WebDAV 服务，在下面填写用户名和密码，任何字符都不必转义。不记住时只保存在当前会话；记住后以明文保存在本机数据目录（自托管 Web 为服务器数据目录），不会写入配置包。"
                             }
                         }
-                        div { "data-slot": "settings-form-grid-item",
-                            label { class: "field-label", r#for: "settings-webdav-username", "用户名" }
+                        div { "data-slot": "settings-form-grid-item", "data-for": "webdav-username",
+                            label { class: "field-label", "data-part": "label", r#for: "settings-webdav-username", "用户名" }
                             input {
                                 id: "settings-webdav-username",
                                 name: "webdav_username",
@@ -134,8 +135,8 @@ fn render_card(facade: &SettingsPageFacade, card: &Card) -> Element {
                                 oninput: move |event| username_facade.edit_webdav(Edit::Username(event.value()))
                             }
                         }
-                        div { "data-slot": "settings-form-grid-item",
-                            label { class: "field-label", r#for: "settings-webdav-password", "密码" }
+                        div { "data-slot": "settings-form-grid-item", "data-for": "webdav-password",
+                            label { class: "field-label", "data-part": "label", r#for: "settings-webdav-password", "密码" }
                             div { "data-slot": "password-field",
                                 input {
                                     id: "settings-webdav-password",
@@ -159,6 +160,7 @@ fn render_card(facade: &SettingsPageFacade, card: &Card) -> Element {
                                     aria_controls: "settings-webdav-password",
                                     onclick: move |_| toggle_password_facade.edit_webdav(Edit::TogglePassword),
                                     PasswordEye { shown: password_visible }
+                                    span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "{card.password_toggle_label()}" }
                                 }
                             }
                         }
@@ -170,7 +172,7 @@ fn render_card(facade: &SettingsPageFacade, card: &Card) -> Element {
                                 "data-variant": "secondary",
                                 "data-action": "save-webdav-sync",
                                 onclick: move |_| save_sync_facade.save_remote_sync(),
-                                "记住并自动同步"
+                                crate::components::icon::Icon { name: "save", alternative: true } span { "data-part": "text", "记住并自动同步" }
                             }
                         }
                     }
@@ -186,7 +188,7 @@ fn render_card(facade: &SettingsPageFacade, card: &Card) -> Element {
                         "data-variant": "secondary",
                         "data-action": "push-webdav",
                         onclick: move |_| push_facade.push(),
-                        "上传配置"
+                        crate::components::icon::Icon { name: "upload", alternative: true } span { "data-part": "text", "上传配置" }
                     }
                     button {
                         class: "button inline-actions__item",
@@ -194,7 +196,7 @@ fn render_card(facade: &SettingsPageFacade, card: &Card) -> Element {
                         "data-state": "{state}",
                         "data-action": "pull-webdav",
                         onclick: move |_| pull_facade.pull(),
-                        "{card.download_label()}"
+                        crate::components::icon::Icon { name: "download", alternative: true } span { "data-part": "text", "{card.download_label()}" }
                     }
                 }
                 if card.confirming() {

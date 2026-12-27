@@ -12,7 +12,7 @@ use time::macros::datetime;
 
 use super::connection::{Role, configure};
 use super::entries::{count_statement, list_statement};
-use super::feeds::summaries_sql;
+use super::feeds::{active_title_sql, summaries_sql};
 use super::migrate::migrate;
 
 const CUTOFF: time::OffsetDateTime = datetime!(2026-08-12 00:00 UTC);
@@ -95,6 +95,12 @@ fn counts_read_only_an_index() {
         let plan = plan(&connection, &sql.sql, &sql.params);
         assert!(plan.contains("SEARCH entries USING COVERING INDEX"), "{query:?}: {plan}");
     }
+}
+
+#[test]
+fn active_title_uses_only_the_feed_primary_key() {
+    let plan = plan(&library(), &active_title_sql(), &[Value::Integer(17)]);
+    assert_eq!(plan, "SEARCH feeds USING INTEGER PRIMARY KEY (rowid=?)");
 }
 
 #[test]

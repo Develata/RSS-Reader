@@ -5,34 +5,40 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright/test');
 const { observeSearchTap } = require('./android_search_tap.cjs');
-const { tapVisible, observePageUpEnd } = require('./reader_controls_scenarios.cjs');
+const { tapVisible, observePageScrollEnd } = require('./reader_controls_scenarios.cjs');
 
-test('Android PageUp waits for the document to finish moving away from the bottom', () => {
-  let listener;
-  const doc = {
-    defaultView: {scrollY: 16432},
-    addEventListener(type, fn) {
-      assert.equal(type, 'scrollend');
-      listener = fn;
-    },
-    removeEventListener(type, fn) {
-      assert.equal(type, 'scrollend');
-      assert.equal(fn, listener);
-      listener = undefined;
-    },
-  };
-  const end = observePageUpEnd(doc);
-  listener({target: doc, isTrusted: true}); // Previous End, still at the bottom.
-  doc.defaultView.scrollY = 15905;
-  assert.equal(end.read(), null, 'the last frame alone cannot release Home');
-  listener({target: {}, isTrusted: true});
-  listener({target: doc, isTrusted: false});
-  assert.equal(end.read(), null);
-  listener({target: doc, isTrusted: true});
-  assert.deepEqual(end.read(), {from: 16432, to: 15905});
-  end.stop();
-  assert.equal(listener, undefined);
-});
+for (const [key, from, to] of [['PageUp', 16432, 15905], ['PageDown', 0, 652]]) {
+  test(key + ' waits for a trusted document scroll end before Home', () => {
+    let listener;
+    const doc = {
+      defaultView: {scrollY: from},
+      addEventListener(type, fn) {
+        assert.equal(type, 'scrollend');
+        listener = fn;
+      },
+      removeEventListener(type, fn) {
+        assert.equal(type, 'scrollend');
+        assert.equal(fn, listener);
+        listener = undefined;
+      },
+    };
+    const end = observePageScrollEnd(key, doc);
+    for (const y of [from, from + Math.sign(to - from) * 2, from - Math.sign(to - from) * 10]) {
+      doc.defaultView.scrollY = y;
+      listener({target: doc, isTrusted: true});
+      assert.equal(end.read(), null, 'previous edge, rounding and reverse motion cannot release Home');
+    }
+    doc.defaultView.scrollY = to;
+    assert.equal(end.read(), null, 'the last frame alone cannot release Home');
+    listener({target: {}, isTrusted: true});
+    listener({target: doc, isTrusted: false});
+    assert.equal(end.read(), null);
+    listener({target: doc, isTrusted: true});
+    assert.deepEqual(end.read(), {from, to});
+    end.stop();
+    assert.equal(listener, undefined);
+  });
+}
 
 function visiblePoint(layout) {
   return {evaluate: async () => ({layout, hit: true, viewport: {left: 0, top: 0, width: 393, height: 754, scale: 1}})};
@@ -81,10 +87,86 @@ test('Android tap reports either protocol failure without retrying', async () =>
 });
 
 test('reader tap during and after search dismissal', async t => {
-  const script = await fs.readFile(path.join(__dirname,
+  // This job downloads the Web build without a Rust toolchain. A Rust test
+  // compares this fixed input to the exact policy projected by the application.
+  const controls = require('./fixtures/reader-controls.json');
+  const script = 'const controls = ' + JSON.stringify(controls) + ';\n' + await fs.readFile(path.join(__dirname,
     '../../crates/rssr-app/src/pages/reader_page/webview/reading_controls.js'), 'utf8');
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN});
   t.after(() => browser.close());
+
+  await t.test('B08 distinguishes repeated image setup from a changed touch target', async t => {
+    const {watchSearchBody} = require('./android_search_guard.cjs');
+    const imageEvents = await fs.readFile(path.join(__dirname,
+      '../../crates/rssr-app/src/pages/reader_page/webview/image_events.js'), 'utf8');
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    await page.setContent('<main data-page="reader"><nav></nav><section data-layout="reader-body">' +
+      '<article data-slot="reader-body-html"><p>target</p>' + '<img alt="private">'.repeat(4) + '</article></section></main>');
+    await page.evaluate(source => {
+      const AsyncFunction = (async () => {}).constructor;
+      return new Promise(ready => {
+        new AsyncFunction('dioxus', source)({recv: () => { ready(); return new Promise(() => {}); }});
+      });
+    }, imageEvents);
+    const target = page.locator('p');
+    const quiet = await target.evaluateHandle(watchSearchBody);
+    assert.deepEqual(await quiet.evaluate(guard => guard.finish()),
+      {delivered: 0, pending: 0, repeated: 0, stable: true});
+    await assert.rejects(quiet.evaluate(guard => guard.finish()), /already consumed/);
+    await quiet.dispose();
+    const cancelled = await target.evaluateHandle(watchSearchBody);
+    await cancelled.evaluate(guard => guard.cancel());
+    await assert.rejects(cancelled.evaluate(guard => guard.finish()), /already consumed/);
+    await cancelled.dispose();
+    for (const mode of ['pending', 'delivered', 'changed', 'roundtrip', 'src', 'missing', 'empty',
+      'attribute', 'text', 'subtree', 'inside', 'detached', 'replaced']) {
+      await page.evaluate(mode => {
+        const p = document.querySelector('p'), image = document.querySelector('img');
+        if (mode === 'inside') p.append(image);
+        if (mode === 'missing') image.removeAttribute('aria-label');
+        if (mode === 'empty') image.setAttribute('aria-label', '');
+      }, mode);
+      const guard = await target.evaluateHandle(watchSearchBody);
+      const sample = await page.evaluate(async ({guard, mode}) => {
+        const p = document.querySelector('p'), image = document.querySelector('img');
+        if (mode === 'pending' || mode === 'delivered') {
+          // The production observer runs before the dismissal callback and queues 4×4 image writes.
+          const nav = document.querySelector('nav');
+          return new Promise(resolve => {
+            const observer = new MutationObserver(() => {
+              observer.disconnect();
+              if (mode === 'pending') resolve(guard.finish());
+              else queueMicrotask(() => resolve(guard.finish()));
+            });
+            observer.observe(nav, {childList: true});
+            nav.replaceChildren(document.createElement('form'));
+          });
+        }
+        if (mode === 'changed' || mode === 'roundtrip') image.setAttribute('role', 'link');
+        if (mode === 'roundtrip') image.setAttribute('role', 'button');
+        if (mode === 'src') image.setAttribute('src', 'data:,');
+        if (mode === 'missing') image.setAttribute('aria-label', 'new');
+        if (mode === 'empty') image.setAttribute('aria-label', '');
+        if (mode === 'attribute') p.setAttribute('role', 'paragraph');
+        if (mode === 'text') p.firstChild.data = 'new text';
+        if (mode === 'subtree') p.after(document.createElement('span'));
+        if (mode === 'inside') image.setAttribute('role', 'button');
+        if (mode === 'detached') image.remove();
+        if (mode === 'replaced') p.replaceWith(p.cloneNode(true));
+        const sample = guard.finish();
+        if (mode === 'inside') p.after(image);
+        return sample;
+      }, {guard, mode});
+      assert.equal(sample.stable, ['pending', 'delivered'].includes(mode), mode);
+      if (sample.stable) {
+        assert.equal(sample[mode], 16);
+        assert.equal(sample.repeated, 16);
+      }
+      assert.ok(!JSON.stringify(sample).includes('private'));
+      await guard.dispose();
+    }
+  });
 
   await t.test('Android CDP uses the current visible viewport while hit testing stays in layout coordinates', async t => {
     const page = await browser.newPage({viewport: {width: 392, height: 818}});
@@ -168,6 +250,57 @@ test('reader tap during and after search dismissal', async t => {
       assert.ok(trace.events.every(e => !('value' in e || 'data' in e || 'key' in e)));
       assert.doesNotMatch(JSON.stringify(trace), /阅读|private-fixture/);
     }
+  });
+
+  await t.test('only active search or a real modal protects the paragraph after focus returns', async t => {
+    const page = await browser.newPage({hasTouch: true, viewport: {width: 390, height: 844}});
+    t.after(() => page.close());
+    const observed = {};
+    for (const variant of ['removed', 'hidden-marker', 'hidden-plain', 'inline', 'search', 'modal', 'nonmodal']) {
+      // Keep the paragraph at the same physical point, independently of editor layout.
+      await page.goto('about:blank');
+      await page.setContent(`<article data-page="reader" data-position-ready="true">
+        <nav data-layout="app-nav-shell" data-state="search">
+          <button data-action="toggle-search" aria-expanded="true">Search</button>
+          <form data-layout="app-nav-search"><input type="search" data-field="entry-search"></form>
+        </nav>
+        <p style="position:absolute;inset:260px 0 auto;height:80px;margin:0">Paragraph</p>
+        <dialog style="margin:0">Panel</dialog>
+      </article>`);
+      await page.evaluate(source => {
+        const AsyncFunction = (async () => {}).constructor;
+        new AsyncFunction('dioxus', source)({recv: () => new Promise(() => {})});
+      }, script);
+      await page.locator('input').fill('阅读');
+      await page.keyboard.press('Escape');
+      await page.evaluate(variant => {
+        const nav = document.querySelector('nav'), button = document.querySelector('button');
+        const form = document.querySelector('form');
+        button.focus({preventScroll: true});
+        if (variant !== 'search') {
+          nav.dataset.state = 'normal';
+          button.setAttribute('aria-expanded', 'false');
+        }
+        if (variant.startsWith('hidden')) {
+          form.hidden = form.inert = true;
+          if (variant === 'hidden-plain') delete form.dataset.layout;
+        } else if (variant !== 'inline' && variant !== 'search') form.remove();
+        if (variant === 'nonmodal') document.querySelector('dialog').show();
+        document.querySelector('p').onclick = event => {
+          if (event.isTrusted) document.body.dataset.hit = 'true';
+          // Open after dispatch, before the deferred tap decision.
+          if (variant === 'modal') document.querySelector('dialog').showModal();
+        };
+      }, variant);
+      await page.touchscreen.tap(195, 299);
+      await page.waitForTimeout(350);
+      assert.equal(await page.locator('body').getAttribute('data-hit'), 'true', variant);
+      observed[variant] = await page.locator('article').getAttribute('data-reader-controls');
+    }
+    assert.deepEqual(observed, {
+      removed: 'hidden', 'hidden-marker': 'hidden', 'hidden-plain': 'hidden', inline: 'hidden',
+      search: 'visible', modal: 'visible', nonmodal: 'hidden',
+    });
   });
 
   await t.test('a nonempty Escape can clear before either ordering of removal and focus', async t => {
@@ -301,6 +434,7 @@ test('reader tap during and after search dismissal', async t => {
     ['Escape returns toolbar focus just after click', 0, false, 'closing-click'],
     ['touching the icon without a click leaves the search open during the paragraph tap', 0, false, 'icon-no-click'],
     ['same target with a delayed release', 461.9, false],
+    ['WebView 133 delivers a short touch click 301 ms after pointerup', 0.1, true, 'delayed-delivery'],
     ['observed in-range click', 219.4, true],
     ['inclusive limit', 450, true],
     ['late click after a quick pointerup', 450.1, false, 'late-click'],
@@ -321,7 +455,7 @@ test('reader tap during and after search dismissal', async t => {
       await page.clock.install({time: new Date('2026-01-01T00:00:00Z')});
       await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
       await page.setContent(`<article data-page="reader" data-position-ready="true" data-position-key="reader:100">
-        <nav data-layout="app-nav-shell"><button data-action="toggle-search">Search</button>
+        <nav data-layout="app-nav-shell" data-state="search"><button data-action="toggle-search">Search</button>
         <div data-layout="app-nav-search"><input></div></nav>
         <section data-layout="reader-shortcut-scope" tabindex="-1"><p>Paragraph</p></section>
       </article>`);
@@ -339,6 +473,10 @@ test('reader tap during and after search dismissal', async t => {
         await page.evaluate(({elapsed, interrupt, closing}) => {
           const search = document.querySelector('[data-layout="app-nav-search"]');
           const button = document.querySelector('button');
+          const dismiss = () => {
+            button.closest('nav').dataset.state = 'normal';
+            search.remove();
+          };
           // ADB can deliver the body touch before the host has closed the field.
           // Retain the real event order so a cancelled tap cannot cross a toolbar focus change.
           const icon = interrupt === 'icon-no-click';
@@ -351,7 +489,7 @@ test('reader tap during and after search dismissal', async t => {
             }
           } else {
             document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
-            if (!closing) search.remove();
+            if (!closing) dismiss();
             if (!closing || interrupt === 'closing-early') button.focus();
           }
           const p = document.querySelector('p');
@@ -365,7 +503,7 @@ test('reader tap during and after search dismissal', async t => {
             p.dispatchEvent(event);
           }
           send('pointerdown', 0);
-          if (interrupt === 'closing-removed') search.remove();
+          if (interrupt === 'closing-removed') dismiss();
           if (interrupt === 'edge' || interrupt === 'drag') send('pointermove', 5, interrupt === 'edge' ? 8 : 9);
           if (interrupt === 'jitter' || interrupt === 'pinch') {
             p.parentElement.focus();
@@ -378,14 +516,22 @@ test('reader tap during and after search dismissal', async t => {
           if (interrupt === 'menu') send('contextmenu', 10);
           send(interrupt === 'cancel' ? 'pointercancel' : 'pointerup', interrupt === 'late-click' ? 10 : elapsed);
           if (interrupt === 'closing-up' || interrupt === 'closing-removed') button.focus();
-          if (interrupt === 'closing-early') search.remove();
+          if (interrupt === 'closing-early') dismiss();
+          if (interrupt === 'delayed-delivery') {
+            setTimeout(() => {
+              p.parentElement.focus();
+              send('click', elapsed);
+            }, 301);
+            return;
+          }
           p.parentElement.focus();
           send('click', elapsed);
           if (interrupt === 'focus' || interrupt === 'closing-click') button.focus();
-          if (!icon && search.isConnected) search.remove();
+          if (!icon && search.isConnected) dismiss();
           if (interrupt === 'selection') getSelection().selectAllChildren(p);
           if (interrupt === 'navigate') document.querySelector('article').dataset.positionKey = 'reader:99';
         }, {elapsed, interrupt, closing});
+        if (interrupt === 'delayed-delivery') await page.clock.runFor(301);
         await page.clock.runFor(279);
         assert.equal(await bars(), 'visible');
         await page.clock.runFor(1);
@@ -404,6 +550,14 @@ test('reader tap during and after search dismissal', async t => {
         assert.ok(trace.events.every(e => e.search));
       }
       const down = trace.events.find(e => e.type === 'pointerdown' && e.paragraph);
+      if (interrupt === 'delayed-delivery') {
+        const up = trace.events.find(e => e.type === 'pointerup');
+        const click = trace.events.find(e => e.type === 'click');
+        const change = trace.events.find(e => e.type === 'data-reader-controls');
+        assert.equal(click.time, up.time);
+        assert.equal(click.now - up.now, 301);
+        assert.equal(change.now - click.now, 280);
+      }
       assert.equal(down.hitParagraph, true);
       assert.equal(down.focus, icon || (closing && interrupt !== 'closing-early') ? 'INPUT' : 'toggle-search');
       assert.equal(down.trusted, false);

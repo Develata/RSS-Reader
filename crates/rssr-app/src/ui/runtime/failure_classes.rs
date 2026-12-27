@@ -224,7 +224,7 @@ async fn a_failed_add_keeps_the_typed_address() {
             "{}: draft",
             class.name
         );
-        status_is(&state.status, &state.status_tone, &class);
+        status_is(&state.feedback.message, &state.feedback.tone, &class);
         assert_eq!(backend.calls("add_subscription"), 1, "{}: sent once", class.name);
     }
 }
@@ -253,7 +253,7 @@ async fn a_failed_config_import_keeps_the_text() {
         }
         assert!(!state.exchange.importing(Format::Config), "{}: confirmation ended", class.name);
         assert_eq!(state.exchange.text(Format::Config), "{\"version\":2}", "{}: draft", class.name);
-        status_is(&state.status, &state.status_tone, &class);
+        status_is(&state.feedback.message, &state.feedback.tone, &class);
         let request = FeedsPageIntent::ImportConfigRequested;
         assert!(reduce_feeds_page_intent(&mut state, request.clone()).is_empty());
         assert_eq!(reduce_feeds_page_intent(&mut state, request).len(), 1, "retry confirmed");
@@ -284,7 +284,7 @@ async fn a_failed_removal_ends_the_confirmation() {
             }
         }
         assert_eq!(state.exchange.removing(), None, "{}", class.name);
-        status_is(&state.status, &state.status_tone, &class);
+        status_is(&state.feedback.message, &state.feedback.tone, &class);
     }
 }
 
@@ -333,11 +333,9 @@ async fn a_failed_manual_refresh_says_so() {
     for class in classes() {
         let (_backend, _host) = failing("refresh_all", &class);
         let command = UiCommand::Shell(ShellCommand::ManualRefresh);
-        let (message, tone) = run(command, &class)
-            .await
-            .into_iter()
-            .find_map(UiIntent::into_status)
-            .expect("a status");
+        let (message, tone) =
+            rssr_presentation::commands::manual_refresh_status(run(command, &class).await)
+                .expect("a status");
         status_is(&message, &tone, &class);
     }
 }

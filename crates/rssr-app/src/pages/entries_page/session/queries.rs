@@ -1,16 +1,22 @@
 //! Page-owned bootstrap and article reads; request policy is framework-independent.
-use super::super::{intent::EntriesPageIntent, request_lifecycle::completion_intents};
+use super::super::intent::EntriesPageIntent;
 use super::EntriesPageSession;
 use crate::ui::{EntriesCommand, UiCommand, UiIntent, run_ui_command};
 use dioxus::prelude::*;
 use rssr_domain::EntryQuery;
 use rssr_presentation::article_list::QueryCompletion;
+use rssr_presentation::commands::list_completion;
 use std::future::Future;
 use std::sync::Arc;
 
 impl EntriesPageSession {
     pub(crate) fn bootstrap(self) {
-        self.spawn_bootstrap(move |_| run_ui_command(self.bootstrap_command()));
+        self.spawn_bootstrap(|load_preferences| {
+            run_ui_command(UiCommand::Entries(EntriesCommand::Bootstrap {
+                load_preferences,
+                load_feeds: true,
+            }))
+        });
     }
 
     pub(super) fn spawn_bootstrap<F: Future<Output = Vec<UiIntent>> + 'static>(
@@ -55,39 +61,30 @@ impl EntriesPageSession {
         }
     }
 
-    fn bootstrap_command(self) -> UiCommand {
-        // Reading readiness must not subscribe the bootstrap effect to its own
-        // completion and start a second feed-summary query.
-        let load_preferences = !self.state.peek().preferences_load.is_loaded();
-        UiCommand::Entries(EntriesCommand::Bootstrap { load_preferences, load_feeds: true })
-    }
-
     pub(crate) fn load_entries_query(self, query: EntryQuery) {
         let key = self.state.peek().position_key(self.feed_id, query.search_title.as_deref());
         let return_page =
             crate::ui::reading_position::initial_list_page(&key, self.state.peek().entries_loaded);
-        // Use the actual query. The workspace can change again before these rows arrive.
-        let sources = match query.feed_id {
-            Some(id) => Some(Arc::<[i64]>::from([id])),
-            None => query.feed_ids.as_deref().map(Arc::from),
-        };
+        // Preserve the full query of the rows that actually arrive, including
+        // the sampled archive cutoff. A later editor may already differ.
+        let listed_query = query.clone();
         self.spawn_entries_query_with_return(
             run_ui_command(UiCommand::Entries(EntriesCommand::LoadEntries { query })),
             return_page,
-            sources,
+            listed_query,
         );
     }
 
     #[cfg(test)]
     pub(super) fn spawn_entries_query(self, query: impl Future<Output = Vec<UiIntent>> + 'static) {
-        self.spawn_entries_query_with_return(query, None, None);
+        self.spawn_entries_query_with_return(query, None, EntryQuery::default());
     }
 
     pub(super) fn spawn_entries_query_with_return(
         mut self,
         query: impl Future<Output = Vec<UiIntent>> + 'static,
         return_page: Option<u32>,
-        sources: Option<Arc<[i64]>>,
+        listed_query: EntryQuery,
     ) {
         let request = self.state.with_peek(|state| {
             self.requests.with_mut(|requests| {
@@ -110,7 +107,8 @@ impl EntriesPageSession {
             if completion == QueryCompletion::Discard {
                 return;
             }
-            for intent in completion_intents(
+            let listed_query = Arc::new(listed_query);
+            for intent in list_completion(
                 completion,
                 intents.into_iter().filter_map(UiIntent::into_entries_page_intent),
             ) {
@@ -118,7 +116,7 @@ impl EntriesPageSession {
                     // Only accepted row replacements publish a new scope. A failed,
                     // superseded or invalidated read leaves the old links intact.
                     self.state.with_mut(|state| {
-                        state.listed_feed_ids = sources.clone();
+                        state.listed_query = Some(Arc::clone(&listed_query));
                         super::super::reducer::reduce_entries_page_intent(state, intent);
                     });
                 } else {

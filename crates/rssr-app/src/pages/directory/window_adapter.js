@@ -3,7 +3,7 @@ const root = document.getElementById(windowId);
 const rail = root?.closest('[data-directory-consumer="rail"]');
 // No DOM work. Keep the native query open for the owning scope’s stop message.
 if (!root || !rail) return dioxus.recv();
-const heading = rail.querySelector('.directory-heading-row');
+const heading = rail.querySelector('[data-layout="entry-directory-header"]');
 function viewport() {
     const r = rail.getBoundingClientRect(), edge = r.top + rail.clientTop;
     const bottom = edge + rail.clientHeight;

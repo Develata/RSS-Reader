@@ -4,20 +4,25 @@ mod feedback;
 pub mod groups;
 pub mod labels;
 pub mod projection;
+pub mod reader_directory;
 mod requests;
 mod selection;
 mod source_draft;
 
+pub use crate::article_writes::matches_current_filters;
 pub use feedback::{EmptyEntriesReason, FilterFeedback};
-pub use requests::{BootstrapRequest, ListRequests, QueryCompletion, QueryRequest, QueryRevisions};
+pub use requests::{
+    BootstrapRequest, ListRequests, PreferencesLoadState, QueryCompletion, QueryRequest,
+    QueryRevisions, ReadAfterWrite,
+};
 pub use selection::{PageChange, PageSelection, Selection};
 pub use source_draft::SourceFilterDraft;
 
 use std::collections::BTreeSet;
 
 use rssr_domain::{
-    ArchiveFilter, EntriesWorkspacePatch, EntriesWorkspaceState, EntryQuery, EntrySummary,
-    FeedSummary, ReadFilter, StarredFilter,
+    ArchiveFilter, EntriesWorkspacePatch, EntriesWorkspaceState, EntryQuery, FeedSummary,
+    ReadFilter, StarredFilter,
 };
 use time::OffsetDateTime;
 
@@ -164,23 +169,4 @@ impl FilterAction {
         };
         FilterEdit { search_title: None, workspace }
     }
-}
-
-pub fn matches_current_filters(
-    read_filter: ReadFilter,
-    starred_filter: StarredFilter,
-    entry: &EntrySummary,
-) -> bool {
-    let matches_read = match read_filter {
-        ReadFilter::All => true,
-        ReadFilter::UnreadOnly => !entry.is_read,
-        ReadFilter::ReadOnly => entry.is_read,
-    };
-    let matches_starred = match starred_filter {
-        StarredFilter::All => true,
-        StarredFilter::StarredOnly => entry.is_starred,
-        StarredFilter::UnstarredOnly => !entry.is_starred,
-    };
-
-    matches_read && matches_starred
 }

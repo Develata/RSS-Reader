@@ -100,3 +100,25 @@ fn invalid_css_does_not_acquire_the_writer_and_invalid_text_keeps_last_valid_inp
     assert_eq!(form.invalid_input(field), None);
     assert_eq!(form.pending().custom_css.as_deref(), Some(""));
 }
+
+#[test]
+fn restored_drafts_and_a_rejected_picker_describe_the_action_without_consuming_a_ticket() {
+    use rssr_presentation::settings::{
+        SETTINGS_SAVED, SettingsPatch, SettingsSession, ThemeImport,
+    };
+    assert_eq!(SETTINGS_SAVED, "设置已保存。");
+    let restored = |patch| SettingsSession::new(Default::default(), patch);
+    assert_eq!(restored(SettingsPatch::default()).restored_message(), "");
+    let ordinary = SettingsPatch { entries_page_size: Some(10), ..Default::default() };
+    assert_eq!(
+        restored(ordinary).restored_message(),
+        "已恢复重新加载前未保存的设置修改，尚未保存。"
+    );
+    let mut page =
+        restored(SettingsPatch { custom_css: Some("main {}".into()), ..Default::default() });
+    assert!(page.restored_message().ends_with("CSS 草稿已恢复，需重新预览。"));
+    let request = page.begin_theme_import();
+    let notice = ThemeImport::failure_notice("busy");
+    assert_eq!((notice.message.as_str(), notice.tone), ("载入 CSS 文件失败：busy", "error"));
+    assert!(page.is_theme_import_current(&request));
+}

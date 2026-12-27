@@ -84,6 +84,7 @@ fn matching_editor_keeps_its_draft_and_accepts_one_success_on_retry() {
         }),
     );
     assert_eq!(editor.title_placeholder(), "使用来源原名");
+    assert_eq!(editor.original_title_value(), "尚未获取");
     assert_eq!(editor.original_title_label(), "原始名称：尚未获取");
     editor.change_url("  ".into());
     assert!(!editor.can_save());
@@ -186,8 +187,44 @@ fn refresh_card_keeps_attempt_and_success_distinct() {
     feed.fetch_error = Some("timeout".into());
     assert_eq!(summary(&feed).state, RefreshState::Failed);
     assert_eq!(summary(&feed).label, "最近尝试：5 · 最近成功：0");
+    let (refresh, times) =
+        RefreshSummary::with_times(&feed, |at| Some(at.unix_timestamp().to_string()));
+    assert_eq!(times.attempt.as_deref(), Some("5"));
+    assert_eq!(times.success.as_deref(), Some("0"));
+    assert_eq!(refresh.state.as_str(), "failed");
+    assert_eq!(times.label(), summary(&feed).label);
     assert_eq!(RefreshSummary::for_feed(&feed, |_| None).label, "最近尝试：未知 · 最近成功：未知");
     feed.last_success_at = None;
     assert_eq!(summary(&feed).state, RefreshState::Failed);
     assert_eq!(summary(&feed).label, "最近尝试：5");
+}
+
+#[test]
+fn only_the_latest_feedback_owner_can_clear_a_prompt_or_identical_refresh() {
+    use rssr_presentation::subscriptions::{FeedFeedback, FeedPrompt};
+    let mut feedback = FeedFeedback::default();
+    feedback.publish_status("done", "success");
+    let old = feedback.refresh_timer();
+    feedback.publish_status("done", "success");
+    feedback.expire_refresh(&old);
+    assert_eq!(feedback.message, "done");
+    let current = feedback.refresh_timer();
+    feedback.expire_refresh(&current);
+    assert!(feedback.message.is_empty());
+
+    // Even equal words cannot give a refresh timer ownership of a prompt.
+    feedback.publish_status("choose", "info");
+    let old = feedback.refresh_timer();
+    feedback.show_prompt(FeedPrompt::Discovery, "choose");
+    feedback.expire_refresh(&old);
+    assert_eq!(feedback.message, "choose");
+    feedback.show_prompt(FeedPrompt::Confirmation, "confirm");
+    feedback.dismiss_prompt(FeedPrompt::Discovery);
+    assert_eq!(feedback.message, "confirm");
+    feedback.publish_status("confirm", "error");
+    feedback.dismiss_prompt(FeedPrompt::Confirmation);
+    assert_eq!((feedback.message.as_str(), feedback.tone.as_str()), ("confirm", "error"));
+    feedback.show_prompt(FeedPrompt::Confirmation, "remove");
+    feedback.dismiss_prompt(FeedPrompt::Confirmation);
+    assert!(feedback.message.is_empty());
 }

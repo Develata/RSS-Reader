@@ -21,6 +21,10 @@ pub fn use_theme_controller() -> ThemeController {
 }
 
 impl ThemeController {
+    pub(crate) fn preview_changed(self) -> bool {
+        self.preview.read().appearance().is_some_and(|a| a.differs_from(&self.settings.read()))
+    }
+
     pub(crate) fn appearance(self) -> ThemeAppearance {
         self.preview
             .read()

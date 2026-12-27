@@ -58,6 +58,9 @@ async function selection(page) {
   assert.equal(await page.locator(rows).count(), 8, 'page refills after archive');
   await page.reload(); await ready(page);
   assert.equal(await page.locator('[data-position-entry="70"]').count(), 0, 'archive persists across reload');
+  const summary = page.locator('[data-slot=entry-archive-summary]');
+  await expect(summary.locator('[data-part=value]')).toHaveText('2');
+  await expect(summary).toHaveText('当前已归档 2 篇文章，可打开“显示已归档文章”查看。');
 }
 
 async function sources(page) {
@@ -82,7 +85,7 @@ async function sources(page) {
   await chooser.getByRole('checkbox', { name: 'Alpha', exact: true }).check();
   assert.equal(await chooser.locator(action('edit-feed')).count(), 0, 'article source popup is filtering only');
   await page.locator(action('apply-source-filter')).click();
-  await page.waitForFunction(() => document.querySelector('.source-filter-trigger span').textContent === '已选 1 个');
+  await page.waitForFunction(() => document.querySelector('[data-slot=source-caption]').textContent === '已选 1 个');
   // The selected-scope label is immediate, while the real server list is async.
   // Wait for this fixture's filtered total before inspecting the returned rows.
   await page.waitForFunction(() => document.querySelector('.entries-count').textContent === '12 篇');
@@ -105,6 +108,7 @@ async function editing(page) {
   await page.locator('#feed-edit-url').fill(occupiedURL);
   await page.locator(action('save-feed-edit')).click();
   await page.locator('#feed-edit-dialog [role="alert"]').waitFor();
+  await expect(page.locator('[data-dialog=feed-edit] [role=alert][data-slot=feed-edit-error][data-part=error]')).toBeVisible();
   assert.equal(await page.locator('#feed-edit-name').inputValue(), '少数派 · 精选', 'failed save preserves draft');
   assert.equal(await page.locator('[data-feed-id="1"]').getAttribute('data-feed-title'), 'Alpha');
   await page.locator('#feed-edit-url').fill(`${oldURL}?edited=1`);
@@ -121,7 +125,7 @@ async function editing(page) {
   await page.locator('#feed-edit-dialog').waitFor({ state: 'detached' });
   await page.locator('[data-action="activate-home"]').first().click(); await ready(page);
   // Home may briefly present cached rows before reloading the edited URL scope.
-  await expect(page.locator('.source-filter-trigger span')).toHaveText('已选 1 个');
+  await expect(page.locator('[data-slot=source-caption]')).toHaveText('已选 1 个');
   await expect(page.locator('[data-position-entry="72"]')).toHaveAttribute('data-read', 'true');
   await expect(page.locator('.entries-count'), 'URL edit keeps selected source scope').toHaveText('12 篇');
   await expect(page.locator(`${rows} [data-slot="entry-card-meta"]`).first()).toHaveText('少数派 · 精选 · 2026-09-02');
@@ -191,10 +195,13 @@ async function toolbarThemes(page) {
     await page.goto(fixture.origin + '/entries'); await ready(page);
     for (const width of [320, 480, 600, 601, 720, 1000, 1001, 1200]) {
       await page.setViewportSize({width, height:900});
+      await expect(page.locator('[data-page=entries]')).toHaveAttribute('data-directory-placement',
+        width <= 1000 ? 'drawer' : 'rail');
       if (await page.locator(rail).isVisible()) await page.locator(action('close-directory')).click();
+      await expect(page.locator(action('open-directory'))).toBeVisible();
       const geometry = await page.evaluate(() => {
         const r = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
-        return {title:r('.entries-toolbar-title'), toolbar:r('.entries-toolbar'), overflow:document.documentElement.scrollWidth>innerWidth,
+        return {title:r('[data-layout=entries-toolbar-title]'), toolbar:r('[data-layout=entries-toolbar]'), overflow:document.documentElement.scrollWidth>innerWidth,
           buttons:['[data-action="mark-selected-read"]','[data-action="archive-selected"]','.entries-view-options summary','[data-action="open-directory"]'].map(r)};
       });
       const label = `${preset || 'default'}/${width}`;
@@ -713,7 +720,7 @@ async function preferencesSurviveNavigation(page) {
     await page.locator('#feed-edit-dialog').waitFor({ state: 'detached' });
     await page.locator('[data-action="activate-home"]').first().click();
     await ready(page);
-    await expect(page.locator('.source-filter-trigger span')).toHaveText('已选 1 个');
+    await expect(page.locator('[data-slot=source-caption]')).toHaveText('已选 1 个');
     await expect(page.getByRole('button', { name: '仅未读', exact: true })).toHaveAttribute('aria-pressed', 'true');
     const stored = await page.evaluate(async () => {
       const input = encodeURIComponent(JSON.stringify({load_preferences:true,load_feeds:false}));

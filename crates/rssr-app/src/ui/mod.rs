@@ -2,6 +2,7 @@
 pub(crate) mod drafts;
 pub(crate) mod failure;
 mod helpers;
+pub(crate) mod page_layout;
 pub(crate) mod reader_shortcuts;
 pub(crate) mod reading_position;
 pub(crate) mod recovery;
@@ -10,8 +11,11 @@ mod shell;
 pub(crate) mod shell_browser;
 mod shell_prefs;
 
+// Kept local to each Eval. No globals or lifetime shared by page listeners.
+pub(crate) const READABLE_VIEWPORT: &str = include_str!("readable_viewport.js");
+
 pub(crate) use self::{
-    helpers::{apply_projected_ui_intents, use_reactive_side_effect, use_reactive_task},
+    helpers::{use_listener_cleanup, use_reactive_side_effect, use_reactive_task},
     recovery::run_ui_command,
     runtime::execute_ui_command,
     shell::{

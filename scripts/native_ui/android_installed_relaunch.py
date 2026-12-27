@@ -19,7 +19,22 @@ def verify_exit(data, task):
     return {**first, 'recheckDelayMs': delay}
 
 
-def verify(directory, package, digest, previous):
+def verify_resume(data, task):
+    identity = data['identity']
+    background = data['background']
+    visit = data['launches']['release-resume']
+    if (not data['launcherBefore'] or background['foreground'] != data['launcherBefore']
+            or background['foreground'].startswith(identity['package'] + '/')
+            or type(background['foregroundTask']) is not int or background['foregroundTask'] <= 0
+            or background['foregroundTask'] == task
+            or background['activities'] != [task] or background['recents'] != [task]
+            or active_task(data['resumedTask'], identity['package']) != task
+            or visit['launch']['pid'] != str(identity['pid']) or visit['launch'].get('launchState') == 'COLD'
+            or any(sample.get('hint') for sample in visit['samples'])):
+        raise ValueError('expected the same background task and process to resume without an exit hint')
+
+
+def verify(directory, package, digest, previous, resume=False):
     data = json.loads((directory / 'round.json').read_bytes())
     identity = data['identity']
     label = 'release-home'
@@ -30,7 +45,11 @@ def verify(directory, package, digest, previous):
     task = active_task(data['task'], package)
     if previous and (previous['task'] == task or previous['pid'] == identity['pid']):
         raise ValueError('expected a new reader task and process')
-    return {**verify_exit(data, task), 'homeSha256': release_home_tree(data, directory, label)}
+    result = {**verify_exit(data, task), 'homeSha256': release_home_tree(data, directory, label)}
+    if resume:
+        verify_resume(data, task)
+        result['resumeSha256'] = release_home_tree(data, directory, 'release-resume')
+    return result
 
 
 def main():
@@ -39,15 +58,19 @@ def main():
     parser.add_argument('--package', required=True)
     parser.add_argument('--sha256', required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--resume-before-exit', action='store_true',
+                        help='press Back then Home and resume the same QA task before the normal two Back presses')
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     rounds = []
     for label in ['initial', 'reopened']:
         directory = output / label
-        subprocess.run(['node', DRIVERS / 'android_installed_relaunch.cjs', args.serial,
-                        args.package, args.sha256, directory], cwd=ROOT, check=True)
-        rounds.append(verify(directory, args.package, args.sha256, rounds[0] if rounds else None))
+        command = ['node', DRIVERS / 'android_installed_relaunch.cjs', args.serial, args.package, args.sha256, directory]
+        if args.resume_before_exit:
+            command.append('--resume-before-exit')
+        subprocess.run(command, cwd=ROOT, check=True)
+        rounds.append(verify(directory, args.package, args.sha256, rounds[0] if rounds else None, args.resume_before_exit))
     summary = {'package': args.package, 'apk': args.sha256, 'rounds': rounds}
     (output / 'verified.json').write_text(json.dumps(summary, indent=2) + '\n')
     print(json.dumps(summary))

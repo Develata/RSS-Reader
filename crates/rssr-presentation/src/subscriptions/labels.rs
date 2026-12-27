@@ -41,9 +41,12 @@ impl FeedEditState {
         self.details().and_then(|d| d.original_title.as_deref()).unwrap_or("使用来源原名")
     }
 
+    pub fn original_title_value(&self) -> &str {
+        self.details().and_then(|d| d.original_title.as_deref()).unwrap_or("尚未获取")
+    }
+
     pub fn original_title_label(&self) -> String {
-        let title = self.details().and_then(|d| d.original_title.as_deref()).unwrap_or("尚未获取");
-        format!("原始名称：{title}")
+        format!("原始名称：{}", self.original_title_value())
     }
 }
 

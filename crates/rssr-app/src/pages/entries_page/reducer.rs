@@ -1,9 +1,9 @@
-use rssr_presentation::article_list::labels::loaded_status;
 use std::sync::Arc;
 
 use rssr_domain::EntriesWorkspacePatch;
 use rssr_presentation::{
-    article_list::{PageChange, matches_current_filters},
+    article_list::{PageChange, ReadAfterWrite},
+    article_writes::apply_flag_patch,
     pagination::{clamp_page, page_count},
 };
 
@@ -20,12 +20,13 @@ pub(super) fn reduce_with_workspace_write(
     state: &mut EntriesPageState,
     intent: EntriesPageIntent,
     workspace_saving: bool,
-) {
+) -> ReadAfterWrite {
+    let mut after_write = ReadAfterWrite::Keep;
     let previous_page = state.current_page;
     if matches!(&intent, EntriesPageIntent::EditWorkspace(patch) if *patch == (EntriesWorkspacePatch {
         grouping_mode: Some(state.browsing.grouping_mode), ..Default::default()
     })) {
-        return;
+        return after_write;
     }
     let mut page_change = PageChange::Stay;
     match intent {
@@ -38,6 +39,9 @@ pub(super) fn reduce_with_workspace_write(
         EntriesPageIntent::ToggleSelected(id) => {
             let rows = &state.entries[state.current_page_range()];
             state.selection.toggle(id, rows.iter().map(|row| row.id), state.writes.batch_busy());
+        }
+        EntriesPageIntent::ToggleSelectionMode => {
+            state.selection.toggle_mode(state.writes.batch_busy());
         }
         EntriesPageIntent::TogglePageSelection => {
             let rows = &state.entries[state.current_page_range()];
@@ -95,19 +99,25 @@ pub(super) fn reduce_with_workspace_write(
             reduce_entries_page_intent(state, intent);
         }
         EntriesPageIntent::WorkspaceSaved(workspace) => {
+            // Compare against the previous baseline before accepting this receipt.
+            after_write = ReadAfterWrite::preferences(
+                state.bootstrap_in_flight,
+                state.preference_edits.sources_changed(&state.browsing, &workspace),
+            );
             state.browsing = state.preference_edits.accept(workspace);
             clamp_current_page(state);
         }
-        EntriesPageIntent::WorkspaceSaveUnknown => state.preference_edits.forget_confirmation(),
+        EntriesPageIntent::WorkspaceSaveUnknown => {
+            after_write = ReadAfterWrite::preferences(state.bootstrap_in_flight, false);
+            state.preference_edits.forget_confirmation();
+        }
         EntriesPageIntent::BootstrapStarted => state.bootstrap_in_flight = true,
         EntriesPageIntent::BootstrapFinished => state.bootstrap_in_flight = false,
         EntriesPageIntent::PreferencesLoaded => {
-            if matches!(state.preferences_load, PreferencesLoadState::Unavailable { .. }) {
-                let (text, tone) = loaded_status(state.entries.len(), None);
+            if let Some((text, tone)) = state.preferences_load.confirm(state.entries.len()) {
                 state.status = text;
                 state.status_tone = tone.to_owned();
             }
-            state.preferences_load = PreferencesLoadState::Loaded;
         }
         EntriesPageIntent::PreferencesUnavailable(failure) => {
             let message = failure.message();
@@ -125,21 +135,11 @@ pub(super) fn reduce_with_workspace_write(
             state.entries = Arc::new(entries.into_iter().map(Arc::new).collect());
             state.archived_count = archived_count;
             state.entries_truncated = truncated;
-            let count = state.entries.len();
-            // A later read cannot turn an uncertain write into a success receipt.
-            if !state.status_kept {
-                let unavailable = match &state.preferences_load {
-                    PreferencesLoadState::Unavailable { message, tone } => {
-                        Some((message.as_str(), *tone))
-                    }
-                    _ => None,
-                };
-                // Prefer the bulk operation's own notice, unless a later
-                // status superseded it (review C4B-B-04).
-                let (text, tone) = match state.bulk_notice.take() {
-                    Some(message) => (message, "success"),
-                    None => loaded_status(count, unavailable),
-                };
+            if let Some((text, tone)) = state.preferences_load.list_status(
+                state.entries.len(),
+                state.status_kept,
+                &mut state.bulk_notice,
+            ) {
                 state.status = text;
                 state.status_tone = tone.to_owned();
             }
@@ -147,9 +147,16 @@ pub(super) fn reduce_with_workspace_write(
         }
         EntriesPageIntent::PatchEntryFlags { entry_id, is_read, is_starred } => {
             state.flags_revision = state.flags_revision.wrapping_add(1);
-            let listed = state.entries.iter().any(|entry| entry.id == entry_id);
-            apply_flag_patch(state, entry_id, is_read, is_starred);
-            if state.query_in_flight || !listed {
+            let listed = apply_flag_patch(
+                &mut state.entries,
+                &state.browsing,
+                entry_id,
+                is_read,
+                is_starred,
+            );
+            clamp_current_page(state);
+            after_write = ReadAfterWrite::flags(state.query_in_flight, listed);
+            if matches!(after_write, ReadAfterWrite::Requery | ReadAfterWrite::ReplaceQuery) {
                 state.requery_revision = state.requery_revision.wrapping_add(1);
             }
         }
@@ -188,6 +195,7 @@ pub(super) fn reduce_with_workspace_write(
         page_change,
         rows.iter().map(|row| row.id),
     );
+    after_write
 }
 
 /// A re-read updates page size and archive age immediately. While a save is in flight,
@@ -207,29 +215,6 @@ fn reread_preferences(
     if !state.preferences_load.is_loaded() {
         reduce_entries_page_intent(state, EntriesPageIntent::PreferencesLoaded);
     }
-}
-
-fn apply_flag_patch(
-    state: &mut EntriesPageState,
-    entry_id: i64,
-    is_read: Option<bool>,
-    is_starred: Option<bool>,
-) {
-    let entries = Arc::make_mut(&mut state.entries);
-    if let Some(entry) = entries.iter_mut().find(|entry| entry.id == entry_id) {
-        // 只有被点的那一条需要真正写入，其余条目继续共享原有 Arc。
-        let entry = Arc::make_mut(entry);
-        if let Some(is_read) = is_read {
-            entry.is_read = is_read;
-        }
-        if let Some(is_starred) = is_starred {
-            entry.is_starred = is_starred;
-        }
-    }
-    let read_filter = state.browsing.read_filter;
-    let starred_filter = state.browsing.starred_filter;
-    entries.retain(|entry| matches_current_filters(read_filter, starred_filter, entry));
-    clamp_current_page(state);
 }
 
 fn clamp_current_page(state: &mut EntriesPageState) {

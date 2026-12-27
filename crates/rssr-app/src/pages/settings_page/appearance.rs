@@ -32,7 +32,7 @@ pub(crate) fn SettingsSaveRegion(facade: SettingsPageFacade) -> Element {
         div { "data-layout": "settings-save-region", "data-state": state,
             div { "data-slot": "settings-save-feedback",
                 p { "data-slot": "settings-save-status", "{label}" }
-                p { id: "settings-save-hint", "data-slot": "settings-save-hint", "预览仅在本页有效。离开此页会放弃未保存修改。" }
+                p { id: "settings-save-hint", "data-slot": "settings-save-hint", "data-part": "help", "预览仅在本页有效。离开此页会放弃未保存修改。" }
                 StatusBanner { message: facade.status_message(), tone: facade.status_tone(), announce: true }
             }
             button {
@@ -43,7 +43,7 @@ pub(crate) fn SettingsSaveRegion(facade: SettingsPageFacade) -> Element {
                 "data-action": "save-settings",
                 aria_describedby: "settings-save-hint",
                 onclick: move |_| save_facade.save(),
-                "{display.button_label()}"
+                crate::components::icon::Icon { name: "save", alternative: true } span { "data-part": "text", "{display.button_label()}" }
             }
         }
     }

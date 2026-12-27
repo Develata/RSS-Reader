@@ -18,33 +18,35 @@ use crate::{
 
 #[component]
 pub fn FeedsPage() -> Element {
+    let (layout, mount_layout) = crate::ui::page_layout::use_page_layout();
     let facade = use_feeds_page_workspace();
     let session = facade.session();
     use_mobile_back_navigation(move || session.dismiss_edit());
 
     rsx! {
         section { "data-page": "feeds",
-            AppNav {}
+            onmounted: move |_| mount_layout.call(()),
+            AppNav { inline_search: layout().inline_search }
             div { "data-layout": "page-main",
                 div { "data-layout": "page-header", "data-slot": "page-section-header", "data-section": "feeds",
                     h1 { "data-slot": "page-title", "订阅" }
                 }
                 div { "data-layout": "stats-grid", "data-layout-variant": "airy",
                     div { "data-layout": "stat-card", "data-stat": "feeds",
-                        div { "data-slot": "stat-card-label", "订阅数" }
-                        div { "data-slot": "stat-card-value", "{facade.total_feed_count()}" }
+                        div { "data-slot": "stat-card-label", "data-part": "label", "订阅数" }
+                        div { "data-slot": "stat-card-value", "data-part": "value", "{facade.total_feed_count()}" }
                     }
                     div { "data-layout": "stat-card", "data-stat": "entries",
-                        div { "data-slot": "stat-card-label", "文章数" }
-                        div { "data-slot": "stat-card-value", "{facade.total_entry_count()}" }
+                        div { "data-slot": "stat-card-label", "data-part": "label", "文章数" }
+                        div { "data-slot": "stat-card-value", "data-part": "value", "{facade.total_entry_count()}" }
                     }
                     div { "data-layout": "stat-card", "data-stat": "unread",
-                        div { "data-slot": "stat-card-label", "未读" }
-                        div { "data-slot": "stat-card-value", "{facade.unread_count()}" }
+                        div { "data-slot": "stat-card-label", "data-part": "label", "未读" }
+                        div { "data-slot": "stat-card-value", "data-part": "value", "{facade.unread_count()}" }
                     }
                     div { "data-layout": "stat-card", "data-stat": "archived",
-                        div { "data-slot": "stat-card-label", "已归档" }
-                        div { "data-slot": "stat-card-value", "{facade.archived_count()}" }
+                        div { "data-slot": "stat-card-label", "data-part": "label", "已归档" }
+                        div { "data-slot": "stat-card-value", "data-part": "value", "{facade.archived_count()}" }
                     }
                 }
                 StatusBanner { message: facade.status_message().to_string(), tone: facade.status_tone().to_string(), announce: true }

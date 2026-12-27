@@ -58,15 +58,16 @@ async function tapVisible(page, node, touchSession, trace) {
   await Promise.all([send('touchStart', [pt]), send('touchEnd', [])]);
 }
 
-// Android WebView can deliver Home between the last PageUp frame and
-// scrollend without moving again. Bar visibility alone is not a scroll barrier.
-function observePageUpEnd(doc = document) {
+// Home may arrive after the final PageUp or PageDown frame but before the
+// browser finishes the scroll. Bar visibility alone is not a scroll barrier.
+function observePageScrollEnd(key, doc = document) {
   const from = doc.defaultView.scrollY;
+  const direction = key === 'PageUp' ? -1 : 1;
   let finished = null;
   const ended = event => {
     const to = doc.defaultView.scrollY;
-    // Ignore a late End at the bottom and scrolls of nested elements.
-    if (event.target === doc && event.isTrusted && from - to > 2) finished = {from, to};
+    // Ignore a late arrival at the starting edge and scrolls of nested elements.
+    if (event.target === doc && event.isTrusted && direction * (to - from) > 2) finished = {from, to};
   };
   doc.addEventListener('scrollend', ended);
   return {read: () => finished, stop: () => doc.removeEventListener('scrollend', ended)};
@@ -136,26 +137,27 @@ async function readerControls({page, openReader, ready, entries, check, capture,
     await page.keyboard.press('End');
     await expect.poll(() => at('bottom')).toBeLessThanOrEqual(2);
     await expectBars(page, true);
-    const end = touch ? await page.evaluateHandle(observePageUpEnd) : null;
-    let pageUp;
-    try {
-      await page.keyboard.press('PageUp');
-      await expectBars(page, false);
-      if (end) {
+    const turnPage = async key => {
+      const end = await page.evaluateHandle(observePageScrollEnd, key);
+      try {
+        await page.keyboard.press(key);
+        await expectBars(page, false);
+        let movement;
         await expect.poll(async () => {
-          pageUp = await end.evaluate(state => state.read());
-          return pageUp;
-        }, {message: 'PageUp must finish scrolling away from the bottom before Home'}).not.toBeNull();
-      }
-    } finally {
-      if (end) {
+          movement = await end.evaluate(state => state.read());
+          return movement;
+        }, {message: key + ' must finish scrolling away from the edge before Home'}).not.toBeNull();
+        return movement;
+      } finally {
         await end.evaluate(state => state.stop());
         await end.dispose();
       }
-    }
+    };
+    const pageUp = await turnPage('PageUp');
     await page.keyboard.press('Home');
     await expect.poll(() => at('top')).toBeLessThanOrEqual(2);
     await expectBars(page, true);
+    let pageDown;
     if (!touch) {
       // A user theme can ask the engine to choose a normal line height.
       const body = page.locator('[data-layout="reader-body"]');
@@ -163,8 +165,7 @@ async function readerControls({page, openReader, ready, entries, check, capture,
       try {
         // Finish the previous scroll intent before testing a new one.
         await scope.evaluate(el => { el.blur(); el.focus({preventScroll: true}); });
-        await page.keyboard.press('PageDown');
-        await expectBars(page, false);
+        pageDown = await turnPage('PageDown');
         await page.keyboard.press('Home');
         await expect.poll(() => at('top')).toBeLessThanOrEqual(2);
         await expectBars(page, true);
@@ -172,7 +173,7 @@ async function readerControls({page, openReader, ready, entries, check, capture,
         await body.evaluate(el => el.style.removeProperty('line-height'));
       }
     }
-    return {start, bottomReached: true, topReached: true, pageUp};
+    return {start, bottomReached: true, topReached: true, pageUp, pageDown};
   });
   const search = page.locator('[data-field="entry-search"]');
   const closeSearch = async () => {
@@ -293,4 +294,4 @@ async function readerControls({page, openReader, ready, entries, check, capture,
   await entries();
 }
 
-module.exports = { readerControls, expectBars, tapVisible, observePageUpEnd };
+module.exports = { readerControls, expectBars, tapVisible, observePageScrollEnd };

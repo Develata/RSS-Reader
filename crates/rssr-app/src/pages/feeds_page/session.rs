@@ -2,7 +2,7 @@ use std::future::Future;
 
 use dioxus::prelude::*;
 use rssr_presentation::commands::{feed_request, finish_detached_feed};
-use rssr_presentation::subscriptions::{Delivery, RefreshFeedback, Request};
+use rssr_presentation::subscriptions::{Delivery, Request};
 
 use super::{intent::FeedsPageIntent, reducer::reduce_feeds_page_intent, state::FeedsPageState};
 use crate::{
@@ -145,13 +145,7 @@ impl FeedsPageSession {
                     }
                 }
                 if plan == Request::SingleRefresh {
-                    let feedback = self.state.with_peek(|state| {
-                        RefreshFeedback::capture(
-                            state.status_revision,
-                            &state.status,
-                            &state.status_tone,
-                        )
-                    });
+                    let feedback = self.state.with_peek(|state| state.feedback.refresh_timer());
                     crate::ui::wait_for_refresh_feedback(feedback.delay).await;
                     if self.state.try_peek().is_ok() {
                         self.dispatch_intent(FeedsPageIntent::ClearRefreshStatus(feedback));
@@ -398,7 +392,7 @@ mod tests {
             let state = second.snapshot();
             assert!(!state.exchange.importing(Format::Config));
             assert_eq!(state.exchange.text(Format::Config), "later");
-            assert_eq!(state.status_tone, "error");
+            assert_eq!(state.feedback.tone, "error");
         });
     }
 
@@ -613,8 +607,8 @@ mod tests {
             FeedsPageIntent::SnapshotLoaded(Err(crate::ui::failure::plain("older read failed"))),
         )]);
         assert_eq!(state.feed_count, 2);
-        assert!(state.status.is_empty());
-        assert_eq!(state.status_tone, "info");
+        assert!(state.feedback.message.is_empty());
+        assert_eq!(state.feedback.tone, "info");
     }
 
     /// Runs the app's tasks until `done` holds.
@@ -701,8 +695,8 @@ mod tests {
             assert_eq!(state.exchange.text(Format::Opml), "new");
             assert!(!state.exchange.exporting(Format::Opml));
             assert_eq!(state.reload_tick, 0);
-            assert_eq!(state.status, "keep");
-            assert_eq!(state.status_tone, "error");
+            assert_eq!(state.feedback.message, "keep");
+            assert_eq!(state.feedback.tone, "error");
         });
     }
 
@@ -788,7 +782,7 @@ mod tests {
             let state = second.snapshot();
             assert_eq!(state.discovery.draft(), "https://b.example/feed.xml");
             assert_eq!(state.discovery.pending_token(), None);
-            assert!(state.status.is_empty(), "{}", state.status);
+            assert!(state.feedback.message.is_empty(), "{}", state.feedback.message);
             assert!(state.discovery.candidates().is_empty());
         });
     }

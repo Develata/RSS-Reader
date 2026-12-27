@@ -3,9 +3,9 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 mod browser_interactions;
 mod bulk;
 mod cards;
-mod clock;
 mod controls;
-mod directory;
+#[cfg(test)]
+mod directory_tests;
 mod facade;
 #[cfg(test)]
 mod filter_feedback;
@@ -14,6 +14,7 @@ pub(crate) mod intent;
 mod presenter;
 mod pull_refresh;
 pub(crate) mod reducer;
+#[cfg(test)]
 mod request_lifecycle;
 mod session;
 pub(crate) mod state;
@@ -27,12 +28,15 @@ use rssr_presentation::{
 };
 
 use self::cards::render_entry_card_at;
-use self::clock::{current_time_utc, use_sampled_clock};
 use self::controls::{render_entry_controls, render_entry_pagination_controls};
 use self::{
     facade::EntriesPageFacade,
     presenter::{EntriesDirectoryCache, EntriesPagePresenter},
     session::use_entries_page_session,
+};
+use super::{
+    clock::{current_time_utc, use_sampled_clock},
+    directory,
 };
 use crate::{
     app::AppNav,
@@ -51,7 +55,7 @@ pub fn StartupPage() -> Element {
     use_startup_route_bus(navigator, status, status_tone);
 
     rsx! {
-        section { "data-page": "entries",
+        section { "data-page": "entries", "data-startup": "true",
             AppNav {}
             h1 { "data-slot": "page-title", "文章" }
             StatusBanner { message: status(), tone: status_tone(), announce: true }
@@ -73,62 +77,84 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
     let ui = use_context::<AppShellState>();
     let (facade, filters) = use_entries_page_workspace(feed_id, ui);
     let directory_state = use_signal(directory::DirectoryState::default);
-    let mut directory_collapsed = use_signal(|| false);
-    let mut mobile_directory_open = use_signal(|| false);
-    let narrow_directory = browser_interactions::use_narrow_directory(mobile_directory_open);
+    let (mut layout, mount_layout) = crate::ui::page_layout::use_page_layout();
+    let placement = layout();
+    let has_directory = !facade.group_nav_items().is_empty();
+    // A partial query can have no matches, including during composition.
+    // Its editor belongs to the open drawer, not to the result set.
+    let hosts_drawer = has_directory || placement.joined;
+    let drawer = placement.drawer_open() && hosts_drawer;
+    crate::ui::use_reactive_side_effect(hosts_drawer, move |available| {
+        if !available && layout.peek().drawer_open() {
+            layout.write().dismiss_drawer();
+        }
+    });
+    let joined = drawer && placement.joined;
     let source_filter_open = use_signal(|| false);
+    // The only way a directory can open above an active filter is when the
+    // latter is inline. Defer a new modal placement until the drawer closes.
+    let filter_layout = if drawer && source_filter_open() {
+        placement.filters.as_inline()
+    } else {
+        placement.filters
+    };
     let exit_hint = use_mobile_back_navigation(move || {
         let mut source = source_filter_open;
-        let mut directory = mobile_directory_open;
-        let top = ListOverlay::top(*source.peek(), *directory.peek());
+        let mut panel = layout;
+        let drawer = panel.peek().drawer_open();
+        let top = ListOverlay::top(*source.peek() && !drawer, drawer);
         match top {
             Some(ListOverlay::SourceFilter) => source.set(false),
-            Some(ListOverlay::Directory) => directory.set(false),
+            Some(ListOverlay::Directory) => {
+                panel.write().dismiss_top(ui);
+            }
             None => return false,
         }
         true
     });
-    directory::use_directory_store(directory_state);
+    directory::use_directory_store(directory_state, None);
     let controls = render_entry_controls(
         &facade,
         filters.summary.as_deref(),
         source_filter_open,
-        if narrow_directory() { mobile_directory_open() } else { !directory_collapsed() },
-        EventHandler::new(move |_| {
-            directory_collapsed.set(false);
-            if narrow_directory() {
-                mobile_directory_open.set(true);
-            } else {
-                browser_interactions::focus_directory_control("close-directory");
-            }
-        }),
+        filter_layout,
+        placement.directory_open(),
+        use_callback(move |_| layout.write().set_open(true)),
     );
     let pagination = render_entry_pagination_controls(&facade);
     let rail = rsx! {
-        directory::DirectoryRail { model: facade.directory_model(), grouping_mode: facade.grouping_mode(), modal: mobile_directory_open(),
-            on_close: move |_| {
-                if narrow_directory() { mobile_directory_open.set(false); }
-                else { directory_collapsed.set(true); browser_interactions::focus_directory_control("open-directory"); }
-            }
+        directory::DirectoryRail { model: facade.directory_model(), grouping_mode: facade.grouping_mode(), modal: drawer,
+            on_close: move |_| layout.write().set_open(false)
         }
     };
 
     rsx! {
         section {
+            onmounted: move |_| mount_layout.call(()),
             "data-page": "entries",
             "data-entry-scope": if feed_id.is_some() { "feed" } else { "all" },
             "data-position-key": facade.position_key(),
             "data-position-page": "{facade.current_page()}",
             "data-position-ready": if facade.positions_ready() { "true" } else { "false" },
             "data-has-selection": facade.selected_count() > 0,
-            "data-directory-collapsed": directory_collapsed(),
-            "data-mobile-directory-open": mobile_directory_open(),
+            "data-selection-mode": facade.selection_mode(),
+            "data-source-open": source_filter_open() && !facade.source_filter_options().is_empty(),
+            "data-filter-placement": if filter_layout.unified() { filter_layout.presentation() } else { "split" },
+            "data-filter-open": source_filter_open(),
+            "data-directory-collapsed": placement.collapsed(),
+            "data-mobile-directory-open": drawer,
+            "data-directory-open": drawer || (placement.directory_open() && has_directory),
+            "data-directory-placement": placement.placement(),
+            "data-navigation": if placement.joined { "joined" } else { "separate" },
             directory::DirectoryBridge {
                 model: facade.directory_model(),
                 context_key: facade.position_key(),
-                session: facade.session(),
+                on_page: {
+                    let session = facade.session();
+                    move |page| session.dispatch(intent::EntriesPageIntent::SetCurrentPage(page))
+                },
             }
-            AppNav {}
+            if !joined { AppNav { inline_search: placement.inline_search } }
             if feed_id.is_none() { pull_refresh::PullRefresh {} }
             div { "data-layout": "entries-layout",
                 div { "data-layout": "entries-main",
@@ -140,7 +166,8 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                                 "data-variant": "secondary",
                                 "data-nav": "entries",
                                 to: AppRoute::EntriesPage {},
-                                "返回全部文章"
+                                crate::components::icon::Icon { name: "chevron-left", alternative: true }
+                                span { "data-part": "text", "返回全部文章" }
                             }
                         }
                     }
@@ -168,7 +195,8 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                                                 browser_interactions::focus_filter_control();
                                             }
                                         },
-                                        "清除筛选"
+                                        crate::components::icon::Icon { name: "close", alternative: true }
+                                        span { "data-part": "text", "清除筛选" }
                                     }
                                 }
                             }
@@ -190,7 +218,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                                     section { key: "{month.anchor_id}", id: "{month.anchor_id}", "data-layout": "entry-group", "data-grouping-mode": "time", "data-group-level": "month",
                                         div { "data-layout": "entry-group-header", "data-group-level": "primary",
                                             h2 { "data-slot": "entry-group-title", "{month.title}" }
-                                            p { "data-slot": "entry-group-meta", "{month.subtitle}" }
+                                            { group_count(month.article_count()) }
                                         }
                                         for date_group in &month.dates {
                                             section { key: "{date_group.anchor_id}", id: "{date_group.anchor_id}", "data-layout": "entry-date-group", "data-grouping-mode": "time",
@@ -198,13 +226,13 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                                                 "data-entry-scroll-group-anchor": "{month.anchor_id}",
                                                 div { "data-layout": "entry-group-header", "data-group-level": "date",
                                                     h3 { "data-slot": "entry-group-title", "{date_group.title}" }
-                                                    p { "data-slot": "entry-group-meta", "{date_group.subtitle}" }
+                                                    { group_count(date_group.article_count()) }
                                                 }
                                                 for source in &date_group.sources {
                                                     section { key: "{source.anchor_id}", id: "{source.anchor_id}", "data-layout": "entry-source-group", "data-grouping-mode": "time",
                                                         div { "data-layout": "entry-group-header", "data-group-level": "source",
                                                             h4 { "data-slot": "entry-group-title", "{source.title}" }
-                                                            p { "data-slot": "entry-group-meta", "{source.subtitle}" }
+                                                            { group_count(source.article_count()) }
                                                         }
                                                         ul { "data-layout": "entry-list", "data-state": "populated",
                                                             for (position , card) in source.entry_cards.iter().copied().enumerate() {
@@ -222,7 +250,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                                     section { key: "{group.anchor_id}", id: "{group.anchor_id}", "data-layout": "entry-group", "data-grouping-mode": "source", "data-group-level": "source",
                                         div { "data-layout": "entry-group-header", "data-group-level": "primary",
                                             h2 { "data-slot": "entry-group-title", "{group.title}" }
-                                            p { "data-slot": "entry-group-meta", "{group.subtitle}" }
+                                            { group_count(group.article_count()) }
                                         }
                                         for month in &group.months {
                                             section { key: "{month.anchor_id}", id: "{month.anchor_id}", "data-layout": "entry-date-group", "data-grouping-mode": "source",
@@ -230,7 +258,7 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                                                 "data-entry-scroll-group-anchor": "{group.anchor_id}",
                                                 div { "data-layout": "entry-group-header", "data-group-level": "date",
                                                     h3 { "data-slot": "entry-group-title", "{month.title}" }
-                                                    p { "data-slot": "entry-group-meta", "{month.subtitle}" }
+                                                    { group_count(month.article_count()) }
                                                 }
                                                 ul { "data-layout": "entry-list", "data-state": "populated",
                                                     for (position , card) in month.entry_cards.iter().copied().enumerate() {
@@ -245,11 +273,16 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
                         }
                     }
                 }
-                if !facade.group_nav_items().is_empty() {
-                    if mobile_directory_open() {
+                if has_directory || drawer {
+                    if drawer {
                         crate::components::dialog::Dialog {
-                            id: "directory-dialog", label: "文章目录", opener: "directory-trigger",
-                            on_close: move |_| mobile_directory_open.set(false),
+                            id: "directory-dialog", label: "文章目录", presentation: "drawer", opener: "directory-trigger",
+                            on_close: move |_| { layout.write().dismiss_top(ui); },
+                            if joined {
+                                div { "data-layout": "workspace-navigation",
+                                    AppNav { inline_search: placement.inline_search, in_drawer: true }
+                                }
+                            }
                             {rail}
                         }
                     } else { {rail} }
@@ -263,6 +296,12 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
             p { "data-layout": "exit-hint", role: "status", "再按一次返回键退出" }
         }
     }
+}
+
+fn group_count(count: usize) -> Element {
+    rsx! { p { "data-slot": "entry-group-meta",
+        {crate::components::entry_filters::render_count(labels::CountLabel::group(count))}
+    } }
 }
 
 fn use_entries_page_workspace(

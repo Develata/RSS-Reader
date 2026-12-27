@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::Arc};
+use std::sync::Arc;
 
 use anyhow::Context;
 use rssr_domain::{ConfigFingerprint, FeedSummary};
@@ -36,26 +36,11 @@ impl FeedsSnapshotService {
         if failures.is_empty() {
             return Ok(());
         }
-        let snapshot = self.load_snapshot().await?;
-        if let [failure] = failures {
-            failure.name = snapshot
-                .feeds
-                .into_iter()
-                .find(|feed| feed.id == failure.feed_id)
-                .map(|feed| feed.title);
-            return Ok(());
-        }
-        // Index only the requested IDs. The snapshot can be in another order
-        // and a feed may have been removed since the refresh.
-        let mut names: HashMap<_, _> =
-            failures.iter().map(|failure| (failure.feed_id, None)).collect();
-        for feed in snapshot.feeds {
-            if let Some(name) = names.get_mut(&feed.id) {
-                *name = Some(feed.title);
-            }
-        }
-        for failure in failures {
-            failure.name = names[&failure.feed_id].clone();
+        let ids = failures.iter().map(|failure| failure.feed_id).collect();
+        let titles = self.queries.active_feed_titles(ids).await.context("读取订阅失败")?;
+        anyhow::ensure!(titles.len() == failures.len(), "订阅名称数量与请求不符");
+        for (failure, title) in failures.iter_mut().zip(titles) {
+            failure.name = title;
         }
         Ok(())
     }

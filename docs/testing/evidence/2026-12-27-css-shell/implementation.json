@@ -1,0 +1,1479 @@
+{
+  "base": "e35ff32c953e11bbbbb95047bb2255306e14a5a1",
+  "commit": "f261ebf03bcd1b0ca9d6722291d9fe481f31978c",
+  "tree": "269c326622da797bebb9bb5c0494c3624c165193",
+  "branch": "codex/css-complete-shell",
+  "date": "2026-12-27",
+  "mergePreview": {
+    "other": "706978ae05a5035016e898fb49bf5a7b6211ab58",
+    "tree": "8b479975caf30dfe8f64bb2d0a3fc07d7f0515ff",
+    "merged": false
+  },
+  "environment": {
+    "host": "macOS 27.3 arm64",
+    "rust": "1.101.0",
+    "dx": "0.7.9",
+    "chrome": "159.0.8154.113",
+    "node": "v24.24.0",
+    "playwright": "1.64.1",
+    "dpr": 1,
+    "locale": "zh-CN",
+    "timezone": "Asia/Shanghai",
+    "nodeForUiCi": "22.24.0",
+    "androidNdk": "27.3.13750724",
+    "wasmBindgen": "0.2.128"
+  },
+  "ci": {
+    "rust": {
+      "passed": 12,
+      "checks": [
+        "fmt",
+        "clippy",
+        "test",
+        "commands-clippy",
+        "commands-test",
+        "wasm-app",
+        "wasm-pages",
+        "wasm-infra",
+        "wasm-mem",
+        "android",
+        "android-clippy",
+        "boundary"
+      ],
+      "test": {
+        "passed": 1483,
+        "failed": 0,
+        "ignored": 7,
+        "filteredOut": 304
+      },
+      "commands-test": {
+        "passed": 148,
+        "failed": 0,
+        "ignored": 1,
+        "filteredOut": 0
+      },
+      "boundary": {
+        "passed": 154,
+        "failed": 0,
+        "ignored": 1,
+        "filteredOut": 0
+      }
+    },
+    "packages": {
+      "passed": 18,
+      "checks": [
+        "rssr-api-clippy",
+        "rssr-api-test",
+        "rssr-app-clippy",
+        "rssr-app-test",
+        "rssr-application-clippy",
+        "rssr-application-test",
+        "rssr-cli-clippy",
+        "rssr-cli-test",
+        "help",
+        "rssr-domain-clippy",
+        "rssr-domain-test",
+        "rssr-infra-clippy",
+        "rssr-infra-test",
+        "rssr-presentation-clippy",
+        "rssr-presentation-test",
+        "example",
+        "rssr-web-clippy",
+        "rssr-web-test"
+      ]
+    },
+    "tools": {
+      "passed": 20,
+      "checks": [
+        "matrix",
+        "feedback",
+        "summary",
+        "android-field",
+        "tools-node",
+        "android-node",
+        "tap-listener",
+        "workflows",
+        "runner-fmt",
+        "runner-clippy",
+        "runner-tests",
+        "deb",
+        "macos-bundle",
+        "package-web",
+        "build-id",
+        "release-fmt",
+        "release-clippy",
+        "release-test",
+        "release-build",
+        "release-acceptance"
+      ],
+      "tests": {
+        "android-field": 14,
+        "android-node": 35,
+        "build-id": 1,
+        "feedback": 54,
+        "macos-bundle": 8,
+        "package-web": 4,
+        "release-acceptance": 27,
+        "release-test": 4,
+        "runner-tests": 10,
+        "summary": 7,
+        "tap-listener": 44,
+        "tools-node": 23
+      }
+    },
+    "wasm": {
+      "passed": 15,
+      "checks": [
+        "prepare",
+        "test_library_application_refresh_store_adapter",
+        "test_library_config_exchange_contract_harness",
+        "test_library_contracts",
+        "test_library_entry_state_and_search",
+        "test_library_persistence_atomicity",
+        "test_library_queries",
+        "test_library_refresh_contract_harness",
+        "test_library_refresh_tickets",
+        "test_library_settings_repository",
+        "test_library_subscription_contract_harness",
+        "test_library_unicode_title_search",
+        "test_opml_interop",
+        "wasm_memory_store",
+        "wasm_reader_html_contract_harness"
+      ],
+      "harnessTests": 118
+    },
+    "external": {
+      "sourceSha256": "16548975b69732c262a7c954f575956cad2386a0fb556921aca3e18441c48512",
+      "lockSha256": "c147336318ba963c140c5ca0ea379c303346d4b5cd7635e7cd6fdf3ab62797f6",
+      "result": "PASS reader gestures, panel state, one-shot handoff, A-B-A scope, changes, empty scope and route"
+    }
+  },
+  "cssShell": {
+    "filters": {
+      "modes": [
+        "inline",
+        "popover",
+        "drawer",
+        "split",
+        "inline"
+      ],
+      "queries": 4,
+      "apply": "Alpha",
+      "rows": 12
+    },
+    "quickFilters": {
+      "quick": [
+        "unread",
+        "starred"
+      ],
+      "panel": [
+        "read",
+        "unstarred"
+      ],
+      "counts": [
+        71,
+        1,
+        1,
+        0
+      ]
+    },
+    "layoutFocus": {
+      "entries": {
+        "route": "entries",
+        "selection": [
+          1,
+          4,
+          "backward"
+        ],
+        "drawerBack": true
+      },
+      "reader": {
+        "route": "reader",
+        "selection": [
+          1,
+          4,
+          "backward"
+        ],
+        "drawerBack": true
+      },
+      "ime": {
+        "composition": "zhong",
+        "committed": "Directory 中/rss"
+      }
+    },
+    "panels": {
+      "widths": [
+        1001,
+        1000,
+        1001,
+        1200
+      ],
+      "railRestored": true,
+      "search": "Directory 7"
+    },
+    "readerScope": {
+      "accepted": {
+        "feed_id": null,
+        "read_filter": "unread_only",
+        "starred_filter": "all",
+        "archive_filter": {
+          "type": "exclude_archived",
+          "cutoff": "2016-12-27T14:17:36Z"
+        },
+        "feed_ids": [
+          1,
+          3
+        ],
+        "search_title": "09/02",
+        "limit": null
+      },
+      "switchTo": 70,
+      "outsideDirectory": 66,
+      "reused": true
+    },
+    "lateDirectory": {
+      "opened": [
+        72,
+        70,
+        72
+      ],
+      "staleResponseContained": 71,
+      "finalGroupSize": 5
+    },
+    "readerWrites": [
+      {
+        "filter": "unread",
+        "active": [
+          72,
+          null,
+          72
+        ],
+        "queries": 2
+      },
+      {
+        "filter": "starred",
+        "active": [
+          72,
+          null,
+          72
+        ],
+        "queries": 2
+      }
+    ],
+    "virtualReader": {
+      "above": 680.15625,
+      "below": -0.15625,
+      "mounted": 22,
+      "start": 32723,
+      "endScroll": 31070
+    },
+    "directoryFailure": {
+      "failedDirectory": true,
+      "retainedReader": 72,
+      "reopened": true
+    },
+    "readableAnchors": {
+      "monthGap": [
+        {
+          "item": "entry-source-1-month-2026-05",
+          "y": 96.78125,
+          "previousBottom": 46.8125,
+          "barBottom": 54
+        },
+        {
+          "item": "entry-source-2-month-2026-09",
+          "y": 94.78125,
+          "previousBottom": 44.8125,
+          "barBottom": 54
+        }
+      ],
+      "standard": {
+        "entries": {
+          "covered": 0,
+          "height": 72,
+          "bottom": 144.96875,
+          "anchor": "entry:69"
+        },
+        "reader": {
+          "hidden": {
+            "covered": 0,
+            "height": 32,
+            "bottom": 145.015625,
+            "anchor": "block:10:P:正文 · 点击相同"
+          },
+          "shown": {
+            "covered": 0,
+            "height": 32,
+            "bottom": 145.015625,
+            "anchor": "block:10:P:正文 · 点击相同"
+          }
+        }
+      },
+      "tall": {
+        "entries": {
+          "covered": 72,
+          "height": 72,
+          "bottom": 144.96875,
+          "anchor": "entry:68"
+        },
+        "reader": {
+          "hidden": {
+            "covered": 0,
+            "height": 32,
+            "bottom": 145.015625,
+            "anchor": "block:10:P:正文 · 点击相同"
+          },
+          "shown": {
+            "covered": 32,
+            "height": 32,
+            "bottom": 145.015625,
+            "anchor": "block:11:P:正文 · 点击相同"
+          }
+        }
+      },
+      "side": {
+        "entries": {
+          "covered": 0,
+          "height": 72,
+          "bottom": 144.96875,
+          "anchor": "entry:69"
+        },
+        "reader": {
+          "hidden": {
+            "covered": 0,
+            "height": 32,
+            "bottom": 145.015625,
+            "anchor": "block:10:P:正文 · 点击相同"
+          },
+          "shown": {
+            "covered": 0,
+            "height": 32,
+            "bottom": 145.015625,
+            "anchor": "block:10:P:正文 · 点击相同"
+          }
+        }
+      }
+    },
+    "coldRoutes": [
+      {
+        "path": "/entries/72",
+        "loads": 1
+      },
+      {
+        "path": "/entries/72/from/1",
+        "loads": 1
+      },
+      {
+        "path": "/entries/72/from/1.3",
+        "loads": 1
+      },
+      {
+        "path": "/entries/72/from/2",
+        "loads": 1
+      },
+      {
+        "path": "/entries/72/from/none",
+        "loads": 0
+      },
+      {
+        "path": "/entries/72/from/99999",
+        "loads": 1
+      }
+    ],
+    "activation": {
+      "defaultLoads": 0,
+      "drawerLoads": 1,
+      "railLoads": 1,
+      "articles": [
+        72,
+        71
+      ]
+    },
+    "hooks": {
+      "distinctObserved": 267,
+      "missing": [
+        {
+          "id": 72,
+          "selector": "[data-slot=entry-card-title][data-nav=reader]",
+          "n": 0
+        }
+      ],
+      "duplicate": [
+        {
+          "id": 72,
+          "selector": "[data-action=toggle-starred]",
+          "n": 2
+        }
+      ]
+    },
+    "oneAxis": {
+      "bytes": 9463,
+      "sha256": "66cbd4feff7e78104267d395061b554e70e5f6b9f2820b9b8adb551eae1e43c1",
+      "rules": 55,
+      "hooks": 66,
+      "views": [
+        [
+          "light",
+          1200,
+          936
+        ],
+        [
+          "light",
+          760,
+          1024
+        ],
+        [
+          "light",
+          390,
+          844
+        ],
+        [
+          "dark",
+          1200,
+          936
+        ],
+        [
+          "dark",
+          760,
+          1024
+        ],
+        [
+          "dark",
+          390,
+          844
+        ]
+      ],
+      "png": 42
+    },
+    "tokenWidths": [
+      1200,
+      760,
+      721,
+      720,
+      601,
+      600,
+      481,
+      480,
+      390
+    ],
+    "scroll": {
+      "1280": {
+        "start": 398,
+        "bottomReached": true,
+        "topReached": true,
+        "pageUp": {
+          "from": 2380,
+          "to": 1728
+        },
+        "pageDown": {
+          "from": 0,
+          "to": 652
+        }
+      },
+      "390": {
+        "start": 252,
+        "bottomReached": true,
+        "topReached": true,
+        "pageUp": {
+          "from": 1950,
+          "to": 1298
+        },
+        "pageDown": {
+          "from": 0,
+          "to": 652
+        }
+      }
+    },
+    "window": {
+      "total": 600,
+      "mounted": 19
+    },
+    "webProbe": {
+      "variants": {
+        "absent": 3,
+        "inert-marker": 3,
+        "inert-control": 3
+      },
+      "hidden": 9,
+      "point": [
+        195,
+        299
+      ],
+      "straightToReader": [
+        "72",
+        "72/from/1",
+        "72/from/1.3",
+        "72/from/none",
+        "64"
+      ],
+      "supplement": [
+        "reader-text",
+        "discovery",
+        "empty-filtered",
+        "sync-saved"
+      ]
+    }
+  },
+  "visual": {
+    "referenceComparison": {
+      "frames": 268,
+      "pngIdentical": 208,
+      "pixelIdentical": 208,
+      "geometryFileIdentical": 0,
+      "boxChanged": 268,
+      "documentChanged": 0,
+      "styleChanged": 268,
+      "elementCountChanged": 268
+    },
+    "mappedElements": {
+      "samples": 34072,
+      "addedSamples": 4904,
+      "unmatched": 0,
+      "documentChanges": 0,
+      "changedValues": {
+        "data-dioxus-id": 9105,
+        "box": 152,
+        "data-feed-url": 216,
+        "data-last-fetched-at": 216,
+        "data-last-success-at": 216,
+        "data-directory-revision": 50
+      },
+      "maxBoxPx": 0.02,
+      "boxesByPart": {
+        "entry-filters-source-unread-count": 72,
+        "entry-filters": 8,
+        "open-source-filter": 8,
+        "entry-status-filters": 8,
+        "workspace-icon-button filter-icon": 32,
+        "entry-group-toggle": 8,
+        "group-by-source": 8,
+        "group-by-time": 8
+      }
+    },
+    "repeatVsOriginal": {
+      "frames": 268,
+      "pngIdentical": 208,
+      "pixelIdentical": 208,
+      "geometryFileIdentical": 0,
+      "boxChanged": 268,
+      "documentChanged": 0,
+      "styleChanged": 268,
+      "elementCountChanged": 268
+    },
+    "repeatGeometry": {
+      "samples": 34072,
+      "addedSamples": 4904,
+      "unmatched": 0,
+      "documentChanges": 0,
+      "changedValues": {
+        "data-dioxus-id": 9097,
+        "box": 152,
+        "data-feed-url": 216,
+        "data-last-fetched-at": 216,
+        "data-last-success-at": 216,
+        "data-directory-revision": 71
+      },
+      "maxBoxPx": 0.02,
+      "boxesByPart": {
+        "entry-filters-source-unread-count": 72,
+        "entry-filters": 8,
+        "open-source-filter": 8,
+        "entry-status-filters": 8,
+        "workspace-icon-button filter-icon": 32,
+        "entry-group-toggle": 8,
+        "group-by-source": 8,
+        "group-by-time": 8
+      }
+    },
+    "oldVsOld": {
+      "frames": 268,
+      "pngIdentical": 226,
+      "pixelIdentical": 226,
+      "geometryFileIdentical": 143,
+      "boxChanged": 0,
+      "documentChanged": 0,
+      "styleChanged": 0,
+      "elementCountChanged": 0
+    },
+    "newVsNew": {
+      "frames": 268,
+      "pngIdentical": 226,
+      "pixelIdentical": 226,
+      "geometryFileIdentical": 158,
+      "boxChanged": 0,
+      "documentChanged": 0,
+      "styleChanged": 0,
+      "elementCountChanged": 0
+    },
+    "tableRows": 70,
+    "groups": {
+      "原框及像素相同": 198,
+      "计数与标签拆分，文字取整及相邻框位置": 20,
+      "焦点或表单边缘着色，同构建复采另列": 14,
+      "夹具地址和刷新时间变化，另列同输入的计数字形及浮层差异": 36
+    },
+    "pixelsByStateCount": {
+      "source-filter": 2,
+      "time-selected": 4,
+      "source-selected": 4,
+      "search": 8,
+      "feeds": 12,
+      "edit": 12,
+      "confirm": 12,
+      "settings": 3,
+      "theme-editor": 3
+    },
+    "sameFeedInputs": {
+      "sha256": "5e0b4cc666c0c081d444aa69e581063daf1e47c11536355ed1fa18d7381f85d4",
+      "frames": 36,
+      "geometry": {
+        "samples": 4476,
+        "addedSamples": 540,
+        "unmatched": 0,
+        "documentChanges": 0,
+        "changedValues": {
+          "data-dioxus-id": 1248
+        },
+        "maxBoxPx": 0,
+        "boxesByPart": {}
+      },
+      "regionsChangedPixels": {
+        "feed-card-meta": 7031,
+        "dialog": 4
+      }
+    },
+    "readerOpensPerCapture": 24,
+    "overflow": 0,
+    "readerDirectoryByDefault": 0
+  },
+  "formalWeb": {
+    "workflows": 40,
+    "mappedChecks": 225,
+    "suites": {
+      "default": 420,
+      "amethyst-glass": 199,
+      "theme-matrix": 3,
+      "feed-smoke": 6,
+      "acceptance": 30
+    },
+    "workspaces": {
+      "css_shell": 16,
+      "directory_page_order": 26,
+      "directory_window": 26,
+      "directory_window_boundaries": 11,
+      "directory_window_review": 8,
+      "entries_lifecycle": 11,
+      "feedback_oracles": 2,
+      "native_preparation": 13,
+      "reader_host": 16,
+      "response_probe": 13,
+      "transport": 5,
+      "ui_feedback": 70,
+      "workspace": 29
+    },
+    "bootstrappedWeb": {
+      "target/css-implementation/serve-checked/rssr-web": "ea114be91e0c7ad5bb5eeff9e13d08b4790b5f935bf81cd3154a0720023ea13a",
+      "target/css-implementation/serve-checked/browser_fixture_library": "68eb749ce67afc18b117e52b7c22587dab6ef3c216fca666dadec95dccb9af0f",
+      "target/css-implementation/serve-checked/public/index.html": "01d61f3a6d4d55687e1af207ee1de254ac6f7b70eaa2562fb9d2676a008373e0",
+      "target/css-implementation/serve-checked/public/assets/rssr-app-dxh5ac54cbd7c5e8fb9.js": "3ec6602f8ef960d370dcd96ba7b8b84f088b7d476ea9fe388aa2cefa3ca770c1",
+      "target/css-implementation/serve-checked/public/assets/rssr-app_bg-dxh90ee439d5a2d2076.wasm": "b107f1f5f1b147af730a5d9da1900f13a225566e6bd42827854f85f178393ffd",
+      "assets/themes/amethyst-glass.css": "b3dfff882d9804557d4e6500eb096a2c0b7aecdda467508a966921092a7b3b8d",
+      "target/css-audit/capture.cjs": "092edc562af342e2d6bf8c92e18b87695391e736356eee2bdb431d655ff0b1fb"
+    }
+  },
+  "performance": {
+    "dataset": "directory-contract: 6 feeds, 72 entries, page size 50; default theme; time grouping",
+    "host": {
+      "platform": "darwin",
+      "release": "27.3.0",
+      "arch": "arm64",
+      "cpu": "Apple M6",
+      "memoryBytes": 34359738368
+    },
+    "method": "Trusted browser event.timeStamp -> first matching DOM observed in mutation/scroll/event microtask -> two rAF callbacks (proxy only). Same window-capture instrumentation armed before input in A/B; no rAF condition polling. Scroll starts at a real wheel event. Common scroll changes items within one already-open group; normalize other groups closed. Navigation hash and geometry reset identically. Resume is B-only because legacy A does not implement that contract.",
+    "webBatchMediansMs": {
+      "scroll-item": {
+        "old": [
+          31.35,
+          30.0,
+          33.3
+        ],
+        "new": [
+          34,
+          34.4,
+          34.4
+        ],
+        "delta": 3.05
+      },
+      "expand-mouse": {
+        "old": [
+          0.55,
+          0.5,
+          0.5
+        ],
+        "new": [
+          1.05,
+          1.1,
+          1.1
+        ],
+        "delta": 0.6
+      },
+      "expand-Enter": {
+        "old": [
+          0.6,
+          0.5,
+          0.6
+        ],
+        "new": [
+          1.3,
+          1.25,
+          1
+        ],
+        "delta": 0.65
+      },
+      "expand-Space": {
+        "old": [
+          0.5,
+          0.6,
+          0.5
+        ],
+        "new": [
+          1.35,
+          1.05,
+          1.1
+        ],
+        "delta": 0.6
+      },
+      "navigate-align": {
+        "old": [
+          361.85,
+          360.7,
+          364.3
+        ],
+        "new": [
+          363.1,
+          364.4,
+          364.3
+        ],
+        "delta": 2.45
+      },
+      "resume-same-group": {
+        "old": [
+          27.5,
+          30,
+          29.95
+        ],
+        "new": [
+          36.8,
+          35.7,
+          35.6
+        ],
+        "delta": 5.75
+      },
+      "resume-cross-group": {
+        "old": [
+          30.95,
+          34.05,
+          34.15
+        ],
+        "new": [
+          35.8,
+          34.9,
+          35.55
+        ],
+        "delta": 1.5
+      }
+    },
+    "samples": 420,
+    "interleavedWebMs": {
+      "order": "ABBAAB",
+      "builds": {
+        "A": "e35ff32c953e11bbbbb95047bb2255306e14a5a1",
+        "B": "f261ebf03bcd1b0ca9d6722291d9fe481f31978c"
+      },
+      "harness": "f261ebf03bcd1b0ca9d6722291d9fe481f31978c",
+      "samples": 840,
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "dpr": 1,
+        "visibility": "visible",
+        "focused": true
+      },
+      "eventsPerPathPerBuild": 60,
+      "method": "20 trusted events after 3 warmups per path per batch. Median of three batch medians per build. Milliseconds. Proxy uses two requestAnimationFrame callbacks.",
+      "paths": {
+        "scroll-item": {
+          "dom": {
+            "A": [
+              33.8,
+              33.85,
+              34.5
+            ],
+            "B": [
+              34,
+              34.2,
+              33.7
+            ],
+            "base": 33.85,
+            "candidate": 34,
+            "delta": 0.15
+          },
+          "listenerLag": {
+            "A": [
+              33.1,
+              32.65,
+              33.1
+            ],
+            "B": [
+              32.7,
+              32.75,
+              32.9
+            ],
+            "base": 33.1,
+            "candidate": 32.75,
+            "delta": -0.35
+          },
+          "proxy": {
+            "A": [
+              66.2,
+              65.9,
+              65.9
+            ],
+            "B": [
+              65.95,
+              65.95,
+              65.85
+            ],
+            "base": 65.9,
+            "candidate": 65.95,
+            "delta": 0.05
+          }
+        },
+        "expand-mouse": {
+          "dom": {
+            "A": [
+              0.8,
+              0.8,
+              0.9
+            ],
+            "B": [
+              1.05,
+              1,
+              1.1
+            ],
+            "base": 0.8,
+            "candidate": 1.05,
+            "delta": 0.25
+          },
+          "listenerLag": {
+            "A": [
+              0.1,
+              0.1,
+              0.1
+            ],
+            "B": [
+              0.15,
+              0.1,
+              0.15
+            ],
+            "base": 0.1,
+            "candidate": 0.15,
+            "delta": 0.05
+          },
+          "proxy": {
+            "A": [
+              31,
+              30.2,
+              29.7
+            ],
+            "B": [
+              29.95,
+              29.95,
+              30.25
+            ],
+            "base": 30.2,
+            "candidate": 29.95,
+            "delta": -0.25
+          }
+        },
+        "expand-Enter": {
+          "dom": {
+            "A": [
+              0.85,
+              0.95,
+              1.1
+            ],
+            "B": [
+              1.2,
+              1.1,
+              0.85
+            ],
+            "base": 0.95,
+            "candidate": 1.1,
+            "delta": 0.15
+          },
+          "listenerLag": {
+            "A": [
+              0.15,
+              0.2,
+              0.2
+            ],
+            "B": [
+              0.2,
+              0.2,
+              0.2
+            ],
+            "base": 0.2,
+            "candidate": 0.2,
+            "delta": 0.0
+          },
+          "proxy": {
+            "A": [
+              31.9,
+              31.2,
+              31.5
+            ],
+            "B": [
+              31.75,
+              31.95,
+              31.55
+            ],
+            "base": 31.5,
+            "candidate": 31.75,
+            "delta": 0.25
+          }
+        },
+        "expand-Space": {
+          "dom": {
+            "A": [
+              0.9,
+              1,
+              0.85
+            ],
+            "B": [
+              1.05,
+              1.05,
+              0.7
+            ],
+            "base": 0.9,
+            "candidate": 1.05,
+            "delta": 0.15
+          },
+          "listenerLag": {
+            "A": [
+              0.1,
+              0.2,
+              0.1
+            ],
+            "B": [
+              0.1,
+              0.1,
+              0.1
+            ],
+            "base": 0.1,
+            "candidate": 0.1,
+            "delta": 0.0
+          },
+          "proxy": {
+            "A": [
+              31,
+              30.7,
+              30.8
+            ],
+            "B": [
+              31.45,
+              31.55,
+              31.65
+            ],
+            "base": 30.8,
+            "candidate": 31.55,
+            "delta": 0.75
+          }
+        },
+        "navigate-align": {
+          "dom": {
+            "A": [
+              363.7,
+              363.65,
+              364.7
+            ],
+            "B": [
+              363.5,
+              363.5,
+              364.45
+            ],
+            "base": 363.7,
+            "candidate": 363.5,
+            "delta": -0.2
+          },
+          "listenerLag": {
+            "A": [
+              0.1,
+              0.15,
+              0.1
+            ],
+            "B": [
+              0.1,
+              0.1,
+              0.1
+            ],
+            "base": 0.1,
+            "candidate": 0.1,
+            "delta": -0.0
+          },
+          "proxy": {
+            "A": [
+              380.25,
+              380.2,
+              381.4
+            ],
+            "B": [
+              380.2,
+              380.4,
+              381.2
+            ],
+            "base": 380.25,
+            "candidate": 380.4,
+            "delta": 0.15
+          }
+        },
+        "resume-same-group": {
+          "dom": {
+            "A": [
+              35.45,
+              35.55,
+              34.25
+            ],
+            "B": [
+              35.6,
+              35.35,
+              35.25
+            ],
+            "base": 35.45,
+            "candidate": 35.35,
+            "delta": -0.1
+          },
+          "listenerLag": {
+            "A": [
+              32.8,
+              32.65,
+              32.9
+            ],
+            "B": [
+              32.9,
+              32.6,
+              32.8
+            ],
+            "base": 32.8,
+            "candidate": 32.8,
+            "delta": 0.0
+          },
+          "proxy": {
+            "A": [
+              66.1,
+              66.15,
+              66.2
+            ],
+            "B": [
+              66.25,
+              65.95,
+              66.15
+            ],
+            "base": 66.15,
+            "candidate": 66.15,
+            "delta": 0.0
+          }
+        },
+        "resume-cross-group": {
+          "dom": {
+            "A": [
+              35.55,
+              35.55,
+              34.75
+            ],
+            "B": [
+              36.05,
+              35.8,
+              35.3
+            ],
+            "base": 35.55,
+            "candidate": 35.8,
+            "delta": 0.25
+          },
+          "listenerLag": {
+            "A": [
+              32.75,
+              32.6,
+              32.9
+            ],
+            "B": [
+              32.7,
+              32.65,
+              32.8
+            ],
+            "base": 32.75,
+            "candidate": 32.7,
+            "delta": -0.05
+          },
+          "proxy": {
+            "A": [
+              66.2,
+              65.9,
+              66.3
+            ],
+            "B": [
+              66.15,
+              66.2,
+              66.2
+            ],
+            "base": 66.2,
+            "candidate": 66.2,
+            "delta": 0.0
+          }
+        }
+      }
+    },
+    "rust": "40 feeds, 50 per page, median of 3 run means, 300 operations per run. ns. No host layout or I/O.",
+    "rustBaselineNs": {
+      "800": {
+        "Time_presenter": 398686,
+        "Time_warm_page": 23136,
+        "Source_presenter": 317012,
+        "Source_warm_page": 28151,
+        "source_tree": 134192
+      },
+      "2000": {
+        "Time_presenter": 961325,
+        "Time_warm_page": 14997,
+        "Source_presenter": 504734,
+        "Source_warm_page": 36166,
+        "source_tree": 325092
+      },
+      "5000": {
+        "Time_presenter": 2378930,
+        "Time_warm_page": 22513,
+        "Source_presenter": 1093065,
+        "Source_warm_page": 39533,
+        "source_tree": 822914
+      }
+    },
+    "rustCandidateNs": {
+      "800": {
+        "Time_presenter": 181962,
+        "Time_warm_page": 12875,
+        "Source_presenter": 107792,
+        "Source_warm_page": 17236,
+        "source_tree": 73855
+      },
+      "2000": {
+        "Time_presenter": 453830,
+        "Time_warm_page": 12776,
+        "Source_presenter": 246806,
+        "Source_warm_page": 15466,
+        "source_tree": 171370
+      },
+      "5000": {
+        "Time_presenter": 1101127,
+        "Time_warm_page": 12831,
+        "Source_presenter": 568279,
+        "Source_warm_page": 18246,
+        "source_tree": 415521
+      }
+    }
+  },
+  "matrix": {
+    "counts": {
+      "passed": 60
+    },
+    "manual": [
+      "H01",
+      "H02",
+      "H03",
+      "H04",
+      "H05",
+      "H06"
+    ],
+    "hosts": {
+      "android": {
+        "counts": {
+          "passed": 11
+        },
+        "mappedChecks": 35,
+        "receiptSha256": "3b54b0b251eed7bd0c1d5600ffd6573673b74cbc691581a4dfa4d68c6ca9ddef"
+      },
+      "linux": {
+        "counts": {
+          "passed": 2
+        },
+        "mappedChecks": 2,
+        "receiptSha256": "02f58465e1aa740e9aff114a232344f4c98c970ba494186a7b82350f54b72dab"
+      },
+      "macos": {
+        "counts": {
+          "passed": 2
+        },
+        "mappedChecks": 2,
+        "receiptSha256": "8d7b1d392336cdeac83e73afca1de126e78f7fb45076b48bed36795d7d33c738"
+      },
+      "pages": {
+        "counts": {
+          "passed": 1
+        },
+        "mappedChecks": 4,
+        "receiptSha256": "7443cd403dc1f8157a73667912ecf787dc0aa12d54142bed12d38af911779990"
+      },
+      "web": {
+        "counts": {
+          "passed": 40
+        },
+        "mappedChecks": 225,
+        "receiptSha256": "26a9caa1a28e52bea596793df2563d93d557c61a95cdf70db1d8f62a61bb0b56"
+      },
+      "windows": {
+        "counts": {
+          "passed": 4
+        },
+        "mappedChecks": 21,
+        "receiptSha256": "67cd04595b37e9f9beb2fa8a94943d59e692bf79b15e5e390028e8ae159bcf84"
+      }
+    }
+  },
+  "native": {
+    "macos": {
+      "binary": "46475b96dc867a0fda7654408d0f73354068f4397ba24a64410c5915d9b0ba55",
+      "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+      "cases": 2,
+      "agentDesktop": "1.4.1"
+    },
+    "linux": {
+      "binary": "d83ffff8c5d5bcd873d185e75d49d52d252187e463513c192c63d68ab9b44be2",
+      "host": "Linux aarch64 / WebKitGTK",
+      "cases": 2,
+      "webKitGtk": "2.50.6"
+    },
+    "pages": {
+      "commit": "f261ebf03bcd1b0ca9d6722291d9fe481f31978c",
+      "indexSha256": "677d9d8f8b747b406d432015a61c0e000a21162fc742896aaaa3348315719545",
+      "wasm": {
+        "assets/rssr-app_bg-dxh50bafbcf9e314351.wasm": "aafe0d09a53a4776f189f76dad6b659b3e3f6f2350bc86b7f63ceac001028feb"
+      }
+    },
+    "android": {
+      "api": 35,
+      "systemImage": "default;arm64-v8a",
+      "build": {
+        "commit": "f261ebf03bcd1b0ca9d6722291d9fe481f31978c",
+        "release": {
+          "apk": "705fdbc430f0510aa0e9a4c568b61da2d2456995276322ebebf0874769d8c8c7",
+          "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+        },
+        "package": "io.github.develata.rssreader.backpolicytest",
+        "abi": "arm64-v8a",
+        "apk": "8dc545ee9d329da57f29a911b64af805c96284264630ad1f26d0e0fab1c1cefb",
+        "lock": "83b54c9f211b503ad970de48c97e3abbd744c8da48f874c66896200e228258b4",
+        "libmain": "2046e086e19bad05be0e0913b673860affc9b56700bd7487f6d2a32be44fde14"
+      },
+      "webViewVersion": "124.0.6367.219",
+      "viewport": [
+        393
+      ],
+      "checks": {
+        "back": 9,
+        "files": 11,
+        "home": 5,
+        "input": 4,
+        "reader": 8,
+        "release-exit": 3
+      },
+      "firstInstallScreen": "empty-library",
+      "searchTap": {
+        "empty": {
+          "tap": "PASS",
+          "strictDown": false,
+          "ime": "hidden",
+          "queryAtEscape": "empty",
+          "strictNonempty": false,
+          "focusFirstTap": false,
+          "composingAtEscape": false,
+          "searchAtEnd": false,
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "closedAtDelivery": true,
+          "searchAtFocus": true,
+          "expandedAtFocus": "true",
+          "focusToRemovalMs": 15.5,
+          "removalToDownMs": 24.2,
+          "focusToDownMs": 39.7,
+          "contracted": false,
+          "deliveryLagMs": 4.3,
+          "requestToDeliveryMs": 43,
+          "deliveryToHiddenMs": -29,
+          "msFromStart": {
+            "focusin": 12.4,
+            "search-removed": 27.9,
+            "pointerdown": 56.4,
+            "click": 58.9,
+            "data-reader-controls": 343.8
+          },
+          "viewportHeights": [
+            754.18
+          ]
+        },
+        "nonempty": {
+          "tap": "PASS",
+          "strictDown": false,
+          "ime": "hidden",
+          "queryAtEscape": "nonempty",
+          "strictNonempty": false,
+          "focusFirstTap": true,
+          "composingAtEscape": false,
+          "searchAtEnd": false,
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "closedAtDelivery": true,
+          "searchAtFocus": true,
+          "expandedAtFocus": "true",
+          "focusToRemovalMs": 9.3,
+          "removalToDownMs": 28.2,
+          "focusToDownMs": 37.5,
+          "contracted": false,
+          "deliveryLagMs": 10.7,
+          "requestToDeliveryMs": 48,
+          "deliveryToHiddenMs": -28,
+          "msFromStart": {
+            "focusin": 12.9,
+            "search-removed": 22.2,
+            "pointerdown": 61.1,
+            "click": 63.1,
+            "data-reader-controls": 346.5
+          },
+          "viewportHeights": [
+            754.18
+          ]
+        }
+      }
+    },
+    "windows": {
+      "binary": "b864bd72147278b1ddc7d781ea7f5fd8ac7b0b03b0d149ce12e7e0e282e327ca",
+      "checks": {
+        "back": 4,
+        "files": 3,
+        "reader": 14
+      },
+      "widths": [
+        1280,
+        390
+      ],
+      "webViewVersion": "159.0.4402.78",
+      "inputLanguage": "0804",
+      "system": "Windows 11 26H2 26300.10251 x64",
+      "round": "full-02",
+      "foregroundAssisted": true,
+      "receiptZipSha256": "6f1c9159e4daa3ae72f8bd849e2df72cd55fecd1e8dda36dae80aef6317d6d59",
+      "replayComparison": "CRLF to LF only",
+      "replays": {
+        "ci-native-ui": {
+          "returncode": 1,
+          "identical": false,
+          "status": {
+            "W01": "passed",
+            "W02": "passed",
+            "W03": "missing",
+            "W04": "passed"
+          },
+          "sha256": "1e36d159609e7c2b9da3a2cf398d209c64e26121c679f944b948d71ce50869ee",
+          "binary": "b864bd72147278b1ddc7d781ea7f5fd8ac7b0b03b0d149ce12e7e0e282e327ca"
+        },
+        "files-en": {
+          "returncode": 1,
+          "identical": false,
+          "status": {
+            "W01": "missing",
+            "W02": "missing",
+            "W03": "missing",
+            "W04": "missing"
+          },
+          "sha256": "96480a84db048e0cf0558940ad7008792fe6bbc89f2055954184cb7371cbd2e8",
+          "binary": "b864bd72147278b1ddc7d781ea7f5fd8ac7b0b03b0d149ce12e7e0e282e327ca"
+        },
+        "files-en-02": {
+          "returncode": 1,
+          "identical": false,
+          "status": {
+            "W01": "missing",
+            "W02": "missing",
+            "W03": "passed",
+            "W04": "missing"
+          },
+          "sha256": "2e783991ad93b2d5367ffdd735f078b08d3c1abec3214793f62646dba458c5dc",
+          "binary": "b864bd72147278b1ddc7d781ea7f5fd8ac7b0b03b0d149ce12e7e0e282e327ca",
+          "layout": "0804",
+          "pathMatch": true,
+          "samples": 2
+        },
+        "files-en-03": {
+          "returncode": 1,
+          "identical": false,
+          "status": {
+            "W01": "missing",
+            "W02": "missing",
+            "W03": "passed",
+            "W04": "missing"
+          },
+          "sha256": "5c4eaf74925dec74549a5ab6529c5c043c4f8f0769b1aa3f21edceba5ada3c30",
+          "binary": "b864bd72147278b1ddc7d781ea7f5fd8ac7b0b03b0d149ce12e7e0e282e327ca",
+          "layout": "0804",
+          "pathMatch": true,
+          "samples": 2
+        },
+        "files-en-04": {
+          "returncode": 1,
+          "identical": false,
+          "status": {
+            "W01": "missing",
+            "W02": "missing",
+            "W03": "passed",
+            "W04": "missing"
+          },
+          "sha256": "e2d1d22d8e0c1e3cc9e29a704ff95072868aed106a399daadd6e853a450916f4",
+          "binary": "b864bd72147278b1ddc7d781ea7f5fd8ac7b0b03b0d149ce12e7e0e282e327ca",
+          "layout": "0809",
+          "pathMatch": true,
+          "samples": 2
+        },
+        "full-02": {
+          "returncode": 0,
+          "identical": false,
+          "status": {
+            "W01": "passed",
+            "W02": "passed",
+            "W03": "passed",
+            "W04": "passed"
+          },
+          "sha256": "67cd04595b37e9f9beb2fa8a94943d59e692bf79b15e5e390028e8ae159bcf84",
+          "binary": "b864bd72147278b1ddc7d781ea7f5fd8ac7b0b03b0d149ce12e7e0e282e327ca",
+          "layout": "0804",
+          "pathMatch": true,
+          "samples": 2
+        }
+      }
+    }
+  }
+}

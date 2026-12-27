@@ -108,7 +108,8 @@ async function androidHomeExit({page, adb, pkg, check, report, systemBack, scree
     report.starBeforeExit = {articleId, previous, saved: await star.getAttribute('aria-pressed')};
     systemBack(); await expect(hint).toBeVisible();
     systemBack();
-    report.confirmedExit = {before, after: await expectTaskRemoved(shell, pkg, report.identity.pid, {report})};
+    const after = await expectTaskRemoved(shell, pkg, report.identity.pid, {report, taskId: before.foregroundTask});
+    report.confirmedExit = {before, after};
   });
   let launcher;
   try {
@@ -137,7 +138,9 @@ async function androidHomeExit({page, adb, pkg, check, report, systemBack, scree
       report.rapidStart = state();
       assert.deepEqual(report.rapidStart, report.relaunch.task);
       shell('input', 'keyevent', '4', '4'); // Two distinct presses, no wait for a frame or a hint.
-      report.rapidExit = await expectTaskRemoved(shell, pkg, report.launcher.pid, {report});
+      report.rapidExit = await expectTaskRemoved(shell, pkg, report.launcher.pid, {
+        report, taskId: report.rapidStart.foregroundTask,
+      });
     });
   } finally {
     await launcher?.close();

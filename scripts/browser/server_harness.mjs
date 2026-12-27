@@ -119,10 +119,11 @@ export class FeedFixtureServer {
       response.writeHead(200, headers).end('invalid RSS fixture');
       return;
     }
-    if (pathname === '/discover/two-feeds.html') {
+    if (pathname === '/discover/two-feeds.html' || pathname === '/discover/mixed-titles.html') {
+      const title = pathname === '/discover/mixed-titles.html' ? ' title="News"' : '';
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
         .end('<!doctype html><html><head><title>Two feeds</title>'
-          + '<link rel="alternate" type="application/rss+xml" href="/new/news.xml">'
+          + `<link rel="alternate" type="application/rss+xml" href="/new/news.xml"${title}>`
           + '<link rel="alternate" type="application/rss+xml" href="/new/reviews.xml">'
           + '</head><body></body></html>');
       return;

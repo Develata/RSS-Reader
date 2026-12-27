@@ -24,7 +24,7 @@
 
 ## 订阅页的状态更新与命令执行
 
-现有应用和独立 Rust 宿主通过 [`rssr_presentation::subscriptions`](../../crates/rssr-presentation/src/subscriptions.rs) 使用下列同步规则。每次挂载订阅页创建独立状态，异步任务持有发起页的句柄。操作编号和编辑代次只在各自页面内有效。
+现有应用和独立 Rust 宿主通过 [`rssr_presentation::subscriptions`](../../crates/rssr-presentation/src/subscriptions.rs) 使用下列同步规则。每次挂载订阅页创建独立的 `commands::FeedsPageState`，异步任务持有发起页的句柄。`commands::reduce_feeds_page_intent` 原地更新状态，返回待执行的命令。`subscriptions::FeedFeedback` 区分发现提示、确认提示和刷新回执，即使文字相同，先前的刷新计时器也不能清除新提示。操作编号和编辑代次只在各自页面内有效。
 
 - **发现与添加。** `Discovery<C>` 持有地址草稿、在途地址、操作编号和本次发现的候选。宿主传入后端返回的整批候选，选择时只取选中项的 URL 和发现页的地址。共享库不重新探测或解析订阅。添加未结束前不能再次提交或选择。旧回执不解锁新的添加，提交期间改写的地址不能被旧候选或成功结果覆盖。
 - **编辑。** `FeedEditState` 按来源和编辑代次接收详情，详情中的来源 ID 也须与请求一致。关闭再打开同一来源也区分两次加载。保存期间不接受关闭、修改或再次提交。保存错误保留草稿，重试沿用本次编辑代次。是否正在删除该行同时约束编辑和单来源刷新。域服务仍负责地址校验和规范化。
@@ -60,9 +60,9 @@
 
 当前宿主负责观察订阅和搜索词，首次挂载沿用恢复的页码，范围确实改变时才派发一次重置。会话持有信号、读取代次和副作用；只有获准的查询回执能替换文章，返回页码在列表装入后才按新行数约束。规则编译使用同一份生产状态、回执和测试。[阅读工作区命令](./frontend-command-reference.md#阅读工作区2026-10-24) · [会话归属](../../crates/rssr-app/src/pages/entries_page/session/README.md)
 
-## Reader 规则与装配边界（2026-10-30）
+## Reader 规则与装配边界（2026-12-27）
 
-- `state.rs`、`intent.rs`、`reducer.rs` 和 `result_lifecycle.rs` 不依赖 Dioxus。导航值直接复用 domain 的 `EntryNavigation`，不再经平台 bootstrap 引入；错误仍复用普通 Rust `UiFailure`，没有复制状态或类型。`Signal` dispatch 归 session；图片状态 hook 与组件归 `image_viewer.rs`，当前宿主桥接归 `webview/`。
+- 在 `command-types` 下，`reader::ReaderPageState` 保存单次访问快照，`commands::ReaderResultScope` 判定整批回执归属，`commands::reduce_reader_page_intent` 原地更新。宿主借用元数据与正文，快照克隆时共享 `Arc<str>`。导航值直接复用 domain 的 `EntryNavigation`，不再经平台 bootstrap 引入；错误仍复用普通 Rust `UiFailure`，没有复制状态或类型。`Signal` dispatch 归 session；图片状态 hook 与组件归 `image_viewer.rs`，当前宿主桥接归 `webview/`。
 - `ReaderResultScope` 读取现有状态中的文章 ID 与访问代次。加载、图片处理回执和标记写入共用访问归属；只读刷新在 `RereadIssued` 后额外捕获刷新代次，后续刷新或已应用标记使旧刷新失效。刷新代次不能作废同一次访问的标记写入，旧载荷不遍历、不复制正文。
 - 刷新准入按原顺序判定：非当前文章忽略，读取失败走恢复加载，加载中记一次待刷新，内容就绪仅读标记与邻居。恢复加载仍先 `BeginLoading`、再标记不重复本地化图片；加载回执发布后才处理待刷新。执行与发布次序仍由 session 装配，保留原 Dioxus 集成测试。
 - 加载和自动图片处理属于页面访问；用户已确认的标记写入属于 App。离页后写入继续，回执交给原有 Shell 提示与重读；不把取消页面等待解释为撤销写入。UI runtime 整体仍依赖当前装配，本批不声称全部 session/runtime 可原样移植。
@@ -140,14 +140,14 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 | [`rssr_presentation::shell::settings_read`](../../crates/rssr-presentation/src/shell/settings_read.rs) | App 设置启动/只读读取、在途请求合并、页面读取归属、旧回执与错误归属 | App 任务作用域、命令执行、ThemeController 存储与响应式状态发布 |
 | `rssr-presentation::settings::SettingsSession` | 逐字段编辑、保存与恢复、读写归属、回填、按钮状态、预设选择和文件回执失效 | 页面 Signal、命令与任务作用域 |
 | [`rssr_presentation::theme`](../../crates/rssr-presentation/src/theme.rs) | 预览归属与外观、历史预设识别、卡片内容、UTF-8 和 BOM 处理 | ThemeController 发布、系统选择器、文件读写和编辑器更新 |
-| `rssr-presentation::article_list::ListRequests`、`pages/entries_page/request_lifecycle.rs` | 初始化/查询的独立代次、偏好就绪准入、旧结果过滤、写入后重查决策、列表到达后的返回页码顺序 | 页面任务作用域、命令执行、位置存储读取、signal 发布与既有查询触发 effect |
+| `rssr-presentation::article_list::ListRequests`、`commands::list_completion` | 初始化/查询的独立代次、偏好就绪准入、旧结果过滤、写入后重查决策、列表到达后的返回页码顺序 | 页面任务作用域、命令执行、位置存储读取、signal 发布与既有查询触发 effect |
 
 这些模块不直接查询数据库或网络。业务动作继续走 facade/session → `UiCommand` → runtime → `Backend` → application；平台 I/O 由 infra 的本地或 HTTP 适配器承担。前端交互状态不下沉到 application/domain，不建立另一份文章数据或第二套业务状态。
 
 ## 时间、动作标签与结果文案（2026-12-15）
 
 - [结果文字](../../crates/rssr-presentation/src/results.rs)共用新增篇数、单条及多条失败和配置导入摘要。选用 `results` 只增加已有用例类型。入口保留上下文、列表上限、标点、换行、输出流及退出状态。失败按传入顺序展示，优先名称，缺失时显示地址。
-- [名称补全](../../crates/rssr-application/src/feeds_snapshot_service.rs)接收可变失败切片。空切片不读取，非空批次只读一次，按订阅 ID 匹配。快照读取失败不抹去刷新结果，原生后端保留警告，CLI 保持原错误输出。GUI 先按现有数量界限取明细，补名后仍做大小限制。CLI 传入全量。
+- [名称补全](../../crates/rssr-application/src/feeds_snapshot_service.rs)接收可变失败切片。空切片不读取。非空批次调用一次 `LibraryQueryPort::active_feed_titles`，按输入顺序保留重复 ID，已删或不存在的订阅缺名。[SQLite 实现](../../crates/rssr-infra/src/store/feeds.rs)在一个读事务内复用语句，逐个主键读取有长度上限的显示名，无需统计文章。其他适配器可沿用概览实现。读取失败或返回数量不符时保留整批原始明细，原生后端保留警告，CLI 保持原错误输出。GUI 先按现有数量界限取明细，补名后仍做大小限制。CLI 传入全量。
 - [日期与时刻](../../crates/rssr-presentation/src/datetime.rs)消费已带本地偏移的时间。列表装入时换算一次。卡片、当页分组与完整目录共用该值。缺少日期时卡片省略日期，分组为“未标注日期”。阅读、订阅、同步报告按各自事件时刻换算。完整时间保留 UTC、负偏移和非整分钟。改变偏移须使目录缓存失效，标题与标记更新只重绘最新卡片。宿主保留可见窗口测量、滚动和焦点。
 - 列表读写动作名称表示下一步操作。阅读器保留稳定的“已读”辅助名称、当前读态文字、收藏按下状态和快捷提示。列表已加载后的普通消息仅播报，首次加载、错误、结果未知及成功提示维持各自的显示规则。来源数量、选择计数、分页范围、下拉阶段、订阅确认与离页通知由对应功能生成。控件结构和实际辅助技术事件仍由宿主负责。
 - 来源对话框的草稿保留“已选 0”，列表无勾选时则显示可见篇数。部分选中的辅助状态和实际复选框取自同一个 `Selection`。WebDAV 自动同步说明只展示已有档案的公开地址或损坏原因，不读取输入框里的密码。
@@ -206,9 +206,11 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 
 ## 目录控制器的使用约束
 
+- [列表与阅读页](../../crates/rssr-app/src/pages/directory/README.md)各自持有控制器。列表的 `set_page` 交给分页适配器，阅读目录只发当前来源范围内的切篇意图。阅读页正文滚动不驱动列表的跟随判定。
+- [ReaderListing](../../crates/rssr-presentation/src/article_list/reader_directory.rs)沿用实际生成卡片的查询，分组和页大小取激活时的视图。`ReaderHandoff::take` 消费一次交接，目标或来源不符即丢弃。直达使用路由和默认筛选重建并显示范围。明确空范围跳过读取，不把缺失文章替换成第一篇。
+- 当前文章只影响路径，不能单独成为新查询的理由。`DirectoryReads` 校验请求身份、查询和版本，正文标记只在相应筛选生效时使结果失效。关闭面板销毁任务作用域，换库或重开后拒绝旧请求。失败只影响目录。
 - `reset` 只从页面/查询/分组的现有身份变化触发，提升 epoch 和渲染 revision；保留可见性，清除旧交互上下文。
 - `receive` 一次检查 epoch/sequence，再完成状态转移和回复构造。过期事实不改变状态、不导航、不恢复滚动，但仍回复当前 epoch 和原请求 sequence，释放适配器的单条在途消息。
-- 返回的 `set_page` 交给现有分页 reducer；同页是否需要更新不由控制器另行判断。
 - `publish` 只表达渲染 revision 是否改变。序号变化或相同路径观测不要求发布 Dioxus signal；跟随命令仍可在无重新渲染时对齐。
 - 单个 epoch 内桥接的本地控制器是唯一写者。另一写者只有重置 effect，且每次必定提升 epoch。适配器在处理下一事实前按 epoch 同步，保留“派发分页 → 按需发布 → 回复”的顺序。
 - 展示层仅通过只读访问器读取状态；目录操作不进入文章查询/分组输入，不清空同页勾选。
@@ -232,6 +234,43 @@ PR #50–#52 已按依赖顺序合入 main `dbbaf390`，合并树与各 head 相
 - 在排除修饰键/输入法之后才解析平台键值，不再调用显示字符串和小写转换；仍有 Dioxus 本身的事件数据成本，不宣称零分配或用户可感知的性能收益。
 - 不新增按键重复抑制或 `prevent_default`。正文阅读区与搜索输入的作用域保持现状。
 - `reading_position.js` 对切文按键的提前采集仍须与 Rust 快捷键边界一致；浏览器专项同时验证两侧。
+
+## 在现有入口收拢同步规则（2026-12-27）
+
+逐项以[页面清单](../testing/evidence/2026-12-27-css-shell/rssr-app.tsv)核实调用方。页面继续持有唯一快照，规则可以借用或原地更新它。偏好、订阅和正文不为另一套界面再备份一份。命令的输入、顺序和次数沿用原契约。
+
+| 触发 | 共享 Rust 判断 | 宿主剩余职责 |
+| --- | --- | --- |
+| 列表读取、单篇标记 | `article_list` 判断就绪、在途读取与补查，`article_writes` 更新命中行，`commands` 按原顺序发布接纳结果和返回页码 | 采样时钟，等待写入顺序锁，在一次状态更新中绑定实际查询与结果 |
+| 主题开启阅读目录 | `article_list` 按实际查询和资料库版本接纳结果。仅未读或仅收藏等筛选还要检查相关标记回执。`directory` 核对路径和行号 | 抽屉展开或侧栏可见后才启动任务，离页释放。正文和目录各自显示错误。列表定位与阅读切篇各自绑定回调 |
+| 订阅反馈 | `subscriptions` 保存提示所属操作与版本。只撤销匹配的提示。`commands` 选择后续命令 | 运行命令、发布快照和安排计时 |
+| 阅读访问和手势 | `reader` 处理访问切换、重读消息与双栏显隐。单击须满足位移 ≤ 8 CSS px、按下到点击 ≤ 450 ms，等候 280 ms 允许系统选词。双击选词恢复点击前状态 | 监听事件、判断命中和真实选区，用实际行高和滚动边界驱动已投影的规则。页面释放时停止计时 |
+| 设置与全局任务 | `settings` 决定保存和主题文件反馈，`commands` 按操作归并加载、同步、启动和手动刷新结果 | 处理文件选择、任务和票据生命周期。先处理全局恢复请求，再向当前页面发布 |
+
+以上只改变规则归属。目录没有可靠来路时显示路由重建范围，空来源不扩展。阅读页默认不创建目录。显式选择模式允许零勾选，默认热区与批量提交规则保持原样。内联来源筛选沿用同一份待应用草稿，已读、收藏和归档仍立即生效。
+
+### 逐文件复核
+
+下表对应[基线职责表](../testing/evidence/2026-12-27-css-shell/rssr-app.tsv)中标记待核实的 18 个文件。路径相对 `crates/rssr-app/src`，省略了页面路径的 `pages/` 前缀。
+
+| 原入口 | 当前决定由谁做 | 宿主执行什么 |
+| --- | --- | --- |
+| `components/dialog.rs`、`entries_page/browser_interactions.rs` | CSS 指定呈现方式，`navigation::panels` 维护展开与收起。`ui/page_layout` 读取最终计算值 | 真实模态、选区、焦点恢复、按键默认行为、测量和清理 |
+| `entries_page/mod.rs` | `article_list` 维护显式选择与勾选，`navigation` 维护导航模式和弹层顺序 | 绑定面板、移动端返回和页面生命周期 |
+| `entries_page/reducer.rs`、`entries_page/session.rs` | `article_writes::apply_flag_patch` 原地更新相关文章，`article_list::ReadAfterWrite` 决定是否补读 | 提交信号，持有写入顺序锁和在途任务 |
+| `entries_page/state.rs`、`entries_page/request_lifecycle.rs`、`entries_page/session/queries.rs` | `PreferencesLoadState` 判断就绪，列表请求规则核对代次，`commands::list_completion` 判定结果和顺序 | 采集时钟，读取后端，绑定实际查询和初始位置 |
+| `feeds_page/reducer.rs`、`feeds_page/state.rs` | `commands::reduce_feeds_page_intent` 更新共享状态，`subscriptions::FeedFeedback` 校验提示归属 | 只维护一份快照，执行定时和取消 |
+| `reader_page/reducer.rs`、`reader_page/state.rs` | `reader::ReaderPageState` 持有访问与正文，`commands::reduce_reader_page_intent` 核对整批回执 | 页面信号、路由和耗时任务 |
+| `reader_page/webview/reading_controls.js` | `reader::ReadingControls` 一次提供手势阈值与取消、显隐效果 | 同步处理指针、选字、滚动和计时，避免逐帧跨进程 |
+| `settings_page/save/session.rs`、`settings_page/themes/theme_io.rs` | `settings` 提供默认成功、恢复和文件选择失败提示 | 表单、系统面板与可用的平台错误 |
+| `settings_page/session.rs`、`settings_page/sync/session.rs` | `commands::settings_reply` 和 `profile_reply` 裁定读取、同步结果及消息顺序 | 保存与同步的执行、回填和通知 |
+| `ui/shell.rs` | `commands::startup_resolution`、`manual_refresh_status` 及 `navigation::Destination` 归并启动和刷新结果 | 启动顺序、页面切换、重读和用户反馈 |
+
+```bash
+cargo test --locked -p rssr-presentation --test reader_directory --test list_reader_return --test write_queues
+cargo test --locked -p rssr-presentation --features commands --test commands
+python3 scripts/check_rule_boundary.py entries entries_state feeds settings reader --target-dir target
+```
 
 ## 暂时保留在宿主适配器中的工作
 

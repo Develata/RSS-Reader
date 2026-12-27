@@ -103,6 +103,36 @@ fn selection_tracks_actual_pages_and_surviving_ids() {
     assert!(selected.ids().is_empty());
 }
 
+#[test]
+fn explicit_selection_can_be_empty_but_never_crosses_pages_or_clears_a_busy_batch() {
+    let mut page = PageSelection::default();
+    let rows = || [3, 5].into_iter();
+    assert!(!page.in_mode());
+    page.toggle_mode(false);
+    assert!(page.in_mode() && page.ids().is_empty());
+    page.reconcile(1, 1, PageChange::Stay, rows());
+    page.toggle_all(rows(), false);
+    page.toggle_all(rows(), false);
+    assert!(page.in_mode() && page.ids().is_empty());
+    page.toggle(3, rows(), false);
+    page.toggle_mode(true);
+    assert!(page.in_mode() && page.ids().contains(&3));
+    page.toggle_mode(false);
+    assert!(!page.in_mode() && page.ids().is_empty());
+    page.toggle(5, rows(), false);
+    assert!(page.in_mode());
+    page.remove_applied([5]);
+    assert!(!page.in_mode());
+    page.toggle_mode(true);
+    assert!(!page.in_mode());
+    page.toggle_mode(false);
+    page.reconcile(1, 2, PageChange::Next, rows());
+    assert!(!page.in_mode());
+    page.toggle_mode(false);
+    page.reconcile(2, 2, PageChange::NewScope, rows());
+    assert!(!page.in_mode());
+}
+
 fn fact(kind: FactKind, key: &str, page: u32, visit: u64, sequence: u64) -> Fact {
     Fact {
         kind,

@@ -47,7 +47,7 @@ workspace_lane() (
 )
 
 base_port="${RSSR_WORKSPACE_PORT:-8119}"
-workspace_lane "$((base_port + 1))" reader_host ui_feedback native_preparation directory_window_boundaries directory_page_order &
+workspace_lane "$((base_port + 1))" reader_host ui_feedback css_shell native_preparation directory_window_boundaries directory_page_order &
 reader_lane=$!
 workspace_lane "$base_port" response_probe feedback_oracles workspace entries_lifecycle directory_window directory_window_review transport || failed=1
 wait "$reader_lane" || failed=1

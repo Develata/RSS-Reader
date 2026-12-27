@@ -20,12 +20,13 @@ pub(crate) fn FeedComposeSection(facade: FeedsPageFacade) -> Element {
                             button { class: "button", "data-variant": "secondary", "data-action": "select-feed-candidate",
                                 disabled: facade.is_adding_feed(),
                                 onclick: { let facade = facade.clone(); move |_| facade.select_feed_candidate(index) },
-                                if let Some(title) = &candidate.title { span { "{title}" } }
-                                span { "data-slot": "feed-candidate-url", "{candidate.url}" }
+                                crate::components::icon::Icon { name: "plus", alternative: true }
+                                if let Some(title) = &candidate.title { span { "data-slot": "feed-candidate-title", "data-part": "text", "{title}" } }
+                                span { "data-slot": "feed-candidate-url", "data-part": "value", "{candidate.url}" }
                             }
                         }
                         button { class: "button", "data-variant": "secondary", "data-action": "cancel-feed-discovery",
-                            onclick: move |_| cancel_facade.cancel_feed_candidates(), "取消" }
+                            onclick: move |_| cancel_facade.cancel_feed_candidates(), crate::components::icon::Icon { name: "close", alternative: true } span { "data-part": "text", "取消" } }
                     }
                 }
                 form {
@@ -34,7 +35,7 @@ pub(crate) fn FeedComposeSection(facade: FeedsPageFacade) -> Element {
                         event.prevent_default();
                         add_facade.add_feed();
                     },
-                    label { class: "sr-only", r#for: "feed-url-input", "订阅地址" }
+                    label { class: "sr-only", "data-part": "label", r#for: "feed-url-input", "订阅地址" }
                     input {
                         id: "feed-url-input",
                         name: "feed_url",
@@ -59,7 +60,8 @@ pub(crate) fn FeedComposeSection(facade: FeedsPageFacade) -> Element {
                         r#type: "submit",
                         disabled: facade.is_adding_feed(),
                         "aria-busy": facade.is_adding_feed(),
-                        {facade.add_label()}
+                        crate::components::icon::Icon { name: "plus", alternative: true }
+                        span { "data-part": "text", {facade.add_label()} }
                     }
                 }
             }

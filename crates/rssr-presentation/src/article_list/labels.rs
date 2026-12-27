@@ -27,18 +27,60 @@ impl CardLabels {
     }
 }
 
+/// Renderers may split the existing caption without parsing translated text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CountLabel {
+    pub prefix: &'static str,
+    pub value: usize,
+    pub suffix: &'static str,
+}
+
+impl CountLabel {
+    pub fn list(selected: usize, visible: usize) -> Self {
+        if selected > 0 {
+            Self::selected(selected)
+        } else {
+            Self { prefix: "", value: visible, suffix: " 篇" }
+        }
+    }
+
+    pub fn selected(value: usize) -> Self {
+        Self { prefix: "已选 ", value, suffix: "" }
+    }
+
+    pub fn sources(applied: usize) -> Option<Self> {
+        (applied > 0).then_some(Self { suffix: " 个", ..Self::selected(applied) })
+    }
+
+    pub fn group(value: usize) -> Self {
+        Self { prefix: "", value, suffix: " 篇文章" }
+    }
+
+    pub fn archived(value: usize) -> Self {
+        Self {
+            prefix: "当前已归档 ", value, suffix: " 篇文章，可打开“显示已归档文章”查看。"
+        }
+    }
+}
+
+impl std::fmt::Display for CountLabel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}{}{}", self.prefix, self.value, self.suffix)
+    }
+}
+
 pub fn count_label(selected: usize, visible: usize) -> String {
-    if selected > 0 { selected_count_label(selected) } else { format!("{visible} 篇") }
+    CountLabel::list(selected, visible).to_string()
 }
 
 /// The open source dialog shows zero explicitly, even when the list shows the page size.
 pub fn selected_count_label(selected: usize) -> String {
-    format!("已选 {selected}")
+    CountLabel::selected(selected).to_string()
 }
 
 /// The applied filters and the open dialog's draft have separate counts.
 pub fn source_caption(applied: usize) -> String {
-    if applied == 0 { "全部来源".to_owned() } else { format!("已选 {applied} 个") }
+    CountLabel::sources(applied).map_or_else(|| "全部来源".to_owned(), |parts| parts.to_string())
 }
 
 pub fn source_filter_name(caption: &str) -> String {
@@ -58,7 +100,7 @@ pub fn truncated_message(limit: u32) -> String {
 }
 
 pub fn archived_message(count: usize) -> String {
-    format!("当前已归档 {count} 篇文章，可打开“显示已归档文章”查看。")
+    CountLabel::archived(count).to_string()
 }
 
 /// The host still announces ordinary list results once content is visible.

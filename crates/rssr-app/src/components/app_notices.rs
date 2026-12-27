@@ -45,7 +45,7 @@ pub fn AppNotices() -> Element {
             aside { "data-slot": "app-notice", "data-notice": "job",
                 StatusBanner { message: notice.message, tone: notice.tone, announce: true }
                 button { class: "button", "data-action": "dismiss-job-notice",
-                    onclick: move |_| shell.dismiss_job_notice(), "知道了" }
+                    onclick: move |_| shell.dismiss_job_notice(), super::icon::Icon { name: "check", alternative: true } span { "data-part": "text", "知道了" } }
             }
         }
         if let Some(failure) = startup_failure {
@@ -55,7 +55,7 @@ pub fn AppNotices() -> Element {
                     tone: failure.tone().to_string(),
                 }
                 button { class: "button", "data-action": "dismiss-startup-failure",
-                    onclick: move |_| shell.dismiss_startup_failure(), "知道了" }
+                    onclick: move |_| shell.dismiss_startup_failure(), super::icon::Icon { name: "check", alternative: true } span { "data-part": "text", "知道了" } }
             }
         }
         if let Some(failure) = reread_failure {
@@ -65,7 +65,7 @@ pub fn AppNotices() -> Element {
                     tone: failure.tone().to_string(),
                 }
                 button { class: "button", "data-action": "retry-settings-reread", disabled: loading, aria_busy: loading,
-                    onclick: move |_| shell.retry_settings_read(theme), "重试" }
+                    onclick: move |_| shell.retry_settings_read(theme), super::icon::Icon { name: "refresh", alternative: true } span { "data-part": "text", "重试" } }
             }
         }
         if let Some(failure) = settings_failure {
@@ -75,7 +75,7 @@ pub fn AppNotices() -> Element {
                     tone: failure.tone().to_string(),
                 }
                 button { class: "button", "data-action": "retry-settings-load", disabled: loading, aria_busy: loading,
-                    onclick: move |_| shell.load_settings(theme), "重试" }
+                    onclick: move |_| shell.load_settings(theme), super::icon::Icon { name: "refresh", alternative: true } span { "data-part": "text", "重试" } }
             }
         }
     }
@@ -92,7 +92,7 @@ fn render_recovery(shell: AppShellState, active: AppRecovery) -> Element {
             StatusBanner { message: prompt.message.to_string(), tone: "error".to_string() }
             if prompt.draft_blocked {
                 button { class: "button", "data-action": discard,
-                    onclick: move |_| go(), {prompt.action} }
+                    onclick: move |_| go(), super::icon::Icon { name: "refresh", alternative: true } span { "data-part": "text", {prompt.action} } }
             } else {
                 button { class: "button", "data-action": keep,
                     onclick: move |_| {
@@ -100,7 +100,7 @@ fn render_recovery(shell: AppShellState, active: AppRecovery) -> Element {
                             *DRAFT_NOT_KEPT.write() = Some(active);
                         }
                     },
-                    {prompt.action}
+                    super::icon::Icon { name: "refresh", alternative: true } span { "data-part": "text", {prompt.action} }
                 }
             }
         }

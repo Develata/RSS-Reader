@@ -14,10 +14,10 @@ pub(super) fn ThemePresetSections(facade: SettingsPageFacade) -> Element {
             "data-section": "settings-theme-presets",
             div { "data-slot": "settings-card-section-header",
                 h3 { "data-slot": "settings-card-section-title", "主题" }
-                p { "data-slot": "page-intro", "选择后预览，点击保存设置以保留。" }
+                p { "data-slot": "page-intro", "data-part": "help", "选择后预览，点击保存设置以保留。" }
             }
             if let Some(hint) = selected.hint() {
-                p { "data-slot": "page-intro", "{hint}" }
+                p { "data-slot": "page-intro", "data-part": "help", "{hint}" }
             }
             div { "data-layout": "theme-gallery",
                 for choice in ThemeChoice::ALL {
@@ -36,7 +36,7 @@ pub(super) fn ThemePresetSections(facade: SettingsPageFacade) -> Element {
                                 "data-state": if card.active { "active" } else { "inactive" },
                                 "data-theme-preset": key,
                                 h4 { "data-slot": "theme-card-title", "{card.name}" }
-                                p { "data-slot": "page-intro", "{card.description}" }
+                                p { "data-slot": "page-intro", "data-part": "help", "{card.description}" }
                                 div { "data-slot": "theme-card-swatches", aria_hidden: "true",
                                     for swatch in card.swatches {
                                         span { "data-slot": "theme-card-swatch", style: "background:{swatch}" }
@@ -50,7 +50,7 @@ pub(super) fn ThemePresetSections(facade: SettingsPageFacade) -> Element {
                                     aria_pressed: card.active,
                                     aria_label: card.accessible_name,
                                     onclick: move |_| facade.preview_theme(ThemeAction::Select(choice)),
-                                    "{card.button}"
+                                    crate::components::icon::Icon { name: "check", alternative: true } span { "data-part": "text", "{card.button}" }
                                 }
                             }
                         }

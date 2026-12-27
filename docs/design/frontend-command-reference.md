@@ -43,6 +43,16 @@ Android 的 edge-to-edge 窗口由宿主扣除系统栏与屏幕挖孔占用的�
 CLI 直接复用 `AppUseCases`，不依赖 UI 命令类型。实现边界见
 [UI Shell / Bus / Page Facade](./ui-shell-bus-page-facade.md)。核对日期：2026-09-30。
 
+### 主题可排布的页面状态
+
+界面状态沿用原有命令和读写范围。主题可选布局见[主题参考](theme-author-selector-reference.md#选择布局)。
+
+- `toggle-entry-selection` 只控制本页显式选择模式。进入时可选零篇，退出时清空勾选，批量操作进行中不允许退出。默认勾选入口、点按区域、同页与跨页语义不变。
+- 默认由 `open-source-filter` 打开来源弹层，`toggle-entry-options` 展开原生选项。主题选用统一面板时入口为 `toggle-entry-filters`。`filter-read` / `filter-unread` 和 `filter-starred` / `filter-unstarred` 各自切换，`toggle-archived` 即时生效。常驻的未读与收藏按钮和面板内的互斥项作用于同一个筛选。`toggle-source` 与 `toggle-all-sources` 只改草稿，`apply-source-filter` 应用，`cancel-source-filter`、`close-source-filter`、Escape 或系统返回放弃来源草稿。窗口变化不算一次用户选择。
+- 列表目录的 `data-nav=locate-entry` 在原列表定位。阅读页按主题打开目录后，`data-nav=reader` 直接在当前来源范围切篇。进入时以实际生成所点卡片的列表快照为准，直达按路由和基础筛选重建并注明范围。关闭目录、切换列表或换库后不接收旧结果。详见[阅读目录边界](css-complete-shell.md)。
+- 搜索会话和输入框是否常驻分开。焦点进入常驻输入框才开始输入，关闭搜索回到入口。组词和组合键中的 Escape 不关闭。搜索位于目录抽屉时，Escape、返回按钮、系统返回或点遮罩先结束搜索，再关闭抽屉。显式点击目录项或目录自己的关闭按钮仍执行相应操作。读屏、焦点、系统返回与输入的责任仍在宿主。
+- 锚点测量保留默认参考线，排除已被可见浮栏完全盖住的目标。侧边栏只在实际遮挡时参与测量。导航、目录、筛选采用 CSS 计算出的形态，只有实际打开的模态对话框限制焦点。
+
 ### Home、搜索与阅读交互
 
 顶部展开态为 `[R] [搜索图标] [RSS 图标] [齿轮图标] [收起箭头]`，Reader 最左侧增加返回图标。R 同时是 brand / Read / Home，没有独立“文章”导航按钮。
@@ -334,6 +344,10 @@ WebDAV 卡片只接受一种填法：Endpoint 只填文件夹地址（带凭据�
 - `data-nav="settings"`
 - `data-nav="back"`
 - `data-nav="feed-entries"`
+- `data-nav="reader"`
+- `data-nav="locate-entry"`
+- `data-nav="entry-directory-month"`
+- `data-nav="entry-directory-date"`
 - `data-nav="previous-feed-entry"`
 - `data-nav="next-feed-entry"`
 - `data-nav="previous-unread-entry"`
@@ -352,6 +366,11 @@ WebDAV 卡片只接受一种填法：Endpoint 只填文件夹地址（带凭据�
 
 命令按钮应暴露稳定的 `data-action`：
 
+- `data-action="edit-feed"`
+- `data-action="save-feed-edit"`
+- `data-action="cancel-feed-edit"`
+- `data-action="close-feed-edit"`
+- `data-action="reset-feed-title"`
 - `data-action="add-feed"`
 - `data-action="select-feed-candidate"`
 - `data-action="cancel-feed-discovery"`
@@ -363,6 +382,7 @@ WebDAV 卡片只接受一种填法：Endpoint 只填文件夹地址（带凭据�
 - `data-action="import-config"`
 - `data-action="export-opml"`
 - `data-action="import-opml"`
+- `data-action="toggle-theme-advanced"`
 - `data-action="save-settings"`
 - `data-action="push-webdav"`
 - `data-action="pull-webdav"`
@@ -383,6 +403,7 @@ WebDAV 卡片只接受一种填法：Endpoint 只填文件夹地址（带凭据�
 - `data-action="toggle-nav"`
 - `data-action="show-entry-controls"` / `hide-entry-controls`（已退役）
 - `data-action="clear-entry-filters"`
+- 分组、目录、筛选、选择与恢复的完整动作表见[主题动作接口](theme-author-selector-reference.md#动作接口)。
 - `data-action="select-entry"` / `select-current-page` / `mark-selected-read` / `archive-selected`（替代旧的按筛选全量预览操作）
 - `data-action="entry-page-previous"`
 - `data-action="entry-page-next"`
@@ -469,14 +490,10 @@ WebDAV 卡片只接受一种填法：Endpoint 只填文件夹地址（带凭据�
 当前已经稳定公开的字段接口包括：
 
 - `data-field="entry-search"`
-- `data-field="search-title"`
-- `data-field="read-filter-unread"`
-- `data-field="read-filter-read"`
-- `data-field="starred-filter-starred"`
-- `data-field="starred-filter-unstarred"`
+- `data-field="source-search"`
+- `data-field="feed-edit-name"`
+- `data-field="feed-edit-url"`
 - `data-field="entry-source-filter"`
-- `data-field="entry-grouping-mode"`
-- `data-field="show-archived"`
 - `data-field="feed-url-input"`
 - `data-field="config-text"`
 - `data-field="opml-text"`
@@ -541,12 +558,11 @@ WebDAV 卡片只接受一种填法：Endpoint 只填文件夹地址（带凭据�
 - `data-theme-preset`
 - 其它明确描述载荷的属性
 
-当前已经稳定公开的布局/槽位接口包括：
+常用的布局与槽位如下。[完整接口与作用域](theme-author-selector-reference.md#按区域查找)由主题参考统一维护。
 
 - `data-layout="app-nav-shell"`
 - `data-layout="app-nav-links"`
 - `data-layout="app-nav-search"`
-- `data-layout="web-auth-shell"`
 - `data-layout="page-header"`
 - `data-slot="page-section-header"`
 - `data-layout="stats-grid"`
@@ -556,7 +572,7 @@ WebDAV 卡片只接受一种填法：Endpoint 只填文件夹地址（带凭据�
 - `data-layout="entries-layout"`
 - `data-layout="entry-groups"`
 - `data-layout="entry-directory-rail"`
-- `data-layout="entry-top-directory"`
+- `data-layout="entry-directory-nav"`
 - `data-layout="entry-filters"`
 - `data-layout="entry-filter-summary"`
 - `data-slot="entry-filter-summary-text"`

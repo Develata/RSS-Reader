@@ -3,6 +3,8 @@ use std::{cell::Cell, rc::Rc, sync::Arc};
 use dioxus::core::{Runtime, current_scope_id};
 use dioxus::prelude::*;
 use dioxus_router::Navigator;
+use rssr_presentation::article_list::reader_directory::{ReaderHandoff, ReaderListing};
+use rssr_presentation::commands::{manual_refresh_status, startup_resolution};
 use rssr_presentation::navigation::{
     Destination, EntrySearch, NavAction, NavCommand, NavLabels, NavMode,
 };
@@ -27,6 +29,8 @@ use crate::{
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct AppShellState {
     entry_search: Signal<EntrySearch>,
+    /// A one-shot handoff between route mounts. No rows or tasks live here.
+    reader_handoff: CopyValue<ReaderHandoff>,
     nav_mode: Signal<NavMode>,
     refresh: Signal<ManualRefresh>,
     rereads: Signal<LibraryRereads>,
@@ -52,8 +56,39 @@ pub(crate) struct AppShellState {
 }
 
 impl AppShellState {
+    pub(crate) fn escape_search(
+        mut self,
+        modified: bool,
+        composing: bool,
+        prevent_scroll: bool,
+    ) -> bool {
+        let Some(mode) = self.nav_mode.peek().escape(modified, composing) else {
+            return false;
+        };
+        self.nav_mode.set(mode);
+        // Android WebView can scroll the article to center this sticky button.
+        document::eval(if prevent_scroll {
+            "document.querySelector('[data-action=toggle-search]')?.focus({preventScroll:true})"
+        } else {
+            "document.querySelector('[data-action=toggle-search]')?.focus()"
+        });
+        true
+    }
+
     pub(crate) fn workspace_write_order(self) -> Arc<tokio::sync::Mutex<()>> {
         Arc::clone(&self.workspace_write_order.peek())
+    }
+
+    pub(crate) fn stage_reader(mut self, id: i64, listing: ReaderListing) {
+        self.reader_handoff.write().stage(id, listing);
+    }
+
+    pub(crate) fn take_reader_listing(
+        mut self,
+        id: i64,
+        sources: Option<&[i64]>,
+    ) -> Option<ReaderListing> {
+        self.reader_handoff.write().take(id, sources)
     }
 
     pub(crate) fn entry_search(self) -> String {
@@ -142,7 +177,7 @@ impl AppShellState {
         let Some(ticket) = self.refresh.write().begin() else { return };
         self.spawn_in_shell(async move {
             let intents = run_ui_command(UiCommand::Shell(ShellCommand::ManualRefresh)).await;
-            let status = intents.into_iter().rev().find_map(UiIntent::into_status);
+            let status = manual_refresh_status(intents);
             let timer = self.refresh.write().finish(ticket, status, &mut self.rereads.write());
             if let Some(timer) = timer {
                 wait_for_refresh_feedback(timer.delay).await;
@@ -283,6 +318,7 @@ pub(crate) fn use_app_shell_state() -> AppShellState {
         rereads,
         library_revision: use_memo(move || rereads.read().revision()),
         entry_search: use_signal(initial_entry_search),
+        reader_handoff: use_hook(|| CopyValue::new(ReaderHandoff::default())),
         nav_mode: use_signal(NavMode::default),
         refresh: use_signal(ManualRefresh::default),
         settings_page_open: use_signal(|| false),
@@ -317,7 +353,7 @@ impl AppNavShell {
         self.shell.nav_mode.set(mode);
     }
     pub(crate) fn is_reader(&self) -> bool {
-        matches!(self.destination, Destination::Reader { .. })
+        self.destination.is_reader()
     }
     pub(crate) fn entry_search(&self) -> String {
         self.shell.entry_search()
@@ -332,16 +368,18 @@ impl AppNavShell {
         self.shell.refresh_state()
     }
 
+    pub(crate) fn focus_search(mut self) {
+        if *self.shell.nav_mode.peek() == NavMode::Normal {
+            self.shell.nav_mode.set(NavMode::Search);
+        }
+    }
+
     pub(crate) fn toggle_search(mut self) {
         let mode = self.shell.nav_mode.peek().toggle_search();
         self.shell.nav_mode.set(mode);
     }
-    pub(crate) fn escape_search(mut self, modified: bool, composing: bool) -> bool {
-        let mode = self.shell.nav_mode.peek().escape(modified, composing);
-        if let Some(mode) = mode {
-            self.shell.nav_mode.set(mode);
-        }
-        mode.is_some()
+    pub(crate) fn escape_search(self, modified: bool, composing: bool) -> bool {
+        self.shell.escape_search(modified, composing, self.is_reader())
     }
 
     pub(crate) fn labels(&self, refresh: &str) -> NavLabels {
@@ -363,11 +401,14 @@ impl AppNavShell {
 }
 
 pub(crate) fn use_app_nav_shell() -> AppNavShell {
-    AppNavShell {
-        shell: use_context::<AppShellState>(),
-        navigator: use_navigator(),
-        destination: use_route::<AppRoute>().into(),
-    }
+    let mut shell = use_context::<AppShellState>();
+    let destination = Destination::from(use_route::<AppRoute>());
+    use_hook(move || {
+        if !destination.is_reader() {
+            shell.reader_handoff.set(ReaderHandoff::default());
+        }
+    });
+    AppNavShell { shell, navigator: use_navigator(), destination }
 }
 
 /// Loads the shell's settings once at start ([`AppShellState::load_settings`]). The Web page is
@@ -448,22 +489,9 @@ impl AppShellState {
             self.report_startup_failure(failure);
         }
         if let Some(route) = route {
-            navigate(route);
+            navigate(route.into());
         }
     }
-}
-
-/// Where the startup resolution goes, and why it failed if it did.
-fn startup_resolution(intents: Vec<UiIntent>) -> (Option<AppRoute>, Option<UiFailure>) {
-    let (mut route, mut failure) = (None, None);
-    for intent in intents {
-        match intent {
-            UiIntent::StartupRouteResolved(destination) => route = Some(destination.into()),
-            UiIntent::Failed(failed) => failure = Some(failed),
-            _ => {}
-        }
-    }
-    (route, failure)
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]

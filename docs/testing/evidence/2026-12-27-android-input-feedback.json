@@ -1,0 +1,363 @@
+{
+  "product": "12f859a8d6b1312abdc55c346445edfdc571ae5d",
+  "recorders": [
+    "60762bc7696f90135e3fbb5255946d4ea6043040",
+    "82fd1ff471cecdf107d4fee4cd9c8926708470c8"
+  ],
+  "grader": "78b485d1a2c9a74adbd5914d7e7ca5b2f5d1400b",
+  "abi": "arm64-v8a",
+  "libmain": "0942254c3aaa863b52388bde4c58f57898d846b84db7e609f8be82da32d7ee27",
+  "apk": {
+    "tap": {
+      "package": "io.github.develata.rssreader.tap1a0c",
+      "versionCode": 98770,
+      "certificate": "d65e75a7cbb4a1b7416cceada31f41eaad51d63f3da273981072563ae26ff749",
+      "sha256": "2558e5c78fa02146fe2474dddcdb095eee42f93ebb4b9e7b27d7afcbc58ffdc9"
+    },
+    "cold": {
+      "package": "io.github.develata.rssreader.cold0a01",
+      "versionCode": 98770,
+      "certificate": "3e34537a02d9c417d560f69de8b2c425e198930e7546138e0747a144a137dc52",
+      "sha256": "ee949015b005005a5cd2c74d091b1220729f6a42ce9d80070a181c72bc7035f3"
+    },
+    "release": {
+      "apk": "cb8b0b9987fab3c794acd1c7b81e3bacebeb84beec958c568c281a92b6756680",
+      "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+    }
+  },
+  "packet": {
+    "archive": "RSS-Reader-12f859a8-android-probes.zip",
+    "sha256": "8cee1a95878dce150c63c7aa6313225b65bd7339e198434ed993f2ce10e801b3",
+    "bytes": 6098449,
+    "entries": 539
+  },
+  "emulatorTap": {
+    "article": "reader:100",
+    "jsonTraces": 55,
+    "refusals": [
+      "native-145/C1",
+      "native-145/E2"
+    ],
+    "partialClicksOutsideTraces": 1,
+    "partialCaptureLog": "08c0875dc7cf9f84ab072e72c3eeb51499339b70098567250a7b98e5491d1488",
+    "sent": 53,
+    "sawHidden": 52,
+    "checkedBothBars": 44,
+    "hiding": 49,
+    "contractedAtRemoval": 32,
+    "contractedAtDown": 0,
+    "removalToDownMs": [
+      1.2,
+      49.8
+    ],
+    "strictFocusFirstInput": 0,
+    "strictFocusFirst": 0,
+    "groups": {
+      "API35 WebView 124.0.6367.219": {
+        "sent": 8,
+        "sawHidden": 8,
+        "checkedBothBars": 4,
+        "hiding": 8,
+        "contractedAtRemoval": 0,
+        "contractedAtDown": 0,
+        "removalToDownMs": [
+          1.2,
+          4.1
+        ]
+      },
+      "API35 WebView 133.0.6943.137": {
+        "sent": 9,
+        "sawHidden": 8,
+        "checkedBothBars": 4,
+        "hiding": 9,
+        "contractedAtRemoval": 0,
+        "contractedAtDown": 0,
+        "removalToDownMs": [
+          1.2,
+          25.8
+        ]
+      },
+      "API37 WebView 145.0.7632.218": {
+        "sent": 4,
+        "sawHidden": 4,
+        "checkedBothBars": 4,
+        "hiding": 0,
+        "contractedAtRemoval": 1,
+        "contractedAtDown": 0,
+        "removalToDownMs": [
+          4.2,
+          14.3
+        ]
+      },
+      "API35 WebView 145.0.7632.218": {
+        "sent": 32,
+        "sawHidden": 32,
+        "checkedBothBars": 32,
+        "hiding": 32,
+        "contractedAtRemoval": 31,
+        "contractedAtDown": 0,
+        "removalToDownMs": [
+          1.5,
+          49.8
+        ]
+      }
+    },
+    "androidCmdInput": {
+      "sent": 8,
+      "sawHidden": 8,
+      "checkedBothBars": 8,
+      "hiding": 8,
+      "contractedAtRemoval": 8,
+      "contractedAtDown": 0,
+      "removalToDownMs": [
+        9.2,
+        49.8
+      ]
+    },
+    "firstFullViewportObservation": {
+      "viewport-resize": 23,
+      "pointerdown": 9
+    },
+    "pressTimestampEarlierThanFirstFullObservation": 20,
+    "shortCapture": {
+      "label": "default-133-b",
+      "sample": "C1",
+      "pid": 2436,
+      "sha256": "75341d26e6382171e47e30db3c7e606a48be5aa17d1bfaef993e92dbb5214da3",
+      "nativeClickAfterDownMs": 0.1,
+      "clickDeliveryAfterUpMs": 300.9,
+      "toolbar": {
+        "changes": [],
+        "end": "visible",
+        "observedAfterClickMs": 255.6,
+        "endedBeforeTapDelay": true
+      }
+    },
+    "sameProviderControls": {
+      "samples": 4,
+      "clickDeliveryAfterUpMs": [
+        301.5,
+        343.4
+      ],
+      "beforeDelayMs": [
+        245.1,
+        245.9
+      ],
+      "transitionAfterClickMs": [
+        283.3,
+        321.8
+      ]
+    }
+  },
+  "emulatorExits": {
+    "normal": 54,
+    "signals": [],
+    "cold": 44,
+    "delayedRecheckMs": [
+      1500,
+      1503
+    ],
+    "release": 10,
+    "destroyObserved": 53,
+    "missingDestroy": [
+      {
+        "boot": "stock-145-a",
+        "device": "API 35",
+        "webView": "145.0.7632.218",
+        "mode": "cold-resumed",
+        "pid": 3750,
+        "task": 11,
+        "delayMs": 1501,
+        "finishToDestroyMs": null,
+        "destroyToDeathMs": null,
+        "finishToDeathMs": 428,
+        "resumes": 2,
+        "stops": 1,
+        "receipt": "2b8338f83dc5d3322d2cbfcf0f6c9603f398660b7c114bc3de62eeacfd5e13f6"
+      }
+    ],
+    "destroyToDeathMs": [
+      4,
+      25
+    ],
+    "matrixScale": {
+      "extra-host 124.0.6367.219": 4,
+      "pair-host 124.0.6367.219": 4,
+      "pair-host 133.0.6943.137": 4,
+      "extra-swiftshader 124.0.6367.219": 4,
+      "pair-swiftshader 124.0.6367.219": 4,
+      "pair-swiftshader 133.0.6943.137": 4
+    },
+    "stockScale": {
+      "API 35 124.0.6367.219": 6,
+      "API 35 133.0.6943.137": 6,
+      "API 35 145.0.7632.218": 12,
+      "API 37 145.0.7632.218": 6
+    }
+  },
+  "phoneCurrent": {
+    "newTaps": 0,
+    "newExits": 0,
+    "reason": "No connected Windows thread host or return archive",
+    "delivery": "unconfirmed",
+    "pilot": "78b485d1a2c9a74adbd5914d7e7ca5b2f5d1400b",
+    "file": "RSS-Reader-Android-78b485d1.zip",
+    "bytes": 55555,
+    "sha256": "906d2db369120d74cb7129270e43f6c89a63cdc8edd60309bd79b175bba77fb4",
+    "prerequisite": "e02e87d51474ada59bbbed9cda826987025cd1f1",
+    "offline": {
+      "apkPairs": 25,
+      "eligiblePairs": 2,
+      "armCases": 16,
+      "preEscapeRefusals": 13,
+      "packetRefusals": 15,
+      "repeatsRefused": 16,
+      "historicalXiaomiPackets": 8,
+      "emulatorWebView145Packets": 38,
+      "emulatorWebView145Refused": 6
+    }
+  },
+  "historicalPhone": [
+    {
+      "commit": "ce7818ea0c34403024b3cdca08409ba93616f9eb",
+      "archives": [
+        "43be6820a931cee5532908d5e7a32f92449112504803b73cd98e69a68269423d",
+        "6a3bdebb47cdc04addb955be120ffc047bd2b0424ef9d64905074d5d07f7cb34",
+        "76f3407f774a1699431db32f81463d6484e3b3ed418522a5cc10c2e6783de990"
+      ],
+      "traces": 17,
+      "tapPass": 5,
+      "strictFocusFirstInput": 0,
+      "strictFocusFirst": 0
+    },
+    {
+      "commit": "3231b623afc468486e51793d2f2c4d7fb96df1f5",
+      "archives": [
+        "830deb5b55181017e89190cf28a0dcf44410fcd28b3c1419742d19c867485931"
+      ],
+      "traces": 8,
+      "tapPass": 8,
+      "strictFocusFirstInput": 0,
+      "strictFocusFirst": 0
+    },
+    {
+      "commit": "e9f5c31b7b85222f8c277b5b4437ae831eca8399",
+      "archives": [
+        "66ccc6e66324cdc67924c56b6260144360f28b18add41c29f12165182d793653"
+      ],
+      "traces": 8,
+      "tapPass": 8,
+      "strictFocusFirstInput": 0,
+      "strictFocusFirst": 0
+    }
+  ],
+  "historicalDivTaps": {
+    "commit": "6cf33d4d77effdc9ffc282608dcce91fe6a049d7",
+    "pid": 10880,
+    "traces": [
+      {
+        "visit": "07",
+        "sha256": "00fad1c726e61d35fa1332d9fe0fe9debba02ce1049b118e508ee95e66e2e8f7",
+        "downToClickMs": 0.0,
+        "deliveryGapMs": 8.1,
+        "bars": "hidden"
+      },
+      {
+        "visit": "08",
+        "sha256": "22d1cefb86098b6a7191e9d77e7e18a301ffc99824e8de7b3324d09586b09605",
+        "downToClickMs": 788.4,
+        "deliveryGapMs": 4.9,
+        "bars": "visible"
+      }
+    ]
+  },
+  "historicalFaults": {
+    "commit": "3cf8c379b9bb0ba1d34de4eda179f1999f668b6a",
+    "apk": "9524441b8070553c56bab90bb764bee2a673b03af902ee6bdf519d88f91ef65b",
+    "renderArchive": "bb86c38bd2924d4fdf8408d3e981307b762dd13ed15ec06cde7cd66a2977367f",
+    "primaryLog": "eb6444ca77ae919ce9dff491f2c1fd9166d87191614048cc103b209e73d37364",
+    "dualProviderArchive": "fbff0df69262054caaa737db1d8df6681023744ee306adb4e75fe5a48ae457ca",
+    "replayed": [
+      {
+        "pid": 20213,
+        "tid": 20227,
+        "thread": "RenderThread",
+        "address": "0x40",
+        "frame": "#00 pc 00000000004e57f8  /system/lib64/libhwui.so (android::uirenderer::WebViewFunctorManager::destroyFunctor(int)+76) (BuildId: ef1b07470a106b29f768d74baf71122d)",
+        "graphics": [],
+        "otherThreadGraphics": [
+          {
+            "tid": 20231,
+            "kind": "context-busy",
+            "beforeSignalMs": 147
+          },
+          {
+            "tid": 20231,
+            "kind": "egl-bad-access",
+            "beforeSignalMs": 147
+          },
+          {
+            "tid": 20231,
+            "kind": "skia-context-lost",
+            "beforeSignalMs": 135
+          }
+        ],
+        "exitTiming": {
+          "task": 46,
+          "finishToDestroyMs": 203,
+          "destroyToSignalMs": 149
+        }
+      },
+      {
+        "pid": 3187,
+        "tid": 3204,
+        "thread": "Thread-6",
+        "address": "0x0",
+        "frame": "#00 pc 0000000004e9b5ac  /product/app/webview/webview.apk!libwebviewchromium.so (offset 0xd18000) (BuildId: ded47e362d7d55aec5351e475b8df0a6ef4b81a0)",
+        "graphics": [
+          {
+            "kind": "context-busy",
+            "beforeSignalMs": 912
+          },
+          {
+            "kind": "egl-bad-access",
+            "beforeSignalMs": 911
+          },
+          {
+            "kind": "skia-context-lost",
+            "beforeSignalMs": 911
+          }
+        ],
+        "exitTiming": {
+          "task": 12,
+          "finishToDestroyMs": 132,
+          "destroyToSignalMs": 915
+        }
+      }
+    ],
+    "separateAbort": {
+      "pid": 4450,
+      "tid": 4512,
+      "graphicsTid": 4468,
+      "signal": "SIGABRT",
+      "task": 18
+    }
+  },
+  "manualPending": [
+    "H01",
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06"
+  ],
+  "sha256": {
+    "tap-audit.json": "8305dc4c0bf519dea3e21f61590fd75223743776067b5f9325fc04df91c9df45",
+    "exit-verification.json": "e69d1a2176ae312b90ecf57cef4c1493db3551e61dd6fefcc42a12074a083be8",
+    "stock-audit.json": "97fe582d337a3d818757709ca2e88fdb0791ce4f3a8a4ba5f411bc36117c9788",
+    "history/fault-inputs.json": "a36597030c676ddcf1698c1dfff293852f9a9d5208697c3b5ef7015764eda315",
+    "history/fault-replay.json": "d5354ef513e9d111a605affc814f156d0d5ca4ca8066a1bdef879bf77b2760af",
+    "peer-all-node.log": "62b796914890e3710ee43330391be76c4618fba973c5b58396e24c41d73a09b2",
+    "peer-all-python.log": "b1643866495fbe96aebfa7d825674e1ad2fd73fcbe66a02135afc15e702a39e7"
+  }
+}

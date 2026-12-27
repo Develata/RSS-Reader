@@ -1,4 +1,4 @@
-//! Decisions for the current Reader visit. The host owns counters and effects.
+//! Decisions for the current Reader visit. Hosts provide the active snapshot and perform effects.
 use super::ReaderFlag;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

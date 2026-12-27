@@ -1,6 +1,6 @@
-use super::UiFailure;
+use super::{UiFailure, UiIntent};
 use crate::settings::SaveEvent;
-use rssr_application::{RemoteEndpoint, RemoteTarget, SettingsPatch};
+use rssr_application::{RemoteEndpoint, RemoteSyncView, RemoteTarget, SettingsPatch};
 use rssr_domain::UserSettings;
 
 #[derive(Debug, Clone)]
@@ -54,4 +54,41 @@ impl SettingsPageIntent {
             _ => None,
         }
     }
+}
+
+/// Keep the last settings snapshot while delivering notices in command order.
+/// A transfer retains only the last notice until its ticket chooses a recipient.
+pub fn settings_reply(
+    intents: impl IntoIterator<Item = SettingsPageIntent>,
+    mut notify: impl FnMut(String, String),
+) -> Option<UserSettings> {
+    let mut stored = None;
+    for intent in intents {
+        match intent {
+            SettingsPageIntent::SettingsLoaded(settings) => stored = Some(settings),
+            SettingsPageIntent::SetStatus { message, tone } => notify(message, tone),
+            SettingsPageIntent::Failed(failure) => notify(failure.message(), failure.tone().into()),
+        }
+    }
+    stored
+}
+
+/// Profile reads and writes have two independent outputs. Only an accepted
+/// ticket may publish the last page reply or schedule a follow-up.
+pub fn profile_reply(
+    intents: impl IntoIterator<Item = UiIntent>,
+) -> (Option<RemoteSyncView>, Option<SettingsPageIntent>) {
+    let mut view = None;
+    let mut status = None;
+    for intent in intents {
+        match intent {
+            UiIntent::RemoteSyncLoaded(loaded) => view = Some(loaded),
+            other => {
+                if let Some(intent) = other.into_settings_page_intent() {
+                    status = Some(intent);
+                }
+            }
+        }
+    }
+    (view, status)
 }

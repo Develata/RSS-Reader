@@ -46,9 +46,8 @@ pub(crate) fn use_reading_positions() {
     use_future(move || {
         let bridge = Rc::clone(&bridge);
         async move {
-            let mut eval = document::eval(&super::reader_shortcuts::webview::script(include_str!(
-                "reading_position.js"
-            )));
+            let body = [super::READABLE_VIEWPORT, include_str!("reading_position.js")].concat();
+            let mut eval = document::eval(&super::reader_shortcuts::webview::script(&body));
             bridge.set(Some(eval));
             let mut restorer = Restorer::default();
             while let Ok(fact) = eval.recv::<Fact>().await {

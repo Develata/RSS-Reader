@@ -35,7 +35,10 @@ fn import_android_css_file_with<F>(
     // A rejected tap is not a new picker. Keep the first page ticket current.
     match reservation {
         Ok(slot) => import_css_file_with(facade, || open(slot)),
-        Err(error) => facade.set_status(format!("载入 CSS 文件失败：{error}"), "error"),
+        Err(error) => {
+            let notice = ThemeImport::failure_notice(&error);
+            facade.set_status(notice.message, notice.tone);
+        }
     }
 }
 

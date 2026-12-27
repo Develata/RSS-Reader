@@ -23,6 +23,13 @@ impl From<&UserSettings> for ThemeAppearance {
 }
 
 impl ThemeAppearance {
+    /// Previewing an unchanged draft should not mark the current appearance as provisional.
+    pub fn differs_from(&self, stored: &UserSettings) -> bool {
+        self.theme != stored.theme
+            || self.reader_font_scale != stored.reader_font_scale
+            || self.custom_css != stored.custom_css
+    }
+
     /// An inline style is already decoded. The first selector must not include
     /// the file signature. Never change the editor, export or persisted bytes.
     pub fn inline_css(&self) -> Option<&str> {
@@ -86,6 +93,19 @@ impl ThemePreview {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preview_marker_tracks_only_effective_appearance_and_clears_on_save() {
+        let mut stored = UserSettings::default();
+        let mut active = ThemeAppearance::from(&stored);
+        assert!(!active.differs_from(&stored));
+        active.custom_css.push_str("body {}");
+        assert!(active.differs_from(&stored));
+        stored.custom_css.clone_from(&active.custom_css);
+        assert!(!active.differs_from(&stored));
+        active.reader_font_scale += 0.1;
+        assert!(active.differs_from(&stored));
+    }
 
     #[test]
     fn preview_uses_only_explicit_css_and_a_valid_draft_scale() {

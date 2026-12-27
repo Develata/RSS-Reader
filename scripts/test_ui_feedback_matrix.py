@@ -9,8 +9,8 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
-from android_search_timing import search_timing
-from android_ui_evidence import release_hint_evidence
+from android_search_timing import main as timing_main, search_timing
+from android_ui_evidence import release_hint_evidence, search_tap
 from check_ui_feedback_matrix import SOURCES, expand, grade, load_matrix, run
 from macos_ui_evidence import PRESET, settings_digests
 from summarize_ui_matrix import replay
@@ -73,6 +73,41 @@ class WorkflowResultsTests(unittest.TestCase):
         self.assertEqual(receipt["sources"]["WEB"]["sha256"], hashlib.sha256(raw).hexdigest())
         rows = receipt["workflows"]
         self.assertEqual([rows[key]["status"] for key in self.cases], ["passed", "other-host", "manual"])
+
+    def test_reader_preference_receipt_requires_one_reread_in_the_same_scope(self):
+        self.cases = {"R02": ("web", [("CSS", "latePreference")])}
+        observed = {"entry": 72, "filter": "unread_only", "loads": 2}
+        for change in [{}, {"loads": 1}, {"loads": 3}, {"entry": 70}, {"filter": "all"}]:
+            with self.subTest(change=change):
+                self.write("CSS", {"suite": "css_shell", "serverBuild": self.report["serverBuild"], "status": "passed",
+                                   "results": [{"name": "latePreference", "pass": True, "evidence": {**observed, **change}}]})
+                status = self.receipt()["workflows"]["R02"]["status"]
+                self.assertEqual(status, "invalid" if change else "passed")
+
+    def test_css_shell_requires_real_observations_for_each_layout_and_default_reader(self):
+        self.cases = {"R01": ("web", [("CSS", "readerOptIn")]), "S03": ("web", [("CSS", "oneAxis")])}
+        reader = {"defaultLoads": 0, "drawerLoads": 1, "railLoads": 1, "queries": [{"limit": None}] * 2}
+        cases = [{"mode": mode, "width": w, "height": h, "list": {"x": 0}, "reader": {"x": 0}}
+                 for mode in ("light", "dark") for w, h in [(390, 844), (760, 1024), (1200, 936)]]
+
+        def statuses(loads=reader, cells=cases, build=self.report["serverBuild"]):
+            self.write("CSS", {"suite": "css_shell", "serverBuild": build, "status": "passed", "results": [
+                {"name": "readerOptIn", "pass": True, "evidence": loads},
+                {"name": "oneAxis", "pass": True, "evidence": {"cases": cells}},
+            ]})
+            rows = self.receipt()["workflows"]
+            return [rows[key]["status"] for key in self.cases]
+
+        self.assertEqual(statuses(), ["passed", "passed"])
+        self.assertEqual(statuses(build="dev-aabbccddeeff"), ["invalid", "invalid"])
+        for loads in [None, {}, True, {**reader, "defaultLoads": False}, {**reader, "defaultLoads": 1},
+                      {**reader, "queries": reader["queries"][:1]}]:
+            with self.subTest(loads=loads):
+                self.assertEqual(statuses(loads=loads), ["invalid", "passed"])
+        for cells in [cases[:-1], cases + cases[:1], cases[:-1] + cases[:1],
+                      cases[:-1] + [{**cases[-1], "reader": {}}]]:
+            with self.subTest(cells=cells):
+                self.assertEqual(statuses(cells=cells), ["passed", "invalid"])
 
     def test_absent_report_and_scenario_are_missing(self):
         self.assertEqual(self.receipt()["workflows"]["A01"]["status"], "missing")
@@ -1028,6 +1063,69 @@ class AndroidSearchTimingTests(unittest.TestCase):
         self.events[6].update(paragraph=False, hitParagraph=False, y=248)
         self.assertFalse(self.result()["focusFirstTap"])
 
+    def test_valid_strict_input_remains_visible_when_the_bars_do_not_hide(self):
+        self.focus_first()
+        result = self.result()
+        self.assertTrue(result["strictFocusFirstInput"])
+        self.assertTrue(result["strictFocusFirst"])
+        self.assertEqual(result["toolbar"], {"changes": ["hidden"], "end": "hidden", "observedAfterClickMs": 414})
+        self.events.pop(-2)
+        self.events[-1]["bars"] = "visible"
+        result = self.result()
+        self.assertTrue(result["strictFocusFirstInput"])
+        self.assertFalse(result["strictFocusFirst"])
+        self.assertNotEqual(result["tap"], "PASS")
+        self.assertEqual(result["toolbar"], {"changes": [], "end": "visible", "observedAfterClickMs": 414,
+                                            "endedBeforeTapDelay": False})
+        with self.assertRaisesRegex(ValueError, "one toolbar transition"):
+            search_tap({"searchTap": {"width": 392, "events": self.events}, "viewportWidths": [392]})
+        self.assertFalse(self.result([])["strictFocusFirstInput"])
+        self.events[-1].update(now=161, wallMs=10161)
+        self.assertEqual(self.result()["toolbar"]["observedAfterClickMs"], 5)
+
+    def test_delayed_webview_click_does_not_spend_the_toolbar_timer_before_delivery(self):
+        # WebView 133 delivered click 300.9 ms after pointerup, but the event times were adjacent.
+        self.focus_first()
+        self.events.pop(-2)
+        self.events[6].update(now=454.9, wallMs=10455)
+        for elapsed, early in [(255.6, True), (279.9, True), (280, False), (560, False)]:
+            with self.subTest(elapsed=elapsed):
+                self.events[-1].update(now=454.9 + elapsed, wallMs=round(10454.9 + elapsed), bars="visible")
+                result = self.result()
+                self.assertTrue(result["strictFocusFirstInput"])
+                self.assertFalse(result["strictFocusFirst"])
+                self.assertEqual(result["toolbar"]["observedAfterClickMs"], elapsed)
+                self.assertIs(result["toolbar"]["endedBeforeTapDelay"], early)
+                with self.assertRaisesRegex(ValueError, "one toolbar transition"):
+                    search_tap({"searchTap": {"width": 392, "events": self.events}, "viewportWidths": [392]})
+
+    def test_a_second_transition_is_an_output_failure_even_if_the_click_was_valid(self):
+        self.focus_first()
+        self.events.insert(-1, dict(self.events[-2], now=490, wallMs=10490, bars="visible"))
+        self.events[-1]["bars"] = "visible"
+        result = self.result()
+        self.assertTrue(result["strictFocusFirstInput"])
+        self.assertFalse(result["strictFocusFirst"])
+        self.assertEqual(result["toolbar"]["changes"], ["hidden", "visible"])
+        self.assertNotEqual(result["tap"], "PASS")
+
+    def test_no_transition_must_not_mask_invalid_touch_or_focus_evidence(self):
+        self.focus_first()
+        self.events.pop(-2)
+        self.events[-1]["bars"] = "visible"
+        for index, change in [(4, {"offset": 0, "viewportHeight": 818}), (4, {"bars": "hidden"}),
+                              (5, {"overlays": ["app-nav-search"]}), (6, {"hitParagraph": False}),
+                              (6, {"id": 19}), (6, {"trusted": False})]:
+            with self.subTest(change=change):
+                with patch.dict(self.events[index], change):
+                    self.assertFalse(self.result()["strictFocusFirstInput"])
+        for kind, fields in [("focusin", {"focus": "toggle-search"}), ("selectionchange", {"selected": True}),
+                             ("pointercancel", {}), ("contextmenu", {}), ("click", {})]:
+            with self.subTest(kind=kind):
+                self.events.insert(-1, dict(self.events[6], type=kind, **fields))
+                self.assertFalse(self.result()["strictFocusFirstInput"])
+                self.events.pop(-2)
+
     def test_late_resize_notification_does_not_prove_a_contracted_press(self):
         # Xiaomi Q8: the live viewport had recovered at down, but its resize
         # notification arrived after the click. IME onHidden was later still.
@@ -1047,6 +1145,68 @@ class AndroidSearchTimingTests(unittest.TestCase):
         # Same callback order with an actually contracted down is eligible.
         self.events[4].update(viewportHeight=520)
         self.assertTrue(self.result()["strictNonempty"])
+
+    def test_strict_focus_first_cannot_combine_two_different_taps(self):
+        self.focus_first()
+        nonempty = {"width": 392, "events": self.events}
+        empty = deepcopy(nonempty)
+        empty["events"][1]["queryLength"] = 0
+        empty["nonempty"] = nonempty
+        receipt = {"identity": {"package": "app.reader", "pid": 4375}, "searchTap": empty}
+        with tempfile.TemporaryDirectory() as tmp:
+            log, report = Path(tmp) / "ime.log", Path(tmp) / "acceptance.json"
+            log.write_text("\n".join(self.lines))
+
+            def analyze(*options):
+                report.write_text(json.dumps(receipt))
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    timing_main([str(report), *options])
+                return json.loads(output.getvalue())
+
+            self.assertFalse(analyze("--nonempty")["strictFocusFirst"])
+            self.assertFalse(analyze("--ime-log", str(log))["strictFocusFirst"])
+            self.assertTrue(analyze("--nonempty", "--ime-log", str(log))["strictFocusFirst"])
+            # A strict empty hit in the outer trace cannot qualify a restored nonempty hit.
+            self.events[4].update(offset=0, viewportHeight=818)
+            result = analyze("--nonempty", "--ime-log", str(log))
+            self.assertTrue(result["focusFirstTap"])
+            self.assertFalse(result["strictFocusFirst"])
+            self.assertEqual(result["firstRestored"], {"event": "pointerdown", "afterRemovalMs": 29})
+            self.events[1]["queryLength"] = 0
+            self.assertFalse(analyze("--nonempty", "--ime-log", str(log))["strictFocusFirst"])
+            del empty["nonempty"]
+            with redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "searchTap.nonempty"):
+                analyze("--nonempty")
+
+    def test_ime_recovery_observed_between_press_time_and_delivery_is_not_a_strict_hit(self):
+        self.focus_first()
+        # Q1: event time 137.2 precedes the resize callback, but the listener sees the restored height.
+        self.events[4].update(offset=0, viewportHeight=818.18)
+        resize = dict(self.events[3], type="viewport-resize", now=141, wallMs=10141,
+                      offset=0, viewportHeight=818.18)
+        self.events.insert(4, resize)
+        result = self.result()
+        self.assertTrue(result["contractedAtRemoval"])
+        self.assertEqual(result["firstRestored"], {"event": "viewport-resize", "afterRemovalMs": 18})
+        self.assertFalse(result["strictFocusFirst"])
+        self.assertTrue(result["focusFirstTap"])
+        self.assertEqual(result["ime"], "hiding")
+
+    def test_pre_escape_or_overlapping_ime_requests_cannot_certify_this_dismissal(self):
+        self.focus_first()
+        start, end = self.lines
+        other = start.replace("10.124", "10.190").replace("a916b9a7", "ee")
+        for lines in [[start.replace("10.124", "10.074"), end],
+                      [start, other, end], [start, other.replace("Hide", "Show"), end]]:
+            with self.subTest(lines=lines):
+                result = self.result(lines)
+                self.assertEqual(result["ime"], "unknown")
+                self.assertTrue(result["focusFirstTap"])
+                self.assertFalse(result["strictFocusFirst"])
+        self.assertTrue(self.result([start, end, other.replace("10.190", "10.700")])["strictFocusFirst"])
+        self.assertTrue(self.result([start, other + " reason HIDE_SOFT_INPUT_ON_ANIMATION_STATE_CHANGED", end])
+                        ["strictFocusFirst"])
 
     def test_focus_first_requires_one_continuous_return_before_the_input_timestamp(self):
         self.focus_first()

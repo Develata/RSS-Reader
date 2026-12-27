@@ -307,7 +307,7 @@ export async function checkDirectoryContracts(client, env) {
     await scenario(`${mode}-read-summary-preserves-manual`, async () => {
       const c = await prepare(mode);
       check(`${mode}: read regression uses All feeds and ReadFilter::All`,
-        await evaluate(client, `document.querySelector('.source-filter-trigger span').textContent === '全部来源' && document.querySelector('[aria-label="仅未读"]').getAttribute('aria-pressed') === 'false' && document.querySelector('[aria-label="仅已读"]').getAttribute('aria-pressed') === 'false'`));
+        await evaluate(client, `document.querySelector('[data-slot=source-caption]').textContent === '全部来源' && document.querySelector('[aria-label="仅未读"]').getAttribute('aria-pressed') === 'false' && document.querySelector('[aria-label="仅已读"]').getAttribute('aria-pressed') === 'false'`));
       await scrollAnchor(client,c.first);
       await click(client,group(c.group));
       await settle(client, `document.querySelector(${q(group(c.group))}).dataset.open === 'false'`, 'close current group before read update');
@@ -532,6 +532,10 @@ export async function checkDirectoryContracts(client, env) {
       for (const width of [1001,1000,1280,360]) {
         const mobile=width<=1000;
         await env.setViewport(width,800,mobile,mobile?3:1);
+        // The page reads the CSS placement on the next frame. Assert both the
+        // expected placement and the corresponding DOM before using its entry.
+        await settle(client, `document.querySelector('[data-page="entries"]').dataset.directoryPlacement === ${q(mobile ? 'drawer' : 'rail')} &&
+          Boolean(document.querySelector(${q(rail)})?.getClientRects().length) === ${!mobile}`, 'directory must adopt the expected placement at ' + width + 'px');
         await evaluate(client, "window.scrollTo({top:0,behavior:'instant'})");
         if (!await evaluate(client, `!!document.querySelector(${q(rail)}).getClientRects().length`)) {
           await settle(client, `document.querySelector(${q(rail)}).dataset.directoryRendered === 'false' && !document.querySelector(${q(rail+' nav')})`, 'responsive hiding releases the directory tree');

@@ -117,3 +117,21 @@ fn reread_order_does_not_retire_writes_and_a_return_does_not_revive_them() {
         }
     }
 }
+
+#[test]
+fn control_effects_distinguish_focus_from_a_new_visit_and_allow_native_word_selection() {
+    use rssr_presentation::reader::{Bars, ReadingControls};
+    let rules = ReadingControls::default();
+    assert_eq!((rules.tap_slop_px, rules.max_tap_ms, rules.word_selection_ms), (8, 450, 280));
+    assert_eq!(rules.tap.bars, Bars::Toggle);
+    assert!(rules.pointer_down.cancel_tap && !rules.pointer_down.forget_click);
+    assert!(rules.multi_touch.cancel_tap && rules.multi_touch.end_scroll);
+    assert_eq!(rules.word_selection.bars, Bars::Restore);
+    assert!(rules.word_selection.forget_click);
+    assert!(rules.focus_controls.cancel_tap && rules.focus_controls.end_scroll);
+    assert!(rules.focus_content.end_scroll && !rules.focus_content.cancel_tap);
+    assert!(rules.reset.cancel_tap && rules.reset.forget_click && rules.reset.end_scroll);
+    assert!(rules.scroll_start.cancel_tap && rules.scroll_start.forget_click);
+    assert_eq!(rules.scroll_line.bars, Bars::Hide);
+    assert_eq!(rules.reached_edge.bars, Bars::Show);
+}

@@ -1,0 +1,617 @@
+{
+  "phase": "audit-only",
+  "dateLocal": "2026-12-27",
+  "sha": "e35ff32c953e11bbbbb95047bb2255306e14a5a1",
+  "serverBuild": "dev-e35ff32c953e",
+  "environment": {
+    "host": "macOS 27.3 arm64",
+    "rust": "1.101.0",
+    "dx": "0.7.9",
+    "chrome": "159.0.8154.113",
+    "node": "v24.24.0",
+    "playwright": "1.64.1",
+    "dpr": 1,
+    "locale": "zh-CN",
+    "timezone": "Asia/Shanghai"
+  },
+  "filesSHA256": {
+    "target/release/rssr-web": "d1b73271b15f7db1b61ffa08625f52f4c3b5393696c21e6d41196af6819f7b1b",
+    "target/release/examples/browser_fixture_library": "68eb749ce67afc18b117e52b7c22587dab6ef3c216fca666dadec95dccb9af0f",
+    "target/dx/rssr-app/release/web/public/index.html": "339045573d8a632027f9ed1f6ad281031e8e1b174cd18630e97a9a92d1b8e4c9",
+    "target/dx/rssr-app/release/web/public/assets/rssr-app-dxh25a5c37c2c888dd.js": "02884eac5774f0537518fa510f2a165f193adec7156a34b111eccd579d9ffc2e",
+    "target/dx/rssr-app/release/web/public/assets/rssr-app_bg-dxh4240b481f50388b.wasm": "59ddc165a9a1e2e2d6989189c70c7ebe7af2534b63d1ad9d8ef99fd789bc8a0b",
+    "assets/themes/amethyst-glass.css": "b3dfff882d9804557d4e6500eb096a2c0b7aecdda467508a966921092a7b3b8d",
+    "target/css-audit/capture.cjs": "092edc562af342e2d6bf8c92e18b87695391e736356eee2bdb431d655ff0b1fb"
+  },
+  "appFiles": {
+    "tracked": 138,
+    "classified": 122,
+    "testOnlyExcluded": [
+      "src/pages/entries_page/filter_feedback.rs",
+      "src/pages/entries_page/session/tests.rs",
+      "src/pages/entries_page/write_lifecycle.rs",
+      "src/ui/runtime/characterization.rs",
+      "src/ui/runtime/characterization.transcript",
+      "src/ui/runtime/failure_classes.rs",
+      "src/ui/runtime/fake_backend.rs",
+      "src/ui/runtime/reread.rs",
+      "tests/css_scan/mod.rs",
+      "tests/entries_rules.rs",
+      "tests/entries_state_rules.rs",
+      "tests/feeds_rules.rs",
+      "tests/reader_rules.rs",
+      "tests/settings_rules.rs",
+      "tests/test_builtin_theme_contracts.rs",
+      "tests/test_default_style_token_contract.rs"
+    ],
+    "candidateFilesIncludingLayout": 18
+  },
+  "hooks": {
+    "source": {
+      "data-action": 56,
+      "data-field": 17,
+      "data-layout": 73,
+      "data-nav": 11,
+      "data-page": 4,
+      "data-slot": 51
+    },
+    "capturedInMatrix": 192,
+    "withSupplement": 201,
+    "notInDomSample": [
+      "data-action=dismiss-job-notice",
+      "data-action=dismiss-startup-failure",
+      "data-action=reload-anyway",
+      "data-action=reload-page",
+      "data-action=retry-settings-load",
+      "data-action=retry-settings-reread",
+      "data-action=sign-in",
+      "data-action=sign-in-anyway",
+      "data-layout=exit-hint",
+      "data-slot=app-notice",
+      "data-slot=pages-demo-notice"
+    ]
+  },
+  "baseline": {
+    "combinations": 12,
+    "sizes": {
+      "1200": 936,
+      "760": 1024,
+      "390": 844
+    },
+    "states": [
+      "time",
+      "nav-collapsed",
+      "source-filter",
+      "view-options",
+      "directory",
+      "time-selected",
+      "source",
+      "source-selected",
+      "reader",
+      "search",
+      "image",
+      "feeds",
+      "edit",
+      "confirm",
+      "settings",
+      "theme-editor",
+      "webdav",
+      "feed-list",
+      "feed-reader",
+      "empty",
+      "feeds-empty",
+      "empty-source"
+    ],
+    "desktopExtra": "collapsed",
+    "png": 268,
+    "geometry": 268,
+    "elementSamples": 34072,
+    "widthOverflow": [],
+    "readerSnapshotsWithoutDirectory": 48,
+    "openArticleChecks": 24,
+    "requestsPerOpen": [
+      "GET /api/v1/entries/72",
+      "POST /api/v1/entries/72/localize-assets"
+    ],
+    "exampleRectsXYWH": {
+      "1200-time": {
+        "entry-directory-rail": [
+          940,
+          76,
+          200,
+          731.56
+        ]
+      },
+      "1200-directory": {
+        "entry-directory-rail": [
+          940,
+          76,
+          200,
+          731.56
+        ]
+      },
+      "1200-reader": {
+        "app-nav-shell": [
+          109,
+          75,
+          982,
+          46
+        ],
+        "reader-body": [
+          226.75,
+          360.56,
+          746.48,
+          1660.58
+        ],
+        "reader-bottom-bar": [
+          328,
+          866.5,
+          544,
+          61.5
+        ]
+      },
+      "760-time": {
+        "entry-directory-rail": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "760-directory": {
+        "entry-directory-rail": [
+          528,
+          64,
+          220,
+          713.59
+        ]
+      },
+      "760-reader": {
+        "app-nav-shell": [
+          65,
+          75,
+          630,
+          46
+        ],
+        "reader-body": [
+          65,
+          356,
+          630,
+          1660.58
+        ],
+        "reader-bottom-bar": [
+          108,
+          954.5,
+          544,
+          61.5
+        ]
+      },
+      "390-time": {
+        "entry-directory-rail": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "390-directory": {
+        "entry-directory-rail": [
+          158,
+          64,
+          220,
+          696
+        ]
+      },
+      "390-reader": {
+        "app-nav-shell": [
+          0,
+          0,
+          390,
+          53
+        ],
+        "reader-body": [
+          21,
+          270.7,
+          348,
+          2261.25
+        ],
+        "reader-bottom-bar": [
+          0,
+          783.5,
+          390,
+          60.5
+        ]
+      }
+    }
+  },
+  "diagnostics": {
+    "actualCssProbeChecks": 10,
+    "directRoutesFeedsQuery": {
+      "72": null,
+      "72/from/1": "[1]",
+      "72/from/1.3": "[1,3]",
+      "72/from/none": "[]",
+      "64": null
+    },
+    "ordinaryAndFilteredClearButtons": 2,
+    "touchAfterSearch": {
+      "absent-hidden": 3,
+      "inert-marker-visible": 3,
+      "inert-control-hidden": 3
+    },
+    "pointCSSPixels": [
+      195,
+      299
+    ],
+    "viewport": [
+      390,
+      844
+    ],
+    "injectedFaults": {
+      "control": "6 frames, 8 articles each, 5 hooks per article",
+      "omit-title": "time-390 entry=72 [data-slot=\"entry-card-title\"] expected 1 got 0",
+      "duplicate-star": "time-390 entry=72 [data-action=\"toggle-starred\"] expected 1 got 2"
+    }
+  },
+  "rust": {
+    "test": {
+      "suites": 88,
+      "passed": 1459,
+      "failed": 0,
+      "ignored": 7,
+      "filtered": 303
+    },
+    "commands-test": {
+      "suites": 2,
+      "passed": 137,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    },
+    "ruleBoundary": {
+      "suites": 5,
+      "passed": 150,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0
+    }
+  },
+  "web": {
+    "default": {
+      "assertionsPassed": 420
+    },
+    "acceptance": {
+      "long": true,
+      "scenariosPassed": 30,
+      "checksPassed": 142
+    },
+    "feed-smoke": {
+      "assertionsPassed": 6
+    },
+    "theme-matrix": {
+      "assertionsPassed": 3
+    },
+    "amethyst-glass": {
+      "status": "failed",
+      "priorPass": 149,
+      "lastPass": "reopened viewer 1 owns the body lock",
+      "failure": "Error: Timed out waiting for CDP response Input.dispatchTouchEvent#647"
+    },
+    "amethyst-repeat": {
+      "assertionsPassed": 199
+    },
+    "amethyst-repeat-2": {
+      "assertionsPassed": 199
+    },
+    "amethyst-repeat-3": {
+      "assertionsPassed": 199
+    },
+    "reader": {
+      "passed": 16
+    },
+    "directory/window_acceptance": {
+      "passed": 26,
+      "initialWindow": {
+        "total": 600,
+        "mounted": 19
+      }
+    },
+    "directory/window_review": {
+      "passed": 8
+    },
+    "directory/page_order_acceptance": {
+      "passed": 26
+    },
+    "directory/transport_acceptance": {
+      "passed": 5
+    }
+  },
+  "performance": {
+    "rust": "40 feeds, 50 per page, median of 3 run means, 300 operations per run. ns. No host layout or I/O.",
+    "rustMedianNs": {
+      "800": {
+        "Time_presenter": 398686,
+        "Time_warm_page": 23136,
+        "Source_presenter": 317012,
+        "Source_warm_page": 28151,
+        "source_tree": 134192
+      },
+      "2000": {
+        "Time_presenter": 961325,
+        "Time_warm_page": 14997,
+        "Source_presenter": 504734,
+        "Source_warm_page": 36166,
+        "source_tree": 325092
+      },
+      "5000": {
+        "Time_presenter": 2378930,
+        "Time_warm_page": 22513,
+        "Source_presenter": 1093065,
+        "Source_warm_page": 39533,
+        "source_tree": 822914
+      }
+    },
+    "web": "72 items, 6 feeds, page size 50, default theme, 1280x800, headless Chrome. Trusted event to measured DOM update. Three medians in ms, 20 measured samples per path after 3 warm-ups each.",
+    "webBatchMediansMs": {
+      "scroll-item": [
+        31.35,
+        30.0,
+        33.3
+      ],
+      "expand-mouse": [
+        0.55,
+        0.5,
+        0.5
+      ],
+      "expand-Enter": [
+        0.6,
+        0.5,
+        0.6
+      ],
+      "expand-Space": [
+        0.5,
+        0.6,
+        0.5
+      ],
+      "navigate-align": [
+        361.85,
+        360.7,
+        364.3
+      ],
+      "resume-same-group": [
+        27.5,
+        30,
+        29.95
+      ],
+      "resume-cross-group": [
+        30.95,
+        34.05,
+        34.15
+      ]
+    }
+  },
+  "notCovered": [
+    "post-change comparison",
+    "all stable hooks regression",
+    "One axis test theme",
+    "native host runs",
+    "Pages browser run",
+    "Android IME or phone",
+    "H01-H06",
+    "remote CI"
+  ],
+  "repeatSameBuild": {
+    "frames": 268,
+    "pngIdentical": 226,
+    "pixelIdentical": 226,
+    "geometryFileIdentical": 143,
+    "boxChanged": 0,
+    "documentChanged": 0,
+    "styleChanged": 0,
+    "elementCountChanged": 0,
+    "fields": [
+      ".elements[].at.data-dioxus-id",
+      ".elements[].at.data-directory-revision",
+      ".elements[].at.data-feed-url",
+      ".elements[].at.data-last-fetched-at",
+      ".elements[].at.data-last-success-at",
+      ".elements[].text"
+    ],
+    "fieldDifferences": {
+      ".elements[].at.data-feed-url": 36,
+      ".elements[].at.data-last-fetched-at": 36,
+      ".elements[].at.data-last-success-at": 36,
+      ".elements[].text": 36,
+      ".elements[].at.data-directory-revision": 69,
+      ".elements[].at.data-dioxus-id": 38
+    },
+    "textBySlot": {
+      "feed-card-url": 216,
+      "feed-card-meta": 216
+    },
+    "changedScreens": {
+      "search": 3,
+      "feeds": 12,
+      "edit": 12,
+      "confirm": 12,
+      "settings": 2,
+      "theme-editor": 1
+    },
+    "outsideFeeds": [
+      {
+        "key": "default-light-1200-search",
+        "pixels": 36,
+        "maxChannelDifference": 70
+      },
+      {
+        "key": "default-light-1200-settings",
+        "pixels": 7,
+        "maxChannelDifference": 1
+      },
+      {
+        "key": "default-dark-1200-search",
+        "pixels": 41,
+        "maxChannelDifference": 64
+      },
+      {
+        "key": "amethyst-glass-light-1200-search",
+        "pixels": 24,
+        "maxChannelDifference": 21
+      },
+      {
+        "key": "amethyst-glass-light-1200-settings",
+        "pixels": 1,
+        "maxChannelDifference": 1
+      },
+      {
+        "key": "amethyst-glass-light-390-theme-editor",
+        "pixels": 19,
+        "maxChannelDifference": 1
+      }
+    ]
+  },
+  "captureUTC": [
+    "2026-12-26T21:43:35.295Z",
+    "2026-12-26T22:07:25.900Z"
+  ],
+  "scriptsSHA256": {
+    "compare.cjs": "91a6c2556bcaa4135d523527d57199f0368eb70d25efbfc2799c49488970b6a2",
+    "contract.cjs": "7772e28a27793d4b1a86e596d829f3579223541e773e42e538f09811debf7c6d",
+    "capture.cjs": "092edc562af342e2d6bf8c92e18b87695391e736356eee2bdb431d655ff0b1fb",
+    "pressure.cjs": "8a218df7a42bb39846d32a73e7c3f537e0aaa0530c5f01d479fafd39800dd0a5",
+    "scope.cjs": "34a93d4554b9c0e702c7eea03c187a3004f56d9dcc92e5d1bdca89cb9517c605",
+    "verify.py": "46464d186f78a8b011c0ef3ef3ec1ab5c9dbf416aa42a1f27153b92d05e64368",
+    "anchor.cjs": "cd4ce9aeba4c99aeb36875fb3fe758e7eb2b21d3ffd940d307839862d4902d24"
+  },
+  "directoryInteractionSamples": 420,
+  "readerTapWarning": "Controlled Web DOM mutation only. No Android IME timing or crash conclusion.",
+  "anchorProbe": {
+    "type": "Web with test CSS, 1200x936, 40 per page. One vertical slice per element, production measurement callback after 2.7s. No hardware input.",
+    "targets": [
+      "article 69",
+      "reader paragraph 11"
+    ],
+    "selectedInAllThree": true,
+    "observations": {
+      "standard": [
+        {
+          "view": "entries",
+          "navBox": [
+            60,
+            8,
+            1080,
+            46
+          ],
+          "targetY": [
+            72.96875,
+            144.96875
+          ],
+          "x": 513,
+          "navHits": 0,
+          "samples": 72
+        },
+        {
+          "view": "reader",
+          "navBox": [
+            109,
+            8,
+            982,
+            46
+          ],
+          "targetY": [
+            112.1875,
+            145.015625
+          ],
+          "x": 615,
+          "navHits": 0,
+          "samples": 32
+        }
+      ],
+      "tall": [
+        {
+          "view": "entries",
+          "navBox": [
+            0,
+            0,
+            1200,
+            184
+          ],
+          "targetY": [
+            72.96875,
+            144.96875
+          ],
+          "x": 513,
+          "navHits": 72,
+          "samples": 72
+        },
+        {
+          "view": "reader",
+          "navBox": [
+            0,
+            0,
+            1200,
+            184
+          ],
+          "targetY": [
+            112.1875,
+            145.015625
+          ],
+          "x": 615,
+          "navHits": 32,
+          "samples": 32
+        }
+      ],
+      "side": [
+        {
+          "view": "entries",
+          "navBox": [
+            0,
+            0,
+            164,
+            936
+          ],
+          "targetY": [
+            72.96875,
+            144.96875
+          ],
+          "x": 513,
+          "navHits": 0,
+          "samples": 72
+        },
+        {
+          "view": "reader",
+          "navBox": [
+            0,
+            0,
+            164,
+            936
+          ],
+          "targetY": [
+            112.1875,
+            145.015625
+          ],
+          "x": 615,
+          "navHits": 0,
+          "samples": 32
+        }
+      ]
+    }
+  },
+  "formalWeb": {
+    "node": "22.24.0",
+    "playwright": "1.64.1",
+    "build": "dev-e35ff32c953e",
+    "localGrader": "scripts/check_ui_feedback_matrix.py --profile web",
+    "workflowsPassed": 40,
+    "checksPassed": 207,
+    "suiteCounts": {
+      "acceptance": 30,
+      "default": 420,
+      "theme-matrix": 3,
+      "feed-smoke": 6,
+      "amethyst-glass": 199
+    },
+    "readerTimingAndListenerTests": 39,
+    "workflowReceiptSHA256": "cc7ea50b391b13676da638ebf9a234a34e77ab4d02bab827b17d6a256d9f4c88"
+  }
+}

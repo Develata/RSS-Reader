@@ -13,7 +13,7 @@
 
 - 页面和主题优先依赖稳定的 `data-*` 语义接口
 - class 只保留给设计系统 primitive、utility 或组件内部实现
-- `infra` / 页面代码负责产出真实语义，不让 CSS 反向猜 DOM
+- 共享 Rust 负责规则与标签，页面给出真实语义，宿主处理输入、焦点和测量。样式只使用已公开的展示选项
 
 ## 当前基线
 
@@ -22,7 +22,7 @@
 - 状态接口：
   - `data-state`
   - `data-variant`
-  - `data-density` 已弃用：0.2.x 固定为 `comfortable`，0.3.x 移除
+  - `data-density` 仍保留兼容常量 `comfortable`，不再是偏好项
 - 结构接口：
   - `data-layout`
   - `data-slot`
@@ -32,6 +32,9 @@
   - `data-field`
   - `data-context`
   - `data-list-edge`
+  - `data-part`、`data-alternative`、`data-meta`、`data-for`、`data-dialog`
+
+字段和枚举的作用域以[主题作者参考](theme-author-selector-reference.md)为准。[选择布局](theme-author-selector-reference.md#选择布局)说明可改变实际面板形态的五个 CSS 属性，具体约束见[页面与宿主界面](css-complete-shell.md)。
 
 ### 已完成的主要迁移
 
@@ -140,18 +143,25 @@ rg -n "\\.[A-Za-z][A-Za-z0-9_-]+\\s+(h[1-6]|p|ul|ol|li|img|figure|button|span|di
 - 在没有页面语义需求时额外制造新公开接口
 - 让主题继续依赖匿名节点顺序或深层嵌套
 
-## 剩余重点
+## 每次变更必须复核的场景
 
-### P1
+1. 对照[基线标记](../testing/evidence/2026-12-27-css-shell/hooks.tsv)。按页面、对象和操作位置断言数量，尤其是每张卡片和每个字段。合法重复的两处清除筛选分别核对。删除首行的标题标记或复制收藏按钮都应触发失败。
+2. 标签、值和单位可分别选中。切换图文后仍有原可访问名称、可见焦点和触控热区。未展开的 `details`、已关闭的弹窗和隐藏的输入框不接管输入。选择模式与非空勾选分开，取消来源草稿不能撤销已生效的状态筛选。
+3. 同一份搜索、筛选和目录控件在预览、撤销、缩放、模态切换时保留输入和焦点。默认阅读页没有目录请求和隐藏目录。空来源、过期响应、完全被顶栏盖住的条目都不能指向错误文章。
+4. 统一尺寸只改 [tokens.css](../../assets/styles/tokens.css) 中有复用意义的变量。保留系统字号、断点覆盖、对比度、减弱动效和安全区。用默认主题与 Amethyst Glass 分别对照明暗色、1200 / 760 / 390 三档相同数据，记录原图、元素几何和所有差异。
+5. [一条轴线](../../tests/fixtures/themes/one-axis.css)仅供回归。通过真实设置页粘贴、预览、撤销、保存、重载和服务器读回。不能依赖私有类、DOM 序号或额外预设。
 
-- 继续清理“页面语义缺失”的个别区域，而不是清空所有 class。
-- 新增页面或组件时，先补稳定 `data-*` 入口，再写主题覆写。
-- 新主题和新 smoke 断言统一优先依赖 `data-layout` / `data-slot` / `data-state`。
+## 自动化入口
 
-### P2
+按 [Web CI](../../.github/workflows/ci.yml) 构建同一提交的 `rssr-web`、夹具和正式 Web 静态文件。使用新的证据目录。
 
-- 持续复查内置主题是否重新引入页面私有 class selector。
-- 对仍保留的实现 class，确认它们没有被跨主题或跨页面当成公开契约使用。
+```bash
+cargo test --locked -p rssr-app --test test_default_style_token_contract --test test_builtin_theme_contracts
+node --test scripts/browser/reader_tap_timing.test.cjs scripts/browser/webview_listener_lifetime.test.cjs
+bash scripts/run_ui_workflows.sh web
+```
+
+[主题巡检](../../scripts/browser/rssr_css_shell_acceptance.cjs)写出 `workspace/css_shell/acceptance.json`。图片与离页标记见 `reader_host`，归档与订阅编辑见 `workspace`，WebDAV 见 `native_preparation`，启动和会话错误见 `web/acceptance`。静态演示通知和 Android 退出提示分别由 Pages 与 Android 脚本验证。CSS 场景作为[发布矩阵](../testing/release-ui-coverage-matrix.md)中既有流程的必需见证，不增加流程编号。
 
 ## 完成标准
 

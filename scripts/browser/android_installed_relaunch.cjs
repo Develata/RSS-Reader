@@ -5,6 +5,7 @@ const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const {setTimeout: sleep} = require('node:timers/promises');
+const {expect} = require('playwright/test');
 const {taskState, expectTaskRemoved} = require('./android_task_state.cjs');
 const {launchHome, packageFlags} = require('./android_release_home.cjs');
 
@@ -37,9 +38,18 @@ function guard(shell, pkg, digest, launched) {
     assert.ok(processes[0] === 'NAME' && processes.includes('init'), 'missing Android process list');
     assert.ok(!processes.includes(pkg), 'reader is already running');
   }
+  return state;
 }
 
-async function run(serial, pkg, digest, output) {
+function inFocus(shell, component) {
+  const [owner, activity] = component.split('/');
+  const full = activity.startsWith('.') ? owner + '/' + owner + activity : component;
+  const windows = shell('dumpsys', 'window', 'displays').split('\n').filter(l => l.includes('mCurrentFocus=Window'));
+  return windows.length === 1 && [component, full].some(name => windows[0].includes(' u0 ' + name + '}'));
+}
+
+async function run(serial, pkg, digest, output, option) {
+  assert.ok(option === undefined || option === '--resume-before-exit');
   const exec = (args, encoding) => execFileSync('adb', ['-s', serial, ...args],
     {encoding, maxBuffer: 16 * 1024 * 1024, timeout: 35000, stdio: 'pipe'});
   const adb = (...args) => exec(args, 'utf8').trim();
@@ -49,10 +59,11 @@ async function run(serial, pkg, digest, output) {
   const report = {identity: {package: pkg, artifactSha256: digest}, launches: {'release-home': visit}};
   fs.mkdirSync(output);
   try {
-    guard(shell, pkg, digest);
+    const launcher = guard(shell, pkg, digest);
     report.before = packageFlags(shell, pkg);
-    report.task = await launchHome({adb, pkg, label: 'release-home', record: visit, write,
+    const launch = (label, record) => launchHome({adb, pkg, label, record, write,
       screen: () => exec(['exec-out', 'screencap', '-p'], null)});
+    report.task = await launch('release-home', visit);
     const {pid, launchState} = visit.launch;
     report.identity.pid = Number(pid);
     assert.equal(launchState, 'COLD');
@@ -64,18 +75,35 @@ async function run(serial, pkg, digest, output) {
         / (text|content-desc)="还没有订阅，前往订阅页添加订阅并刷新。"/.test(tag) &&
         b && +b[1] < +b[3] && +b[2] < +b[4];
     }), 'expected visible empty library');
-    for (let i = 0; i < 2; i++) {
+    const press = key => {
       guard(shell, pkg, digest, {pid, task: report.task});
-      assert.ok(shell('dumpsys', 'window', 'displays').split('\n').some(line =>
-        line.includes('mCurrentFocus=Window') && line.includes(pkg + '/dev.dioxus.main.MainActivity')));
-      shell('input', 'keyevent', '4');
+      assert.ok(inFocus(shell, report.task.foreground), 'reader lost window focus');
+      shell('input', 'keyevent', key);
+    };
+    if (option === '--resume-before-exit') {
+      report.launcherBefore = launcher.foreground;
+      press('4');
+      press('3');
+      await expect.poll(() => taskState(shell, pkg).foreground).toBe(launcher.foreground);
+      await expect.poll(() => inFocus(shell, launcher.foreground)).toBe(true);
+      const background = {...report.task, foreground: launcher.foreground, foregroundTask: launcher.foregroundTask};
+      report.background = guard(shell, pkg, digest, {pid, task: background});
+      assert.ok(inFocus(shell, launcher.foreground), 'launcher lost window focus');
+      const resume = report.launches['release-resume'] = {};
+      report.resumedTask = await launch('release-resume', resume);
+      assert.deepEqual(report.resumedTask, report.task);
+      assert.equal(resume.launch.pid, pid);
+      assert.notEqual(resume.launch.launchState, 'COLD');
+      assert.ok(!resume.samples.some(sample => sample.hint), 'old confirmation survived resume');
     }
-    report.removed = await expectTaskRemoved(shell, pkg, pid, {report});
+    press('4');
+    press('4');
+    report.removed = await expectTaskRemoved(shell, pkg, pid, {report, taskId: report.task.foregroundTask});
     // Native crash reporting can lag behind the first ApplicationExitInfo.
     const first = performance.now();
     await sleep(1501);
     report.recheckDelayMs = Math.floor(performance.now() - first);
-    report.rechecked = await expectTaskRemoved(shell, pkg, pid, {report});
+    report.rechecked = await expectTaskRemoved(shell, pkg, pid, {report, taskId: report.task.foregroundTask});
   } catch (error) {
     report.error = error.message;
     throw error;
@@ -88,4 +116,4 @@ if (require.main === module) run(...process.argv.slice(2)).catch(error => {
   console.error(error.message);
   process.exitCode = 1;
 });
-module.exports = {guard};
+module.exports = {guard, inFocus};

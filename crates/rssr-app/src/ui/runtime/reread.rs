@@ -153,7 +153,7 @@ async fn a_read_after_an_unknown_write_claims_no_success() {
         }
     }
     assert!(feeds.exchange.fingerprint().is_some(), "the snapshot was read");
-    assert_eq!(feeds.status_tone, TONE_UNKNOWN, "{}", feeds.status);
+    assert_eq!(feeds.feedback.tone, TONE_UNKNOWN, "{}", feeds.feedback.message);
     assert_eq!(feeds.discovery.draft(), "https://example.com/feed.xml", "the address is kept");
     assert_eq!(backend.calls("add_subscription"), 1);
 }

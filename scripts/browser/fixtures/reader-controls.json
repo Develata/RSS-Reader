@@ -1,0 +1,19 @@
+{
+  "tapSlopPx": 8,
+  "maxTapMs": 450,
+  "wordSelectionMs": 280,
+  "edgeSlopPx": 2,
+  "scrollStartMs": 1000,
+  "scrollIdleMs": 240,
+  "reset": {"bars":"show","cancelTap":true,"endScroll":true,"forgetClick":true},
+  "pointerDown": {"bars":"keep","cancelTap":true,"endScroll":true,"forgetClick":false},
+  "interrupt": {"bars":"keep","cancelTap":true,"endScroll":false,"forgetClick":false},
+  "multiTouch": {"bars":"keep","cancelTap":true,"endScroll":true,"forgetClick":false},
+  "tap": {"bars":"toggle","cancelTap":false,"endScroll":false,"forgetClick":false},
+  "wordSelection": {"bars":"restore","cancelTap":false,"endScroll":false,"forgetClick":true},
+  "scrollStart": {"bars":"keep","cancelTap":true,"endScroll":false,"forgetClick":true},
+  "scrollLine": {"bars":"hide","cancelTap":false,"endScroll":false,"forgetClick":false},
+  "reachedEdge": {"bars":"show","cancelTap":false,"endScroll":false,"forgetClick":false},
+  "focusControls": {"bars":"show","cancelTap":true,"endScroll":true,"forgetClick":false},
+  "focusContent": {"bars":"keep","cancelTap":false,"endScroll":true,"forgetClick":false}
+}

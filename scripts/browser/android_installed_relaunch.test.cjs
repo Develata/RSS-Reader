@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {guard} = require('./android_installed_relaunch.cjs');
+const {guard, inFocus} = require('./android_installed_relaunch.cjs');
 
 const app = 'io.github.develata.rssreader.cold1a0c';
 const apk = '/data/app/~~Id_1==/' + app + '-Qw==/base.apk';
@@ -42,6 +42,18 @@ test('only a known isolated APK at the unlocked launcher is eligible', () => {
   const activities = 'dumpsys activity activities';
   assert.throws(() => guard(device({[activities]: state[activities].replace(home, 'other/.Activity')}),
     app, digest), /return to the launcher/);
+});
+
+test('the launcher or reader must own the sole focused window of user zero', () => {
+  const expanded = 'com.android.launcher3/com.android.launcher3.Home';
+  const focus = name => '  mCurrentFocus=Window{deadbeef u0 ' + name + '}';
+  const check = text => inFocus(device({'dumpsys window displays': text}), home);
+  assert.ok(check(focus(home)));
+  assert.ok(check(focus(expanded)));
+  assert.ok(!check(focus(home + 'Extension')));
+  assert.ok(!check(focus(home).replace(' u0 ', ' u10 ')));
+  assert.ok(!check(focus(home) + '\n' + focus('other/.Window')));
+  assert.ok(!check('mCurrentFocus=null'));
 });
 
 test('a new PID or loss of foreground blocks the second Back', () => {

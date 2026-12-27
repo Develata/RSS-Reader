@@ -10,7 +10,12 @@ const identity = (element, index) => key.startsWith('list:') ? `entry:${element.
 const locate = value => elements().find((element,index) => identity(element,index) === value);
 const point = selected => {
     const list = elements();
-    const item = selected || list.find(e => e.getBoundingClientRect().bottom > 120);
+    const viewport = readableViewport(root.querySelector('[data-layout="app-nav-shell"]'),
+        document.querySelector('[data-layout="reader-bottom-bar"], [data-layout="entry-pagination"]'));
+    const item = selected || list.find(e => {
+        const rect = e.getBoundingClientRect();
+        return rect.bottom > 120 && viewport(rect).visible;
+    });
     return {y: scrollY, anchor: item ? identity(item,list.indexOf(item)) : null, offset: item ? item.getBoundingClientRect().top : 0};
 };
 const measure = (kind, selected) => {

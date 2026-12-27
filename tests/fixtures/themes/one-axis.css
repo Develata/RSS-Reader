@@ -1,0 +1,272 @@
+/* 一条轴线。仅供主题契约测试，通过设置页加载，不注册为预设。 */
+[data-layout=app-workspace] {
+  --axis-font: "Songti SC", "Noto Serif CJK SC", "STSong", serif;
+  --axis-star: #a83727;
+  --ink: #193637;
+  --muted: #536868;
+  --accent: #165952;
+  --accent-strong: #11524d;
+  --reader-ink: var(--ink);
+  --surface-reader: transparent;
+  --entry-row-min-height: 48px;
+  --radius-row: 0;
+}
+
+[data-layout=app-workspace].theme-dark {
+  --ink: #e5f0eb;
+  --muted: #aec6c0;
+  --accent: #9bdbce;
+  --accent-strong: #b0eedc;
+  --axis-star: #ff9479;
+}
+
+[data-page] {
+  --rssr-search: inline;
+  --rssr-navigation: joined;
+  --rssr-directory: drawer;
+  --rssr-filters: popover;
+  --rssr-quick-filters: unread-starred;
+}
+
+[data-layout=app-workspace] [data-action=toggle-entry-selection] {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 8px;
+}
+[data-selection-mode=false] :is([data-slot=entry-select-hit], [data-action=select-current-page], [data-layout=entry-bulk-actions]),
+[data-action=toggle-entry-selection] [data-part=icon],
+[data-layout=entry-quick-filters] [data-part=icon],
+[data-slot=entry-card-separator] {
+  display: none;
+}
+[data-layout=entry-quick-filters] [data-part=text] {
+  display: inline;
+  padding-inline: 5px;
+  font-size: .875rem;
+}
+[data-layout=app-workspace] [data-page=entries] [data-layout=entries-toolbar] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+[data-layout=entries-toolbar] [data-action=toggle-entry-filters] {
+  min-width: 72px;
+  width: auto;
+}
+[data-layout=app-workspace] [data-page=entries] [data-layout=entry-card] [data-slot=entry-card-title] {
+  font-family: var(--axis-font);
+  letter-spacing: normal;
+}
+[data-layout=app-workspace] [data-page=entries] [data-layout=entry-card][data-read=false] [data-slot=entry-card-title] {
+  font-weight: 700;
+}
+[data-read=false] [data-slot=entry-card-title]::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px .16em 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+[data-starred=true] [data-action=toggle-starred][aria-pressed=true],
+[data-layout=reader-bottom-bar] [data-action=toggle-starred][data-state=starred] {
+  color: var(--axis-star);
+}
+[data-layout=entry-groups][data-grouping-mode=time] [data-slot=entry-card-date],
+[data-layout=entry-groups][data-grouping-mode=source] [data-slot=entry-card-source],
+[data-layout=entry-groups][data-grouping-mode=source] [data-group-level=date] {
+  display: none;
+}
+[data-layout=app-workspace] [data-layout=entry-pagination] {
+  position: static;
+  transform: none;
+  width: fit-content;
+  margin: 12px auto 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+[data-layout=app-workspace] [data-layout=entry-directory-rail] [data-slot=entry-directory-meta] {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+[data-layout=app-workspace] [data-layout=reader-header] [data-slot=reader-title] {
+  font-family: var(--axis-font);
+  letter-spacing: normal;
+}
+[data-layout=reader-meta-block] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  border-bottom: 0;
+}
+[data-layout=reader-meta-block] [data-part=label] { display: none; }
+
+/* 导航、搜索与目录共用左栏。页边单列容纳分组标题或阅读操作。 */
+@media (min-width: 1001px) {
+  [data-layout=app-workspace],
+  [data-layout=app-workspace]:has([data-layout=reader-bottom-bar]) {
+    --shell-max-width: 1200px;
+    --rail-width: 264px;
+    --margin-column: 136px;
+    --axis-left: max(24px, (100% - var(--shell-max-width)) / 2 + 24px);
+    --axis-side: calc(24px + var(--rail-width) + 8px);
+    --font-size-entry: 17px;
+    width: min(100%, var(--shell-max-width));
+    box-sizing: border-box;
+    padding: 24px 32px 40px var(--axis-side);
+  }
+  [data-page] { --rssr-directory: rail; }
+  [data-layout=app-workspace] [data-page] [data-layout=app-nav-shell] {
+    position: fixed;
+    left: var(--axis-left);
+    top: 24px;
+    width: var(--rail-width);
+    box-sizing: border-box;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  [data-layout=app-nav-shell] [data-layout=app-nav-topline] {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  [data-layout=app-nav-shell] [data-layout=app-nav-topline] [data-layout=app-nav-search] {
+    flex: 1 0 100%;
+    margin-right: 0;
+  }
+  [data-layout=app-nav-links] [data-nav] [data-part=text] { display: inline; }
+  [data-layout=app-nav-links] [data-nav] [data-part=icon] { display: none; }
+  [data-layout=app-nav-shell] [data-layout=app-nav-links] [data-nav] { font-size: .875rem; }
+  [data-layout=app-workspace] [data-page=entries] [data-layout=entries-layout],
+  [data-layout=app-workspace] [data-page=reader][data-directory-placement=rail][data-directory-open=true] {
+    display: block;
+  }
+  [data-layout=app-workspace] [data-page][data-directory-placement=rail] [data-layout=entry-directory-rail] {
+    position: fixed;
+    top: 180px;
+    left: var(--axis-left);
+    width: var(--rail-width);
+    box-sizing: border-box;
+    max-height: calc(100dvh - 196px);
+  }
+  [data-layout=app-workspace] [data-page=entries] [data-layout=entries-main] {
+    padding: 0;
+    min-height: 0;
+  }
+  [data-layout=app-workspace] [data-layout=entries-toolbar],
+  [data-layout=app-workspace] [data-layout=entry-filter-summary],
+  [data-layout=app-workspace] [data-slot=entry-archive-summary] {
+    margin-inline-start: var(--margin-column);
+  }
+  [data-layout=app-workspace] [data-page=entries] :is([data-layout=entry-date-group][data-grouping-mode=time], [data-layout=entry-group][data-grouping-mode=source]) {
+    display: grid;
+    grid-template-columns: var(--margin-column) minmax(0,1fr);
+    align-items: start;
+    border-block-start: 1px solid var(--line);
+  }
+  [data-layout=entry-date-group][data-grouping-mode=time] [data-layout=entry-source-group],
+  [data-layout=entry-group][data-grouping-mode=source] [data-layout=entry-date-group] {
+    grid-column: 2;
+  }
+  [data-layout=app-workspace] [data-page=entries] [data-layout=entry-group-header] {
+    grid-column: 1;
+    padding: 13px 24px 0 0;
+    overflow-wrap: anywhere;
+  }
+  [data-layout=app-workspace] [data-page=entries][data-selection-mode=true] [data-layout=entry-group-header] {
+    padding-inline-end: 56px;
+  }
+  [data-layout=app-workspace] [data-page=entries] [data-layout=entry-list] {
+    padding: 0;
+  }
+  [data-layout=app-workspace] [data-page=entries] [data-layout=entry-card][data-variant=reading] {
+    position: relative;
+    grid-template-columns: minmax(0,1fr) minmax(84px, 24%) auto;
+    padding: 0;
+    gap: 12px;
+  }
+  [data-layout=entry-card] [data-layout=entry-card-copy] { display: contents; }
+  [data-layout=entry-card] [data-slot=entry-select-hit] {
+    position: absolute;
+    top: 2px;
+    right: 100%;
+  }
+  [data-layout=entry-card] [data-slot=entry-card-title],
+  [data-layout=entry-card] [data-slot=entry-card-meta] {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-layout=entry-card][data-read=false] [data-slot=entry-card-title]::before {
+    position: absolute;
+    top: calc(50% - 3px);
+    left: -11px;
+    margin: 0;
+  }
+  [data-layout=app-workspace] [data-page=entries] [data-layout=entry-card] [data-slot=entry-card-meta] {
+    margin-top: 0;
+  }
+  [data-layout=app-workspace] [data-page=reader],
+  [data-layout=app-workspace] :is([data-page=feeds], [data-page=settings]) [data-layout=page-main] {
+    min-width: 0;
+    padding: 0 0 0 var(--margin-column);
+    border: 0;
+    box-shadow: none;
+    margin: 0;
+  }
+  [data-layout=app-workspace] [data-page=reader] [data-layout=reader-body] {
+    margin-inline-start: 0;
+    max-width: var(--reader-measure);
+  }
+  [data-layout=app-workspace] [data-layout=reader-bottom-bar] {
+    position: fixed;
+    top: 24px;
+    bottom: auto;
+    left: calc(var(--axis-left) + var(--rail-width) + 8px);
+    width: calc(var(--margin-column) - 16px);
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  [data-layout=app-workspace] [data-layout=reader-bottom-bar] [data-part=shortcut] { display: none; }
+}
+
+/* 平板和手机使用同一份导航、目录和搜索框。 */
+@media (max-width: 1000px) {
+  [data-page] { --rssr-filters: drawer; }
+  [data-layout=app-workspace] [data-layout=workspace-dialog][data-dialog=directory] {
+    inset: 0 auto 0 0;
+    width: min(340px, 94vw);
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  [data-layout=app-workspace] [data-dialog=directory] [data-layout=dialog-body] {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  [data-layout=app-workspace] [data-dialog=directory][data-presentation=drawer] [data-layout=entry-directory-rail] {
+    max-height: none;
+    flex: 1;
+    min-height: 0;
+  }
+  [data-layout=app-workspace] [data-page=entries] [data-layout=entry-group-header] {
+    padding-inline-start: 12px;
+  }
+  [data-layout=app-workspace] [data-page=entries][data-selection-mode=false] [data-layout=entry-card][data-variant=reading] {
+    grid-template-columns: 0 minmax(0, 1fr) auto;
+    padding-inline-start: 4px;
+  }
+  [data-layout=entry-card] [data-layout=entry-card-copy] { grid-column: 2; }
+  [data-layout=entry-card] [data-layout=entry-card-actions] { grid-column: 3; }
+  [data-layout=entry-card] [data-slot=entry-card-title] { grid-row: 1; }
+  [data-layout=entry-card] [data-slot=entry-card-meta] { grid-row: 2; }
+}

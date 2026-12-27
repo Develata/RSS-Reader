@@ -1,3 +1,4 @@
+use rssr_presentation::article_list::reader_directory::ReaderListing;
 use std::sync::Arc;
 
 use dioxus::prelude::*;
@@ -27,7 +28,7 @@ pub(super) fn render_entry_card_at(
     let selected = facade.is_selected(entry.id);
     let availability = facade.entry_write_availability(entry.id);
     render_entry_card(
-        AppRoute::reader(entry.id, facade.reader_sources.clone()),
+        facade.reader_link(entry.id),
         entry,
         facade.session(),
         list_edge_state(position, total),
@@ -38,7 +39,7 @@ pub(super) fn render_entry_card_at(
 }
 
 fn render_entry_card(
-    route: AppRoute,
+    (route, listing): (AppRoute, Option<ReaderListing>),
     entry: Arc<EntrySummary>,
     session: EntriesPageSession,
     list_edge: &'static str,
@@ -51,6 +52,7 @@ fn render_entry_card(
     let id = entry.id;
     let read_icon = if entry.is_read { "check" } else { "circle" };
     let labels = CardLabels::for_entry(&entry, availability);
+    let space = if labels.date.is_some() { " " } else { "" };
 
     rsx! {
         li {
@@ -61,22 +63,32 @@ fn render_entry_card(
             "data-variant": "reading",
             "data-list-edge": "{list_edge}",
             "data-selected": selected,
-            "data-read": entry.is_read,
-            label { class: "entry-select-hit", title: "选择文章",
+            "data-read": entry.is_read, "data-starred": entry.is_starred,
+            label { class: "entry-select-hit", "data-slot": "entry-select-hit", title: "选择文章",
                 input { r#type: "checkbox", class: "entry-select-box", aria_label: labels.select,
                     "data-action": "select-entry", checked: selected, disabled: bulk_busy,
                     onchange: move |_| session.dispatch(super::intent::EntriesPageIntent::ToggleSelected(id)),
                 }
             }
-            div { class: "entry-card-copy",
+            div { class: "entry-card-copy", "data-layout": "entry-card-copy",
               Link {
-                "data-slot": "entry-card-title",
+                "data-slot": "entry-card-title", "data-nav": "reader",
                 to: route,
+                // Link handles modifiers and new tabs itself. The activation
+                // callback runs in the same turn as its normal router push.
+                onclick: move |_| {
+                    if let Some(listing) = &listing {
+                        session.stage_reader(id, listing.clone());
+                    }
+                },
                 "{entry.title}"
               }
             div { "data-slot": "entry-card-meta",
-                "{entry.feed_title}"
-                if let Some(date) = labels.date { " · {date}" }
+                span { "data-slot": "entry-card-source", "{entry.feed_title}{space}" }
+                if let Some(date) = labels.date {
+                    span {  "data-slot": "entry-card-separator", "·" }
+                    span { "data-slot": "entry-card-date", " {date}" }
+                }
               }
             }
             div { "data-layout": "entry-card-actions", aria_busy: labels.busy,
@@ -93,6 +105,7 @@ fn render_entry_card(
                         session.toggle_read(id, read_entry.title.clone(), read_entry.is_read);
                     },
                     Icon { name: read_icon }
+                    span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "{labels.read}" }
                 }
                 button {
                     class: "workspace-icon-button",
@@ -111,6 +124,7 @@ fn render_entry_card(
                         );
                     },
                     Icon { name: "star", filled: entry.is_starred }
+                    span { "data-part": "text", "data-alternative": "text", aria_hidden: "true", "{labels.star}" }
                 }
             }
         }
