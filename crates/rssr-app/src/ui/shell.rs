@@ -4,6 +4,7 @@ use dioxus::core::{Runtime, current_scope_id};
 use dioxus::prelude::*;
 use dioxus_router::Navigator;
 use rssr_presentation::article_list::reader_directory::{ReaderHandoff, ReaderListing};
+use rssr_presentation::commands::{manual_refresh_status, startup_resolution};
 use rssr_presentation::navigation::{
     Destination, EntrySearch, NavAction, NavCommand, NavLabels, NavMode,
 };
@@ -157,7 +158,7 @@ impl AppShellState {
         let Some(ticket) = self.refresh.write().begin() else { return };
         self.spawn_in_shell(async move {
             let intents = run_ui_command(UiCommand::Shell(ShellCommand::ManualRefresh)).await;
-            let status = intents.into_iter().rev().find_map(UiIntent::into_status);
+            let status = manual_refresh_status(intents);
             let timer = self.refresh.write().finish(ticket, status, &mut self.rereads.write());
             if let Some(timer) = timer {
                 wait_for_refresh_feedback(timer.delay).await;
@@ -333,7 +334,7 @@ impl AppNavShell {
         self.shell.nav_mode.set(mode);
     }
     pub(crate) fn is_reader(&self) -> bool {
-        matches!(self.destination, Destination::Reader { .. })
+        self.destination.is_reader()
     }
     pub(crate) fn entry_search(&self) -> String {
         self.shell.entry_search()
@@ -386,9 +387,9 @@ impl AppNavShell {
 
 pub(crate) fn use_app_nav_shell() -> AppNavShell {
     let mut shell = use_context::<AppShellState>();
-    let destination = use_route::<AppRoute>().into();
+    let destination = Destination::from(use_route::<AppRoute>());
     use_hook(move || {
-        if !matches!(destination, Destination::Reader { .. }) {
+        if !destination.is_reader() {
             shell.reader_handoff.set(ReaderHandoff::default());
         }
     });
@@ -473,22 +474,9 @@ impl AppShellState {
             self.report_startup_failure(failure);
         }
         if let Some(route) = route {
-            navigate(route);
+            navigate(route.into());
         }
     }
-}
-
-/// Where the startup resolution goes, and why it failed if it did.
-fn startup_resolution(intents: Vec<UiIntent>) -> (Option<AppRoute>, Option<UiFailure>) {
-    let (mut route, mut failure) = (None, None);
-    for intent in intents {
-        match intent {
-            UiIntent::StartupRouteResolved(destination) => route = Some(destination.into()),
-            UiIntent::Failed(failed) => failure = Some(failed),
-            _ => {}
-        }
-    }
-    (route, failure)
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]

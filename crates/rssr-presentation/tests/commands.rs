@@ -303,3 +303,28 @@ fn settings_messages_keep_order_and_profiles_do_not_drop_the_last_relevant_statu
     assert!(view.unwrap().syncing);
     assert!(matches!(status, Some(SettingsPageIntent::Failed(e)) if e.is_unknown()));
 }
+
+#[test]
+fn shell_uses_the_last_route_and_failure_independently_and_last_visible_refresh_notice() {
+    use rssr_presentation::commands::{UiFailure, manual_refresh_status, startup_resolution};
+    let fail = |text| UiFailure::new("启动", BackendError::new(ErrorCode::Storage, text));
+    let (route, error) = startup_resolution([
+        UiIntent::Failed(fail("earlier")),
+        UiIntent::StartupRouteResolved(Destination::FeedEntries { feed_id: 7 }),
+        UiIntent::Failed(fail("later")),
+        UiIntent::StartupRouteResolved(Destination::Entries),
+        UiIntent::Unshown(fail("private")),
+    ]);
+    assert_eq!(route, Some(Destination::Entries));
+    assert_eq!(error.unwrap().error.message, "later");
+    let final_status = manual_refresh_status(vec![
+        UiIntent::Failed(fail("first")),
+        UiIntent::SetStatus { message: "last".into(), tone: "success".into() },
+        UiIntent::AutoRefreshStarted,
+        UiIntent::Unshown(fail("private")),
+    ]);
+    assert_eq!(final_status, Some(("last".to_string(), "success".to_string())));
+    assert!(manual_refresh_status(vec![UiIntent::AutoRefreshStarted]).is_none());
+    assert!(Destination::Reader { entry_id: 9 }.is_reader());
+    assert!(!Destination::FeedEntries { feed_id: 7 }.is_reader());
+}

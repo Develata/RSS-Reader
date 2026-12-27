@@ -26,6 +26,10 @@ pub enum NavAction {
 }
 
 impl Destination {
+    pub fn is_reader(self) -> bool {
+        matches!(self, Self::Reader { .. })
+    }
+
     /// Replace the startup page. The application has already checked whether
     /// the last feed exists. Keep failures for the shell after the replacement.
     pub fn startup<E>(resolved_feed: Result<Option<i64>, E>) -> (Self, Option<E>) {

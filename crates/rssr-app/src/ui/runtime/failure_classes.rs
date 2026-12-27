@@ -333,11 +333,9 @@ async fn a_failed_manual_refresh_says_so() {
     for class in classes() {
         let (_backend, _host) = failing("refresh_all", &class);
         let command = UiCommand::Shell(ShellCommand::ManualRefresh);
-        let (message, tone) = run(command, &class)
-            .await
-            .into_iter()
-            .find_map(UiIntent::into_status)
-            .expect("a status");
+        let (message, tone) =
+            rssr_presentation::commands::manual_refresh_status(run(command, &class).await)
+                .expect("a status");
         status_is(&message, &tone, &class);
     }
 }
