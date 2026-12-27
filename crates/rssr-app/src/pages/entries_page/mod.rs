@@ -108,14 +108,14 @@ fn entries_page_content(feed_id: Option<i64>) -> Element {
         }
         true
     });
-    directory::use_directory_store(directory_state);
+    directory::use_directory_store(directory_state, None);
     let controls = render_entry_controls(
         &facade,
         filters.summary.as_deref(),
         source_filter_open,
         filter_layout,
         placement.directory_open(),
-        EventHandler::new(move |_| layout.write().set_open(true)),
+        use_callback(move |_| layout.write().set_open(true)),
     );
     let pagination = render_entry_pagination_controls(&facade);
     let rail = rsx! {

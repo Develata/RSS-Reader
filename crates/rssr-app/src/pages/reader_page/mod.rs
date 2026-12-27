@@ -1,3 +1,4 @@
+mod directory;
 pub(crate) mod facade;
 mod image_viewer;
 pub(crate) mod intent;
@@ -45,9 +46,12 @@ pub fn ScopedReaderPage(entry_id: i64, sources: ReaderSources) -> Element {
 
 #[component]
 fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
-    let layout = crate::ui::page_layout::use_page_layout();
+    let mut layout = crate::ui::page_layout::use_page_layout();
+    let placement = layout();
+    let drawer = placement.drawer_open();
+    let joined = drawer && placement.joined;
     let shell = use_context::<AppShellState>();
-    let _listing =
+    let listing =
         use_hook(|| shell.take_reader_listing(entry_id, sources.as_ref().map(|ids| &*ids.0)));
     let sources = use_hook(move || sources.map(CopyValue::new));
     let state = use_signal(state::ReaderPageState::new);
@@ -56,7 +60,17 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
         let mut viewer = viewer;
         viewer.write().close()
     };
-    use_mobile_back_navigation(dismiss_image);
+    let dismiss_top = move || {
+        if dismiss_image() {
+            return true;
+        }
+        if layout.peek().drawer_open() {
+            let mut panel = layout;
+            return panel.write().dismiss_drawer();
+        }
+        false
+    };
+    use_mobile_back_navigation(dismiss_top);
 
     let reading_controls = webview::use_reading_controls();
     let navigator = use_navigator();
@@ -67,6 +81,24 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
     let facade = ReaderPageFacade::new(&snapshot);
     let status = facade.status();
 
+    let open = use_callback(move |_| layout.write().set_open(true));
+    let open_directory = (placement.directory != crate::ui::page_layout::DirectoryPlacement::Off
+        && !placement.directory_open())
+    .then_some(open);
+    let open_article = use_callback(move |id: i64| {
+        if layout.peek().drawer_open() {
+            layout.write().dismiss_drawer();
+        }
+        if id != entry_id {
+            navigator.push(session.route(id));
+        }
+    });
+    let directory = placement.directory_open().then(|| rsx! {
+        directory::ReaderDirectory {
+            entry_id, reader: state, inherited: listing, sources: sources.map(|ids| ids.read().clone()),
+            modal: drawer, on_close: move |_| layout.write().set_open(false), on_read: open_article,
+        }
+    });
     let read_icon = if facade.is_read() { "check" } else { "circle" };
     let title = facade.title(entry_id);
     let labels = ToolbarLabels::new(facade.is_read(), &snapshot.navigation_state);
@@ -81,7 +113,28 @@ fn ReaderView(entry_id: i64, sources: Option<ReaderSources>) -> Element {
             "data-layout": "reader-page",
             "data-state": facade.load_state(entry_id),
             aria_busy: facade.load_state(entry_id) == "pending",
-            AppNav { inline_search: layout().inline_search, consume_back: move |_| dismiss_image() }
+            "data-directory-open": placement.directory_open(),
+            "data-directory-placement": placement.placement(),
+            "data-directory-collapsed": placement.collapsed(),
+            "data-mobile-directory-open": drawer,
+            "data-navigation": if placement.joined { "joined" } else { "separate" },
+            if !joined {
+                AppNav { inline_search: placement.inline_search, open_directory, consume_back: move |_| dismiss_top() }
+            }
+            if drawer {
+                crate::components::dialog::Dialog {
+                    id: "directory-dialog", label: "文章目录", presentation: "drawer", opener: "directory-trigger",
+                    on_close: move |_| layout.write().set_open(false),
+                    if joined {
+                        div { "data-layout": "workspace-navigation",
+                            AppNav { inline_search: placement.inline_search, consume_back: move |_| dismiss_top() }
+                        }
+                    }
+                    {directory}
+                }
+            } else if placement.directory_open() {
+                {directory}
+            }
             // 快捷键监听整个页面（shortcuts.rs），输入框里的按键不算；阅读区
             // 仍可用 Tab 进入，读屏在这里读出快捷键说明。
             div {

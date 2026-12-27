@@ -6,6 +6,7 @@ use crate::{router::AppRoute, ui::use_app_nav_shell};
 #[component]
 pub fn AppNav(
     consume_back: Option<Callback<(), bool>>,
+    open_directory: Option<EventHandler>,
     #[props(default)] inline_search: bool,
 ) -> Element {
     let shell = use_app_nav_shell();
@@ -28,6 +29,16 @@ pub fn AppNav(
                         },
                         span { "data-part": "icon", aria_hidden: "true", "←" }
                         span { "data-alternative": "text", "data-part": "text", aria_hidden: "true", "返回" }
+                    }
+                }
+                if let Some(open) = open_directory {
+                    button {
+                        class: "icon-link-button", id: "directory-trigger",
+                        "data-action": "open-directory", r#type: "button",
+                        aria_label: "打开目录", title: "打开目录", aria_expanded: "false",
+                        aria_controls: "reading-directory", onclick: move |_| open.call(()),
+                        crate::components::icon::Icon { name: "directory" }
+                        span { "data-alternative": "text", "data-part": "text", aria_hidden: "true", "打开目录" }
                     }
                 }
                 button {

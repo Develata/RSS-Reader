@@ -8,6 +8,7 @@ const { chromium } = require('playwright/test');
 const fixture = require('./directory_fixture.cjs');
 const list = require('./css_shell/list.cjs');
 const filters = require('./css_shell/filters.cjs');
+const reader = require('./css_shell/reader.cjs');
 
 (async () => {
   const repo = path.resolve(__dirname, '../..');
@@ -28,7 +29,10 @@ const filters = require('./css_shell/filters.cjs');
     page.on('console', message => {
       if (message.type() === 'error') report.errors.push(message.text());
     });
-    for (const run of [list.parts, list.panels, filters]) {
+    for (const run of [
+      list.parts, list.panels, filters, reader.readerOptIn, reader.readerScope, reader.coldRoutes,
+      reader.lateDirectory, reader.virtualReader, reader.readerWrites, reader.directoryFailure,
+    ]) {
       const result = { name: run.name, pass: false };
       report.results.push(result);
       try {

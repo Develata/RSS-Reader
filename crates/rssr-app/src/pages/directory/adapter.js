@@ -1,9 +1,10 @@
 // DOM/input adapter. Rust owns mode, active/open state and reset rules.
 const trackerKey = '__rssrEntryDirectoryTracker';
 window[trackerKey]?.cleanup();
-const root = document.querySelector('[data-page="entries"]');
+const root = document.querySelector('[data-page="entries"],[data-page="reader"]');
 // No DOM work. Keep the native query open for the owning scope’s stop message.
 if (!root) return dioxus.recv();
+const reading = root.dataset.page === 'reader';
 const directorySelector = '[data-directory-consumer]';
 let disposed = false, epoch = 0, sequence = 0, inFlight = null;
 let raf = 0, dirty = true, anchors = [], lastPath = '';
@@ -74,9 +75,16 @@ function update() {
         if (rail) resizeObserver.observe(rail);
     }
     const displayed = visible(rail);
-    if (displayed !== reportedVisible) {
+    if (displayed !== reportedVisible || (reading && reflow)) {
         reportedVisible = displayed;
-        queue('visibility', 'visibility', {visible: displayed});
+        queue('visibility', 'visibility', {visible: displayed, reflow: reading});
+    }
+    // The reader's path is the current article, established by Rust. There
+    // are no list anchors to measure, and body scroll never resumes following.
+    if (reading) {
+        reflow = false;
+        finishCommand();
+        return;
     }
     const path = selectAnchor(), signature = JSON.stringify(path);
     if (requestFollow || signature !== lastPath) {
@@ -105,6 +113,14 @@ function refreshContext() {
     requestFollow = false;
     scheduleUpdate(true);
 }
+function keepInRail(rail, target) {
+    const r = rail.getBoundingClientRect(), t = target.getBoundingClientRect();
+    const edge = r.top + rail.clientTop, bottom = edge + rail.clientHeight;
+    const heading = rail.querySelector('[data-layout="entry-directory-header"]');
+    const top = Math.min(bottom, Math.max(edge, heading?.getBoundingClientRect().bottom || edge));
+    if (t.top < top || t.height > bottom - top) rail.scrollTop += t.top - top;
+    else if (t.bottom > bottom) rail.scrollTop += t.bottom - bottom;
+}
 function align(command) {
     const rail = root.querySelector('[data-directory-consumer="rail"]');
     if (visible(rail)) {
@@ -126,14 +142,7 @@ function align(command) {
         const target = leaf ||
             links.find(e => e.dataset.directoryAnchor === command.item && e.dataset.canToggle !== 'true' && visible(e)) ||
             links.find(e => e.dataset.directoryAnchor === command.group && visible(e));
-        if (target) {
-            const r = rail.getBoundingClientRect(), t = target.getBoundingClientRect();
-            const edge = r.top + rail.clientTop, bottom = edge + rail.clientHeight;
-            const heading = rail.querySelector('[data-layout="entry-directory-header"]');
-            const top = Math.min(bottom, Math.max(edge, heading?.getBoundingClientRect().bottom || edge));
-            if (t.top < top) rail.scrollTop += t.top - top;
-            else if (t.bottom > bottom) rail.scrollTop += t.bottom - bottom;
-        }
+        if (target) keepInRail(rail, target);
     } else {
         const top = root.querySelector('[data-directory-consumer="top"]');
         const target = top && [...top.querySelectorAll('[data-directory-anchor]')].find(e => e.dataset.directoryAnchor === command.group);
@@ -196,6 +205,7 @@ function noteInput(event) {
     if (!event.isTrusted) return;
     const target = event.target;
     const inside = consumer(target);
+    if (reading && !inside) return;
     if (event.type === 'keydown') {
         // Tab may traverse and scroll a virtual branch. Treat that as manual
         // directory browsing, but never arm main-list following for outside Tab.
@@ -263,7 +273,7 @@ function onClick(event) {
     requestFollow = false;
     if (button.dataset.canToggle === 'true') {
         queue('toggle:' + anchor, 'set_open', {anchor, open: button.dataset.open !== 'true', rendered_group, rendered_item, epoch: renderedEpoch});
-    } else {
+    } else if (!reading) {
         const page = Number(button.dataset.directoryPage), originPage = Number(root.dataset.positionPage);
         const contextKey = root.dataset.positionKey;
         const request = queue('navigate', 'navigate', {anchor, page, rendered_group, rendered_item,
@@ -319,11 +329,22 @@ const resizeObserver = new ResizeObserver(entries => {
         root.style.setProperty('--entries-nav-height', nav.offsetHeight + 'px');
     scheduleUpdate();
 });
-listen(window, 'scroll', onScroll, {capture: true, passive: true});
+if (!reading) listen(window, 'scroll', onScroll, {capture: true, passive: true});
 listen(window, 'resize', () => scheduleUpdate(true), {passive: true});
 for (const name of ['wheel','touchstart','touchmove','pointerdown','keydown']) listen(document, name, noteInput, {capture: true, passive: true});
 listen(root, 'click', onClick, {capture: true});
-listen(root, 'rssr:directory-window-commit', finishCommand);
+listen(root, 'rssr:directory-window-commit', event => {
+    finishCommand();
+    // A virtual seek can materialize the final article before its neighbours
+    // have been measured. Further spacer corrections may then clip it. Only
+    // keep the reader's current leaf in view until actual directory input.
+    if (!reading || disposed || inFlight || pending.size || input.source === 'directory') return;
+    const rail = consumer(event.target);
+    if (!visible(rail) || rail.dataset.directoryMode !== 'follow' ||
+        Number(rail.dataset.directoryEpoch) !== epoch) return;
+    const leaf = event.target.querySelector('[data-directory-level="article"][data-active="true"]');
+    if (visible(leaf)) keepInRail(rail, leaf);
+});
 window[trackerKey] = {cleanup, scheduleUpdate, whenSettled};
 scheduleUpdate(true);
 try {

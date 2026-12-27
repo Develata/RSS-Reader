@@ -35,10 +35,13 @@ fn adapter_script() -> String {
 }
 
 #[derive(Clone, Copy)]
-struct DirectoryStore(Signal<DirectoryState>);
+struct DirectoryStore {
+    state: Signal<DirectoryState>,
+    read: Option<EventHandler<i64>>,
+}
 
-pub(super) fn use_directory_store(state: Signal<DirectoryState>) {
-    use_context_provider(|| DirectoryStore(state));
+pub(super) fn use_directory_store(state: Signal<DirectoryState>, read: Option<EventHandler<i64>>) {
+    use_context_provider(|| DirectoryStore { state, read });
     // A viewport change can move the rail into a modal. Keep measured article heights
     // with the page so reopening restores the same logical row.
     use_context_provider(virtual_articles::Cache::default);
@@ -46,13 +49,16 @@ pub(super) fn use_directory_store(state: Signal<DirectoryState>) {
 
 #[component]
 pub(super) fn DirectoryBridge(
-    model: DirectoryModel,
+    model: Option<DirectoryModel>,
     context_key: String,
     on_page: Option<EventHandler<u32>>,
 ) -> Element {
-    let DirectoryStore(mut state) = use_context();
-    use_reactive_side_effect(model.reset_identity(context_key), move |identity| {
-        state.write().set_page(identity);
+    let DirectoryStore { mut state, .. } = use_context();
+    let identity = model.map(|model| model.reset_identity(context_key));
+    use_reactive_side_effect(identity, move |identity| {
+        if let Some(identity) = identity {
+            state.write().set_page(identity);
+        }
     });
     let bridge = use_hook(|| Rc::new(Cell::new(None::<document::Eval>)));
     let cleanup = bridge.clone();
