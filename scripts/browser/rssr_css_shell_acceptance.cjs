@@ -9,6 +9,7 @@ const fixture = require('./directory_fixture.cjs');
 const anchors = require('./css_shell/anchors.cjs');
 const list = require('./css_shell/list.cjs');
 const { layoutFocus } = require('./css_shell/focus.cjs');
+const filterLayout = require('./css_shell/filter_layout.cjs');
 const filters = require('./css_shell/filters.cjs');
 const reader = require('./css_shell/reader.cjs');
 const oneAxis = require('./css_shell/one_axis.cjs');
@@ -35,7 +36,7 @@ const tokens = require('./css_shell/tokens.cjs');
       if (message.type() === 'error') report.errors.push(message.text());
     });
     for (const run of [
-      list.parts, list.panels, anchors, filters, filters.quick, layoutFocus, reader.readerOptIn, reader.readerScope, reader.coldRoutes,
+      list.parts, list.panels, anchors, filterLayout, filters, filters.quick, layoutFocus, reader.readerOptIn, reader.readerScope, reader.coldRoutes,
       reader.latePreference, reader.lateDirectory, reader.virtualReader, reader.readerWrites, reader.directoryFailure,
       tokens, surfaces, oneAxis,
     ]) {
