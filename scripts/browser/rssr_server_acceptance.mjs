@@ -1016,9 +1016,12 @@ define('reader-recovers-without-localizing', {}, async (s) => {
     && main.traffic.writes(mark).length === 0, main.traffic.log(mark));
 });
 
+// Load the local HTML shell as an image. A 200 response still fails image decoding,
+// without an external request or an expected network error in the console.
+const brokenImage = `${base}/?reader-image-decode-failure`;
 const MALICIOUS = [
   `<script>window.__pwned = 'script'</script>`,
-  `<img src="x" onerror="window.__pwned = 'onerror'">`,
+  `<img src="${brokenImage}" onerror="window.__pwned = 'onerror'">`,
   `<svg onload="window.__pwned = 'svg'"><circle r="1"></circle></svg>`,
   `<a id="js-link" href="javascript:window.__pwned = 'javascript-url'">link</a>`,
   `<iframe srcdoc="&lt;script&gt;parent.__pwned = 'iframe'&lt;/script&gt;"></iframe>`,
@@ -1040,6 +1043,10 @@ define('reader-malicious-body', {}, async (s) => {
     },
   });
   await textShown(main.client, 'Safe text.');
+  const image = `document.querySelector('[data-slot="reader-body-html"] img')`;
+  await waitFor(main.client, `${image}?.complete`);
+  const failedImage = await evaluate(main.client, `({ src: ${image}.currentSrc, width: ${image}.naturalWidth })`);
+  s.check('the local image fixture failed to decode', failedImage.src === brokenImage && failedImage.width === 0, failedImage);
   await sleep(1000);
   s.check('nothing in the body ran', await evaluate(main.client, 'window.__pwned === undefined'), await evaluate(main.client, 'window.__pwned ?? null'));
   const left = await evaluate(main.client, `(() => {
