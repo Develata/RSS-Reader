@@ -131,6 +131,19 @@ async function editing(page) {
   await expect(page.locator(`${rows} [data-slot="entry-card-meta"]`).first()).toHaveText('少数派 · 精选 · 2026-09-02');
 }
 
+// At the 320px fixture the title needs its own row. At 375px and
+// above the four commands sit beside it, including when the count wraps.
+function checkToolbar({ title, panel, buttons }, width, label) {
+  const narrow = width === 320;
+  for (const [i, button] of buttons.entries()) {
+    assert.ok(button.width >= 44 && button.height >= 44, `${label} hit area`);
+    assert.ok(narrow ? button.top >= title.bottom : Math.abs(button.y - title.y) < 1, `${label} toolbar row`);
+    const start = i ? buttons[i - 1].right : narrow ? panel.left : title.right;
+    assert.ok(button.left >= start - 1, `${label} no overlap`);
+  }
+  assert.ok(Math.abs(buttons[3].right - panel.right) < 1, `${label} directory on the right`);
+}
+
 async function responsive(page) {
   for (const [width, height] of [[1920, 1080], [1536, 864], [760, 1000], [480, 844], [390, 844], [320, 800]]) {
     await page.setViewportSize({ width, height });
@@ -155,13 +168,7 @@ async function responsive(page) {
           '.entries-view-options summary', '[data-action="open-directory"]',
         ].map(r)};
       });
-      for (const [index, button] of toolbar.buttons.entries()) {
-        assert.ok(button.width >= 44 && button.height >= 44, `${width}px toolbar hit target`);
-        assert.ok(width <= 600 ? button.y >= toolbar.title.bottom : Math.abs(button.y - toolbar.title.y) <= 1, `${width}px toolbar row`);
-        if (index) assert.ok(button.x >= toolbar.buttons[index-1].right, `${width}px toolbar actions do not overlap`);
-      }
-      assert.ok(Math.abs(toolbar.buttons[3].right - toolbar.panel.right) <= 1, `${width}px directory opens from the far right`);
-      assert.ok(width <= 600 || toolbar.buttons[0].x >= toolbar.title.right, `${width}px title does not overlap actions`);
+      checkToolbar(toolbar, width, `${width}px`);
       await page.locator(action('open-directory')).click();
       assert.equal(await page.locator(rail).isVisible(), true);
       await page.locator(action('close-directory')).click();
@@ -193,7 +200,7 @@ async function toolbarThemes(page) {
     const split = session.cookie.indexOf('=');
     await page.context().addCookies([{name:session.cookie.slice(0,split), value:session.cookie.slice(split+1), url:fixture.origin, httpOnly:true, sameSite:'Strict'}]);
     await page.goto(fixture.origin + '/entries'); await ready(page);
-    for (const width of [320, 480, 600, 601, 720, 1000, 1001, 1200]) {
+    for (const width of [320, 375, 390, 480, 600, 601, 720, 1000, 1001, 1200]) {
       await page.setViewportSize({width, height:900});
       await expect(page.locator('[data-page=entries]')).toHaveAttribute('data-directory-placement',
         width <= 1000 ? 'drawer' : 'rail');
@@ -201,17 +208,12 @@ async function toolbarThemes(page) {
       await expect(page.locator(action('open-directory'))).toBeVisible();
       const geometry = await page.evaluate(() => {
         const r = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
-        return {title:r('[data-layout=entries-toolbar-title]'), toolbar:r('[data-layout=entries-toolbar]'), overflow:document.documentElement.scrollWidth>innerWidth,
+        return {title:r('[data-layout=entries-toolbar-title]'), panel:r('[data-layout=entries-toolbar]'), overflow:document.documentElement.scrollWidth>innerWidth,
           buttons:['[data-action="mark-selected-read"]','[data-action="archive-selected"]','.entries-view-options summary','[data-action="open-directory"]'].map(r)};
       });
       const label = `${preset || 'default'}/${width}`;
       assert.equal(geometry.overflow, false, label);
-      geometry.buttons.forEach((button, index) => {
-        assert.ok(button.width>=44 && button.height>=44, `${label} hit area`);
-        assert.ok(width <= 600 ? button.y >= geometry.title.bottom : Math.abs(button.y-geometry.title.y)<1, `${label} title row`);
-        assert.ok(button.x>=(index?geometry.buttons[index-1].right:width<=600?geometry.toolbar.x:geometry.title.right)-1, `${label} no overlap`);
-      });
-      assert.ok(Math.abs(geometry.buttons[3].right-geometry.toolbar.right)<1, `${label} right edge`);
+      checkToolbar(geometry, width, label);
       await page.locator(action('open-directory')).click();
       const alpha = await page.locator('.directory-heading-row').evaluate(e => {
         const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
@@ -224,11 +226,13 @@ async function toolbarThemes(page) {
         const original=e.textContent;
         e.textContent='已选 12345678901234567890';
         const title=e.parentElement.getBoundingClientRect(), actions=document.querySelector('.entries-toolbar-actions').getBoundingClientRect();
-        const result={sameRow:Math.abs(title.y-actions.y)<1, fits:title.right<=actions.left+1, below:actions.top>=title.bottom, complete:e.scrollWidth<=e.clientWidth+1, ellipsis:getComputedStyle(e).textOverflow};
+        const result={sameRow:Math.abs(title.y-actions.y)<1, fits:title.right<=actions.left+1, below:actions.top>=title.bottom, complete:e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1, ellipsis:getComputedStyle(e).textOverflow};
         e.textContent=original;
         return result;
       });
-      assert.ok(width <= 600 ? longCount.below && longCount.complete : longCount.sameRow && longCount.fits && longCount.ellipsis==='ellipsis', `${label} long count stays inside the title`);
+      assert.ok(width === 320 ? longCount.below : longCount.fits, `${label} long count clears commands`);
+      assert.ok(width <= 600 ? longCount.complete : longCount.sameRow && longCount.ellipsis === 'ellipsis',
+        `${label} long count stays inside the title`);
     }
   }
 }

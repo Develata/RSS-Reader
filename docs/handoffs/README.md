@@ -6,6 +6,7 @@
 
 | 主题 | 优先阅读 |
 | --- | --- |
+| Penpot 与文章筛选 | [列表分隔线、手机排版、目录与验收](./2026-12-28-penpot-list-layout.md) · [来源计数、图标按钮及逐页差异](./2026-12-28-penpot-filters.md) |
 | v0.5.0 正式发布 | [主线六端验收、附件核对和覆盖升级](./2026-12-28-v050-release.md) · [核验数据](../testing/evidence/2026-12-28-v050-release.json) |
 | 文章列表、归档计数与订阅摘要的查询计划 | [迁移 0003 覆盖索引、固定连接顺序与全组合测量](./2026-11-12-storage-linear-queries.md) |
 | 内置主题收敛与「外观」 | [默认主题并入 Midnight 深色、Amethyst 补全、三套预设下线](./2026-11-02-two-complete-themes.md) |
