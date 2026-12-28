@@ -86,12 +86,15 @@ async function listGeometry(page, width) {
     const rect = el => el.getBoundingClientRect();
     const card = document.querySelector('[data-layout="entry-card"]');
     const buttons = [...card.querySelectorAll('[data-layout="entry-card-actions"] button')].map(rect);
+    const copy = rect(card.querySelector('[data-layout=entry-card-copy]'));
     const count = document.querySelector('.entries-count');
     const [group, commands] = ['.entry-group-toggle', '.entries-toolbar-actions'].map(s => rect(document.querySelector(s)));
     return {
       pageWidth: document.documentElement.scrollWidth, countWidth: count.clientWidth,
       countContent: count.scrollWidth, rowHeight: rect(card).height,
-      targetSizes: buttons.map(b => [b.width, b.height]), horizontal: Math.abs(buttons[0].top - buttons[1].top) <= 1,
+      targetSizes: buttons.map(b => [b.width, b.height]),
+      stacked: buttons[0].left === buttons[1].left && buttons[0].bottom <= buttons[1].top,
+      besideText: buttons.every(b => b.left >= copy.right && b.right <= rect(card).right),
       overlappingGroups: Math.min(group.right, commands.right) - Math.max(group.left, commands.left) > 1 &&
         Math.min(group.bottom, commands.bottom) - Math.max(group.top, commands.top) > 1,
     };
@@ -99,7 +102,7 @@ async function listGeometry(page, width) {
   assert.ok(data.pageWidth <= width + 1, 'document overflows ' + JSON.stringify(data));
   assert.ok(data.targetSizes.every(([w, h]) => w >= 44 && h >= 44), 'row targets are reachable');
   if (width <= 600) {
-    assert.ok(data.horizontal, 'row actions share the metadata line');
+    assert.ok(data.stacked && data.besideText, 'row actions stack beside the article text');
   }
   assert.ok(data.countWidth >= data.countContent - 1, 'count is fully visible');
   assert.ok(!data.overlappingGroups, 'group controls and toolbar actions are distinct');
