@@ -15,11 +15,11 @@ _2026-10-31 main 的 Web 版实际界面；订阅与文章使用演示数据。_
 
 RSS-Reader 是用 Rust 和 Dioxus 构建的本地优先 RSS 阅读器。它把订阅、刷新、筛选和阅读放在一条简短的使用路径上；桌面、Web、Android 和 CLI 复用同一套核心能力。桌面与 Android 的资料库留在设备上；自托管 Web 的资料库保存在服务器上，各浏览器登录后访问同一份数据。独立资料库之间可以通过 JSON、OPML 或可选的 WebDAV 交换配置。
 
-当前发布版本为 [v0.5.0](https://github.com/Develata/RSS-Reader/releases/tag/v0.5.0)。Web 提供四个平台的 `rssr-web-<平台>` 服务与页面合包，见 [部署说明](./docs/deployment/web.md#服务与页面发布包)。从 v0.1.x 升级前，请先阅读下方的数据迁移说明，尤其是 macOS 的旧数据目录。
+当前发布版本为 [v0.5.1](https://github.com/Develata/RSS-Reader/releases/tag/v0.5.1)。Web 提供四个平台的 `rssr-web-<平台>` 服务与页面合包，见 [部署说明](./docs/deployment/web.md#服务与页面发布包)。从 v0.1.x 升级前，请先阅读下方的数据迁移说明，尤其是 macOS 的旧数据目录。
 
-[v0.5.0](./docs/releases/v0.5.0.md) 支持自定义主题在正文旁或抽屉中显示文章目录。点标题切换文章时保留进入阅读页时的筛选。默认主题和 Amethyst Glass 的操作不变。此版本也修复了部分主题关闭搜索后轻点正文无法收起工具栏的问题。
+[v0.5.1](./docs/releases/v0.5.1.md) 修复了“已选 3 个”等来源计数换行的问题。已读、未读、未收藏和收藏四项筛选恢复为图标按钮，筛选规则不变。文章之间重新显示细分隔线。手机上，已读和收藏按钮在每篇文章右侧上下排列。
 
-从 v0.4.0 升级无需迁移资料库。桌面端请先退出并备份资料库。Android 请直接覆盖安装。自托管 Web 请一并更新服务和页面，再刷新标签页。
+从 v0.5.0 升级无需迁移资料库。桌面端请先退出并备份资料库。Android 请直接覆盖安装。自托管 Web 请一并更新服务和页面，再刷新标签页。
 
 v0.2.4 新增资料库迁移 0003（只加索引），升级后的库不能再由 v0.2.3 及更早版本打开。v0.2.1 增加的手动归档字段同样使 v0.2.0 无法打开升级后的库。回退时必须恢复升级前备份，不能只换回旧程序。v0.2.2 起内置主题收拢为默认与 Amethyst Glass 两套，已保存的旧主题 CSS 继续生效。
 
@@ -42,7 +42,7 @@ Android 暂无应用内完整资料库备份和回退流程；配置导出不包
 2. 打开应用，点顶栏的订阅图标（RSS 波纹）进入订阅页，输入 RSS / Atom 地址或网站首页并添加订阅。
 3. 点击 **R**（Read / Home）查看文章；已在首页时再次点击 **R** 可手动刷新全部订阅。
 
-另有四个平台的 CLI 包和 Android AAB。全部 14 个公开附件均与构建归档逐字节一致。Android 15 模拟器从 v0.4.0 覆盖升级后，重开应用仍保留订阅、正文、已读和收藏状态。已在 Apple Silicon 上隔离启动应用，在 macOS 和 Linux 上验证 CLI 升级。人工实机验收仍待完成，详见[发布记录](./docs/handoffs/2026-12-28-v050-release.md)。Windows 程序没有 Authenticode 签名，macOS 应用未用 Developer ID 签名或公证。
+另有四个平台的 CLI 包和 Android AAB。全部 14 个公开附件均与构建归档逐字节一致。在 Android 15 模拟器上从 v0.5.0 覆盖升级并重开应用后，订阅、正文、已读与收藏状态以及刷新间隔均保留。已在 Apple Silicon 上隔离启动应用，在 macOS 和 Linux 上验证 CLI 升级。人工实机验收仍待完成，详见[发布记录](./docs/handoffs/2026-12-29-v051-release.md)。Windows 程序没有 Authenticode 签名，macOS 应用未用 Developer ID 签名或公证。
 
 CLI 也可以用 [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) 从最新 Release 安装（`rssr-cli` 未发布到 crates.io，所以要带 `--git`），没有对应附件的平台会退回源码编译：
 
@@ -54,7 +54,7 @@ cargo binstall --git https://github.com/Develata/RSS-Reader rssr-cli
 
 macOS：v0.2.3 起应用包带整包 ad-hoc 签名，菜单栏名称为 `RSS-Reader`。它没有 Developer ID 签名与公证，从浏览器下载后首次打开若提示无法验证开发者，到“系统设置 → 隐私与安全性”选择“仍要打开”（这条界面路径尚未实测）。v0.2.2 的包缺少整包签名，从浏览器下载后会被判为“已损坏”；仍在用时可运行 `xattr -dr com.apple.quarantine /Applications/RSS-Reader.app`（按实际位置改路径）去掉下载标记，或换成新版。v0.2.4 起桌面端带系统菜单，Cmd+C / V / X / Z / A 等编辑快捷键和 Cmd+Q / W / M / H 可用；更早的版本在 macOS 上这些键不起作用。
 
-**Linux 安装包**　v0.5.0 发布流程在 Ubuntu 上安装了 `.deb`，以普通用户在 Xvfb 下启动两次，验证了中文与空格路径中单个 `library.sqlite3` 的创建、完整性和数据复用。其他发行版安装前请核对包内的 `Depends`，尤其要检查系统库版本。
+**Linux 安装包**　v0.5.1 发布流程在 Ubuntu 上安装了 `.deb`，以普通用户在 Xvfb 下启动两次，验证了中文与空格路径中单个 `library.sqlite3` 的创建、完整性和数据复用。其他发行版安装前请核对包内的 `Depends`，尤其要检查系统库版本。
 
 ## 日常使用
 
