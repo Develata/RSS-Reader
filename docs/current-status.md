@@ -1,6 +1,6 @@
 # 维护状态
 
-发布状态核对日期为 2026-12-28。各项历史验收保留原核对日期。近期目标是让 WebView 成为可替换的界面实现，让未来 Rust 原生界面复用同一交互规则；JS 行数仅作辅助指标。返回、App 设置读取和 Android 系统主题文件导入已进入 main。Reader 的规则独立性、宿主入口、快捷键定义及模块归属通过 PR #50–#52 合入 main `dbbaf390`，并发修复通过 PR #53 合入 `ed0714d3`；界面仍使用 Dioxus / WebView。正文、资源与锚点的[兼容边界](./design/reader-rendering-boundary.md)已核实，尚未替换渲染器。
+发布状态核对日期为 2026-12-29。各项历史验收保留原核对日期。近期目标是让 WebView 成为可替换的界面实现，让未来 Rust 原生界面复用同一交互规则；JS 行数仅作辅助指标。返回、App 设置读取和 Android 系统主题文件导入已进入 main。Reader 的规则独立性、宿主入口、快捷键定义及模块归属通过 PR #50–#52 合入 main `dbbaf390`，并发修复通过 PR #53 合入 `ed0714d3`；界面仍使用 Dioxus / WebView。正文、资源与锚点的[兼容边界](./design/reader-rendering-boundary.md)已核实，尚未替换渲染器。
 
 列表密度选项和紧凑样式、仓库 `.agents/` 的 9 份旧 skill 已经由 PR #48 合入 main；旧密度参数仍为配置与 CLI 兼容保留，移除条件见[维护待办](./maintenance-backlog.md#移除旧列表密度参数)。Android 导入验收发现的开头 BOM 呈现缺陷已在旧包复现后独立修复，见[当前交接](./handoffs/2026-10-30-android-theme-import.md)。
 
@@ -14,10 +14,10 @@
 
 | 范围 | 当前事实 | 证据与边界 |
 | --- | --- | --- |
-| 已发布版本 | [v0.5.0](./releases/v0.5.0.md)，源码 `5a082d7e` | [GitHub Release](https://github.com/Develata/RSS-Reader/releases/tag/v0.5.0) 的 14 个附件均与构建原件一致 |
-| 发布源码 | [PR #89](https://github.com/Develata/RSS-Reader/pull/89) 合并提交即标签指向的源码 | 自定义主题可选阅读目录，修复部分主题的搜索后点按，减少目录和刷新查询 |
-| 发布提交验收 | CI、Pages、Docker 通过，六端自动化 60/60 | [主线与正式包复验](./handoffs/2026-12-28-v050-release.md)，人工 H01–H06 均未执行 |
-| Android 升级 | 正式 APK 从 v0.4.0 覆盖升级，重开后数据保留 | [Android 15 ARM64 模拟器](./roadmaps/android-release-roadmap.md)，真机升级、B08 严格时间窗口和两类历史 SIGSEGV 仍待验证 |
+| 已发布版本 | [v0.5.1](./releases/v0.5.1.md)，源码 `43fc2aa1` | [GitHub Release](https://github.com/Develata/RSS-Reader/releases/tag/v0.5.1) 的 14 个附件均与构建原件一致 |
+| 发布源码 | [PR #91](https://github.com/Develata/RSS-Reader/pull/91) 的合并提交与标签指向同一提交 | 修复来源计数换行，恢复图标筛选和列表分隔线，调整手机布局 |
+| 发布提交验收 | CI、Pages、Docker 通过，六端自动化 60/60 | [主线与正式包复验](./handoffs/2026-12-29-v051-release.md)，人工 H01–H06 均未执行 |
+| Android 升级 | 正式 APK 从 v0.5.0 覆盖升级，重开后订阅、正文、标记和刷新间隔保留 | [Android 15 ARM64 模拟器](./roadmaps/android-release-roadmap.md)，真机升级、B08 严格时间窗口和两类历史 SIGSEGV 仍待验证 |
 
 main `4101520c` 的 CI 36/36、Docker 构建和容器验收、容器 9 项及 Linux 包 6 项成功，是上一轮已留存的历史验收；[E 盘交接](./handoffs/2026-10-29-pr40-worktree-handoff.md)记录了报告身份和复制核验。这些结果不作为 `62113c4f` 返回策略通过原生验收的证明。
 
