@@ -1,4 +1,4 @@
-# GUI 与 CLI 的分发形式（已确认设计，Scoop 包待实施）
+# GUI 与 CLI 的分发形式
 
 - 决定日期：2026-10-13（Develata 确认）
 - 背景：审计遗留问题“Scoop 分发时 GUI 与 CLI 是否共用数据库”，以及“能否把 CLI 并入 GUI”。设计时分别由 Claude 与 Codex（gpt-6-astra）独立分析，结论一致。
@@ -35,7 +35,7 @@
 | Linux 便携包 | 两个程序同目录，共用旁边的 `RSS-Reader/` |
 | macOS | v0.2 起为 `~/Library/Application Support/RSS-Reader/`（签名后的应用包视为只读）；v0.1.x 的数据在应用包内，替换应用包会删除它，升级前由用户把旧目录中的文件（两个旧库及可能存在的 `-wal` / `-shm`）复制到新目录，任一新版首次启动时导入 |
 
-计划中的 Scoop 清单关键字段（完整清单还需版本、下载地址与校验和）：
+2026-12-31 核对 [Scoop 清单](https://github.com/Develata/scoop-bucket/blob/master/bucket/rss-reader.json) v0.5.1（Git blob `2453e5ab`）。下列字段已配置。这里只核对清单，未实测安装、更新或卸载。
 
 ```json
 {
@@ -53,7 +53,7 @@
 
 - SQLite WAL 允许跨进程读写并行，但每个数据库同一时刻只有一个写者；设置的 30 秒 `busy_timeout` 是等锁时长，不是整条命令的超时。
 - 迁移锁只串行化迁移，不保护已经在运行的旧版本进程。升级前应退出所有使用同一数据目录的 GUI 与 CLI。
-- 刷新目前只在同一进程内协调；GUI 自动刷新与 agent 用 CLI 刷新同一订阅时可能交错。跨进程刷新协调（持久化抓取序号与条件发布）在 v0.2 阶段 A 实施，见 [v0.2 架构](./v0.2-architecture.md#存储)。
+- GUI 与 CLI 对同一订阅的网络请求可能交错。共用资料库时，[持久化刷新票据与条件提交](../../crates/rssr-infra/src/store/refresh.rs)负责判断哪些回执可以发布。
 - 打包的 SQLite 需不低于 3.51.3：更早版本有官方确认的 WAL-reset 缺陷，触发条件正是同一库文件上多个连接同时写入或做检查点（见 [SQLite WAL](https://sqlite.org/wal.html#walreset)）。现由 `rusqlite 0.40.2`（`libsqlite3-sys 0.38.2`，SQLite 3.53.2）满足，测试 `bundled_sqlite_has_the_wal_reset_fix` 守住这一基线。
 
 ## 服务器上的 CLI 与 Web 部署
@@ -67,5 +67,5 @@
 - 双击与开始菜单快捷方式启动 GUI：无多余控制台窗口。
 - CLI：在 cmd、Windows PowerShell 5.1、PowerShell 7 中，于 conhost 与 Windows Terminal 下验证等待与退出码；stdout / stderr 的分开与合并重定向、管道、中文与含空格参数。
 - Agent 通过管道调用：直接调用 exe 与经 Scoop shim 调用两条路径。
-- Scoop 安装、更新、清理旧版本、卸载后重装：两个入口始终使用同一对数据库，数据不丢。
+- Scoop 安装、更新、清理旧版本、卸载后重装：两个入口始终使用同一个 `library.sqlite3`，数据不丢。
 - GUI 运行时并发执行 CLI：写锁等待、迁移与升级时的行为。
