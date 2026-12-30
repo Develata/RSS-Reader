@@ -6,6 +6,7 @@
 
 | 主题 | 优先阅读 |
 | --- | --- |
+| 刷新写入与 Android 追加复验 | [对照实验、回归与备份合并讨论](./2026-12-31-refresh-unchanged.md) |
 | 筛选、备份、刷新与 Android | [第一阶段复现、回归与设备证据](./2026-12-31-phase1-reliability.md) |
 | v0.5.1 正式发布 | [主线六端、附件与覆盖升级](./2026-12-29-v051-release.md) · [核验数据](../testing/evidence/2026-12-29-v051-release.json) |
 | Penpot 与文章筛选 | [列表分隔线、手机排版、目录与验收](./2026-12-28-penpot-list-layout.md) · [来源计数、图标按钮及逐页差异](./2026-12-28-penpot-filters.md) |

@@ -13,9 +13,10 @@
 
 ## 现在还要做什么
 
+- [本地刷新候选](./handoffs/2026-12-31-refresh-unchanged.md) `6d3a1f29` 跳过重复索引写入，保留正文和订阅发布规则。[写入对照](./testing/evidence/2026-12-31-refresh-unchanged/README.md)包含全新增、全改标题的额外成本。尚未合入主线。
 - [第一阶段本地验证](./handoffs/2026-12-31-phase1-reliability.md)覆盖大量来源筛选、大库备份测试准备、刷新写入成本和 Android 复验。记录按构建和设备区分，未计入正式版本的通过数。
 - Android 继续分别跟进 B08 的非空查询严格窗口、两类历史退出崩溃和隔离真机上的正式签名覆盖升级。人工 H01–H06 保留待验。
-- 完整资料库的图形界面备份和恢复尚在讨论。现有 CLI 备份、配置导出与旧库导入的适用范围见[使用指南](./user-guide.md)。旧列表密度字段暂保留兼容，条件见[维护待办](./maintenance-backlog.md#移除旧列表密度参数)。
+- [完整资料库备份、恢复与合并](./design/library-backup-restore-discussion.md)仍在讨论，优先 Android 换机和桌面 CLI 互通。现有 CLI 备份、配置导出与旧库导入的适用范围见[使用指南](./user-guide.md)。旧列表密度字段暂保留兼容，条件见[维护待办](./maintenance-backlog.md#移除旧列表密度参数)。
 
 ## 分支与工作树快照
 
