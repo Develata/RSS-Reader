@@ -50,9 +50,8 @@ struct ImageRewriteTarget {
 pub(super) struct HtmlTag {
     pub(super) start: usize,
     pub(super) end: usize,
-    pub(super) name: String,
+    pub(super) name: &'static str,
     original_name: String,
-    raw: String,
     attributes: Vec<HtmlAttribute>,
     pub(super) is_end_tag: bool,
     self_closing: bool,
@@ -75,7 +74,7 @@ const MAX_DATA_URL_COPIES: usize = 16;
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Debug, Default)]
 struct PictureFrame {
-    source_candidates: Vec<String>,
+    source_candidate: Option<String>,
     source_tag_indices: Vec<usize>,
     img_candidate: Option<String>,
     img_tag_index: Option<usize>,
@@ -89,7 +88,7 @@ impl LocalizableImageDocument {
         base_url: Option<&Url>,
         max_images: usize,
     ) -> LocalizableImageDocument {
-        let tags = parse_html_tags(html);
+        let tags = parse_image_tags(html);
         let document_base = resolve_document_base_url(&tags, base_url);
         // 解析失败不占图片名额，失败的尝试也要计入解析工作量，否则可以无限次重复。
         let budget = UrlBudget::for_input(html.len());
@@ -106,8 +105,7 @@ impl LocalizableImageDocument {
                 {
                     image_markup_count +=
                         frame.source_tag_indices.len() + usize::from(frame.img_tag_index.is_some());
-                    let candidate =
-                        frame.source_candidates.into_iter().next().or(frame.img_candidate);
+                    let candidate = frame.source_candidate.or(frame.img_candidate);
 
                     match candidate {
                         Some(raw_source) if slots.len() < max_images => {
@@ -139,13 +137,13 @@ impl LocalizableImageDocument {
                 continue;
             }
 
-            match tag.name.as_str() {
+            match tag.name {
                 "picture" => picture_stack.push(PictureFrame::default()),
                 "source" => {
                     if let Some(frame) = picture_stack.last_mut() {
                         frame.source_tag_indices.push(tag_index);
-                        if let Some(candidate) = source_candidate(tag) {
-                            frame.source_candidates.push(candidate);
+                        if frame.source_candidate.is_none() {
+                            frame.source_candidate = source_candidate(tag);
                         }
                     }
                 }
@@ -287,7 +285,7 @@ impl ImageSlot {
 /// 每次相对地址解析还要复制一遍基地址。解析工作量与改写产生的字节数共同受 [`UrlBudget`]
 /// 约束；一旦超出，整篇原样返回、不做任何改写，而不是只改写前面一部分。
 pub fn normalize_html_for_live_display(html: &str, base_url: Option<&Url>) -> String {
-    let tags = parse_html_tags(html);
+    let tags = parse_image_tags(html);
     if tags.is_empty() {
         return html.to_string();
     }
@@ -301,7 +299,7 @@ pub fn normalize_html_for_live_display(html: &str, base_url: Option<&Url>) -> St
             continue;
         }
 
-        let replacement = match tag.name.as_str() {
+        let replacement = match tag.name {
             "img" => {
                 normalize_img_tag_for_live_display(tag, document_base.as_ref(), base_url, &budget)
             }
@@ -317,7 +315,9 @@ pub fn normalize_html_for_live_display(html: &str, base_url: Option<&Url>) -> St
             return html.to_string();
         }
 
-        if let Some(replacement) = replacement.filter(|replacement| replacement != &tag.raw) {
+        if let Some(replacement) =
+            replacement.filter(|replacement| replacement != &html[tag.start..tag.end])
+        {
             // 改写后的标签要重新转义所有属性值，引号之类的字符会变长，一并计入预算。
             if !budget.charge(replacement.len()) {
                 return html.to_string();
@@ -396,7 +396,10 @@ pub(crate) fn normalize_image_content_type(raw: &str) -> Option<String> {
     mime.starts_with("image/").then_some(mime)
 }
 
-pub(super) fn parse_html_tags(raw: &str) -> Vec<HtmlTag> {
+/// Walk *all* tag boundaries, including quoted attributes on unrelated tags.
+/// Only image consumers use these offsets. The tree budget and sanitizer still
+/// receive the complete markup.
+pub(super) fn parse_image_tags(raw: &str) -> Vec<HtmlTag> {
     let bytes = raw.as_bytes();
     let mut tags = Vec::new();
     let mut index = 0_usize;
@@ -410,7 +413,7 @@ pub(super) fn parse_html_tags(raw: &str) -> Vec<HtmlTag> {
             break;
         };
 
-        if let Some(tag) = parse_tag(&raw[start..end], start, end) {
+        if let Some(tag) = parse_image_tag(&raw[start..end], start, end) {
             tags.push(tag);
         }
         index = end;
@@ -438,7 +441,7 @@ fn find_tag_end(raw: &str, start: usize) -> Option<usize> {
     None
 }
 
-fn parse_tag(raw_tag: &str, start: usize, end: usize) -> Option<HtmlTag> {
+fn parse_image_tag(raw_tag: &str, start: usize, end: usize) -> Option<HtmlTag> {
     if raw_tag.len() < 3 || !raw_tag.starts_with('<') || !raw_tag.ends_with('>') {
         return None;
     }
@@ -456,20 +459,21 @@ fn parse_tag(raw_tag: &str, start: usize, end: usize) -> Option<HtmlTag> {
 
     let name_end =
         inner.find(|ch: char| ch.is_ascii_whitespace() || ch == '/').unwrap_or(inner.len());
-    let original_name = inner[..name_end].to_string();
-    if original_name.is_empty() {
+    let original_name = &inner[..name_end];
+    let name = ["img", "source", "base", "picture"]
+        .into_iter()
+        .find(|name| name.eq_ignore_ascii_case(original_name))?;
+    if is_end_tag && name != "picture" {
         return None;
     }
-
     let (attributes, self_closing) =
-        if is_end_tag { (Vec::new(), false) } else { parse_attributes(&inner[name_end..]) };
+        if name == "picture" { (Vec::new(), false) } else { parse_attributes(&inner[name_end..]) };
 
     Some(HtmlTag {
         start,
         end,
-        name: original_name.to_ascii_lowercase(),
-        original_name,
-        raw: raw_tag.to_string(),
+        name,
+        original_name: original_name.to_owned(),
         attributes,
         is_end_tag,
         self_closing,
@@ -960,9 +964,7 @@ fn apply_tag_rewrites(html: &str, tags: &[HtmlTag], rewrites: Vec<(usize, String
 }
 
 fn rewrite_tag_attributes(tag: &HtmlTag, changes: &BTreeMap<String, Option<String>>) -> String {
-    if tag.is_end_tag {
-        return tag.raw.clone();
-    }
+    debug_assert!(!tag.is_end_tag && matches!(tag.name, "img" | "source"));
 
     let mut output = String::from("<");
     output.push_str(&tag.original_name);
@@ -1130,6 +1132,36 @@ mod tests {
     use url::Url;
 
     #[test]
+    fn image_preprocessing_skips_unrelated_markup_but_keeps_original_byte_offsets() {
+        let prefix = r#"<article title="> <img src='hidden'>"><imgx src='no'></article>"#;
+        let body = format!(
+            "{}中文<BaSe href='https://example.com/a/'><Picture><div><Source srcset='b.png 2x'></div>< iMg src=c.png></PICTURE>尾",
+            prefix.repeat(256)
+        );
+        let tags = super::parse_image_tags(&body);
+        let ranges: Vec<_> = tags.iter().map(|t| &body[t.start..t.end]).collect();
+        assert_eq!(
+            ranges,
+            [
+                "<BaSe href='https://example.com/a/'>",
+                "<Picture>",
+                "<Source srcset='b.png 2x'>",
+                "< iMg src=c.png>",
+                "</PICTURE>",
+            ]
+        );
+        let document = LocalizableImageDocument::parse(&body, None, 4);
+        assert_eq!(document.slots().len(), 1);
+        assert_eq!(document.slots()[0].resolved_url().as_str(), "https://example.com/a/b.png");
+        let rewritten = document
+            .rewrite_html(&body, &BTreeMap::from([(0, "data:image/png;base64,AA==".into())]));
+        assert!(rewritten.starts_with(&prefix.repeat(256)));
+        assert!(rewritten.contains("</div><iMg"));
+        assert!(rewritten.ends_with("</PICTURE>尾"));
+        assert_eq!(rewritten.matches("data:image/png;base64,AA==").count(), 3);
+    }
+
+    #[test]
     fn unquoted_image_urls_keep_slashes_and_distinguish_self_closing_delimiters() {
         let base = Url::parse("https://example.com/article").unwrap();
         for (input, expected, self_closing) in [
@@ -1144,15 +1176,15 @@ mod tests {
             ("<img src=/hero.png />", "https://example.com/hero.png", true),
             ("<img src='/directory/'/>", "https://example.com/directory/", true),
         ] {
-            let tags = super::parse_html_tags(input);
+            let tags = super::parse_image_tags(input);
             assert_eq!(tags[0].self_closing, self_closing, "{input}");
             let normalized = normalize_html_for_live_display(input, Some(&base));
             let document = LocalizableImageDocument::parse(&normalized, Some(&base), 8);
             assert_eq!(document.slots().len(), 1, "{normalized}");
             assert_eq!(document.slots()[0].resolved_url().as_str(), expected, "{input}");
         }
-        assert!(super::parse_html_tags("<img/>")[0].self_closing);
-        assert!(!super::parse_html_tags("<img / >")[0].self_closing);
+        assert!(super::parse_image_tags("<img/>")[0].self_closing);
+        assert!(!super::parse_image_tags("<img / >")[0].self_closing);
     }
 
     #[test]

@@ -11,7 +11,7 @@ use url::Url;
 
 use super::live_display::{
     attribute_value, looks_like_wordpress_emoji_asset, normalize_html_for_live_display,
-    parse_html_tags, srcset_candidates,
+    parse_image_tags, srcset_candidates,
 };
 use super::math;
 use super::parse_budget::fits_tree_building_budget;
@@ -193,7 +193,7 @@ fn is_token_byte(byte: u8) -> bool {
 /// 这类站点会把每个 emoji 渲染成一张 `s.w.org` 上的小图；照原样保留会让阅读页为一堆
 /// 表情符号发远程请求，离线时还会留下一片裂图。
 fn replace_wordpress_emoji_images(raw: &str) -> String {
-    let tags = parse_html_tags(raw);
+    let tags = parse_image_tags(raw);
     if tags.is_empty() {
         return raw.to_string();
     }
