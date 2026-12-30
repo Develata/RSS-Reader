@@ -84,7 +84,7 @@ pub(super) fn reduce_with_workspace_write(
         }
         EntriesPageIntent::ApplyLoadedWorkspaceState(workspace) => {
             page_change = PageChange::NewScope;
-            state.browsing = state.preference_edits.initialize(workspace);
+            state.initialize_workspace(workspace);
         }
         EntriesPageIntent::PreferencesReread { settings, workspace } => {
             reread_preferences(state, settings, workspace, workspace_saving);
@@ -104,12 +104,12 @@ pub(super) fn reduce_with_workspace_write(
                 state.bootstrap_in_flight,
                 state.preference_edits.sources_changed(&state.browsing, &workspace),
             );
-            state.browsing = state.preference_edits.accept(workspace);
+            state.accept_workspace(workspace);
             clamp_current_page(state);
         }
         EntriesPageIntent::WorkspaceSaveUnknown => {
             after_write = ReadAfterWrite::preferences(state.bootstrap_in_flight, false);
-            state.preference_edits.forget_confirmation();
+            Arc::make_mut(&mut state.preference_edits).forget_confirmation();
         }
         EntriesPageIntent::BootstrapStarted => state.bootstrap_in_flight = true,
         EntriesPageIntent::BootstrapFinished => state.bootstrap_in_flight = false,
@@ -179,7 +179,7 @@ pub(super) fn reduce_with_workspace_write(
         }
         EntriesPageIntent::EditWorkspace(patch) => {
             page_change = PageChange::NewScope;
-            state.preference_edits.edit(&mut state.browsing, patch);
+            state.edit_workspace(patch);
         }
         EntriesPageIntent::SearchScopeChanged => page_change = PageChange::NewScope,
         EntriesPageIntent::SetCurrentPage(page) => page_change = PageChange::To(page),
@@ -209,7 +209,7 @@ fn reread_preferences(
 ) {
     reduce_entries_page_intent(state, EntriesPageIntent::ApplyLoadedSettings(settings));
     if !workspace_saving {
-        state.browsing = state.preference_edits.accept(workspace);
+        state.accept_workspace(workspace);
         clamp_current_page(state);
     }
     if !state.preferences_load.is_loaded() {
@@ -284,7 +284,7 @@ mod tests {
         use StarredFilter::{StarredOnly, UnstarredOnly};
 
         let mut state = EntriesPageState::new();
-        state.browsing.starred_filter = StarredOnly;
+        state.browsing_mut().starred_filter = StarredOnly;
         for (option, expected) in [
             (ReadOnly, ReadOnly),
             (UnreadOnly, UnreadOnly),
@@ -306,7 +306,7 @@ mod tests {
                 (expected, StarredOnly)
             );
         }
-        state.browsing.read_filter = UnreadOnly;
+        state.browsing_mut().read_filter = UnreadOnly;
         for (option, expected) in [
             (UnstarredOnly, UnstarredOnly),
             (UnstarredOnly, StarredFilter::All),
@@ -333,8 +333,8 @@ mod tests {
     fn search_scope_change_clears_the_selection_also_when_already_on_page_one() {
         let mut state = EntriesPageState::new();
         state.entries_page_size = 2;
-        state.browsing.read_filter = ReadFilter::UnreadOnly;
-        state.browsing.selected_feed_urls = vec!["https://example.org/feed".into()];
+        state.browsing_mut().read_filter = ReadFilter::UnreadOnly;
+        state.browsing_mut().selected_feed_urls = vec!["https://example.org/feed".into()];
         state.entries = (1..=3).map(|id| Arc::new(entry(id, false))).collect::<Vec<_>>().into();
         let preferences = state.browsing.clone();
 
@@ -354,7 +354,7 @@ mod tests {
     #[test]
     fn selection_is_reconciled_when_a_selected_row_leaves_the_filter() {
         let mut state = EntriesPageState::new();
-        state.browsing.read_filter = ReadFilter::UnreadOnly;
+        state.browsing_mut().read_filter = ReadFilter::UnreadOnly;
         state.entries = vec![Arc::new(entry(1, false)), Arc::new(entry(2, false))].into();
         reduce_entries_page_intent(&mut state, EntriesPageIntent::TogglePageSelection);
         reduce_entries_page_intent(
@@ -381,7 +381,7 @@ mod tests {
     #[test]
     fn patch_entry_flags_removes_entry_that_no_longer_matches_filter() {
         let mut state = EntriesPageState::new();
-        state.browsing.read_filter = ReadFilter::UnreadOnly;
+        state.browsing_mut().read_filter = ReadFilter::UnreadOnly;
         state.entries = vec![Arc::new(entry(1, false))].into();
 
         reduce_entries_page_intent(
@@ -429,13 +429,13 @@ mod tests {
     #[test]
     fn clear_filters_resets_selection_and_page_but_preserves_browsing_preferences() {
         let mut state = EntriesPageState::new();
-        state.browsing.read_filter = ReadFilter::UnreadOnly;
-        state.browsing.starred_filter = StarredFilter::StarredOnly;
-        state.browsing.selected_feed_urls = vec!["https://example.com/feed".to_string()];
+        state.browsing_mut().read_filter = ReadFilter::UnreadOnly;
+        state.browsing_mut().starred_filter = StarredFilter::StarredOnly;
+        state.browsing_mut().selected_feed_urls = vec!["https://example.com/feed".to_string()];
         state.selection.toggle(1, [1].into_iter(), false);
         state.current_page = 4;
-        state.browsing.show_archived = true;
-        state.browsing.grouping_mode = EntryGroupingMode::Time;
+        state.browsing_mut().show_archived = true;
+        state.browsing_mut().grouping_mode = EntryGroupingMode::Time;
 
         reduce_entries_page_intent(
             &mut state,
@@ -470,8 +470,8 @@ mod tests {
         let mut state = EntriesPageState::new();
         state.entries_page_size = 1;
         state.entries = vec![Arc::new(entry(1, false)), Arc::new(entry(2, false))].into();
-        state.browsing.selected_feed_urls = vec!["https://example.com/中文 feed".into()];
-        state.browsing.read_filter = ReadFilter::UnreadOnly;
+        state.browsing_mut().selected_feed_urls = vec!["https://example.com/中文 feed".into()];
+        state.browsing_mut().read_filter = ReadFilter::UnreadOnly;
         let workspace = state.clone();
         reduce_entries_page_intent(&mut state, EntriesPageIntent::GoToPreviousPage);
         assert_eq!(state.current_page, 1);
@@ -536,7 +536,7 @@ mod tests {
     #[test]
     fn a_write_that_lands_after_the_query_returned_requests_a_requery() {
         let mut state = EntriesPageState::new();
-        state.browsing.starred_filter = StarredFilter::StarredOnly;
+        state.browsing_mut().starred_filter = StarredFilter::StarredOnly;
         reduce_entries_page_intent(&mut state, EntriesPageIntent::EntriesQueryStarted);
         reduce_entries_page_intent(
             &mut state,
@@ -599,7 +599,10 @@ mod tests {
         reread(&mut state, ReadFilter::UnreadOnly, 3);
         assert_eq!(state.entries_page_size, 3);
         assert_eq!(state.browsing.read_filter, ReadFilter::UnreadOnly);
-        assert_eq!(state.preference_edits.confirmed().cloned(), Some(state.browsing.clone()));
+        assert_eq!(
+            state.preference_edits.confirmed().cloned(),
+            Some(state.browsing.as_ref().clone())
+        );
         assert_eq!(state.current_page, 2, "the page stays");
         assert!(state.preferences_load.is_loaded());
     }

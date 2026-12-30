@@ -11,6 +11,7 @@ use super::{
     groups::{EntryCardRef, EntryGroupNavItem, EntryMonthGroup, EntrySourceGroup},
     intent::EntriesPageIntent,
     presenter::EntriesPagePresenter,
+    query::ListScope,
     session::EntriesPageSession,
     state::{EntriesPageState, EntryGroupingMode},
 };
@@ -25,7 +26,7 @@ pub(crate) struct EntriesPageFacade {
     reader_sources: Option<crate::router::ReaderSources>,
     presenter: Arc<EntriesPagePresenter>,
     sources: Arc<Vec<FeedSummary>>,
-    selected_urls: Arc<Vec<String>>,
+    scope: Arc<ListScope>,
 }
 
 impl EntriesPageFacade {
@@ -43,7 +44,7 @@ impl EntriesPageFacade {
         self.snapshot.selection.state(self.snapshot.current_page_entries().len()).aria_checked()
     }
     pub(crate) fn position_key(&self) -> String {
-        self.snapshot.position_key(self.session.feed_id(), Some(&self.ui.entry_search()))
+        self.scope.position_key.clone()
     }
 
     pub(crate) fn positions_ready(&self) -> bool {
@@ -68,12 +69,12 @@ impl EntriesPageFacade {
         snapshot: Arc<EntriesPageState>,
         presenter: Arc<EntriesPagePresenter>,
         sources: Arc<Vec<FeedSummary>>,
-        selected_urls: Arc<Vec<String>>,
+        scope: Arc<ListScope>,
     ) -> Self {
         let reader_sources = snapshot.reader_listing().and_then(|listing| {
             listing.sources().map(|ids| crate::router::ReaderSources(Arc::from(ids)))
         });
-        Self { ui, session, snapshot, presenter, reader_sources, sources, selected_urls }
+        Self { ui, session, snapshot, presenter, reader_sources, sources, scope }
     }
 
     pub(super) fn reader_link(&self, id: i64) -> (crate::router::AppRoute, Option<ReaderListing>) {
@@ -112,7 +113,7 @@ impl EntriesPageFacade {
     }
 
     pub(super) fn selected_feed_urls(&self) -> Arc<Vec<String>> {
-        self.selected_urls.clone()
+        self.scope.selected_urls.clone()
     }
 
     pub(crate) fn status_message(&self) -> &str {

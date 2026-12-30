@@ -1,5 +1,8 @@
 pub(crate) use rssr_domain::EntryGroupingPreference as EntryGroupingMode;
-use rssr_domain::{EntryQuery, EntrySummary, FeedSummary, UserSettings};
+use rssr_domain::{
+    EntriesWorkspacePatch, EntriesWorkspaceState, EntryQuery, EntrySummary, FeedSummary,
+    UserSettings,
+};
 use rssr_presentation::article_list::reader_directory::ReaderListing;
 use rssr_presentation::{
     article_list::{ListContext, PageSelection, QueryClockTrigger, QueryRevisions},
@@ -29,8 +32,9 @@ pub(crate) struct EntriesPageState {
     /// 匹配的文章多于列表返回的（`MAX_LISTED_ENTRIES`）。
     pub(crate) entries_truncated: bool,
     pub(crate) feeds: Arc<Vec<FeedSummary>>,
-    pub(crate) browsing: rssr_domain::EntriesWorkspaceState,
-    pub(crate) preference_edits: PreferenceEdits,
+    // A render may still hold either version while a save returns. Copy only on edit.
+    pub(crate) browsing: Arc<EntriesWorkspaceState>,
+    pub(crate) preference_edits: Arc<PreferenceEdits>,
     pub(crate) archive_after_months: u32,
     pub(crate) entries_page_size: u32,
     pub(crate) current_page: u32,
@@ -79,35 +83,37 @@ impl EntriesPageState {
         }
     }
 
+    pub(super) fn initialize_workspace(&mut self, workspace: EntriesWorkspaceState) {
+        let mut edits = PreferenceEdits::default();
+        self.browsing = Arc::new(edits.initialize(workspace));
+        self.preference_edits = Arc::new(edits);
+    }
+
+    pub(super) fn accept_workspace(&mut self, workspace: EntriesWorkspaceState) {
+        self.browsing = Arc::new(Arc::make_mut(&mut self.preference_edits).accept(workspace));
+    }
+
+    pub(super) fn edit_workspace(&mut self, patch: EntriesWorkspacePatch) {
+        Arc::make_mut(&mut self.preference_edits).edit(Arc::make_mut(&mut self.browsing), patch);
+    }
+
+    #[cfg(test)]
+    pub(super) fn browsing_mut(&mut self) -> &mut EntriesWorkspaceState {
+        Arc::make_mut(&mut self.browsing)
+    }
+
     pub(super) fn query_revisions(&self) -> QueryRevisions {
         QueryRevisions { flags: self.flags_revision, reload: self.reload_revision }
     }
 
-    pub(super) fn list_context(&self, feed_id: Option<i64>) -> ListContext<'_> {
-        ListContext {
-            workspace: &self.browsing,
+    pub(super) fn list_input(&self, feed_id: Option<i64>) -> ListInput {
+        ListInput {
+            browsing: self.browsing.clone(),
             feed_id,
             archive_after_months: self.archive_after_months,
             page_size: self.entries_page_size,
+            reload_revision: self.reload_revision,
         }
-    }
-
-    pub(crate) fn entry_query(
-        &self,
-        feed_id: Option<i64>,
-        title: Option<String>,
-        now: time::OffsetDateTime,
-    ) -> EntryQuery {
-        self.list_context(feed_id).query(&self.feeds, title, now)
-    }
-
-    pub(crate) fn query_clock_trigger(
-        &self,
-        feed_id: Option<i64>,
-        title: Option<String>,
-        library_revision: u64,
-    ) -> QueryClockTrigger {
-        self.list_context(feed_id).clock_trigger(title, library_revision, self.reload_revision)
     }
 
     pub(super) fn reader_listing(&self) -> Option<ReaderListing> {
@@ -133,7 +139,46 @@ impl EntriesPageState {
     }
 
     pub(crate) fn position_key(&self, feed_id: Option<i64>, search: Option<&str>) -> String {
-        self.list_context(feed_id).position_key(search)
+        self.list_input(feed_id).context().position_key(search)
+    }
+}
+
+/// Only dependencies of the shared list rules. A status, flag or page
+/// change should never copy the selected URLs or recompute the source IDs.
+#[derive(Clone, PartialEq)]
+pub(super) struct ListInput {
+    pub(super) browsing: Arc<EntriesWorkspaceState>,
+    feed_id: Option<i64>,
+    archive_after_months: u32,
+    page_size: u32,
+    reload_revision: u64,
+}
+
+impl ListInput {
+    pub(super) fn context(&self) -> ListContext<'_> {
+        ListContext {
+            workspace: &self.browsing,
+            feed_id: self.feed_id,
+            archive_after_months: self.archive_after_months,
+            page_size: self.page_size,
+        }
+    }
+
+    pub(super) fn entry_query(
+        &self,
+        feeds: &[FeedSummary],
+        title: Option<String>,
+        now: time::OffsetDateTime,
+    ) -> EntryQuery {
+        self.context().query(feeds, title, now)
+    }
+
+    pub(super) fn query_clock_trigger(
+        &self,
+        title: Option<String>,
+        library_revision: u64,
+    ) -> QueryClockTrigger {
+        self.context().clock_trigger(title, library_revision, self.reload_revision)
     }
 }
 
@@ -146,32 +191,32 @@ mod tests {
     #[test]
     fn archive_clock_resamples_on_query_changes_only() {
         let state = EntriesPageState::new();
-        let base = state.query_clock_trigger(None, None, 0);
+        let base = state.list_input(None).query_clock_trigger(None, 0);
 
         let mut unrelated = state.clone();
         unrelated.status = "共 3 篇文章。".into();
         unrelated.entries_loaded = true;
         unrelated.current_page = 2;
         unrelated.selection.toggle(1, [1].into_iter(), false);
-        assert_eq!(unrelated.query_clock_trigger(None, None, 0), base);
+        assert_eq!(unrelated.list_input(None).query_clock_trigger(None, 0), base);
 
         let mut changed = Vec::new();
         for edit in [
-            (|s: &mut EntriesPageState| s.browsing.read_filter = ReadFilter::UnreadOnly)
+            (|s: &mut EntriesPageState| s.browsing_mut().read_filter = ReadFilter::UnreadOnly)
                 as fn(&mut EntriesPageState),
-            |s| s.browsing.starred_filter = StarredFilter::StarredOnly,
-            |s| s.browsing.show_archived = !s.browsing.show_archived,
-            |s| s.browsing.selected_feed_urls = vec!["https://example.com/feed.xml".into()],
+            |s| s.browsing_mut().starred_filter = StarredFilter::StarredOnly,
+            |s| s.browsing_mut().show_archived = !s.browsing.show_archived,
+            |s| s.browsing_mut().selected_feed_urls = vec!["https://example.com/feed.xml".into()],
             |s| s.archive_after_months += 1,
             |s| s.reload_revision += 1,
         ] {
             let mut edited = state.clone();
             edit(&mut edited);
-            changed.push(edited.query_clock_trigger(None, None, 0));
+            changed.push(edited.list_input(None).query_clock_trigger(None, 0));
         }
-        changed.push(state.query_clock_trigger(Some(1), None, 0));
-        changed.push(state.query_clock_trigger(None, Some("中文".into()), 0));
-        changed.push(state.query_clock_trigger(None, None, 1));
+        changed.push(state.list_input(Some(1)).query_clock_trigger(None, 0));
+        changed.push(state.list_input(None).query_clock_trigger(Some("中文".into()), 0));
+        changed.push(state.list_input(None).query_clock_trigger(None, 1));
         for trigger in changed {
             assert_ne!(trigger, base);
         }
@@ -183,7 +228,7 @@ mod tests {
     fn chosen_sources_that_are_gone_match_nothing() {
         let now = time::OffsetDateTime::UNIX_EPOCH;
         let mut state = EntriesPageState::new();
-        assert_eq!(state.entry_query(None, None, now).feed_ids, None);
+        assert_eq!(state.list_input(None).entry_query(&state.feeds, None, now).feed_ids, None);
 
         state.feeds = std::sync::Arc::new(vec![rssr_domain::FeedSummary {
             revision: rssr_domain::FeedRevision("fixture".into()),
@@ -196,12 +241,18 @@ mod tests {
             last_success_at: None,
             fetch_error: None,
         }]);
-        state.browsing.selected_feed_urls = vec!["https://example.com/kept.xml".into()];
-        assert_eq!(state.entry_query(None, None, now).feed_ids, Some(vec![7]));
-        state.browsing.selected_feed_urls = vec!["https://example.com/gone.xml".into()];
-        assert_eq!(state.entry_query(None, None, now).feed_ids, Some(Vec::new()));
+        state.browsing_mut().selected_feed_urls = vec!["https://example.com/kept.xml".into()];
         assert_eq!(
-            state.entry_query(Some(7), None, now).feed_ids,
+            state.list_input(None).entry_query(&state.feeds, None, now).feed_ids,
+            Some(vec![7])
+        );
+        state.browsing_mut().selected_feed_urls = vec!["https://example.com/gone.xml".into()];
+        assert_eq!(
+            state.list_input(None).entry_query(&state.feeds, None, now).feed_ids,
+            Some(Vec::new())
+        );
+        assert_eq!(
+            state.list_input(Some(7)).entry_query(&state.feeds, None, now).feed_ids,
             None,
             "a feed page ignores them"
         );

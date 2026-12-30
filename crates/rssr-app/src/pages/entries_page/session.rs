@@ -65,14 +65,10 @@ impl EntriesPageSession {
 
     /// 借用状态而不是克隆整份。
     ///
-    /// `snapshot()` 会克隆 `EntriesPageState`（集合以 Arc 共享，但 status / selected_feed_urls 仍需复制），
+    /// `snapshot()` 会克隆 `EntriesPageState`（文章、来源和偏好以 Arc 共享，状态文字与选择集仍需复制），
     /// 用在「每次状态变化都要跑一遍」的投影里代价白扔。`Readable::with` 同样会建立订阅。
     pub(crate) fn with_state<R>(self, read: impl FnOnce(&EntriesPageState) -> R) -> R {
         self.state.with(read)
-    }
-
-    pub(crate) fn feed_id(self) -> Option<i64> {
-        self.feed_id
     }
 
     fn deliver_write(

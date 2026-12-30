@@ -93,7 +93,7 @@ mod tests {
     #[test]
     fn source_identity_does_not_depend_on_custom_display_names() {
         let mut state = EntriesPageState::new();
-        state.browsing.grouping_mode = EntryGroupingMode::Source;
+        state.browsing_mut().grouping_mode = EntryGroupingMode::Source;
         for names in [["Same", "Same"], ["A/B", "A B"]] {
             state.entries = vec![
                 entry(1, 10, names[0], "2026-04-04T08:00:00Z"),
@@ -119,7 +119,7 @@ mod tests {
                 "renaming keeps the navigation identity"
             );
         }
-        state.browsing.grouping_mode = EntryGroupingMode::Time;
+        state.browsing_mut().grouping_mode = EntryGroupingMode::Time;
         state.entries = vec![
             entry(1, 10, "Same", "2026-04-04T08:00:00Z"),
             entry(2, 20, "Same", "2026-04-04T07:00:00Z"),
@@ -179,7 +179,7 @@ mod tests {
         let resized = present(&state);
         assert_eq!(resized.directory_page.directory.months[0].dates[1].target_page, 1);
 
-        state.browsing.grouping_mode = EntryGroupingMode::Source;
+        state.browsing_mut().grouping_mode = EntryGroupingMode::Source;
         let sources = present(&state);
         assert_eq!(sources.directory_page.directory.sources.len(), 2);
         assert!(sources.directory_page.directory.months.is_empty());
@@ -236,7 +236,7 @@ mod tests {
             }
             println!("entries={count} input_and_eq_ns={}", start.elapsed().as_nanos() / 10_000);
             for mode in [EntryGroupingMode::Time, EntryGroupingMode::Source] {
-                state.browsing.grouping_mode = mode;
+                state.browsing_mut().grouping_mode = mode;
                 let input = from_state(&state, None);
                 let start = Instant::now();
                 for _ in 0..300 {
@@ -275,10 +275,10 @@ mod tests {
         state.status_tone = "info".to_string();
         state.selection.toggle(1, [1].into_iter(), false);
         state.writes.start_entry(1).unwrap();
-        state.browsing.show_archived = !state.browsing.show_archived;
-        state.browsing.read_filter = rssr_domain::ReadFilter::UnreadOnly;
-        state.browsing.starred_filter = rssr_domain::StarredFilter::StarredOnly;
-        state.browsing.selected_feed_urls = vec!["https://example.com/a.xml".to_string()];
+        state.browsing_mut().show_archived = !state.browsing.show_archived;
+        state.browsing_mut().read_filter = rssr_domain::ReadFilter::UnreadOnly;
+        state.browsing_mut().starred_filter = rssr_domain::StarredFilter::StarredOnly;
+        state.browsing_mut().selected_feed_urls = vec!["https://example.com/a.xml".to_string()];
         state.archive_after_months = 12;
         state.preferences_load = crate::pages::entries_page::state::PreferencesLoadState::Loaded;
 
@@ -377,7 +377,7 @@ mod tests {
         assert!(baseline != from_state(&resized, None));
 
         let mut regrouped = state.clone();
-        regrouped.browsing.grouping_mode = EntryGroupingMode::Source;
+        Arc::make_mut(&mut regrouped.browsing).grouping_mode = EntryGroupingMode::Source;
         assert!(baseline != from_state(&regrouped, None));
 
         let mut counted = state.clone();
@@ -435,7 +435,7 @@ mod tests {
         state.current_page = 3;
 
         for mode in [EntryGroupingMode::Time, EntryGroupingMode::Source] {
-            state.browsing.grouping_mode = mode;
+            state.browsing_mut().grouping_mode = mode;
             let presenter = EntriesPagePresenter::from_input(&from_state(&state, None));
 
             assert_eq!(presenter.visible_entries_len, 0);
@@ -471,7 +471,7 @@ mod tests {
         let time_presenter = EntriesPagePresenter::from_input(&from_state(&state, None));
         assert_eq!(leaf_indices(&time_presenter), vec![2, 3]);
 
-        state.browsing.grouping_mode = EntryGroupingMode::Source;
+        state.browsing_mut().grouping_mode = EntryGroupingMode::Source;
         let source_presenter = EntriesPagePresenter::from_input(&from_state(&state, None));
         assert_eq!(leaf_indices(&source_presenter), vec![2, 3]);
     }
@@ -500,7 +500,7 @@ mod tests {
         let mut state = EntriesPageState::new();
         state.entries_page_size = 2;
         state.current_page = 2;
-        state.browsing.grouping_mode = EntryGroupingMode::Time;
+        state.browsing_mut().grouping_mode = EntryGroupingMode::Time;
         state.entries = vec![
             entry(1, 1, "Alpha", "2026-04-04T08:00:00Z"),
             entry(2, 1, "Alpha", "2026-04-03T08:00:00Z"),
@@ -542,7 +542,7 @@ mod tests {
         let mut state = EntriesPageState::new();
         state.entries_page_size = 1;
         state.current_page = 2;
-        state.browsing.grouping_mode = EntryGroupingMode::Source;
+        state.browsing_mut().grouping_mode = EntryGroupingMode::Source;
         state.entries = vec![
             entry(1, 1, "Alpha", "2026-04-04T08:00:00Z"),
             entry(2, 2, "Beta", "2026-04-03T08:00:00Z"),
@@ -573,7 +573,7 @@ mod tests {
             entry(12, 1, "Alpha", "2026-04-04T07:00:00Z"),
         ]
         .into();
-        state.browsing.grouping_mode = EntryGroupingMode::Source;
+        state.browsing_mut().grouping_mode = EntryGroupingMode::Source;
         let presenter = EntriesPagePresenter::from_input(&from_state(&state, None));
         let month = &presenter.directory_page.directory.sources[0].months[0];
         assert_eq!(month.anchor_id, presenter.source_grouped_entries[0].months[0].anchor_id);
@@ -584,7 +584,7 @@ mod tests {
         assert_eq!(month.entry_cards.len(), 2);
         assert_eq!(month.entry_cards[1].index, 1);
         assert_eq!(month.entry_cards[1].id, 12);
-        state.browsing.grouping_mode = EntryGroupingMode::Time;
+        state.browsing_mut().grouping_mode = EntryGroupingMode::Time;
         let presenter = EntriesPagePresenter::from_input(&from_state(&state, None));
         let date = &presenter.directory_page.directory.months[0].dates[0];
         assert_eq!(date.anchor_id, presenter.time_grouped_entries[0].dates[0].anchor_id);
@@ -608,7 +608,7 @@ mod tests {
             entry(11, 1, "Alpha", "2026-02-28T23:59:59+08:00"),
         ]
         .into();
-        state.browsing.grouping_mode = EntryGroupingMode::Time;
+        state.browsing_mut().grouping_mode = EntryGroupingMode::Time;
         for (page, id, month, date) in
             [(1, 12, "2026 年 03 月", "2026-03-01"), (2, 11, "2026 年 02 月", "2026-02-28")]
         {
@@ -630,7 +630,7 @@ mod tests {
             );
         }
 
-        state.browsing.grouping_mode = EntryGroupingMode::Source;
+        state.browsing_mut().grouping_mode = EntryGroupingMode::Source;
         let presenter = EntriesPagePresenter::from_input(&from_state(&state, None));
         let months = &presenter.directory_page.directory.sources[0].months;
         let jumps: Vec<_> = months.iter().map(|m| (m.title.as_str(), m.target_page)).collect();
@@ -687,7 +687,7 @@ mod tests {
             for page_size in [0, 1, 2, 7, 50, 100, 1000] {
                 for len in [0, 1, 31, entries.len()] {
                     let mut state = EntriesPageState::new();
-                    state.browsing.grouping_mode = mode;
+                    state.browsing_mut().grouping_mode = mode;
                     state.entries_page_size = page_size;
                     state.entries = entries[..len].to_vec().into();
                     let mut cache = EntriesDirectoryCache::default();
