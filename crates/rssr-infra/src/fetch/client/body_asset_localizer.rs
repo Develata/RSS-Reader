@@ -255,7 +255,16 @@ impl BodyAssetLocalizer {
 
         let bytes = read_image_bytes_with_limit(response, max_bytes).await?;
         let byte_len = bytes.len();
-        Ok((format!("data:{content_type};base64,{}", BASE64.encode(bytes)), byte_len))
+        // The bounded image is large enough that a temporary base64 String
+        // would nearly double the live payload during this conversion.
+        let encoded_len = byte_len.div_ceil(3) * 4;
+        let mut data_url =
+            String::with_capacity("data:;base64,".len() + content_type.len() + encoded_len);
+        data_url.push_str("data:");
+        data_url.push_str(&content_type);
+        data_url.push_str(";base64,");
+        BASE64.encode_string(bytes, &mut data_url);
+        Ok((data_url, byte_len))
     }
 
     fn plan_requests(

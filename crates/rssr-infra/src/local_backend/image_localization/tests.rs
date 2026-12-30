@@ -261,9 +261,13 @@ async fn reader_checks_mixed_case_images_and_source_only_pictures() {
         .commit(cases.iter().enumerate().map(|(i, html)| entry(i, &server.url, html)).collect())
         .await;
     let worker = library.worker();
-    for id in [1, 2] {
+    for (id, copies) in [(1, 1), (2, 2)] {
         assert!(worker.localize_entry_on_demand(id).await.unwrap());
-        assert!(library.html(id).await.contains("data:image/png;base64,"));
+        // The server sends exactly b"1234". The source has both src and srcset.
+        assert_eq!(
+            library.html(id).await.matches(r#""data:image/png;base64,MTIzNA==""#).count(),
+            copies
+        );
     }
     assert!(!worker.localize_entry_on_demand(3).await.unwrap());
     assert_eq!(server.requests.lock().unwrap().len(), 2);

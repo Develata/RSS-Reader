@@ -1,6 +1,10 @@
 use std::borrow::Cow;
 use std::cell::Cell;
-use std::collections::{BTreeMap, HashSet};
+#[cfg(not(target_arch = "wasm32"))]
+use std::collections::BTreeMap;
+
+mod tag_edits;
+use tag_edits::AttributeChanges;
 
 use super::url_guard::{MAX_URL_PATH_DOTS, url_path_dots};
 use url::Url;
@@ -271,38 +275,35 @@ impl LocalizableImageDocument {
             return None;
         }
 
-        // 输出上限：原正文的 2 倍加 1 MiB，再加每张本地化图片 [`MAX_DATA_URL_COPIES`] 份 data URL。
-        // 逐个替换按实际序列化长度（含属性重新转义）累计，超限立即放弃，最多多建一个标签。
         let allowance = self.localized_output_allowance(html, localized)?;
-
-        // 按标签下标登记替换，再按文档顺序输出：一个 `<picture>` 可以带任意多个 `<source>` 目标，
-        // 有序映射会多出对数因子。
-        let mut replacements: Vec<Option<String>> = vec![None; self.tags.len()];
-        let mut written = 0_usize;
-        for (slot_index, data_url) in localized {
-            let Some(slot) = self.slots.get(*slot_index) else {
-                continue;
-            };
+        // Prepare the img and source edits once per image. Keep shared URLs
+        // borrowed even if one picture has thousands of sources.
+        let edits = localized
+            .iter()
+            .filter_map(|(index, url)| {
+                let slot = self.slots.get(*index)?;
+                let mut img = AttributeChanges::default();
+                img.set("src", url.as_str());
+                img.remove("srcset");
+                img.remove("data-srcset");
+                let mut source = AttributeChanges::default();
+                source.set("src", url.as_str());
+                source.set("srcset", url.as_str());
+                source.remove("data-srcset");
+                Some((slot, img, source))
+            })
+            .collect::<Vec<_>>();
+        // Closing order can differ from document order for nested pictures.
+        let mut targets = vec![None; self.tags.len()];
+        for (slot, img, source) in &edits {
             for target in &slot.rewrite_targets {
-                let replacement = rewrite_tag_for_localized_asset(
-                    &self.tags[target.tag_index],
-                    target.kind,
-                    data_url,
-                );
-                match written.checked_add(replacement.len()) {
-                    Some(total) if total <= allowance => written = total,
-                    _ => return None,
-                }
-                replacements[target.tag_index] = Some(replacement);
+                targets[target.tag_index] = Some(match target.kind {
+                    ImageRewriteKind::Img => img,
+                    ImageRewriteKind::Source => source,
+                });
             }
         }
-
-        let rewrites = replacements
-            .into_iter()
-            .enumerate()
-            .filter_map(|(tag_index, replacement)| Some((tag_index, replacement?)))
-            .collect();
-        apply_tag_rewrites(html, &self.tags, rewrites)
+        tag_edits::apply_localized(html, &self.tags, &targets, allowance)
     }
 }
 
@@ -670,29 +671,29 @@ fn normalize_img_tag_for_live_display(
     fallback_base_url: Option<&Url>,
     budget: &UrlBudget,
 ) -> Option<String> {
-    let mut changes = BTreeMap::new();
+    let mut changes = AttributeChanges::default();
     let display_src = img_candidate(tag).and_then(|raw_candidate| {
         budget.resolve(&raw_candidate, document_base_url, fallback_base_url)
     });
 
     if let Some(display_src) = display_src {
-        changes.insert("src".to_string(), Some(display_src.to_string()));
-        changes.insert("srcset".to_string(), None);
-        changes.insert("data-srcset".to_string(), None);
-        changes.insert("sizes".to_string(), None);
+        changes.set("src", String::from(display_src));
+        changes.remove("srcset");
+        changes.remove("data-srcset");
+        changes.remove("sizes");
     } else if let Some(srcset) =
         normalize_srcset_attribute(tag, document_base_url, fallback_base_url, budget)
     {
-        changes.insert("srcset".to_string(), Some(srcset));
+        changes.set("srcset", srcset);
         if attribute_value(tag, "data-srcset").is_some() {
-            changes.insert("data-srcset".to_string(), None);
+            changes.remove("data-srcset");
         }
     }
 
-    changes.insert("loading".to_string(), None);
-    changes.insert("fetchpriority".to_string(), None);
+    changes.remove("loading");
+    changes.remove("fetchpriority");
 
-    (!changes.is_empty()).then(|| rewrite_tag_attributes(tag, &changes))
+    changes.rewrite(tag)
 }
 
 fn normalize_source_tag_for_live_display(
@@ -701,24 +702,24 @@ fn normalize_source_tag_for_live_display(
     fallback_base_url: Option<&Url>,
     budget: &UrlBudget,
 ) -> Option<String> {
-    let mut changes = BTreeMap::new();
+    let mut changes = AttributeChanges::default();
 
     if let Some(raw_src) = attribute_value(tag, "src")
         && let Some(resolved) = budget.resolve(raw_src, document_base_url, fallback_base_url)
     {
-        changes.insert("src".to_string(), Some(resolved.to_string()));
+        changes.set("src", String::from(resolved));
     }
 
     if let Some(srcset) =
         normalize_srcset_attribute(tag, document_base_url, fallback_base_url, budget)
     {
-        changes.insert("srcset".to_string(), Some(srcset));
+        changes.set("srcset", srcset);
         if attribute_value(tag, "data-srcset").is_some() {
-            changes.insert("data-srcset".to_string(), None);
+            changes.remove("data-srcset");
         }
     }
 
-    (!changes.is_empty()).then(|| rewrite_tag_attributes(tag, &changes))
+    changes.rewrite(tag)
 }
 
 fn normalize_srcset_attribute(
@@ -970,30 +971,6 @@ fn web_base(base: Option<&Url>) -> Option<&Url> {
     base.filter(|base| is_web_url(base))
 }
 
-// 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
-#[cfg(not(target_arch = "wasm32"))]
-fn rewrite_tag_for_localized_asset(
-    tag: &HtmlTag,
-    kind: ImageRewriteKind,
-    localized_data_url: &str,
-) -> String {
-    let mut changes = BTreeMap::new();
-    match kind {
-        ImageRewriteKind::Img => {
-            changes.insert("src".to_string(), Some(localized_data_url.to_string()));
-            changes.insert("srcset".to_string(), None);
-            changes.insert("data-srcset".to_string(), None);
-        }
-        ImageRewriteKind::Source => {
-            changes.insert("src".to_string(), Some(localized_data_url.to_string()));
-            changes.insert("srcset".to_string(), Some(localized_data_url.to_string()));
-            changes.insert("data-srcset".to_string(), None);
-        }
-    }
-
-    rewrite_tag_attributes(tag, &changes)
-}
-
 /// `rewrites` 按标签下标升序排列（调用方按文档顺序收集）。
 fn apply_tag_rewrites(
     html: &str,
@@ -1020,61 +997,6 @@ fn apply_tag_rewrites(
     }
     output.push_str(&html[cursor..]);
     Some(output)
-}
-
-fn rewrite_tag_attributes(tag: &HtmlTag, changes: &BTreeMap<String, Option<String>>) -> String {
-    debug_assert!(!tag.is_end_tag && matches!(tag.name, "img" | "source"));
-
-    let mut output = String::from("<");
-    output.push_str(&tag.original_name);
-
-    // 同名属性只保留第一个，与浏览器的解析结果一致；否则改写后的长地址会写进每一个重复的
-    // `src`，几个字节的重复属性就能把输出放大成地址长度的倍数。
-    // 预先按属性个数分配：从空表逐个插入时，每次扩容都会重新哈希已有的（可能很长的）属性名。
-    let mut seen = HashSet::with_capacity(tag.attributes.len());
-    for attribute in &tag.attributes {
-        if !seen.insert(attribute.name.as_str()) {
-            continue;
-        }
-        let Some(change) = changes.get(&attribute.name) else {
-            push_attribute(&mut output, &attribute.original_name, attribute.value.as_deref());
-            continue;
-        };
-
-        if let Some(value) = change {
-            push_attribute(&mut output, &attribute.original_name, Some(value));
-        }
-    }
-
-    for (name, value) in changes {
-        if seen.contains(name.as_str()) {
-            continue;
-        }
-        if let Some(value) = value {
-            push_attribute(&mut output, name, Some(value));
-        }
-    }
-
-    if tag.self_closing {
-        output.push_str("/>");
-    } else {
-        output.push('>');
-    }
-    output
-}
-
-fn push_attribute(output: &mut String, name: &str, value: Option<&str>) {
-    output.push(' ');
-    output.push_str(name);
-    if let Some(value) = value {
-        output.push_str("=\"");
-        output.push_str(&escape_html_attribute(value));
-        output.push('"');
-    }
-}
-
-fn escape_html_attribute(raw: &str) -> String {
-    raw.replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;")
 }
 
 fn decode_html_attribute_entities(raw: &str) -> String {
