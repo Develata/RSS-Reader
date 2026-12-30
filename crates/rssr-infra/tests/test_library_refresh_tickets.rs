@@ -11,6 +11,10 @@ wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
 mod library;
 
 #[cfg(not(target_arch = "wasm32"))]
+#[path = "test_library_refresh_tickets/write_costs.rs"]
+mod write_costs;
+
+#[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
 use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
