@@ -13,7 +13,9 @@
 
 ## 现在还要做什么
 
-- [本地刷新候选](./handoffs/2026-12-31-refresh-unchanged.md) `6d3a1f29` 跳过重复索引写入，保留正文和订阅发布规则。[写入对照](./testing/evidence/2026-12-31-refresh-unchanged/README.md)包含全新增、全改标题的额外成本。尚未合入主线。
+- 本地候选 [`736e143e`](./handoffs/2026-12-31-feed-response-budget.md) 将全文订阅解压和转码上限改为 32 MiB。[实测](./testing/evidence/2026-12-31-feed-response/README.md)覆盖旧上限误拒、重复刷新、超限保留和恢复。自动化 58/60，macOS 锁屏未执行 P03、P04。未推送或部署，正式版本仍采用旧上限。
+- 上述候选包含[刷新、目录与图片处理改进](./handoffs/2026-12-31-refresh-directory-quality.md)。[分项对照](./testing/evidence/2026-12-31-refresh-directory/README.md)列出不同阶段的耗时、分配、回退和 Android 观测。旧候选的验收与新候选分开记录。
+- [前一阶段的刷新写入](./handoffs/2026-12-31-refresh-unchanged.md) `6d3a1f29` 跳过重复索引写入，保留正文和订阅发布规则。[写入对照](./testing/evidence/2026-12-31-refresh-unchanged/README.md)包含全新增、全改标题的额外成本。尚未合入主线。
 - [第一阶段本地验证](./handoffs/2026-12-31-phase1-reliability.md)覆盖大量来源筛选、大库备份测试准备、刷新写入成本和 Android 复验。记录按构建和设备区分，未计入正式版本的通过数。
 - Android 继续分别跟进 B08 的非空查询严格窗口、两类历史退出崩溃和隔离真机上的正式签名覆盖升级。人工 H01–H06 保留待验。
 - [完整资料库备份、恢复与合并](./design/library-backup-restore-discussion.md)仍在讨论，优先 Android 换机和桌面 CLI 互通。现有 CLI 备份、配置导出与旧库导入的适用范围见[使用指南](./user-guide.md)。旧列表密度字段暂保留兼容，条件见[维护待办](./maintenance-backlog.md#移除旧列表密度参数)。

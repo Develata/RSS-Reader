@@ -1,6 +1,13 @@
 # 正文解析与图片后台处理预算
 
-核对日期：2026-10-28。适用于正文共享处理链路和原生宿主（桌面、Android、CLI、服务器）；浏览器正文使用同一 HTML 处理代码，图片缓存工作由原生宿主负责。本轮实现与实测见[交接](../handoffs/2026-10-28-parse-image-performance.md)。
+2026-12-31 核对。桌面、Android、CLI 和正式 Web 服务器由原生宿主抓取订阅、处理图片。浏览器端使用相同的正文清洗代码。参见[最初的解析预算](../handoffs/2026-10-28-parse-image-performance.md)、[图片优化与回归](../handoffs/2026-12-31-refresh-directory-quality.md)和[订阅容量实测](../testing/evidence/2026-12-31-feed-response/README.md)。
+
+## 订阅抓取和网页发现
+
+- 添加和刷新共用 [FeedRead](../../crates/rssr-infra/src/feed_body.rs)。每份响应解压后的字节和转为 UTF-8 的字节各限 32 MiB，等于上限可以继续，两者不相加。已知长度可以提前拒绝。缺少长度、分块传输和 gzip 都以实际解压流继续检查。有效 UTF-8 复用下载缓冲，其他编码分块转换。
+- 同一进程的抓取在任一表示将超过 8 MiB 时先等待一个独占名额。一次请求最多获取一次，等候和请求共用 120 秒时限。成功读取后，添加和刷新路径持有名额直至解析结束。失败、超时、取消也会归还。解析名额只在完成读取后申请，普通订阅仍可下载。独立调用返回字符串的 `FetchClient::fetch` 后，由调用方控制返回值的留存。
+- 有些站点把订阅标成 `text/html`。先尝试有界的订阅解析，仅在需要从网页发现链接时检查 8 MiB 的网页上限。原有结构限制、64 MiB 的解析模型估算、出站地址与重定向策略继续各自生效。超限的响应不提交部分文章或覆盖上次成功的内容。
+- 8 MiB 的分批阈值、8 MiB 的网页发现上限和下面图片队列的 8 MiB 分别约束不同工作。解析模型、原始和已转码文本、待提交的数据、数据库缓存及 WebView 可同时占用内存。各项限额都不能直接推算出进程峰值。
 
 ## 正文解析
 
@@ -44,7 +51,7 @@
 | 单个排队任务 | 最多 256 个候选、256 KiB 计费载荷 |
 | 全局排队与执行占位 | 最多 64 个订阅、8 MiB 候选计费载荷；同订阅不叠加 |
 | 轮转记录 | 最多 256 个订阅，固定大小去重键指纹；与 generation 绑定 |
-| 原有图片限制 | 后台 768 KiB HTML、16 张图片、单图 3 MiB、总图 6 MiB、请求 8 秒；阅读按需使用原有较宽预算 |
+| 原有图片限制 | 后台 768 KiB HTML、16 张图片、单图 3 MiB、总图 6 MiB、请求 8 秒；阅读按需 1,536 KiB HTML、24 张图片、单图 6 MiB、总图 18 MiB、请求 10 秒 |
 
 候选载荷计费包括已准入任务的新向量容量、字符串容量及 URL 文本，不是进程总内存上限；刷新结果中的临时候选、源模型、活跃正文、下载结果、解析结构及分配器开销不包含在此数字中。新建容量受限的向量，不能只截短原向量后继续保留整批容量。
 
@@ -58,6 +65,7 @@
 
 ## 验证入口
 
+- 订阅：[HTTP 边界](../../crates/rssr-infra/tests/test_feed_response_limits.rs)、[刷新后的存储](../../crates/rssr-infra/tests/test_library_feed_response_limits.rs)、[网页发现](../../crates/rssr-infra/tests/test_library_subscription_discovery.rs)和 `feed_body::tests`。
 - 解析：`html::parse_budget`、`test_reader_tokenizer`、`test_reader_html_stress`、真实浏览器的 `wasm_reader_html_contract_harness`。
 - 图片：`local_backend::image_localization` 的本地 HTTP + 内存 SQL 测试，覆盖前五篇失败/第六篇成功、取消、候选限额、源更新、URL 单独更新、阅读派生先完成、删除后恢复。
 - 性能：release `reader_html_probe`，再运行 `scripts/measure_reader_html.ps1`。固定形状各独立进程三次，记录输入/输出哈希、完整正文处理耗时与 Windows OS 峰值工作集。当前 runner 不会自动终止超时进程，只用于这些有输入上限的确定夹具，不作为不可信任意输入的 fuzz runner。
