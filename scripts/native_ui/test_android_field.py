@@ -132,6 +132,7 @@ class EmulatorReadiness(unittest.TestCase):
         self.settings = {}
         self.launcher = "com.android.launcher3"
         self.focus = [self.launcher]
+        self.keyguard = ["false"]
         self.commands = []
         self.prop = "1"
         self.user = "0"
@@ -155,7 +156,10 @@ class EmulatorReadiness(unittest.TestCase):
             return self.settings[cmd[4]]
         if cmd[1:3] == ("cmd", "role"):
             return self.launcher
-        if cmd[1] == "dumpsys":
+        if cmd[1:] == ("dumpsys", "activity", "activities"):
+            state = self.keyguard.pop(0) if len(self.keyguard) > 1 else self.keyguard[0]
+            return f"    mKeyguardShowing={state}"
+        if cmd[1:] == ("dumpsys", "window", "displays"):
             if len(self.focus) > 1:
                 # API 35: the setup activity can write this back after boot_completed.
                 self.settings["user_setup_complete"] = "0"
@@ -174,10 +178,27 @@ class EmulatorReadiness(unittest.TestCase):
         self.prepare()
         self.assertEqual(self.settings["user_setup_complete"], "1")
         phases = [c[4] for c in self.commands if c[3:4] == ("settings",) and c[6] == "user_setup_complete"]
-        self.assertEqual(phases, ["put", "get", "get", "put", "get"])
+        self.assertEqual(phases, ["put", "get", "get", "put", "get", "get", "get"])
+
+    def test_late_keyguard_invalidates_the_first_launcher_observations(self):
+        # API 35 can show the lock screen just after the launcher initially owns focus.
+        self.keyguard = ["false", "false", "true", "true", "false", "false", "false"]
+        self.prepare()
+        self.assertEqual(self.keyguard, ["false"])
+        self.assertEqual(sum(c[-2:] == ("activity", "activities") for c in self.commands), 7)
+        self.assertEqual(sum(c[-2:] == ("wm", "dismiss-keyguard") for c in self.commands), 2)
+
+    def test_visible_or_unknown_keyguard_does_not_certify_launcher_readiness(self):
+        for state, attempts in (("true", 2), ("unknown", 1)):
+            with self.subTest(state=state):
+                self.commands.clear()
+                self.keyguard = [state]
+                self.assertRaisesRegex(TimeoutError, "keyguard", self.prepare)
+                self.assertEqual(sum(c[-2:] == ("wm", "dismiss-keyguard") for c in self.commands), attempts)
 
     def test_ready_launcher_needs_no_extra_writes(self):
         self.prepare()
+        self.assertEqual(sum(c[-2:] == ("wm", "dismiss-keyguard") for c in self.commands), 1)
         self.assertEqual(sum(c[-2:] == ("user_setup_complete", "1") for c in self.commands), 1)
         self.assertFalse(any("KEYCODE_HOME" in c or "3" in c for c in self.commands))
 
