@@ -45,13 +45,22 @@ async fn prepare(
     jobs
 }
 
-async fn commit(library: &Library, jobs: Vec<(RefreshRequest, RefreshCommit)>) {
+async fn commit(library: &Library, jobs: Vec<(RefreshRequest, RefreshCommit)>, inserted: u64) {
     let commits = jobs.into_iter().map(|(request, response)| async move {
         let outcome = library.refresh.commit(&request, response).await.unwrap();
         assert!(!outcome.superseded);
-        assert_eq!(outcome.inserted_count, 0);
+        assert_eq!(outcome.inserted_count, inserted);
     });
     join_all(commits).await;
+}
+
+fn reset_wal(probe: &Connection, wal: &std::path::Path) {
+    // Leave SQLite auto-checkpointing enabled. File length
+    // measures WAL footprint, not cumulative disk traffic.
+    let busy: i64 =
+        probe.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0)).unwrap();
+    assert_eq!(busy, 0);
+    assert_eq!(wal.metadata().unwrap().len(), 0);
 }
 
 /// Compare metadata-only, repeated and changed responses. Run each both alone
@@ -89,14 +98,8 @@ async fn measure_refresh_writes() {
                         revision += 1;
                     }
                     let jobs = prepare(&library, active, case, revision).await;
-                    // Leave SQLite auto-checkpointing enabled. File length
-                    // measures WAL footprint, not cumulative disk traffic.
-                    let busy: i64 = probe
-                        .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))
-                        .unwrap();
-                    assert_eq!(busy, 0);
-                    assert_eq!(wal.metadata().unwrap().len(), 0);
-                    let refresh = commit(&library, jobs);
+                    reset_wal(&probe, &wal);
+                    let refresh = commit(&library, jobs, 0);
                     if with_star {
                         // Poll the refreshes first. Report end-to-end action latency,
                         // not an inferred lock wait or a guaranteed contention event.
@@ -134,6 +137,60 @@ async fn measure_refresh_writes() {
             i64::from(starred)
         );
     }
+    drop(probe);
+    library.store.close().await.unwrap();
+}
+
+/// Exercise lookup misses as well as hits. Each trial uses fresh keys for the inserts.
+#[tokio::test]
+#[ignore = "local storage measurement"]
+async fn measure_refresh_mix() {
+    let dir = TempDir::new("refresh-mix");
+    let path = dir.0.join("library.sqlite3");
+    let library = Library::over(LibraryStore::open(&path).await.unwrap());
+    let mut feeds = Vec::new();
+    for i in 0..200 {
+        let feed = library.add_feed(&format!("https://example.com/{i}.xml")).await;
+        assert_eq!(library.seed(feed.id, articles(0, 250, 0)).await, 250);
+        feeds.push(feed.id);
+    }
+    let probe = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_WRITE).unwrap();
+    let wal = dir.0.join("library.sqlite3-wal");
+    println!("trial,case,refresh_us,wal_file_bytes");
+    for trial in 1..=7 {
+        let start = 1000 + 105 * trial;
+        let mut retitled = articles(150, 250, 0);
+        for article in &mut retitled {
+            article.title.push_str(&format!("-v{trial}"));
+        }
+        let mut mixed = articles(0, 90, 0);
+        mixed.extend(articles(90, 95, trial));
+        mixed.extend(articles(start, start + 5, 0));
+        for (case, batch, inserted) in [
+            ("new", articles(start + 5, start + 105, 0), 100),
+            ("retitled", retitled, 0),
+            ("mixed", mixed, 5),
+        ] {
+            let mut jobs = Vec::new();
+            for &feed in &feeds[..4] {
+                let request = library.refresh.begin_refresh(feed, None).await.unwrap().unwrap();
+                jobs.push((request, updated(batch.clone())));
+            }
+            reset_wal(&probe, &wal);
+            let clock = Instant::now();
+            commit(&library, jobs, inserted).await;
+            let elapsed = clock.elapsed().as_micros();
+            println!("{trial},{case},{elapsed},{}", wal.metadata().unwrap().len());
+        }
+    }
+    assert_eq!(library.scalar("SELECT count(*) FROM entries").await, 50_000 + 7 * 4 * 105);
+    assert_eq!(library.scalar("SELECT count(*) FROM entries WHERE title LIKE '%-v7'").await, 400);
+    assert_eq!(
+        library
+            .scalar("SELECT count(*) FROM entry_contents WHERE content_html LIKE '<p>0007 %'")
+            .await,
+        20
+    );
     drop(probe);
     library.store.close().await.unwrap();
 }
