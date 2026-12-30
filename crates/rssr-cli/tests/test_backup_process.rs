@@ -117,27 +117,42 @@ fn start_backup(dir: &Dir, target: &Path) -> Child {
 
 /// A library large enough that copying it takes a while: about 64 MiB of padding rows.
 async fn large_library(data: &Path) {
+    const ROWS: usize = 65_536;
+    const BATCH: usize = 2_048;
     let store = LibraryStore::open(data.join("library.sqlite3")).await.expect("open library");
     store
-        .write(|tx| {
-            Ok(tx.execute_batch(
-                "CREATE TABLE padding (bytes BLOB NOT NULL);
-                 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 65536)
-                 INSERT INTO padding SELECT randomblob(1024) FROM n;",
-            )?)
-        })
+        .write(|tx| Ok(tx.execute_batch("CREATE TABLE padding (bytes BLOB NOT NULL)")?))
         .await
-        .expect("padding");
+        .expect("create padding");
+    // Keep the full copy workload, but don't require a slow volume to write it
+    // all within a single store transaction's deadline before the CLI starts.
+    for start in (0..ROWS).step_by(BATCH) {
+        let rows = (ROWS - start).min(BATCH);
+        let inserted = store
+            .write(move |tx| {
+                Ok(tx.execute(
+                    "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?1)
+                     INSERT INTO padding SELECT randomblob(1024) FROM n",
+                    [rows as i64],
+                )?)
+            })
+            .await
+            .expect("padding batch");
+        assert_eq!(inserted, rows);
+    }
+    store.close().await.expect("close seeded library");
 }
 
 async fn padding_rows(path: &Path) -> i64 {
     let store = LibraryStore::open(path).await.expect("open backup");
-    store
+    let rows = store
         .read(|connection| {
             Ok(connection.query_row("SELECT count(*) FROM padding", [], |row| row.get(0))?)
         })
         .await
-        .expect("count")
+        .expect("count");
+    store.close().await.expect("close backup");
+    rows
 }
 
 #[tokio::test(flavor = "multi_thread")]
