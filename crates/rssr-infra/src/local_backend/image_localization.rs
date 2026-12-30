@@ -3,7 +3,7 @@
 mod background;
 use crate::fetch::BodyAssetLocalizer;
 use crate::html::LocalizableImageDocument;
-use crate::store::{LibraryEntries, LocalizedBody};
+use crate::store::LibraryEntries;
 use anyhow::Context;
 use background::{BackgroundQueue, PendingFeed};
 use rssr_application::RefreshLocalizationCandidate;
@@ -85,7 +85,7 @@ impl ImageLocalizationWorker {
         let localizer = &self.reader_asset_localizer;
         let localized_html = match tokio::time::timeout(
             localization_timeout(localizer),
-            localizer.try_localize(&entry.source.html, entry.url.as_ref()),
+            localizer.try_localize(&entry.html, entry.url.as_ref()),
         )
         .await
         {
@@ -108,22 +108,10 @@ impl ImageLocalizationWorker {
             }
         };
 
-        let updated = self
-            .entry_repository
-            .update_localized_body(
-                entry.feed_id,
-                entry.generation,
-                LocalizedBody {
-                    dedup_key: entry.dedup_key,
-                    expected_content_hash: entry.source.content_hash,
-                    base_html: entry.source.html.into(),
-                    localized_html,
-                },
-            )
+        self.entry_repository
+            .save_localization(entry, localized_html)
             .await
-            .context("写回按需本地化后的正文失败")?;
-
-        Ok(updated)
+            .context("写回按需本地化后的正文失败")
     }
 }
 
@@ -157,7 +145,8 @@ async fn localize_feed_entries(
             .await
         {
             Ok(Some(source))
-                if entry.matches_stored_body(&source.html, source.content_hash.as_deref()) =>
+                if (entry.url.is_none() || entry.url == source.url)
+                    && entry.matches_stored_body(&source.html, source.content_hash.as_deref()) =>
             {
                 source
             }
@@ -201,13 +190,7 @@ async fn localize_feed_entries(
             }
         };
 
-        let update = LocalizedBody {
-            dedup_key: entry.dedup_key.clone(),
-            expected_content_hash: source.content_hash,
-            base_html: source.html.into(),
-            localized_html,
-        };
-        match entry_repository.update_localized_body(feed_id, entry.generation, update).await {
+        match entry_repository.save_localization(source, localized_html).await {
             Ok(true) => {}
             Ok(false) => {
                 tracing::debug!(

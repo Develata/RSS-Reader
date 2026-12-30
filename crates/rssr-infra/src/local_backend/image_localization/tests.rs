@@ -563,3 +563,88 @@ async fn localization_read_obeys_utf8_byte_budget_and_generation() {
     );
     library.store.close().await.unwrap();
 }
+
+#[tokio::test]
+async fn a_queued_relative_image_uses_only_the_base_it_was_given() {
+    // Both responses omit the body. An omitted link keeps the original URL,
+    // whereas a changed link moves the same relative image to another path.
+    for moved in [false, true] {
+        let server = ImageServer::start().await;
+        let library = Library::new().await;
+        let html = "<img src=success.png>";
+        let mut article = entry(0, &server.url, html);
+        let candidates = library.commit(vec![article.clone()]).await;
+        let worker = library.worker();
+        let slots = worker.background.slots.acquire_many(2).await.unwrap();
+        let task = worker.spawn(library.feed_id, candidates).unwrap();
+
+        article.content_html = None;
+        article.url = moved.then(|| server.url.join("/new-base/article").unwrap());
+        assert!(library.commit(vec![article]).await.is_empty());
+        drop(slots);
+        task.await.unwrap();
+        let stored = library.html(1).await;
+        let requests = server.requests.lock().unwrap().clone();
+        library.store.close().await.unwrap();
+        if moved {
+            assert!(requests.is_empty(), "never fetch the obsolete base");
+            assert_eq!(stored, html);
+        } else {
+            assert_eq!(requests, ["/success.png"]);
+            assert!(stored.contains("data:image/png;base64,"));
+        }
+    }
+}
+
+#[tokio::test]
+async fn moving_an_article_without_a_new_body_rejects_both_in_flight_writers() {
+    for reader in [false, true] {
+        let server = ImageServer::start().await;
+        let library = Library::new().await;
+        let html = "<img src=slow.png>";
+        let mut article = entry(0, &server.url, html);
+        let candidates = library.commit(vec![article.clone()]).await;
+        let worker = library.worker();
+        let task = if reader {
+            tokio::spawn(async move {
+                assert!(!worker.localize_entry_on_demand(1).await.unwrap());
+            })
+        } else {
+            worker.spawn(library.feed_id, candidates).unwrap()
+        };
+        server.wait_for_request().await;
+        article.url = Some(server.url.join("/new-base/article").unwrap());
+        article.content_html = None;
+        assert!(library.commit(vec![article]).await.is_empty());
+        server.release_slow.notify_one();
+        task.await.unwrap();
+        assert_eq!(library.html(1).await, html);
+        // A later visit must consult the new base. The fixture answers that URL with a miss.
+        assert!(!library.worker().localize_entry_on_demand(1).await.unwrap());
+        let requests = server.requests.lock().unwrap().clone();
+        library.store.close().await.unwrap();
+        assert_eq!(requests, ["/slow.png", "/new-base/slow.png"]);
+    }
+}
+
+#[tokio::test]
+async fn identical_body_and_key_do_not_authorize_a_replacement_row() {
+    let library = Library::new().await;
+    let html = "<img src=slow.png>";
+    let article = entry(0, &Url::parse("https://example.com/article").unwrap(), html);
+    let first = library.commit(vec![article.clone()]).await;
+    let source = library.entries.reader_localization(1, |_| true).await.unwrap().unwrap();
+    library
+        .store
+        .write(|tx| {
+            tx.execute("DELETE FROM entries WHERE id = 1", [])?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let second = library.commit(vec![article]).await;
+    assert_eq!(first, second);
+    assert!(!library.entries.save_localization(source, "stale".into()).await.unwrap());
+    assert_eq!(library.html(2).await, html);
+    library.store.close().await.unwrap();
+}
