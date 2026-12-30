@@ -1179,19 +1179,30 @@ class AndroidSearchTimingTests(unittest.TestCase):
             with redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "searchTap.nonempty"):
                 analyze("--nonempty")
 
-    def test_ime_recovery_observed_between_press_time_and_delivery_is_not_a_strict_hit(self):
+    def test_ime_hiding_with_a_restored_viewport_at_delivery_is_not_strict_input(self):
         self.focus_first()
-        # Q1: event time 137.2 precedes the resize callback, but the listener sees the restored height.
-        self.events[4].update(offset=0, viewportHeight=818.18)
-        resize = dict(self.events[3], type="viewport-resize", now=141, wallMs=10141,
-                      offset=0, viewportHeight=818.18)
+        # Xiaomi V1–V8: removal at 520px, delivery at 818.18px. The resize
+        # notification can fall on either side of the native press time (137.2).
+        for event in self.events:
+            event.update(offset=0)
+            if event.get("paragraph"):
+                event.update(y=339)
+        for event in self.events[4:]:
+            event.update(viewportHeight=818.18)
+        resize = dict(self.events[3], type="viewport-resize", viewportHeight=818.18)
         self.events.insert(4, resize)
-        result = self.result()
-        self.assertTrue(result["contractedAtRemoval"])
-        self.assertEqual(result["firstRestored"], {"event": "viewport-resize", "afterRemovalMs": 18})
-        self.assertFalse(result["strictFocusFirst"])
-        self.assertTrue(result["focusFirstTap"])
-        self.assertEqual(result["ime"], "hiding")
+        for now in (133, 141):
+            with self.subTest(resize=now):
+                resize.update(now=now, wallMs=10000 + now)
+                result = self.result()
+                self.assertTrue(result["contractedAtRemoval"])
+                self.assertEqual(result["firstRestored"],
+                                 {"event": "viewport-resize", "afterRemovalMs": now - 123})
+                self.assertFalse(result["contracted"])
+                self.assertFalse(result["strictFocusFirstInput"])
+                self.assertFalse(result["strictFocusFirst"])
+                self.assertTrue(result["focusFirstTap"])
+                self.assertEqual(result["ime"], "hiding")
 
     def test_pre_escape_or_overlapping_ime_requests_cannot_certify_this_dismissal(self):
         self.focus_first()
