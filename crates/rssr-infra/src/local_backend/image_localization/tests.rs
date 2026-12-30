@@ -153,12 +153,105 @@ impl Drop for ImageServer {
 }
 
 #[tokio::test]
+async fn reader_localization_uses_one_narrow_snapshot() {
+    use rusqlite::hooks::{AuthAction, AuthContext, Authorization};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let library = Library::new().await;
+    let mut source = entry(0, &Url::parse("https://example.com/a").unwrap(), "<p>no image</p>");
+    source.content_text = Some("unrelated".repeat(4096));
+    library.commit(vec![source]).await;
+    let queries = Arc::new(AtomicUsize::new(0));
+    let count = queries.clone();
+    // This private library uses one connection. Count fresh SELECTs and
+    // reject reads that materialize fields unrelated to image localization.
+    library
+        .store
+        .read(move |conn| {
+            conn.authorizer(Some(move |context: AuthContext<'_>| match context.action {
+                AuthAction::Select => {
+                    count.fetch_add(1, Ordering::Relaxed);
+                    Authorization::Allow
+                }
+                AuthAction::Read {
+                    table_name: "entries",
+                    column_name: "id" | "feed_id" | "dedup_key" | "url",
+                }
+                | AuthAction::Read {
+                    table_name: "entry_contents",
+                    column_name: "entry_id" | "content_html" | "content_hash",
+                }
+                | AuthAction::Read {
+                    table_name: "feeds",
+                    column_name: "id" | "generation" | "is_deleted",
+                } => Authorization::Allow,
+                AuthAction::Read { .. } => Authorization::Deny,
+                _ => Authorization::Allow,
+            }))?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    assert!(!library.worker().localize_entry_on_demand(1).await.unwrap());
+    assert_eq!(queries.load(Ordering::Relaxed), 1);
+    library.store.close().await.unwrap();
+}
+
+#[tokio::test]
+async fn reader_localization_does_not_write_through_a_reactivated_subscription() {
+    let server = ImageServer::start().await;
+    let library = Library::new().await;
+    let html = "<img src=/slow.png>";
+    let original = library.commit(vec![entry(0, &server.url, html)]).await;
+    let worker = library.worker();
+    let task = tokio::spawn(async move { worker.localize_entry_on_demand(1).await });
+    server.wait_for_request().await;
+    let feeds = LibraryFeeds::new(library.store.clone());
+    feeds.set_deleted(library.feed_id, true).await.unwrap();
+    assert!(!library.worker().localize_entry_on_demand(1).await.unwrap());
+    feeds.set_deleted(library.feed_id, false).await.unwrap();
+    let fresh = library.commit(vec![entry(0, &server.url, html)]).await;
+    assert_ne!(original[0].generation, fresh[0].generation);
+    server.release_slow.notify_one();
+    assert!(!task.await.unwrap().unwrap());
+    assert_eq!(library.html(1).await, html);
+    assert_eq!(server.requests.lock().unwrap().len(), 1);
+    library.store.close().await.unwrap();
+}
+
+#[tokio::test]
 async fn localize_entry_on_demand_rewrites_current_entry_html() {
     let server = ImageServer::start().await;
     let library = Library::new().await;
     library.commit(vec![entry(0, &server.url, "<img src=/success.png>")]).await;
     assert!(library.worker().localize_entry_on_demand(1).await.unwrap());
     assert!(library.html(1).await.contains("data:image/png;base64,"));
+    library.store.close().await.unwrap();
+}
+
+#[tokio::test]
+async fn reader_skips_missing_html_and_preserves_a_legacy_null_source_hash() {
+    let server = ImageServer::start().await;
+    let library = Library::new().await;
+    let mut plain = entry(0, &server.url, "");
+    plain.content_html = None;
+    plain.content_text = Some("<img src=/not-an-html-field.png>".into());
+    library.commit(vec![plain, entry(1, &server.url, "<img src=/success.png>")]).await;
+    library
+        .store
+        .write(|tx| {
+            tx.execute("UPDATE entry_contents SET content_hash = NULL WHERE entry_id = 2", [])?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let worker = library.worker();
+    assert!(!worker.localize_entry_on_demand(999).await.unwrap());
+    assert!(!worker.localize_entry_on_demand(1).await.unwrap());
+    assert!(worker.localize_entry_on_demand(2).await.unwrap());
+    let stored = library.entries.get_entry(2).await.unwrap().unwrap();
+    assert_eq!(stored.content_hash, None);
+    assert!(stored.content_html.unwrap().contains("data:image/png;base64,"));
+    assert_eq!(*server.requests.lock().unwrap(), ["/success.png"]);
     library.store.close().await.unwrap();
 }
 

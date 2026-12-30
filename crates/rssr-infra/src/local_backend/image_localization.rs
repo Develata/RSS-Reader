@@ -73,37 +73,18 @@ impl ImageLocalizationWorker {
     }
 
     pub(super) async fn localize_entry_on_demand(&self, entry_id: i64) -> anyhow::Result<bool> {
-        // Capture the feed generation before starting network work. If deletion/re-add happens
-        // while images are being localized, the final write is rejected as stale.
-        let Some((feed_id, generation)) = self
+        let Some(entry) = self
             .entry_repository
-            .active_entry_generation(entry_id)
+            .reader_localization(entry_id)
             .await
-            .context("读取当前文章所属订阅 generation 失败")?
+            .context("读取当前文章图片来源失败")?
         else {
             return Ok(false);
         };
-        let Some(entry) =
-            self.entry_repository.get_entry(entry_id).await.context("读取当前文章失败")?
-        else {
-            return Ok(false);
-        };
-        if entry.feed_id != feed_id {
-            return Ok(false);
-        }
-
-        let Some(original_html) = entry.content_html.as_deref().map(Arc::<str>::from) else {
-            return Ok(false);
-        };
-
-        // 写回比较的是读到的存储哈希本身（可能是旧版本留下的 NULL），不能用重新计算的值代替，
-        // 否则 NULL 行永远写不回（独立评审）。
-        let expected_content_hash = entry.content_hash.clone();
-
-        let localizer = self.reader_asset_localizer.clone();
+        let localizer = &self.reader_asset_localizer;
         let localized_html = match tokio::time::timeout(
-            localization_timeout(&localizer),
-            localizer.localize_html_images_reporting(&original_html, entry.url.as_ref()),
+            localization_timeout(localizer),
+            localizer.localize_html_images_reporting(&entry.source.html, entry.url.as_ref()),
         )
         .await
         {
@@ -117,7 +98,7 @@ impl ImageLocalizationWorker {
                     feed_id = entry.feed_id,
                     entry_url = ?entry.url.as_ref().map(crate::outbound::redacted),
                     reason = "timeout",
-                    timeout_secs = localization_timeout(&localizer).as_secs(),
+                    timeout_secs = localization_timeout(localizer).as_secs(),
                     "当前阅读文章正文图片按需本地化超时，保留原始 HTML"
                 );
                 return Ok(false);
@@ -127,12 +108,12 @@ impl ImageLocalizationWorker {
         let updated = self
             .entry_repository
             .update_localized_body(
-                feed_id,
-                generation,
+                entry.feed_id,
+                entry.generation,
                 LocalizedBody {
                     dedup_key: entry.dedup_key,
-                    expected_content_hash,
-                    base_html: original_html,
+                    expected_content_hash: entry.source.content_hash,
+                    base_html: entry.source.html.into(),
                     localized_html,
                 },
             )
@@ -187,11 +168,10 @@ async fn localize_feed_entries(
                 continue;
             }
         };
-        let original_html: Arc<str> = Arc::from(source.html);
 
         let localized_html = match tokio::time::timeout(
             localization_timeout(localizer),
-            localizer.localize_html_images_reporting(&original_html, entry.url.as_ref()),
+            localizer.localize_html_images_reporting(&source.html, entry.url.as_ref()),
         )
         .await
         {
@@ -222,7 +202,7 @@ async fn localize_feed_entries(
         let update = LocalizedBody {
             dedup_key: entry.dedup_key.clone(),
             expected_content_hash: source.content_hash,
-            base_html: original_html,
+            base_html: source.html.into(),
             localized_html,
         };
         match entry_repository.update_localized_body(feed_id, entry.generation, update).await {

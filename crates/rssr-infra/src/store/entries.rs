@@ -5,7 +5,8 @@
 //! `COALESCE(published_at, created_at) DESC, id DESC`, and one filter builder, so the four agree
 //! on which entries exist and in which order (see `db/AGENTS.md`).
 
-use std::sync::Arc;
+mod localization;
+pub use localization::LocalizedBody;
 
 use rssr_domain::{
     ArchiveFilter, Entry, EntryContent, EntryContentRepository, EntryIndexRepository,
@@ -475,6 +476,17 @@ impl LibraryEntries {
     pub fn new(store: LibraryStore) -> Self {
         Self { store }
     }
+
+    /// The entry with its body, read from one snapshot.
+    pub async fn get_entry(&self, entry_id: i64) -> DomainResult<Option<Entry>> {
+        Ok(self
+            .store
+            .read(move |conn| {
+                let Some(record) = get_entry_record(conn, entry_id)? else { return Ok(None) };
+                Ok(Some(record.into_entry(get_content(conn, entry_id)?)))
+            })
+            .await?)
+    }
 }
 
 #[async_trait::async_trait]
@@ -568,173 +580,4 @@ pub fn compute_entry_content_hash(
     url: Option<&url::Url>,
 ) -> Option<String> {
     crate::feed_normalization::hash_content(html, text, title, url.map(url::Url::as_str))
-}
-
-/// A localized body to write back over the body it was derived from.
-///
-/// `expected_content_hash` is the source hash the derivation started from, compared with `IS`
-/// (rows from old versions may hold NULL). `base_html` is the stored body the derivation read:
-/// the write happens only while the store still holds exactly it, so of two localizations of the
-/// same source (background and reader) the slower one cannot overwrite the first.
-#[derive(Debug, Clone)]
-pub struct LocalizedBody {
-    pub dedup_key: String,
-    pub expected_content_hash: Option<String>,
-    pub base_html: Arc<str>,
-    pub localized_html: String,
-}
-
-/// One stored body, loaded only after a background worker obtains its slot.
-#[cfg(not(target_arch = "wasm32"))]
-pub(crate) struct LocalizationSource {
-    pub html: String,
-    pub content_hash: Option<String>,
-}
-
-fn entry_id_for(conn: &Connection, feed_id: i64, dedup_key: &str) -> StoreResult<Option<i64>> {
-    Ok(conn
-        .prepare_cached("SELECT id FROM entries WHERE feed_id = ?1 AND dedup_key = ?2")?
-        .query_row(params![feed_id, dedup_key], |row| row.get(0))
-        .optional()?)
-}
-
-fn update_localized_body(
-    conn: &Connection,
-    feed_id: i64,
-    generation: i64,
-    body: &LocalizedBody,
-    now: &str,
-) -> StoreResult<bool> {
-    if super::feeds::active_generation(conn, feed_id)? != Some(generation) {
-        return Ok(false);
-    }
-    let Some(entry_id) = entry_id_for(conn, feed_id, &body.dedup_key)? else {
-        return Ok(false);
-    };
-    let changed = conn
-        .prepare_cached(
-            "UPDATE entry_contents SET content_html = ?2, updated_at = ?3
-             WHERE entry_id = ?1 AND content_hash IS ?4 AND content_html = ?5",
-        )?
-        .execute(params![
-            entry_id,
-            body.localized_html,
-            now,
-            body.expected_content_hash,
-            &*body.base_html
-        ])?;
-    if changed == 0 {
-        return Ok(false);
-    }
-    conn.prepare_cached("UPDATE entries SET has_content = 1 WHERE id = ?1")?.execute([entry_id])?;
-    Ok(true)
-}
-
-/// Body localization, reached from the GUI's image localization worker.
-impl LibraryEntries {
-    /// Read one active-generation body within the caller's byte budget. A
-    /// candidate digest is checked by the host before doing network work; this
-    /// read does not claim that the stored HTML is still the source version.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) async fn body_for_localization(
-        &self,
-        feed_id: i64,
-        generation: i64,
-        dedup_key: String,
-        max_html_bytes: usize,
-    ) -> DomainResult<Option<LocalizationSource>> {
-        Ok(self
-            .store
-            .read(move |conn| {
-                Ok(conn
-                    .prepare_cached(
-                        "SELECT c.content_html, c.content_hash
-                 FROM entries e
-                 JOIN feeds f ON f.id = e.feed_id
-                 JOIN entry_contents c ON c.entry_id = e.id
-                 WHERE e.feed_id = ?1 AND e.dedup_key = ?2
-                   AND f.generation = ?3 AND f.is_deleted = 0
-                   AND length(CAST(c.content_html AS BLOB)) <= ?4",
-                    )?
-                    .query_row(
-                        params![feed_id, dedup_key, generation, max_html_bytes as i64],
-                        |row| {
-                            Ok(LocalizationSource { html: row.get(0)?, content_hash: row.get(1)? })
-                        },
-                    )
-                    .optional()?)
-            })
-            .await?)
-    }
-
-    /// The subscription and generation of an entry whose subscription is active.
-    pub async fn active_entry_generation(&self, entry_id: i64) -> DomainResult<Option<(i64, i64)>> {
-        Ok(self
-            .store
-            .read(move |conn| {
-                Ok(conn
-                    .prepare_cached(
-                        "SELECT entries.feed_id, feeds.generation
-                         FROM entries JOIN feeds ON feeds.id = entries.feed_id
-                         WHERE entries.id = ?1 AND feeds.is_deleted = 0",
-                    )?
-                    .query_row([entry_id], |row| Ok((row.get(0)?, row.get(1)?)))
-                    .optional()?)
-            })
-            .await?)
-    }
-
-    /// The entry with its body, read from one snapshot.
-    pub async fn get_entry(&self, entry_id: i64) -> DomainResult<Option<Entry>> {
-        Ok(self
-            .store
-            .read(move |conn| {
-                let Some(record) = get_entry_record(conn, entry_id)? else { return Ok(None) };
-                Ok(Some(record.into_entry(get_content(conn, entry_id)?)))
-            })
-            .await?)
-    }
-
-    /// Whether the stored body is already derived from this source: same source hash, other
-    /// HTML. A derived body is written only when at least one image was localized, so the
-    /// background localizer skips such entries instead of downloading the images again (C1).
-    pub async fn has_derived_body(
-        &self,
-        feed_id: i64,
-        dedup_key: String,
-        source_hash: String,
-        source_html: Arc<str>,
-    ) -> DomainResult<bool> {
-        Ok(self
-            .store
-            .read(move |conn| {
-                Ok(conn
-                    .prepare_cached(
-                        "SELECT EXISTS(
-                             SELECT 1 FROM entries
-                             JOIN entry_contents ON entry_contents.entry_id = entries.id
-                             WHERE entries.feed_id = ?1 AND entries.dedup_key = ?2
-                               AND entry_contents.content_hash = ?3
-                               AND entry_contents.content_html <> ?4)",
-                    )?
-                    .query_row(params![feed_id, dedup_key, source_hash, &*source_html], |row| {
-                        row.get(0)
-                    })?)
-            })
-            .await?)
-    }
-
-    /// Writes `body` if the subscription is still in `generation` and the stored body is still
-    /// the one it was derived from; returns whether it was written.
-    pub async fn update_localized_body(
-        &self,
-        feed_id: i64,
-        generation: i64,
-        body: LocalizedBody,
-    ) -> DomainResult<bool> {
-        Ok(self
-            .store
-            .write(move |tx| update_localized_body(tx, feed_id, generation, &body, &now()))
-            .await?)
-    }
 }
