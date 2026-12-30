@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::cell::Cell;
 use std::collections::{BTreeMap, HashSet};
 
@@ -83,15 +84,39 @@ struct PictureFrame {
 // 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
 #[cfg(not(target_arch = "wasm32"))]
 impl LocalizableImageDocument {
-    pub(crate) fn parse(
-        html: &str,
+    /// The byte limit applies after URL expansion. Reuse offsets only when
+    /// normalization kept the input byte-for-byte.
+    pub(crate) fn prepare<'a>(
+        html: &'a str,
+        base_url: Option<&Url>,
+        max_html_bytes: usize,
+        max_images: usize,
+    ) -> (Cow<'a, str>, Option<Self>) {
+        let markup = ImageMarkup::parse(html);
+        if let Some(changed) = markup.rewrite(base_url) {
+            drop(markup);
+            let document = (changed.len() <= max_html_bytes)
+                .then(|| Self::parse(&changed, base_url, max_images));
+            return (Cow::Owned(changed), document);
+        }
+        let document = (html.len() <= max_html_bytes)
+            .then(|| Self::from_tags(markup.tags, html.len(), base_url, max_images));
+        (markup.html, document)
+    }
+
+    pub(crate) fn parse(html: &str, base_url: Option<&Url>, max_images: usize) -> Self {
+        Self::from_tags(parse_image_tags(html), html.len(), base_url, max_images)
+    }
+
+    fn from_tags(
+        tags: Vec<HtmlTag>,
+        html_len: usize,
         base_url: Option<&Url>,
         max_images: usize,
-    ) -> LocalizableImageDocument {
-        let tags = parse_image_tags(html);
+    ) -> Self {
         let document_base = resolve_document_base_url(&tags, base_url);
         // 解析失败不占图片名额，失败的尝试也要计入解析工作量，否则可以无限次重复。
-        let budget = UrlBudget::for_input(html.len());
+        let budget = UrlBudget::for_input(html_len);
         let mut slots = Vec::new();
         let mut image_markup_count = 0_usize;
         let mut unresolved_slot_count = 0_usize;
@@ -285,48 +310,77 @@ impl ImageSlot {
 /// 每次相对地址解析还要复制一遍基地址。解析工作量与改写产生的字节数共同受 [`UrlBudget`]
 /// 约束；一旦超出，整篇原样返回、不做任何改写，而不是只改写前面一部分。
 pub fn normalize_html_for_live_display(html: &str, base_url: Option<&Url>) -> String {
-    let tags = parse_image_tags(html);
-    if tags.is_empty() {
-        return html.to_string();
+    ImageMarkup::parse(html).normalize(base_url).into_owned()
+}
+
+/// Hold offsets alongside the exact input they describe. A replacement starts
+/// a new scan, while an unchanged document can lend its bytes to the reader.
+pub(super) struct ImageMarkup<'a> {
+    pub(super) html: Cow<'a, str>,
+    pub(super) tags: Vec<HtmlTag>,
+}
+
+impl<'a> ImageMarkup<'a> {
+    pub(super) fn parse(html: impl Into<Cow<'a, str>>) -> Self {
+        let html = html.into();
+        let tags = parse_image_tags(&html);
+        Self { html, tags }
     }
 
-    let budget = UrlBudget::for_input(html.len());
-    let document_base = resolve_document_base_url(&tags, base_url);
-    let mut rewrites = Vec::new();
-
-    for (tag_index, tag) in tags.iter().enumerate() {
-        if tag.is_end_tag {
-            continue;
-        }
-
-        let replacement = match tag.name {
-            "img" => {
-                normalize_img_tag_for_live_display(tag, document_base.as_ref(), base_url, &budget)
-            }
-            "source" => normalize_source_tag_for_live_display(
-                tag,
-                document_base.as_ref(),
-                base_url,
-                &budget,
-            ),
-            _ => None,
-        };
-        if budget.exhausted() {
-            return html.to_string();
-        }
-
-        if let Some(replacement) =
-            replacement.filter(|replacement| replacement != &html[tag.start..tag.end])
-        {
-            // 改写后的标签要重新转义所有属性值，引号之类的字符会变长，一并计入预算。
-            if !budget.charge(replacement.len()) {
-                return html.to_string();
-            }
-            rewrites.push((tag_index, replacement));
+    pub(super) fn normalize(self, base_url: Option<&Url>) -> Cow<'a, str> {
+        match self.rewrite(base_url) {
+            Some(changed) => Cow::Owned(changed),
+            None => self.html,
         }
     }
 
-    apply_tag_rewrites(html, &tags, rewrites)
+    fn rewrite(&self, base_url: Option<&Url>) -> Option<String> {
+        let Self { html, tags } = self;
+        if tags.is_empty() {
+            return None;
+        }
+
+        let budget = UrlBudget::for_input(html.len());
+        let document_base = resolve_document_base_url(tags, base_url);
+        let mut rewrites = Vec::new();
+
+        for (tag_index, tag) in tags.iter().enumerate() {
+            if tag.is_end_tag {
+                continue;
+            }
+
+            let replacement = match tag.name {
+                "img" => normalize_img_tag_for_live_display(
+                    tag,
+                    document_base.as_ref(),
+                    base_url,
+                    &budget,
+                ),
+                "source" => normalize_source_tag_for_live_display(
+                    tag,
+                    document_base.as_ref(),
+                    base_url,
+                    &budget,
+                ),
+                _ => None,
+            };
+            if budget.exhausted() {
+                return None;
+            }
+
+            if let Some(replacement) =
+                replacement.filter(|replacement| replacement != &html[tag.start..tag.end])
+            {
+                // 改写后的标签要重新转义所有属性值，引号之类的字符会变长，一并计入预算。
+                if !budget.charge(replacement.len()) {
+                    return None;
+                }
+                rewrites.push((tag_index, replacement));
+            }
+        }
+
+        (!rewrites.is_empty()).then(|| apply_tag_rewrites(html, tags, rewrites))
+    }
 }
 
 /// 归一化的工作量与产出上限：输入长度的 2 倍加 1 MiB。计入三项：每次解析地址前，原始地址与
@@ -399,7 +453,7 @@ pub(crate) fn normalize_image_content_type(raw: &str) -> Option<String> {
 /// Walk *all* tag boundaries, including quoted attributes on unrelated tags.
 /// Only image consumers use these offsets. The tree budget and sanitizer still
 /// receive the complete markup.
-pub(super) fn parse_image_tags(raw: &str) -> Vec<HtmlTag> {
+fn parse_image_tags(raw: &str) -> Vec<HtmlTag> {
     let bytes = raw.as_bytes();
     let mut tags = Vec::new();
     let mut index = 0_usize;
@@ -951,7 +1005,15 @@ fn apply_tag_rewrites(html: &str, tags: &[HtmlTag], rewrites: Vec<(usize, String
         return html.to_string();
     }
 
-    let mut output = String::with_capacity(html.len());
+    // The replaced spans are disjoint. Even one expanded relative URL would
+    // otherwise double the capacity of a long document at the final push.
+    let Some(bytes) = rewrites.iter().try_fold(html.len(), |size, (index, replacement)| {
+        let tag = &tags[*index];
+        size.checked_sub(tag.end - tag.start)?.checked_add(replacement.len())
+    }) else {
+        return html.to_string();
+    };
+    let mut output = String::with_capacity(bytes);
     let mut cursor = 0_usize;
     for (tag_index, replacement) in rewrites {
         let tag = &tags[tag_index];
@@ -1130,6 +1192,30 @@ mod tests {
         normalize_image_content_type, resolve_asset_url, srcset_candidates,
     };
     use url::Url;
+
+    #[test]
+    fn localization_reuses_unchanged_input_and_counts_expanded_bytes_before_planning() {
+        let plain = "<p>正文</p>";
+        let (body, doc) = LocalizableImageDocument::prepare(plain, None, plain.len(), 1);
+        assert!(matches!(body, std::borrow::Cow::Borrowed(_)));
+        assert!(!doc.unwrap().has_image_markup());
+
+        let base = Url::parse("https://example.com/long/path/").unwrap();
+        let raw = "<img src='one'>中<img src='two'>尾";
+        let expected = normalize_html_for_live_display(raw, Some(&base));
+        assert!(expected.len() > raw.len());
+        let (html, doc) =
+            LocalizableImageDocument::prepare(raw, Some(&base), expected.len() - 1, 2);
+        assert_eq!(html, expected);
+        assert!(doc.is_none());
+        let (html, doc) = LocalizableImageDocument::prepare(raw, Some(&base), expected.len(), 2);
+        let doc = doc.unwrap();
+        assert_eq!(doc.slots().len(), 2);
+        let rewritten =
+            doc.rewrite_html(&html, &BTreeMap::from([(1, "data:image/png;base64,AA==".into())]));
+        assert!(rewritten.contains("/long/path/one"));
+        assert!(rewritten.contains("中<img src=\"data:image/png;base64,AA==\">尾"));
+    }
 
     #[test]
     fn image_preprocessing_skips_unrelated_markup_but_keeps_original_byte_offsets() {

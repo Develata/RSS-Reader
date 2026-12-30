@@ -6,7 +6,7 @@ use std::{collections::BTreeMap, sync::Arc};
 use tokio::sync::Semaphore;
 use url::Url;
 
-use crate::html::{LocalizableImageDocument, normalize_html_for_live_display};
+use crate::html::LocalizableImageDocument;
 use crate::outbound::OutboundPolicy;
 
 #[derive(Debug, Clone)]
@@ -37,11 +37,6 @@ pub struct LocalizedHtml {
     /// 换成本地副本的图片数；为 0 时 `html` 只是规范化后的原文，阅读页显示时本来就会做同样
     /// 的规范化，不值得写回。
     pub localized_images: usize,
-}
-
-#[derive(Debug)]
-struct LocalizationPlan {
-    document: LocalizableImageDocument,
 }
 
 #[derive(Debug)]
@@ -152,21 +147,26 @@ impl BodyAssetLocalizer {
         html: &str,
         base_url: Option<&Url>,
     ) -> LocalizedHtml {
-        let normalized_html = normalize_html_for_live_display(html, base_url);
-        let Some(plan) = self.build_localization_plan(&normalized_html, base_url) else {
+        let (normalized_html, document) = LocalizableImageDocument::prepare(
+            html,
+            base_url,
+            self.budget.max_html_bytes,
+            self.budget.max_images_per_entry,
+        );
+        let Some(document) = self.plan_requests(document, normalized_html.len(), base_url) else {
             return LocalizedHtml {
-                html: normalized_html,
+                html: normalized_html.into_owned(),
                 requested_images: false,
                 localized_images: 0,
             };
         };
-        let localized = self.localize_sources(&plan.document, base_url).await;
+        let localized = self.localize_sources(&document, base_url).await;
 
         let localized_images = localized.len();
         let html = if localized.is_empty() {
-            normalized_html
+            normalized_html.into_owned()
         } else {
-            plan.document.rewrite_html(&normalized_html, &localized)
+            document.rewrite_html(&normalized_html, &localized)
         };
         LocalizedHtml { html, requested_images: true, localized_images }
     }
@@ -227,25 +227,23 @@ impl BodyAssetLocalizer {
         Ok((format!("data:{content_type};base64,{}", BASE64.encode(bytes)), byte_len))
     }
 
-    fn build_localization_plan(
+    fn plan_requests(
         &self,
-        html: &str,
+        document: Option<LocalizableImageDocument>,
+        html_len: usize,
         base_url: Option<&Url>,
-    ) -> Option<LocalizationPlan> {
-        if html.len() > self.budget.max_html_bytes {
+    ) -> Option<LocalizableImageDocument> {
+        let Some(document) = document else {
             tracing::warn!(
                 profile = self.budget.profile,
                 reason = "html_too_large",
-                html_len = html.len(),
+                html_len,
                 max_html_bytes = self.budget.max_html_bytes,
                 entry_url = ?base_url.map(crate::outbound::redacted),
                 "正文 HTML 超过图片本地化预算，跳过当前文章"
             );
             return None;
-        }
-
-        let document =
-            LocalizableImageDocument::parse(html, base_url, self.budget.max_images_per_entry);
+        };
         if !document.has_image_markup() {
             return None;
         }
@@ -273,7 +271,7 @@ impl BodyAssetLocalizer {
             return None;
         }
 
-        Some(LocalizationPlan { document })
+        Some(document)
     }
 
     async fn localize_sources(
