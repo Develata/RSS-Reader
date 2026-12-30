@@ -7,10 +7,7 @@ use url::Url;
 
 const IMG_LAZY_SOURCE_ATTRIBUTES: &[&str] =
     &["data-src", "data-original", "data-lazy-src", "data-orig-file"];
-const IMG_SRCSET_ATTRIBUTES: &[&str] = &["data-srcset", "srcset"];
-// 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
-#[cfg(not(target_arch = "wasm32"))]
-const SOURCE_SRCSET_ATTRIBUTES: &[&str] = &["data-srcset", "srcset"];
+const SRCSET_ATTRIBUTES: &[&str] = &["data-srcset", "srcset"];
 
 // 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
 #[cfg(not(target_arch = "wasm32"))]
@@ -84,15 +81,22 @@ struct PictureFrame {
 // 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
 #[cfg(not(target_arch = "wasm32"))]
 impl LocalizableImageDocument {
-    /// A slot comes from an img or a picture's source. A negative byte
-    /// search rules out both, even with unusual whitespace or quoting.
-    /// A positive result says nothing about a URL or a usable image.
-    pub(crate) fn may_contain_images(raw: &str) -> bool {
+    /// All source attributes below contain one of these two literals. Rule
+    /// out only unambiguous data: values, keeping srcset (including mixed
+    /// candidates), other attributes and later tags eligible. Variants with
+    /// spaces or entities are left to the parser.
+    pub(crate) fn may_request_images(raw: &str) -> bool {
         use std::sync::LazyLock;
         static NAMES: LazyLock<regex::bytes::Regex> = LazyLock::new(|| {
-            regex::bytes::Regex::new("(?i-u:img|source)").expect("fixed ASCII image names")
+            regex::bytes::Regex::new("(?i-u:src|data-orig)").expect("fixed ASCII attribute names")
         });
-        NAMES.is_match(raw.as_bytes())
+        let bytes = raw.as_bytes();
+        NAMES.find_iter(bytes).any(|name| {
+            let tail = &bytes[name.end()..];
+            !tail.starts_with(b"=\"data:")
+                && !tail.starts_with(b"='data:")
+                && !tail.starts_with(b"=data:")
+        })
     }
 
     /// The byte limit applies after URL expansion. Reuse offsets only when
@@ -631,8 +635,6 @@ fn resolve_document_base_url(tags: &[HtmlTag], base_url: Option<&Url>) -> Option
         .or_else(|| base_url.cloned())
 }
 
-// 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
-#[cfg(not(target_arch = "wasm32"))]
 fn img_candidate(tag: &HtmlTag) -> Option<String> {
     for attr in IMG_LAZY_SOURCE_ATTRIBUTES {
         if let Some(value) = attribute_value(tag, attr).filter(|value| !should_skip_asset(value)) {
@@ -644,13 +646,13 @@ fn img_candidate(tag: &HtmlTag) -> Option<String> {
         return Some(value.to_string());
     }
 
-    srcset_candidate(tag, IMG_SRCSET_ATTRIBUTES)
+    srcset_candidate(tag, SRCSET_ATTRIBUTES)
 }
 
 // 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
 #[cfg(not(target_arch = "wasm32"))]
 fn source_candidate(tag: &HtmlTag) -> Option<String> {
-    srcset_candidate(tag, SOURCE_SRCSET_ATTRIBUTES).or_else(|| {
+    srcset_candidate(tag, SRCSET_ATTRIBUTES).or_else(|| {
         attribute_value(tag, "src").filter(|value| !should_skip_asset(value)).map(ToOwned::to_owned)
     })
 }
@@ -669,7 +671,7 @@ fn normalize_img_tag_for_live_display(
     budget: &UrlBudget,
 ) -> Option<String> {
     let mut changes = BTreeMap::new();
-    let display_src = img_display_src(tag).and_then(|raw_candidate| {
+    let display_src = img_candidate(tag).and_then(|raw_candidate| {
         budget.resolve(&raw_candidate, document_base_url, fallback_base_url)
     });
 
@@ -717,20 +719,6 @@ fn normalize_source_tag_for_live_display(
     }
 
     (!changes.is_empty()).then(|| rewrite_tag_attributes(tag, &changes))
-}
-
-fn img_display_src(tag: &HtmlTag) -> Option<String> {
-    for attr in IMG_LAZY_SOURCE_ATTRIBUTES {
-        if let Some(value) = attribute_value(tag, attr).filter(|value| !should_skip_asset(value)) {
-            return Some(value.to_string());
-        }
-    }
-
-    if let Some(value) = attribute_value(tag, "src").filter(|value| !should_skip_asset(value)) {
-        return Some(value.to_string());
-    }
-
-    srcset_candidate(tag, IMG_SRCSET_ATTRIBUTES)
 }
 
 fn normalize_srcset_attribute(
@@ -1201,6 +1189,48 @@ mod tests {
         normalize_image_content_type, resolve_asset_url, srcset_candidates,
     };
     use url::Url;
+
+    #[test]
+    fn byte_filter_admits_every_supported_address_including_fallbacks() {
+        let base = Url::parse("https://example.org/news/").unwrap();
+        let check = |html: &str| {
+            let (_, document) = LocalizableImageDocument::prepare(html, Some(&base), 4096, 2);
+            assert_eq!(document.unwrap().slots().len(), 1, "{html}");
+            assert!(LocalizableImageDocument::may_request_images(html), "{html}");
+        };
+        for attribute in super::IMG_LAZY_SOURCE_ATTRIBUTES
+            .iter()
+            .chain(super::SRCSET_ATTRIBUTES)
+            .copied()
+            .chain(["src"])
+        {
+            let name = attribute.to_ascii_uppercase();
+            check(&format!("< iMg {name} = 'pic.jpg'>"));
+            if attribute != "src" {
+                check(&format!("<img src='data:image/png;base64,AA==' {name}=pic.jpg>"));
+            }
+        }
+        for attribute in super::SRCSET_ATTRIBUTES.iter().copied().chain(["src"]) {
+            check(&format!("<picture><SOURCE {attribute}='pic.jpg'></picture>"));
+        }
+        check(r#"<img src="data:image/png;base64,AA=="><img sRc=/later.jpg>"#);
+        check("<img srcset='data:image/png;base64,AA== 1x, b.jpg 2x'>");
+        check("<img src='&#112;ic.jpg'>");
+    }
+
+    #[test]
+    fn plain_text_and_embedded_images_need_no_source_hash() {
+        for html in [
+            "<p>img SOURCE</p>",
+            r#"<img SRC="data:image/png;base64,AA==">"#,
+            "<img src='data:image/png;base64,AA=='>",
+            "<img src=data:image/png;base64,AA==>",
+        ] {
+            let (_, document) = LocalizableImageDocument::prepare(html, None, 4096, 2);
+            assert!(document.unwrap().slots().is_empty(), "{html}");
+            assert!(!LocalizableImageDocument::may_request_images(html), "{html}");
+        }
+    }
 
     #[test]
     fn localization_reuses_unchanged_input_and_counts_expanded_bytes_before_planning() {

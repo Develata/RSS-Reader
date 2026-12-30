@@ -76,7 +76,7 @@ impl ImageLocalizationWorker {
     pub(super) async fn localize_entry_on_demand(&self, entry_id: i64) -> anyhow::Result<bool> {
         let Some(entry) = self
             .entry_repository
-            .reader_localization(entry_id, LocalizableImageDocument::may_contain_images)
+            .reader_localization(entry_id, LocalizableImageDocument::may_request_images)
             .await
             .context("读取当前文章图片来源失败")?
         else {
@@ -152,7 +152,7 @@ async fn localize_feed_entries(
                 entry.generation,
                 entry.dedup_key.clone(),
                 localizer.max_html_bytes(),
-                LocalizableImageDocument::may_contain_images,
+                LocalizableImageDocument::may_request_images,
             )
             .await
         {

@@ -192,7 +192,11 @@ async fn no_image_localization_skips_fallback_text_and_the_trailing_hash() {
     use rusqlite::hooks::{AuthAction, AuthContext, Authorization};
     use std::sync::atomic::{AtomicUsize, Ordering};
     let library = Library::new().await;
-    let mut source = entry(0, &Url::parse("https://example.com/a").unwrap(), "<p>no image</p>");
+    let mut source = entry(
+        0,
+        &Url::parse("https://example.com/a").unwrap(),
+        "<p>img source</p><img src='data:image/png;base64,AA=='>",
+    );
     source.content_text = Some("unrelated".repeat(4096));
     let candidates = library.commit(vec![source]).await;
     let queries = Arc::new(AtomicUsize::new(0));
@@ -235,7 +239,7 @@ async fn no_image_localization_skips_fallback_text_and_the_trailing_hash() {
             candidates[0].generation,
             candidates[0].dedup_key.clone(),
             1024,
-            super::LocalizableImageDocument::may_contain_images,
+            super::LocalizableImageDocument::may_request_images,
         )
         .await
         .unwrap();
