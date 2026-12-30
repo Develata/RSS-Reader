@@ -1,6 +1,7 @@
 use anyhow::Context;
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use reqwest::{header, redirect};
+use std::borrow::Cow;
 use std::time::Duration;
 use std::{collections::BTreeMap, sync::Arc};
 use tokio::sync::Semaphore;
@@ -37,6 +38,36 @@ pub struct LocalizedHtml {
     /// 换成本地副本的图片数；为 0 时 `html` 只是规范化后的原文，阅读页显示时本来就会做同样
     /// 的规范化，不值得写回。
     pub localized_images: usize,
+}
+
+/// A successful download can still fail the output budget. Only an admitted
+/// rewrite may replace the stored body. The display API also returns unchanged
+/// HTML, while storage callers can discard it without cloning the source.
+pub(crate) enum ImageAttempt<'a> {
+    Unchanged { html: Cow<'a, str>, requested: bool },
+    Rewritten { html: String, count: usize },
+}
+
+impl ImageAttempt<'_> {
+    pub(crate) fn requested_images(&self) -> bool {
+        !matches!(self, Self::Unchanged { requested: false, .. })
+    }
+
+    pub(crate) fn into_update(self) -> Option<String> {
+        match self {
+            Self::Rewritten { html, .. } => Some(html),
+            Self::Unchanged { .. } => None,
+        }
+    }
+
+    fn into_report(self) -> LocalizedHtml {
+        let requested_images = self.requested_images();
+        let (html, localized_images) = match self {
+            Self::Unchanged { html, .. } => (html.into_owned(), 0),
+            Self::Rewritten { html, count } => (html, count),
+        };
+        LocalizedHtml { html, requested_images, localized_images }
+    }
 }
 
 #[derive(Debug)]
@@ -147,6 +178,14 @@ impl BodyAssetLocalizer {
         html: &str,
         base_url: Option<&Url>,
     ) -> LocalizedHtml {
+        self.try_localize(html, base_url).await.into_report()
+    }
+
+    pub(crate) async fn try_localize<'a>(
+        &self,
+        html: &'a str,
+        base_url: Option<&Url>,
+    ) -> ImageAttempt<'a> {
         let (normalized_html, document) = LocalizableImageDocument::prepare(
             html,
             base_url,
@@ -154,21 +193,13 @@ impl BodyAssetLocalizer {
             self.budget.max_images_per_entry,
         );
         let Some(document) = self.plan_requests(document, normalized_html.len(), base_url) else {
-            return LocalizedHtml {
-                html: normalized_html.into_owned(),
-                requested_images: false,
-                localized_images: 0,
-            };
+            return ImageAttempt::Unchanged { html: normalized_html, requested: false };
         };
         let localized = self.localize_sources(&document, base_url).await;
-
-        let localized_images = localized.len();
-        let html = if localized.is_empty() {
-            normalized_html.into_owned()
-        } else {
-            document.rewrite_html(&normalized_html, &localized)
-        };
-        LocalizedHtml { html, requested_images: true, localized_images }
+        match document.rewrite_html(&normalized_html, &localized) {
+            Some(html) => ImageAttempt::Rewritten { html, count: localized.len() },
+            None => ImageAttempt::Unchanged { html: normalized_html, requested: true },
+        }
     }
 
     async fn fetch_image_as_data_url(

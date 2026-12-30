@@ -84,14 +84,16 @@ impl ImageLocalizationWorker {
         let localizer = &self.reader_asset_localizer;
         let localized_html = match tokio::time::timeout(
             localization_timeout(localizer),
-            localizer.localize_html_images_reporting(&entry.source.html, entry.url.as_ref()),
+            localizer.try_localize(&entry.source.html, entry.url.as_ref()),
         )
         .await
         {
             // 一张图都没换成本地副本时不写回：规范化阅读页显示时会做，写回只会让这篇文章被
             // 当成“已本地化”而不再重试（审计 C1 复审）。
-            Ok(outcome) if outcome.localized_images > 0 => outcome.html,
-            Ok(_) => return Ok(false),
+            Ok(outcome) => {
+                let Some(html) = outcome.into_update() else { return Ok(false) };
+                html
+            }
             Err(_) => {
                 tracing::warn!(
                     entry_id,
@@ -171,19 +173,17 @@ async fn localize_feed_entries(
 
         let localized_html = match tokio::time::timeout(
             localization_timeout(localizer),
-            localizer.localize_html_images_reporting(&source.html, entry.url.as_ref()),
+            localizer.try_localize(&source.html, entry.url.as_ref()),
         )
         .await
         {
             Ok(outcome) => {
-                if outcome.requested_images {
+                if outcome.requested_images() {
                     attempts += 1;
                 }
                 // 没有图片换成本地副本就不写回，见 `localize_entry_on_demand`。
-                if outcome.localized_images == 0 {
-                    continue;
-                }
-                outcome.html
+                let Some(html) = outcome.into_update() else { continue };
+                html
             }
             Err(_) => {
                 // 超时只可能发生在发出图片请求之后。

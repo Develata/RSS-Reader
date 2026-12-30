@@ -247,22 +247,23 @@ impl LocalizableImageDocument {
     /// 把本地化成功的图片换成 data URL。一个 `<picture>` 可以带任意多个 `<source>`，同一份 data URL
     /// 会被写进每个目标（`<source>` 的 `src` 与 `srcset` 各一份），几百 KB 的正文配一张大图就能放大成
     /// 几十 GB。改写前先按目标算出输出增长，超过上限就整篇保留未本地化的正文。
-    pub(crate) fn rewrite_html(&self, html: &str, localized: &BTreeMap<usize, String>) -> String {
+    pub(crate) fn rewrite_html(
+        &self,
+        html: &str,
+        localized: &BTreeMap<usize, String>,
+    ) -> Option<String> {
         if localized.is_empty() {
-            return html.to_string();
+            return None;
         }
 
         // 输出上限：原正文的 2 倍加 1 MiB，再加每张本地化图片 [`MAX_DATA_URL_COPIES`] 份 data URL。
         // 逐个替换按实际序列化长度（含属性重新转义）累计，超限立即放弃，最多多建一个标签。
-        let Some(allowance) = self.localized_output_allowance(html, localized) else {
-            return html.to_string();
-        };
+        let allowance = self.localized_output_allowance(html, localized)?;
 
         // 按标签下标登记替换，再按文档顺序输出：一个 `<picture>` 可以带任意多个 `<source>` 目标，
         // 有序映射会多出对数因子。
         let mut replacements: Vec<Option<String>> = vec![None; self.tags.len()];
         let mut written = 0_usize;
-        let mut any = false;
         for (slot_index, data_url) in localized {
             let Some(slot) = self.slots.get(*slot_index) else {
                 continue;
@@ -275,15 +276,10 @@ impl LocalizableImageDocument {
                 );
                 match written.checked_add(replacement.len()) {
                     Some(total) if total <= allowance => written = total,
-                    _ => return html.to_string(),
+                    _ => return None,
                 }
                 replacements[target.tag_index] = Some(replacement);
-                any = true;
             }
-        }
-
-        if !any {
-            return html.to_string();
         }
 
         let rewrites = replacements
@@ -379,7 +375,7 @@ impl<'a> ImageMarkup<'a> {
             }
         }
 
-        (!rewrites.is_empty()).then(|| apply_tag_rewrites(html, tags, rewrites))
+        apply_tag_rewrites(html, tags, rewrites)
     }
 }
 
@@ -1000,19 +996,21 @@ fn rewrite_tag_for_localized_asset(
 }
 
 /// `rewrites` 按标签下标升序排列（调用方按文档顺序收集）。
-fn apply_tag_rewrites(html: &str, tags: &[HtmlTag], rewrites: Vec<(usize, String)>) -> String {
+fn apply_tag_rewrites(
+    html: &str,
+    tags: &[HtmlTag],
+    rewrites: Vec<(usize, String)>,
+) -> Option<String> {
     if rewrites.is_empty() {
-        return html.to_string();
+        return None;
     }
 
     // The replaced spans are disjoint. Even one expanded relative URL would
     // otherwise double the capacity of a long document at the final push.
-    let Some(bytes) = rewrites.iter().try_fold(html.len(), |size, (index, replacement)| {
+    let bytes = rewrites.iter().try_fold(html.len(), |size, (index, replacement)| {
         let tag = &tags[*index];
         size.checked_sub(tag.end - tag.start)?.checked_add(replacement.len())
-    }) else {
-        return html.to_string();
-    };
+    })?;
     let mut output = String::with_capacity(bytes);
     let mut cursor = 0_usize;
     for (tag_index, replacement) in rewrites {
@@ -1022,7 +1020,7 @@ fn apply_tag_rewrites(html: &str, tags: &[HtmlTag], rewrites: Vec<(usize, String
         cursor = tag.end;
     }
     output.push_str(&html[cursor..]);
-    output
+    Some(output)
 }
 
 fn rewrite_tag_attributes(tag: &HtmlTag, changes: &BTreeMap<String, Option<String>>) -> String {
@@ -1211,8 +1209,9 @@ mod tests {
         let (html, doc) = LocalizableImageDocument::prepare(raw, Some(&base), expected.len(), 2);
         let doc = doc.unwrap();
         assert_eq!(doc.slots().len(), 2);
-        let rewritten =
-            doc.rewrite_html(&html, &BTreeMap::from([(1, "data:image/png;base64,AA==".into())]));
+        let rewritten = doc
+            .rewrite_html(&html, &BTreeMap::from([(1, "data:image/png;base64,AA==".into())]))
+            .unwrap();
         assert!(rewritten.contains("/long/path/one"));
         assert!(rewritten.contains("中<img src=\"data:image/png;base64,AA==\">尾"));
     }
@@ -1240,7 +1239,8 @@ mod tests {
         assert_eq!(document.slots().len(), 1);
         assert_eq!(document.slots()[0].resolved_url().as_str(), "https://example.com/a/b.png");
         let rewritten = document
-            .rewrite_html(&body, &BTreeMap::from([(0, "data:image/png;base64,AA==".into())]));
+            .rewrite_html(&body, &BTreeMap::from([(0, "data:image/png;base64,AA==".into())]))
+            .unwrap();
         assert!(rewritten.starts_with(&prefix.repeat(256)));
         assert!(rewritten.contains("</div><iMg"));
         assert!(rewritten.ends_with("</PICTURE>尾"));
@@ -1350,19 +1350,19 @@ mod tests {
         let document = LocalizableImageDocument::parse(&html, None, 1);
         let data_url = format!("data:image/png;base64,{}", "A".repeat(1 << 20));
         let localized = BTreeMap::from([(0, data_url.clone())]);
-        assert_eq!(document.rewrite_html(&html, &localized), html);
+        assert!(document.rewrite_html(&html, &localized).is_none());
 
         // 属性重新转义让标签变长，也算进上限。
         let html = format!(r#"<img src="https://e.test/i" title='{}'>"#, "\"".repeat(1 << 20));
         let document = LocalizableImageDocument::parse(&html, None, 1);
         let small = BTreeMap::from([(0, "data:image/png;base64,AAAA".to_string())]);
-        assert_eq!(document.rewrite_html(&html, &small), html);
+        assert!(document.rewrite_html(&html, &small).is_none());
 
         // 普通的 picture（两个 source）照常本地化。
         let html = r#"<picture><source srcset="https://e.test/a"><source srcset="https://e.test/a"><img src="https://e.test/a"></picture>"#;
         let document = LocalizableImageDocument::parse(html, None, 1);
         let localized = BTreeMap::from([(0, data_url.clone())]);
-        assert_eq!(document.rewrite_html(html, &localized).matches(&data_url).count(), 5);
+        assert_eq!(document.rewrite_html(html, &localized).unwrap().matches(&data_url).count(), 5);
     }
 
     #[test]
@@ -1660,7 +1660,7 @@ mod tests {
         let rewritten = document.rewrite_html(
             r#"<p>lead</p><picture><source srcset="/hero.avif 1x, /hero@2x.avif 2x"><img src="/hero.jpg" data-srcset="/hero.webp 1x, /hero@2x.webp 2x"></picture><img src="/keep.png">"#,
             &localized,
-        );
+        ).unwrap();
 
         assert!(rewritten.contains(
             r#"<source srcset="data:image/avif;base64,abcd" src="data:image/avif;base64,abcd">"#

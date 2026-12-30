@@ -126,6 +126,11 @@ impl ImageServer {
                     if path == "/slow.png" {
                         release_slow.notified().await;
                     }
+                    if path == "/big.png" {
+                        let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: image/png\r\nContent-Length: 65536\r\n\r\n").await;
+                        let _ = stream.write_all(&vec![1; 65536]).await;
+                        continue;
+                    }
                     let response = if matches!(
                         path.as_str(),
                         "/success.png" | "/image-5.png" | "/slow.png"
@@ -150,6 +155,36 @@ impl Drop for ImageServer {
     fn drop(&mut self) {
         self.task.abort();
     }
+}
+
+#[tokio::test]
+async fn oversized_picture_is_an_attempt_not_a_stored_derivative() {
+    // Every source in one picture is a rewrite target for the same download.
+    // This exceeds the HTML expansion limit, never the image download limit.
+    let server = ImageServer::start().await;
+    let library = Library::new().await;
+    let html =
+        format!("<picture>{}<img src=/big.png></picture>", "<source srcset=/big.png>".repeat(20));
+    let candidates = library.commit(vec![entry(0, &server.url, &html)]).await;
+    let worker = library.worker();
+    let changed = worker.localize_entry_on_demand(1).await.unwrap();
+    let after_reader = library.html(1).await;
+    worker.spawn(library.feed_id, candidates).unwrap().await.unwrap();
+    let after_background = library.html(1).await;
+    let requests = server.requests.lock().unwrap().clone();
+    library.store.close().await.unwrap();
+    assert_eq!(
+        (changed, after_reader == html, after_background == html, requests.len()),
+        (false, true, true, 2),
+        "both attempts must keep the exact source eligible for retry"
+    );
+    assert!(requests.iter().all(|path| path == "/big.png"));
+    let report =
+        BodyAssetLocalizer::new().localize_html_images_reporting(&html, Some(&server.url)).await;
+    assert!(report.requested_images);
+    assert_eq!(report.localized_images, 0);
+    assert_eq!(report.html, crate::html::normalize_html_for_live_display(&html, Some(&server.url)));
+    assert_ne!(report.html, html, "the display fallback would change the stored bytes");
 }
 
 #[tokio::test]
