@@ -41,6 +41,13 @@ async fn legacy_url_identity_is_promoted_in_place_when_hex_guid_becomes_visible(
     library.entries.set_read(original_id, true).await.unwrap();
     library.entries.set_starred(original_id, true).await.unwrap();
 
+    // An identity-only promotion must still advance the article clock.
+    library.exec("UPDATE entries SET updated_at = '2000-01-01T00:00:00Z'").await;
+    assert_eq!(library.seed(feed.id, vec![parsed(GUID, GUID, "legacy body")]).await, 0);
+    let promoted = library.entries.get_entry_record(original_id).await.unwrap().unwrap();
+    assert_eq!(promoted.dedup_key, GUID);
+    assert!(promoted.updated_at.year() > 2000);
+
     library.seed(feed.id, vec![parsed(GUID, GUID, "new body")]).await;
 
     let feed_id = feed.id;

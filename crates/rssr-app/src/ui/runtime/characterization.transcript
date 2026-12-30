@@ -149,7 +149,7 @@ FeedsPage(BumpReload)
 FeedsPage(AddFeedFinished { token: 2, saved: true })
 FeedsPage(SetStatus { message: "订阅已保存并完成首次刷新。", tone: "info" })
 ## list entries of feed 2 after re-adding
-EntriesPage(SetEntries { entries: [EntrySummary { id: 14, feed_id: 2, title: "Bravo one", feed_title: "Feed B", published_at: Some(2026-04-04T10:00:00Z), is_read: false, is_starred: false }], archived_count: 0, truncated: false })
+EntriesPage(SetEntries { entries: [EntrySummary { id: 6, feed_id: 2, title: "Bravo one", feed_title: "Feed B", published_at: Some(2026-04-04T10:00:00Z), is_read: false, is_starred: false }], archived_count: 0, truncated: false })
 ## feeds snapshot, at the end
 FeedsPage(SnapshotLoaded(Ok(FeedsPageSnapshot { unread_count: 4, archived_count: 5, feeds: [FeedSummary { revision: FeedRevision(<4>), id: 1, title: "Edited source", url: "http://127.0.0.1:<port>/a.xml", unread_count: 2, entry_count: 3, last_fetched_at: Some(<now>), last_success_at: Some(<now>), fetch_error: None }, FeedSummary { revision: FeedRevision(<8>), id: 2, title: "Feed B", url: "http://127.0.0.1:<port>/b.xml", unread_count: 1, entry_count: 1, last_fetched_at: Some(<now>), last_success_at: Some(<now>), fetch_error: None }, FeedSummary { revision: FeedRevision(<7>), id: 3, title: "Feed I", url: "http://127.0.0.1:<port>/img.xml", unread_count: 1, entry_count: 1, last_fetched_at: Some(<now>), last_success_at: Some(<now>), fetch_error: None }], feed_count: 3, entry_count: 5, fingerprint: ConfigFingerprint(<5>) })))
 ## authenticated shell

@@ -235,6 +235,7 @@ fn promote_legacy_hex_guid_identity(
     conn: &Connection,
     feed_id: i64,
     entry: &ParsedEntryData,
+    now: &str,
 ) -> StoreResult<()> {
     let Some(url) = entry.url.as_ref().map(Url::as_str) else { return Ok(()) };
     if entry.external_id != entry.dedup_key
@@ -254,29 +255,57 @@ fn promote_legacy_hex_guid_identity(
         return Ok(());
     }
     conn.prepare_cached(
-        "UPDATE entries SET external_id = ?2, dedup_key = ?2
+        "UPDATE entries SET external_id = ?2, dedup_key = ?2, updated_at = ?4
          WHERE id = (SELECT id FROM entries
                      WHERE feed_id = ?1 AND external_id = ?3 AND dedup_key = ?3 AND url = ?3
                      LIMIT 1)",
     )?
-    .execute(params![feed_id, entry.dedup_key, url])?;
+    .execute(params![feed_id, entry.dedup_key, url, now])?;
     Ok(())
 }
 
-/// Writes one refreshed entry and its body.
-///
-/// The body's `content_hash` identifies the source body. When the source is unchanged the stored
-/// body stays (it may be the localized derivative); a changed source replaces it (audit C1).
+/// The lookup and writes share the refresh transaction. Even a conflict that does nothing
+/// can advance SQLite's AUTOINCREMENT counter, so avoid the INSERT on a matching index.
 fn upsert_entry(
     conn: &Connection,
     feed_id: i64,
     entry: &ParsedEntryData,
     now: &str,
 ) -> StoreResult<()> {
-    promote_legacy_hex_guid_identity(conn, feed_id, entry)?;
+    promote_legacy_hex_guid_identity(conn, feed_id, entry, now)?;
     let has_body = entry.content_html.is_some() || entry.content_text.is_some();
-    let entry_id: i64 = conn
+    let bindings = params![
+        feed_id,
+        entry.external_id,
+        entry.dedup_key,
+        entry.url.as_ref().map(Url::as_str),
+        entry.title,
+        rssr_domain::fold_for_search(&entry.title),
+        entry.author,
+        entry.summary,
+        format_optional_time(entry.published_at.map(rssr_domain::stored_published_at))?,
+        format_optional_time(entry.updated_at_source)?,
+        now,
+        has_body,
+    ];
+    // Match the effective UPSERT values with the same bindings (?11 is only the write time).
+    // Omitted URL and dates retain their values. Missing author and summary clear theirs.
+    let matching_id: Option<i64> = conn
         .prepare_cached(
+            "SELECT id FROM entries
+             WHERE feed_id = ?1 AND dedup_key = ?3 AND external_id = ?2
+               AND url IS COALESCE(?4, url) AND title = ?5 AND title_search = ?6
+               AND author IS ?7 AND summary IS ?8
+               AND published_at IS COALESCE(?9, published_at)
+               AND updated_at_source IS COALESCE(?10, updated_at_source)
+               AND has_content = MAX(has_content, ?12)",
+        )?
+        .query_row(bindings, |row| row.get(0))
+        .optional()?;
+    let entry_id = if let Some(id) = matching_id {
+        id
+    } else {
+        conn.prepare_cached(
             "INSERT INTO entries (
                  feed_id, external_id, dedup_key, url, title, title_search, author, summary,
                  published_at, updated_at_source, first_seen_at, has_content, created_at,
@@ -295,25 +324,28 @@ fn upsert_entry(
                  updated_at = excluded.updated_at
              RETURNING id",
         )?
-        .query_row(
-            params![
-                feed_id,
-                entry.external_id,
-                entry.dedup_key,
-                entry.url.as_ref().map(Url::as_str),
-                entry.title,
-                rssr_domain::fold_for_search(&entry.title),
-                entry.author,
-                entry.summary,
-                format_optional_time(entry.published_at.map(rssr_domain::stored_published_at))?,
-                format_optional_time(entry.updated_at_source)?,
-                now,
-                has_body,
-            ],
-            |row| row.get(0),
-        )?;
+        .query_row(bindings, |row| row.get(0))?
+    };
     if has_body {
-        conn.prepare_cached(
+        let body_changed = upsert_body(conn, entry_id, entry, now)?;
+        if body_changed && matching_id.is_some() {
+            // A body-only change still advances the article clock without reindexing the title.
+            conn.prepare_cached("UPDATE entries SET updated_at = ?2 WHERE id = ?1")?
+                .execute(params![entry_id, now])?;
+        }
+    }
+    Ok(())
+}
+
+/// The source hash survives local image rewrites. Return whether the source record changed.
+fn upsert_body(
+    conn: &Connection,
+    entry_id: i64,
+    entry: &ParsedEntryData,
+    now: &str,
+) -> StoreResult<bool> {
+    let written = conn
+        .prepare_cached(
             "INSERT INTO entry_contents (entry_id, content_html, content_text, content_hash,
                                          updated_at)
              VALUES (?1, ?2, ?3, ?4, ?5)
@@ -336,8 +368,7 @@ fn upsert_entry(
             ),
             now,
         ])?;
-    }
-    Ok(())
+    Ok(written != 0)
 }
 
 fn entry_count(conn: &Connection, feed_id: i64) -> StoreResult<u64> {
