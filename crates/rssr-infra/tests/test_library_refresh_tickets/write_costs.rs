@@ -194,3 +194,89 @@ async fn measure_refresh_mix() {
     drop(probe);
     library.store.close().await.unwrap();
 }
+
+/// Hold the response fixed and vary the history of a *single* subscription.
+/// Seeding and ticket issuance are outside the measured interval.
+#[tokio::test]
+#[ignore = "local storage measurement"]
+async fn measure_refresh_history() {
+    let dir = TempDir::new("refresh-history");
+    let library = Library::over(LibraryStore::open(dir.0.join("library.sqlite3")).await.unwrap());
+    let feed = library.add_feed("https://example.com/history.xml").await.id;
+    assert_eq!(library.seed(feed, articles(0, 100, 0)).await, 100);
+    println!("history,trial,returned,refresh_us");
+    let mut size = 100;
+    for history in [100, 50_000, 250_000] {
+        while size < history {
+            let end = (size + 5_000).min(history);
+            library
+                .exec(format!(
+                    "WITH RECURSIVE series(n) AS (
+                         VALUES({size}) UNION ALL SELECT n+1 FROM series WHERE n+1 < {end}
+                     )
+                     INSERT INTO entries(feed_id, external_id, dedup_key, title, title_search,
+                                         first_seen_at, created_at, updated_at)
+                     SELECT {feed}, 'old-'||n, 'old-'||n, 'old', 'old',
+                            '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
+                     FROM series"
+                ))
+                .await;
+            size = end;
+        }
+        assert_eq!(library.scalar("SELECT COUNT(*) FROM entries").await, history);
+        for trial in 1..=9 {
+            for returned in [0, 1, 100] {
+                let request = super::begin(&library, feed).await;
+                let response = updated(articles(0, returned, 0));
+                let clock = Instant::now();
+                let result = library.refresh.commit(&request, response).await.unwrap();
+                let elapsed = clock.elapsed().as_micros();
+                assert!(!result.superseded);
+                assert_eq!(result.inserted_count, 0);
+                println!("{history},{trial},{returned},{elapsed}");
+            }
+        }
+        assert_eq!(library.scalar("SELECT COUNT(*) FROM entries").await, history);
+    }
+    library.store.close().await.unwrap();
+}
+
+/// Transfer of large bodies after computing their source hash. Keep construction,
+/// ticket issuance, the first insert and readback outside of the timed interval.
+#[tokio::test]
+#[ignore = "local storage measurement"]
+async fn measure_refresh_payload() {
+    let dir = TempDir::new("refresh-payload");
+    let path = dir.0.join("library.sqlite3");
+    let library = Library::over(LibraryStore::open(&path).await.unwrap());
+    let feed = library.add_feed("https://example.com/payload.xml").await.id;
+    println!("bytes,trial,case,refresh_us");
+    for bytes in [512, 65_536, 4_194_304] {
+        let article = |revision| ParsedEntryData {
+            content_html: Some(format!("{revision:02}{}", "x".repeat(bytes - 2))),
+            ..entry(&format!("payload-{bytes}"))
+        };
+        assert_eq!(library.seed(feed, vec![article(0)]).await, 1);
+        for trial in 1..=9 {
+            for (case, revision) in [("same", trial - 1), ("changed", trial)] {
+                let request = super::begin(&library, feed).await;
+                let response = updated(vec![article(revision)]);
+                let start = Instant::now();
+                let result = library.refresh.commit(&request, response).await.unwrap();
+                let elapsed = start.elapsed().as_micros();
+                assert!(!result.superseded);
+                assert_eq!(result.inserted_count, 0);
+                println!("{bytes},{trial},{case},{elapsed}");
+            }
+        }
+        assert_eq!(
+            library
+                .scalar(
+                    "SELECT count(*) FROM entry_contents WHERE substr(content_html, 1, 2) = '09'"
+                )
+                .await,
+            library.scalar("SELECT count(*) FROM entries").await
+        );
+    }
+    library.store.close().await.unwrap();
+}
