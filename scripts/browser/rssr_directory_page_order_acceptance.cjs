@@ -5,6 +5,26 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const fixture = require('./directory_fixture.cjs');
 
+function pageOrderSeed({ core, app_state: app, entry_flags: flags, entry_content: content }, theme) {
+  const template = core.entries[0];
+  core.entries = Array.from({length:5000}, (_, i) => {
+    const id = 5000 - i;
+    return {...template, id, feed_id:(id - 1) % 6 + 1,
+      external_id:'page-order-' + id, dedup_key:'page-order-' + id,
+      url:fixture.origin + '/article/' + id,
+      title:`阅读基线文章 ${String(id).padStart(5, '0')} — Reading baseline`,
+      published_at:'2026-09-02 12:00:00.0 +00:00:00'};
+  });
+  core.next_entry_id = 5001;
+  core.settings.entries_page_size = 50;
+  core.settings.archive_after_months = 120;
+  core.settings.theme = theme;
+  flags.entries = [];
+  content.entries = [];
+  app.entries_workspace.grouping_mode = 'time';
+  app.entries_workspace.show_archived = false;
+}
+
 (async () => {
   const output = path.resolve(process.env.ARTIFACT_DIR || 'target/directory-page-order');
   await fs.mkdir(output, {recursive:true});
@@ -51,7 +71,8 @@ const fixture = require('./directory_fixture.cjs');
     for (const [width, height, theme] of [[1278,894,'light'], [1278,894,'dark'], [760,960,'light'], [390,844,'dark']]) {
       const label = `${width}-${theme}`;
       await page.setViewportSize({width,height});
-      await page.goto(fixture.origin + '/__codex/setup-local-auth?seed=directory-page-order&theme=' + theme);
+      // Finish the 5,000-row import before starting the browser navigation deadline.
+      await fixture.openSeed(page, 'directory-contract', '/entries', undefined, seed => pageOrderSeed(seed, theme));
       await page.locator('[data-position-entry]').first().waitFor();
       await page.locator('[data-action="select-entry"]').first().check();
       if (width <= 1000) await page.locator('[data-action="open-directory"]').click();

@@ -1,10 +1,58 @@
 // Replay the driver's error classification and orchestration without launching a browser.
 // Load the actual functions: importing the CLI would start a real acceptance run.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import childProcess from 'node:child_process';
+import { EventEmitter } from 'node:events';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
 import { closeTestPage } from './cdp_session.mjs';
+import { startHarness } from './server_harness.mjs';
+
+// Control the two sides of the fixture completion race without sleeping or launching a browser.
+for (const phase of ['preparing', 'prepared']) {
+  test(`closing the harness while a library is ${phase} cannot launch rssr-web later`, async t => {
+    const root = mkdtempSync(path.join(tmpdir(), 'rssr-harness-'));
+    const harness = await startHarness({
+      artifactDir: root, workDir: path.join(root, 'work'), fixtureBin: 'prepare', serverBin: 'serve',
+    });
+    t.after(async () => {
+      await harness.close();
+      rmSync(root, { recursive: true, force: true });
+    });
+    const fixture = Object.assign(new EventEmitter(), {
+      stdout: new EventEmitter(), stderr: new EventEmitter(), signalCode: null, exitCode: null,
+      kill: t.mock.fn(() => finish(null, 'SIGTERM')),
+    });
+    function finish(code, signal) {
+      fixture.exitCode = code;
+      fixture.signalCode = signal;
+      fixture.emit('exit', code, signal);
+      fixture.emit('close', code, signal);
+    }
+    const spawned = Promise.withResolvers();
+    const launch = t.mock.method(childProcess, 'spawn', program => {
+      assert.equal(program, 'prepare');
+      spawned.resolve();
+      return fixture;
+    });
+    const pending = harness.server.useSeed(null);
+    await spawned.promise;
+    await assert.rejects(harness.server.useSeed(null), /already preparing/);
+    if (phase === 'prepared') {
+      fixture.stdout.emit('data', '{"feeds":[]}');
+      finish(0, null);
+    }
+    const closing = harness.close();
+    assert.equal(fixture.kill.mock.callCount(), phase === 'preparing' ? 1 : 0);
+    await assert.rejects(pending, /closed|SIGTERM/);
+    await closing;
+    await assert.rejects(harness.server.useSeed(null), /closed/);
+    assert.equal(launch.mock.callCount(), 1);
+  });
+}
 
 test('close only the owned tab once and wait for it to leave the browser target list', async t => {
   const calls = [];
