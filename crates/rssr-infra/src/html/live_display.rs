@@ -84,6 +84,17 @@ struct PictureFrame {
 // 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
 #[cfg(not(target_arch = "wasm32"))]
 impl LocalizableImageDocument {
+    /// A slot comes from an img or a picture's source. A negative byte
+    /// search rules out both, even with unusual whitespace or quoting.
+    /// A positive result says nothing about a URL or a usable image.
+    pub(crate) fn may_contain_images(raw: &str) -> bool {
+        use std::sync::LazyLock;
+        static NAMES: LazyLock<regex::bytes::Regex> = LazyLock::new(|| {
+            regex::bytes::Regex::new("(?i-u:img|source)").expect("fixed ASCII image names")
+        });
+        NAMES.is_match(raw.as_bytes())
+    }
+
     /// The byte limit applies after URL expansion. Reuse offsets only when
     /// normalization kept the input byte-for-byte.
     pub(crate) fn prepare<'a>(

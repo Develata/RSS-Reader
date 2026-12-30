@@ -2,6 +2,7 @@
 //! Queue policy lives in `background`; SQL identity checks stay in the store.
 mod background;
 use crate::fetch::BodyAssetLocalizer;
+use crate::html::LocalizableImageDocument;
 use crate::store::{LibraryEntries, LocalizedBody};
 use anyhow::Context;
 use background::{BackgroundQueue, PendingFeed};
@@ -75,7 +76,7 @@ impl ImageLocalizationWorker {
     pub(super) async fn localize_entry_on_demand(&self, entry_id: i64) -> anyhow::Result<bool> {
         let Some(entry) = self
             .entry_repository
-            .reader_localization(entry_id)
+            .reader_localization(entry_id, LocalizableImageDocument::may_contain_images)
             .await
             .context("读取当前文章图片来源失败")?
         else {
@@ -151,6 +152,7 @@ async fn localize_feed_entries(
                 entry.generation,
                 entry.dedup_key.clone(),
                 localizer.max_html_bytes(),
+                LocalizableImageDocument::may_contain_images,
             )
             .await
         {

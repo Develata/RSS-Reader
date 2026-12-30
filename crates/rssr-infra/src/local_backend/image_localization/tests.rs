@@ -188,13 +188,13 @@ async fn oversized_picture_is_an_attempt_not_a_stored_derivative() {
 }
 
 #[tokio::test]
-async fn reader_localization_uses_one_narrow_snapshot() {
+async fn no_image_localization_skips_fallback_text_and_the_trailing_hash() {
     use rusqlite::hooks::{AuthAction, AuthContext, Authorization};
     use std::sync::atomic::{AtomicUsize, Ordering};
     let library = Library::new().await;
     let mut source = entry(0, &Url::parse("https://example.com/a").unwrap(), "<p>no image</p>");
     source.content_text = Some("unrelated".repeat(4096));
-    library.commit(vec![source]).await;
+    let candidates = library.commit(vec![source]).await;
     let queries = Arc::new(AtomicUsize::new(0));
     let count = queries.clone();
     // This private library uses one connection. Count fresh SELECTs and
@@ -213,7 +213,7 @@ async fn reader_localization_uses_one_narrow_snapshot() {
                 }
                 | AuthAction::Read {
                     table_name: "entry_contents",
-                    column_name: "entry_id" | "content_html" | "content_hash",
+                    column_name: "entry_id" | "content_html",
                 }
                 | AuthAction::Read {
                     table_name: "feeds",
@@ -228,6 +228,41 @@ async fn reader_localization_uses_one_narrow_snapshot() {
         .unwrap();
     assert!(!library.worker().localize_entry_on_demand(1).await.unwrap());
     assert_eq!(queries.load(Ordering::Relaxed), 1);
+    let background = library
+        .entries
+        .body_for_localization(
+            library.feed_id,
+            candidates[0].generation,
+            candidates[0].dedup_key.clone(),
+            1024,
+            super::LocalizableImageDocument::may_contain_images,
+        )
+        .await
+        .unwrap();
+    assert!(background.is_none());
+    assert_eq!(queries.load(Ordering::Relaxed), 2);
+    library.store.close().await.unwrap();
+}
+
+#[tokio::test]
+async fn reader_checks_mixed_case_images_and_source_only_pictures() {
+    let server = ImageServer::start().await;
+    let library = Library::new().await;
+    let cases = [
+        "正文< iMg src=/success.png>",
+        "<picture><SoUrCe srcset='/success.png 1x'></picture>",
+        "<p>img source</p>",
+    ];
+    library
+        .commit(cases.iter().enumerate().map(|(i, html)| entry(i, &server.url, html)).collect())
+        .await;
+    let worker = library.worker();
+    for id in [1, 2] {
+        assert!(worker.localize_entry_on_demand(id).await.unwrap());
+        assert!(library.html(id).await.contains("data:image/png;base64,"));
+    }
+    assert!(!worker.localize_entry_on_demand(3).await.unwrap());
+    assert_eq!(server.requests.lock().unwrap().len(), 2);
     library.store.close().await.unwrap();
 }
 
@@ -483,7 +518,8 @@ async fn localization_read_obeys_utf8_byte_budget_and_generation() {
                 library.feed_id,
                 candidate.generation,
                 candidate.dedup_key.clone(),
-                html.len()
+                html.len(),
+                |_| true,
             )
             .await
             .unwrap()
@@ -496,7 +532,8 @@ async fn localization_read_obeys_utf8_byte_budget_and_generation() {
                 library.feed_id,
                 candidate.generation,
                 candidate.dedup_key.clone(),
-                html.len() - 1
+                html.len() - 1,
+                |_| true,
             )
             .await
             .unwrap()
@@ -509,7 +546,8 @@ async fn localization_read_obeys_utf8_byte_budget_and_generation() {
                 library.feed_id,
                 candidate.generation + 1,
                 candidate.dedup_key.clone(),
-                html.len()
+                html.len(),
+                |_| true,
             )
             .await
             .unwrap()

@@ -79,31 +79,55 @@ fn update_localized_body(
     Ok(true)
 }
 
+/// Reading a trailing column can traverse overflow pages for the text
+/// fallback. Only fetch the hash for matching bodies, in the same snapshot.
+/// The host supplies a byte filter. HTML parsing runs outside the transaction.
+#[cfg(not(target_arch = "wasm32"))]
+fn matching_source(
+    conn: &Connection,
+    entry_id: i64,
+    html: rusqlite::types::ValueRef<'_>,
+    matches: fn(&str) -> bool,
+) -> StoreResult<Option<LocalizationSource>> {
+    let html = html.as_str().map_err(rusqlite::Error::from)?;
+    if !matches(html) {
+        return Ok(None);
+    }
+    let content_hash = conn
+        .prepare_cached("SELECT content_hash FROM entry_contents WHERE entry_id = ?1")?
+        .query_row([entry_id], |row| row.get(0))?;
+    Ok(Some(LocalizationSource { html: html.to_owned(), content_hash }))
+}
+
 /// Body localization, reached from the GUI's image localization worker.
 impl LibraryEntries {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) async fn reader_localization(
         &self,
         entry_id: i64,
+        matches: fn(&str) -> bool,
     ) -> DomainResult<Option<ReaderLocalization>> {
+        const READ: &str = "SELECT e.feed_id, f.generation, e.dedup_key, e.url, c.content_html
+             FROM entries e
+             JOIN feeds f ON f.id = e.feed_id
+             JOIN entry_contents c ON c.entry_id = e.id
+             WHERE e.id = ?1 AND f.is_deleted = 0 AND c.content_html IS NOT NULL";
         Ok(self
             .store
             .read(move |conn| {
-                let mut stmt = conn.prepare_cached(
-                "SELECT e.feed_id, f.generation, e.dedup_key, e.url, c.content_html, c.content_hash
-                 FROM entries e
-                 JOIN feeds f ON f.id = e.feed_id
-                 JOIN entry_contents c ON c.entry_id = e.id
-                 WHERE e.id = ?1 AND f.is_deleted = 0 AND c.content_html IS NOT NULL",
-            )?;
+                let mut stmt = conn.prepare_cached(READ)?;
                 let mut rows = stmt.query([entry_id])?;
                 let Some(row) = rows.next()? else { return Ok(None) };
+                let Some(source) = matching_source(conn, entry_id, row.get_ref(4)?, matches)?
+                else {
+                    return Ok(None);
+                };
                 Ok(Some(ReaderLocalization {
                     feed_id: row.get(0)?,
                     generation: row.get(1)?,
                     dedup_key: row.get(2)?,
                     url: crate::store::codec::parse_optional_url(row.get(3)?)?,
-                    source: LocalizationSource { html: row.get(4)?, content_hash: row.get(5)? },
+                    source,
                 }))
             })
             .await?)
@@ -119,27 +143,23 @@ impl LibraryEntries {
         generation: i64,
         dedup_key: String,
         max_html_bytes: usize,
+        matches: fn(&str) -> bool,
     ) -> DomainResult<Option<LocalizationSource>> {
+        const READ: &str = "SELECT c.entry_id, c.content_html
+             FROM entries e
+             JOIN feeds f ON f.id = e.feed_id
+             JOIN entry_contents c ON c.entry_id = e.id
+             WHERE e.feed_id = ?1 AND e.dedup_key = ?2
+               AND f.generation = ?3 AND f.is_deleted = 0
+               AND length(CAST(c.content_html AS BLOB)) <= ?4";
         Ok(self
             .store
             .read(move |conn| {
-                Ok(conn
-                    .prepare_cached(
-                        "SELECT c.content_html, c.content_hash
-                 FROM entries e
-                 JOIN feeds f ON f.id = e.feed_id
-                 JOIN entry_contents c ON c.entry_id = e.id
-                 WHERE e.feed_id = ?1 AND e.dedup_key = ?2
-                   AND f.generation = ?3 AND f.is_deleted = 0
-                   AND length(CAST(c.content_html AS BLOB)) <= ?4",
-                    )?
-                    .query_row(
-                        params![feed_id, dedup_key, generation, max_html_bytes as i64],
-                        |row| {
-                            Ok(LocalizationSource { html: row.get(0)?, content_hash: row.get(1)? })
-                        },
-                    )
-                    .optional()?)
+                let mut stmt = conn.prepare_cached(READ)?;
+                let mut rows =
+                    stmt.query(params![feed_id, dedup_key, generation, max_html_bytes as i64])?;
+                let Some(row) = rows.next()? else { return Ok(None) };
+                matching_source(conn, row.get(0)?, row.get_ref(1)?, matches)
             })
             .await?)
     }
