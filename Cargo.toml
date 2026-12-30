@@ -33,7 +33,6 @@ dioxus-router = "0.7.9"
 # Exact: rssr-infra `feed_structure` mirrors how this version reads and copies a feed; read its
 # parsers again before changing it.
 feed-rs = "=2.4.0"
-getrandom = { version = "0.2", features = ["js"] }
 hmac = "0.12"
 percent-encoding = "2"
 quick-xml = "0.41"
