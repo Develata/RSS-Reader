@@ -5,7 +5,7 @@ use rssr_presentation::{article_list::FilterAction, article_writes::EntryWriteAv
 use std::sync::Arc;
 
 use crate::ui::AppShellState;
-use rssr_domain::{EntrySummary, ReadFilter, StarredFilter};
+use rssr_domain::{EntrySummary, FeedSummary, ReadFilter, StarredFilter};
 
 use super::{
     groups::{EntryCardRef, EntryGroupNavItem, EntryMonthGroup, EntrySourceGroup},
@@ -24,6 +24,8 @@ pub(crate) struct EntriesPageFacade {
     snapshot: Arc<EntriesPageState>,
     reader_sources: Option<crate::router::ReaderSources>,
     presenter: Arc<EntriesPagePresenter>,
+    sources: Arc<Vec<FeedSummary>>,
+    selected_urls: Arc<Vec<String>>,
 }
 
 impl EntriesPageFacade {
@@ -65,11 +67,13 @@ impl EntriesPageFacade {
         session: EntriesPageSession,
         snapshot: Arc<EntriesPageState>,
         presenter: Arc<EntriesPagePresenter>,
+        sources: Arc<Vec<FeedSummary>>,
+        selected_urls: Arc<Vec<String>>,
     ) -> Self {
         let reader_sources = snapshot.reader_listing().and_then(|listing| {
             listing.sources().map(|ids| crate::router::ReaderSources(Arc::from(ids)))
         });
-        Self { ui, session, snapshot, presenter, reader_sources }
+        Self { ui, session, snapshot, presenter, reader_sources, sources, selected_urls }
     }
 
     pub(super) fn reader_link(&self, id: i64) -> (crate::router::AppRoute, Option<ReaderListing>) {
@@ -107,8 +111,8 @@ impl EntriesPageFacade {
         self.snapshot.browsing.starred_filter
     }
 
-    pub(crate) fn selected_feed_urls(&self) -> &[String] {
-        &self.snapshot.browsing.selected_feed_urls
+    pub(super) fn selected_feed_urls(&self) -> Arc<Vec<String>> {
+        self.selected_urls.clone()
     }
 
     pub(crate) fn status_message(&self) -> &str {
@@ -206,8 +210,8 @@ impl EntriesPageFacade {
         labels::truncated_message(rssr_application::MAX_LISTED_ENTRIES)
     }
 
-    pub(crate) fn source_filter_options(&self) -> &[(i64, String, String, u64)] {
-        &self.presenter.source_filter_options
+    pub(super) fn source_filter_options(&self) -> Arc<Vec<FeedSummary>> {
+        self.sources.clone()
     }
 
     pub(crate) fn group_nav_items(&self) -> &[EntryGroupNavItem] {

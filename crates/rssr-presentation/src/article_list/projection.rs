@@ -72,6 +72,21 @@ pub struct EntriesPresenterInput {
     pub feed_id: Option<i64>,
 }
 
+impl EntriesPresenterInput {
+    fn has_source_filter(&self) -> bool {
+        self.feed_id.is_none()
+    }
+
+    /// Hosts which can display the feed snapshot directly can separate it
+    /// from the list projection. The returned input won't copy filter labels
+    /// during pagination. A single-feed route never offers a source filter.
+    pub fn split_sources(mut self) -> (Self, Arc<Vec<FeedSummary>>) {
+        let feeds = std::mem::take(&mut self.feeds);
+        let choices = if self.has_source_filter() { feeds } else { Arc::default() };
+        (self, choices)
+    }
+}
+
 #[derive(Clone, PartialEq)]
 pub struct DirectoryInput {
     entries: GroupingEntries,
@@ -179,14 +194,14 @@ impl EntriesPagePresenter {
         let page_start = if range.is_empty() { 0 } else { range.start + 1 };
         let page_end = range.end;
         // 按订阅浏览时没有来源筛选项——这条不变量在使用点强制执行。
-        let source_filter_options = if input.feed_id.is_some() {
-            Vec::new()
-        } else {
+        let source_filter_options = if input.has_source_filter() {
             input
                 .feeds
                 .iter()
                 .map(|feed| (feed.id, feed.title.clone(), feed.url.clone(), feed.unread_count))
                 .collect::<Vec<_>>()
+        } else {
+            Vec::new()
         };
 
         let directory = cache.resolve(&input.directory);

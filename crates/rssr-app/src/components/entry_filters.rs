@@ -1,8 +1,8 @@
 use super::{dialog::Dialog, icon::Icon};
 use crate::ui::page_layout::Filters;
 use dioxus::prelude::*;
-use rssr_domain::{ReadFilter, StarredFilter};
-use std::{collections::BTreeSet, rc::Rc};
+use rssr_domain::{FeedSummary, ReadFilter, StarredFilter};
+use std::{collections::BTreeSet, sync::Arc};
 
 use rssr_presentation::article_list::{Selection, SourceFilterDraft, labels};
 
@@ -21,8 +21,8 @@ pub fn EntryFilters(
     options: Element,
     read_filter: ReadFilter,
     starred_filter: StarredFilter,
-    available_sources: Vec<(i64, String, String, u64)>,
-    selected_feed_urls: Vec<String>,
+    available_sources: Arc<Vec<FeedSummary>>,
+    selected_feed_urls: Arc<Vec<String>>,
     on_toggle_read_filter: EventHandler<ReadFilter>,
     on_toggle_starred_filter: EventHandler<StarredFilter>,
     on_change_selected_feed_urls: EventHandler<Vec<String>>,
@@ -85,14 +85,20 @@ fn FilterButton(
     onclick, Icon { name: icon, filled } span { class: "filter-label", "data-part": "text", aria_hidden: "true", "{label}" } } }
 }
 
+// Build the editable set only at draft boundaries. Closed filters and search
+// keystrokes share the immutable feed snapshot with the page.
+fn source_urls(sources: &[FeedSummary]) -> BTreeSet<String> {
+    sources.iter().map(|source| source.url.clone()).collect()
+}
+
 #[component]
 fn SourceChooser(
     mut open: Signal<bool>,
     filters: Filters,
     options: Element,
     status: Element,
-    available_sources: Vec<(i64, String, String, u64)>,
-    selected_feed_urls: Vec<String>,
+    available_sources: Arc<Vec<FeedSummary>>,
+    selected_feed_urls: Arc<Vec<String>>,
     on_apply: EventHandler<Vec<String>>,
 ) -> Element {
     let unified = filters.unified();
@@ -100,12 +106,9 @@ fn SourceChooser(
     let title = if unified { "筛选文章" } else { "筛选来源" };
     let close_label = if unified { "关闭筛选" } else { "关闭来源筛选" };
     let mut draft = use_signal(SourceFilterDraft::default);
-    let all_urls = Rc::new(
-        available_sources.iter().map(|(_, _, url, _)| url.clone()).collect::<BTreeSet<_>>(),
-    );
-    crate::ui::use_reactive_side_effect(all_urls.clone(), move |urls| {
+    crate::ui::use_reactive_side_effect(available_sources.clone(), move |sources| {
         if *open.peek() {
-            draft.write().reconcile((*urls).clone());
+            draft.write().reconcile(source_urls(&sources));
         }
     });
     crate::ui::use_reactive_side_effect(unified || has_sources, move |available| {
@@ -122,9 +125,9 @@ fn SourceChooser(
     let caption = labels::source_caption(selected_feed_urls.len());
     let selection = draft.read().selection();
     let all_selected = selection == Selection::All;
-    let open_urls = all_urls.clone();
+    let open_sources = available_sources.clone();
     let applied_urls = selected_feed_urls.clone();
-    let apply_urls = all_urls;
+    let apply_sources = available_sources.clone();
     let selected_count = draft.read().selected_count();
     crate::ui::use_reactive_side_effect(
         (open(), selection, selected_count),
@@ -149,7 +152,7 @@ fn SourceChooser(
                     if open() {
                         open.set(false);
                     } else {
-                        draft.set(SourceFilterDraft::begin((*open_urls).clone(), &applied_urls));
+                        draft.set(SourceFilterDraft::begin(source_urls(&open_sources), &applied_urls));
                         open.set(true);
                     }
                 },
@@ -183,10 +186,12 @@ fn SourceChooser(
                         span { "data-part": "label", "全部来源" } small { "data-slot": "source-selection-count", {render_count(labels::CountLabel::selected(selected_count))} }
                     }
                     div { class: "source-choices", "data-layout": "source-choices",
-                        for (id, title, url, unread) in available_sources.iter().filter(|(_, title, url, _)| draft.read().matches(title, url)) {
-                            { let url = url.clone(); let checked = draft.read().is_selected(&url);
+                        for (index, source) in available_sources.iter().enumerate().filter(|(_, feed)| draft.read().matches(&feed.title, &feed.url)) {
+                            { let FeedSummary {id, title, unread_count: unread, ..} = source;
+                              let checked = draft.read().is_selected(&source.url);
+                              let rows = available_sources.clone();
                               rsx! { label { key: "{id}", class: "source-choice", "data-layout": "entry-filters-source-chip",
-                                input { r#type: "checkbox", checked, aria_label: "{title}", aria_describedby: "source-unread-{id}", "data-field": "entry-source-filter", "data-action": "toggle-source", onchange: move |event| draft.write().set_selected(&url, event.checked()) }
+                                input { r#type: "checkbox", checked, aria_label: "{title}", aria_describedby: "source-unread-{id}", "data-field": "entry-source-filter", "data-action": "toggle-source", onchange: move |event| draft.write().set_selected(&rows[index].url, event.checked()) }
                                 span { "data-slot": "source-title", "data-part": "label", "{title}" }
                                 small { id: "source-unread-{id}", "data-slot": "entry-filters-source-unread-count", aria_label: labels::unread_description(*unread), "·" span { "data-part": "value", " {unread}" } }
                               } }
@@ -198,7 +203,7 @@ fn SourceChooser(
                         button { class: "button", disabled: selected_count == 0, "data-action": "apply-source-filter", onclick: move |_| {
                             let value = {
                                 let mut draft = draft.write();
-                                draft.reconcile((*apply_urls).clone());
+                                draft.reconcile(source_urls(&apply_sources));
                                 draft.apply_value()
                             };
                             if let Some(value) = value {
@@ -211,3 +216,6 @@ fn SourceChooser(
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

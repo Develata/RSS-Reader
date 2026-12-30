@@ -319,10 +319,10 @@ fn use_entries_page_workspace(
     let presenter_input =
         use_memo(move || session.with_state(|state| presenter::from_state(state, feed_id)));
     let directory_cache = use_hook(|| Rc::new(RefCell::new(EntriesDirectoryCache::default())));
-    let presenter = use_memo(move || {
-        presenter_input.with(|input| {
-            Arc::new(EntriesPagePresenter::project(input, &mut directory_cache.borrow_mut()))
-        })
+    let projection = use_memo(move || {
+        let (list, sources) = presenter_input.cloned().split_sources();
+        let page = EntriesPagePresenter::project(&list, &mut directory_cache.borrow_mut());
+        (Arc::new(page), sources)
     });
     // The page's read-only refresh follows the shell's (C4b item 2).
     let library_revision = ui.library_revision();
@@ -344,6 +344,7 @@ fn use_entries_page_workspace(
         state_snapshot.archived_count,
     );
 
+    let selected_urls = Arc::new(state_snapshot.browsing.selected_feed_urls.clone());
     use_reactive_side_effect(
         (
             feed_id,
@@ -351,13 +352,15 @@ fn use_entries_page_workspace(
             state_snapshot.browsing.show_archived,
             state_snapshot.browsing.read_filter,
             state_snapshot.browsing.starred_filter,
-            state_snapshot.browsing.selected_feed_urls.clone(),
+            selected_urls.clone(),
         ),
         move |_| {
             session.dispatch(intent::EntriesPageIntent::CancelBulk);
         },
     );
-    let facade = EntriesPageFacade::new(ui, session, state_snapshot, presenter.cloned());
+    let (presenter, sources) = projection.cloned();
+    let facade =
+        EntriesPageFacade::new(ui, session, state_snapshot, presenter, sources, selected_urls);
     let mut previous_search = use_signal(|| (feed_id, query_search.clone()));
     use_reactive_side_effect((feed_id, query_search), move |next| {
         // 首次挂载不是筛选切换；异步加载可能先完成，不能随后把恢复页码重置为 1。
