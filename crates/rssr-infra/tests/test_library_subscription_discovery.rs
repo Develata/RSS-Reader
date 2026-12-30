@@ -39,7 +39,7 @@ async fn discovery_http_lifecycle_redirect_duplicates_guesses_and_limits() {
                 "/moved/page" => ("200 OK","Content-Type: text/html\r\n","<head><base href='../feeds/'><link rel=alternate type=application/rss+xml href='news.xml'></head>".into()),
                 "/multi" => ("200 OK","Content-Type: text/html\r\n","<head><link rel=alternate type=application/rss+xml href='/one'><link rel=alternate type=application/atom+xml href='/two'></head>".into()),
                 "/guess" => ("200 OK","Content-Type: text/html\r\n","<html><head></head><body>home</body></html>".into()),
-                "/large" => ("200 OK","Content-Type: text/html\r\n","x".repeat(rssr_infra::subscription_probe::MAX_SUBSCRIPTION_BYTES+1)),
+                "/large" => ("200 OK","Content-Type: text/html\r\n","x".repeat(8 * 1024 * 1024 + 1)),
                 "/feeds/news.xml"|"/rss.xml" => ("200 OK","Content-Type: application/rss+xml\r\n",r#"<rss version="2.0"><channel><title>Test</title><description>Test</description><item><guid>1</guid><title>First</title><description>body</description></item></channel></rss>"#.into()),
                 _ => ("404 Not Found","",String::new()),
             };
@@ -100,7 +100,7 @@ async fn discovery_http_lifecycle_redirect_duplicates_guesses_and_limits() {
             .await
             .unwrap_err()
             .to_string()
-            .contains("8 MiB")
+            .contains("网页超过 8 MiB")
     );
     server.abort();
 }
