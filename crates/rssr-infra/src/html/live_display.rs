@@ -75,10 +75,10 @@ const MAX_DATA_URL_COPIES: usize = 16;
 // 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Debug, Default)]
-struct PictureFrame {
-    source_candidate: Option<String>,
+struct PictureFrame<'a> {
+    source_candidate: Option<&'a str>,
     source_tag_indices: Vec<usize>,
-    img_candidate: Option<String>,
+    img_candidate: Option<&'a str>,
     img_tag_index: Option<usize>,
 }
 
@@ -140,7 +140,7 @@ impl LocalizableImageDocument {
         let mut image_markup_count = 0_usize;
         let mut unresolved_slot_count = 0_usize;
         let mut unsupported_slot_count = 0_usize;
-        let mut picture_stack: Vec<PictureFrame> = Vec::new();
+        let mut picture_stack: Vec<PictureFrame<'_>> = Vec::new();
 
         for (tag_index, tag) in tags.iter().enumerate() {
             if tag.is_end_tag {
@@ -153,7 +153,7 @@ impl LocalizableImageDocument {
 
                     match candidate {
                         Some(raw_source) if slots.len() < max_images => {
-                            match budget.resolve(&raw_source, document_base.as_ref(), base_url) {
+                            match budget.resolve(raw_source, document_base.as_ref(), base_url) {
                                 Some(resolved_url) => {
                                     let mut rewrite_targets = frame
                                         .source_tag_indices
@@ -201,8 +201,7 @@ impl LocalizableImageDocument {
                         image_markup_count += 1;
                         match img_candidate(tag) {
                             Some(raw_source) if slots.len() < max_images => {
-                                match budget.resolve(&raw_source, document_base.as_ref(), base_url)
-                                {
+                                match budget.resolve(raw_source, document_base.as_ref(), base_url) {
                                     Some(resolved_url) => slots.push(ImageSlot {
                                         resolved_url,
                                         rewrite_targets: vec![ImageRewriteTarget {
@@ -604,19 +603,18 @@ fn parse_attributes(raw: &str) -> (Vec<HtmlAttribute>, bool) {
                 while index < bytes.len() && bytes[index] != quote {
                     index += 1;
                 }
-                let raw_value = raw[value_start..index].to_string();
+                let raw_value = &raw[value_start..index];
                 if index < bytes.len() {
                     index += 1;
                 }
-                let _ = quote;
-                Some(decode_html_attribute_entities(&raw_value))
+                Some(decode_html_attribute_entities(raw_value))
             } else {
                 let value_start = index;
                 while index < bytes.len() && !bytes[index].is_ascii_whitespace() {
                     index += 1;
                 }
-                let raw_value = raw[value_start..index].to_string();
-                Some(decode_html_attribute_entities(&raw_value))
+                let raw_value = &raw[value_start..index];
+                Some(decode_html_attribute_entities(raw_value))
             }
         } else {
             None
@@ -636,26 +634,25 @@ fn resolve_document_base_url(tags: &[HtmlTag], base_url: Option<&Url>) -> Option
         .or_else(|| base_url.cloned())
 }
 
-fn img_candidate(tag: &HtmlTag) -> Option<String> {
+fn img_candidate(tag: &HtmlTag) -> Option<&str> {
     for attr in IMG_LAZY_SOURCE_ATTRIBUTES {
         if let Some(value) = attribute_value(tag, attr).filter(|value| !should_skip_asset(value)) {
-            return Some(value.to_string());
+            return Some(value);
         }
     }
 
     if let Some(value) = attribute_value(tag, "src").filter(|value| !should_skip_asset(value)) {
-        return Some(value.to_string());
+        return Some(value);
     }
 
-    srcset_candidate(tag, SRCSET_ATTRIBUTES)
+    srcset_candidate(tag)
 }
 
 // 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
 #[cfg(not(target_arch = "wasm32"))]
-fn source_candidate(tag: &HtmlTag) -> Option<String> {
-    srcset_candidate(tag, SRCSET_ATTRIBUTES).or_else(|| {
-        attribute_value(tag, "src").filter(|value| !should_skip_asset(value)).map(ToOwned::to_owned)
-    })
+fn source_candidate(tag: &HtmlTag) -> Option<&str> {
+    srcset_candidate(tag)
+        .or_else(|| attribute_value(tag, "src").filter(|value| !should_skip_asset(value)))
 }
 
 pub(super) fn attribute_value<'a>(tag: &'a HtmlTag, attr: &str) -> Option<&'a str> {
@@ -673,7 +670,7 @@ fn normalize_img_tag_for_live_display(
 ) -> Option<String> {
     let mut changes = AttributeChanges::default();
     let display_src = img_candidate(tag).and_then(|raw_candidate| {
-        budget.resolve(&raw_candidate, document_base_url, fallback_base_url)
+        budget.resolve(raw_candidate, document_base_url, fallback_base_url)
     });
 
     if let Some(display_src) = display_src {
@@ -744,10 +741,8 @@ fn normalize_srcset(
         .take_while(|_| !budget.exhausted())
         .filter(|candidate| srcset_descriptor_score(&candidate.descriptors).is_some())
         .map(|candidate| {
-            let url = budget
-                .resolve(candidate.url, document_base_url, fallback_base_url)
-                .map_or_else(|| candidate.url.to_string(), |resolved| resolved.to_string());
-            candidate.with_url(&url)
+            let resolved = budget.resolve(candidate.url, document_base_url, fallback_base_url);
+            candidate.with_url(resolved.as_ref().map_or(candidate.url, Url::as_str))
         })
         .collect::<Vec<_>>();
 
@@ -848,11 +843,11 @@ pub(super) fn srcset_candidates(raw: &str) -> impl Iterator<Item = SrcsetCandida
     })
 }
 
-fn srcset_candidate(tag: &HtmlTag, srcset_attrs: &[&str]) -> Option<String> {
-    for attr in srcset_attrs {
+fn srcset_candidate(tag: &HtmlTag) -> Option<&str> {
+    for attr in SRCSET_ATTRIBUTES {
         if let Some(value) = attribute_value(tag, attr)
             && let Some(candidate) = select_best_srcset_candidate(value)
-            && !should_skip_asset(&candidate)
+            && !should_skip_asset(candidate)
         {
             return Some(candidate);
         }
@@ -861,13 +856,13 @@ fn srcset_candidate(tag: &HtmlTag, srcset_attrs: &[&str]) -> Option<String> {
     None
 }
 
-fn select_best_srcset_candidate(raw: &str) -> Option<String> {
+fn select_best_srcset_candidate(raw: &str) -> Option<&str> {
     srcset_candidates(raw)
         .filter_map(|candidate| {
             Some((candidate.url, srcset_descriptor_score(&candidate.descriptors)?))
         })
         .max_by_key(|(_, score)| *score)
-        .map(|(url, _)| url.to_string())
+        .map(|(url, _)| url)
 }
 
 /// HTML 标准的描述符解析：至多一个 `w`（正整数）或一个 `x`（非负浮点数），`h` 只能与 `w`
@@ -1000,23 +995,21 @@ fn apply_tag_rewrites(
 }
 
 fn decode_html_attribute_entities(raw: &str) -> String {
-    let mut decoded = raw.to_string();
+    let mut decoded = Cow::Borrowed(raw);
     for _ in 0..8 {
+        if !decoded.contains('&') {
+            break;
+        }
         let next = decode_html_attribute_entities_once(&decoded);
         if next == decoded {
             return next;
         }
-        decoded = next;
+        decoded = Cow::Owned(next);
     }
-
-    decoded
+    decoded.into_owned()
 }
 
 fn decode_html_attribute_entities_once(raw: &str) -> String {
-    if !raw.contains('&') {
-        return raw.to_string();
-    }
-
     let mut output = String::with_capacity(raw.len());
     let mut cursor = 0_usize;
 
@@ -1246,6 +1239,8 @@ mod tests {
         assert_eq!(decode_html_attribute_entities(&long), format!("&{};&", "x".repeat(40)));
         // 多字节字符紧跟在 `&` 后面也不会切到字符中间。
         assert_eq!(decode_html_attribute_entities("&数据;&amp;"), "&数据;&");
+        let nested = format!("&{}", "amp;".repeat(9));
+        assert_eq!(decode_html_attribute_entities(&nested), "&amp;");
     }
 
     #[test]
