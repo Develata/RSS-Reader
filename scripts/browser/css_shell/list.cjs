@@ -147,6 +147,16 @@ async function panels(page) {
   await expect(input).toHaveValue('Directory 7');
   await input.fill('');
   await page.keyboard.press('Escape');
-  return { widths: [1001, 1000, 1001, 1200], railRestored: true, search: 'Directory 7' };
+
+  // A theme may deliberately keep its rail below the default breakpoint.
+  const forced = await page.addStyleTag({ content: '[data-page=entries] { --rssr-directory: rail }' });
+  await resize(960, 'rail');
+  await expect(close).toBeVisible();
+  await expect(open).toBeHidden();
+  await forced.evaluate(el => el.remove());
+  await expect(section).toHaveAttribute('data-directory-placement', 'drawer');
+  await expect(open).toBeVisible();
+  await resize(1200, 'rail');
+  return { widths: [1001, 1000, 1001, 1200, 960, 1200], railRestored: true, search: 'Directory 7' };
 }
 module.exports = { seed, ready, action, parts, panels };
