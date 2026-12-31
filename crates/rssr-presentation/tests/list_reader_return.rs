@@ -31,6 +31,40 @@ fn feed(id: i64, url: &str) -> FeedSummary {
 }
 
 #[test]
+fn splitting_sources_shares_the_snapshot_and_preserves_the_list_projection() {
+    use rssr_presentation::article_list::projection::{
+        DirectoryInput, EntriesPagePresenter, EntriesPresenterInput,
+    };
+    use std::sync::Arc;
+
+    let feeds = Arc::new(vec![feed(10, "b"), feed(20, "a")]);
+    for feed_id in [None, Some(20)] {
+        let input = EntriesPresenterInput {
+            directory: DirectoryInput::new(&Arc::default(), 10, EntryGroupingPreference::Time),
+            archived_count: 3,
+            truncated: false,
+            current_page: 1,
+            feeds: feeds.clone(),
+            feed_id,
+        };
+        let mut owned = EntriesPagePresenter::from_input(&input);
+        let (list, shared) = input.split_sources();
+        assert!(list.feeds.is_empty());
+        if feed_id.is_none() {
+            assert!(Arc::ptr_eq(&feeds, &shared));
+        } else {
+            assert!(shared.is_empty());
+        }
+        let rows: Vec<_> = shared
+            .iter()
+            .map(|row| (row.id, row.title.clone(), row.url.clone(), row.unread_count))
+            .collect();
+        assert_eq!(rows, std::mem::take(&mut owned.source_filter_options));
+        assert!(EntriesPagePresenter::from_input(&list) == owned);
+    }
+}
+
+#[test]
 fn source_scope_and_clear_preserve_explicit_assignments_and_list_identity() {
     let feeds = [feed(10, "b"), feed(20, "a")];
     let mut draft = SourceFilterDraft::begin(["a".into(), "b".into()].into(), &[]);

@@ -148,7 +148,7 @@ impl TokenSink for Sink {
 /// [`MAX_TOKEN_BYTES`] without a token, and past [`MAX_HEAD_ATTRIBUTES`] (the links read until
 /// then are kept).
 fn read_head(body: &str) -> Head {
-    // The byte order mark is removed where the body is decoded (`feed_body::read_feed_text`, on
+    // The byte order mark is removed where the body is decoded (`feed_body::FeedRead`, on
     // every platform); a U+FEFF here is text (reviews C3-R6 R6-04, C3-R7 R7B-02). The
     // tokenizer's own stripping applies to every `feed`, so chunked reading would drop one in the
     // middle of an address (review C3-R5 R5-04).

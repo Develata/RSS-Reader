@@ -29,19 +29,15 @@ impl GroupingEntries {
     }
 
     /// 借出分组键。下标是**完整可见列表**中的绝对下标。
-    fn grouping_keys(&self, range: Range<usize>) -> Vec<EntryGroupKey<'_>> {
+    fn grouping_keys(&self, range: Range<usize>) -> impl Iterator<Item = EntryGroupKey<'_>> {
         let start = range.start;
-        self.0[range]
-            .iter()
-            .enumerate()
-            .map(|(offset, entry)| EntryGroupKey {
-                index: start + offset,
-                id: entry.id,
-                feed_id: entry.feed_id,
-                feed_title: entry.feed_title.as_str(),
-                published_at: entry.published_at,
-            })
-            .collect()
+        self.0[range].iter().enumerate().map(move |(offset, entry)| EntryGroupKey {
+            index: start + offset,
+            id: entry.id,
+            feed_id: entry.feed_id,
+            feed_title: entry.feed_title.as_str(),
+            published_at: entry.published_at,
+        })
     }
 }
 
@@ -76,6 +72,21 @@ pub struct EntriesPresenterInput {
     pub feed_id: Option<i64>,
 }
 
+impl EntriesPresenterInput {
+    fn has_source_filter(&self) -> bool {
+        self.feed_id.is_none()
+    }
+
+    /// Hosts which can display the feed snapshot directly can separate it
+    /// from the list projection. The returned input won't copy filter labels
+    /// during pagination. A single-feed route never offers a source filter.
+    pub fn split_sources(mut self) -> (Self, Arc<Vec<FeedSummary>>) {
+        let feeds = std::mem::take(&mut self.feeds);
+        let choices = if self.has_source_filter() { feeds } else { Arc::default() };
+        (self, choices)
+    }
+}
+
 #[derive(Clone, PartialEq)]
 pub struct DirectoryInput {
     entries: GroupingEntries,
@@ -97,18 +108,18 @@ impl DirectoryInput {
         let keys = self.entries.grouping_keys(0..self.entries.len());
         match self.mode {
             EntryGroupingMode::Time => {
-                let groups = group_entries_by_time_tree(&keys, self.page_size);
+                let months = build_directory_months(keys, self.page_size);
                 EntriesDirectory {
-                    months: build_directory_months(&groups),
-                    nav_items: build_month_nav_items(&groups),
+                    nav_items: build_month_nav_items(&months),
+                    months,
                     ..Default::default()
                 }
             }
             EntryGroupingMode::Source => {
-                let groups = group_entries_by_source_tree(&keys, self.page_size);
+                let groups = group_entries_by_source_tree(keys, self.page_size);
                 EntriesDirectory {
-                    sources: build_directory_sources(&groups),
                     nav_items: build_group_nav_items(&groups),
+                    sources: build_directory_sources(groups),
                     ..Default::default()
                 }
             }
@@ -183,21 +194,28 @@ impl EntriesPagePresenter {
         let page_start = if range.is_empty() { 0 } else { range.start + 1 };
         let page_end = range.end;
         // 按订阅浏览时没有来源筛选项——这条不变量在使用点强制执行。
-        let source_filter_options = if input.feed_id.is_some() {
-            Vec::new()
-        } else {
+        let source_filter_options = if input.has_source_filter() {
             input
                 .feeds
                 .iter()
                 .map(|feed| (feed.id, feed.title.clone(), feed.url.clone(), feed.unread_count))
                 .collect::<Vec<_>>()
+        } else {
+            Vec::new()
         };
 
         let directory = cache.resolve(&input.directory);
+        let current_entry = range.clone().next();
         let paged_keys = input.directory.entries.grouping_keys(range);
         let grouping = match input.directory.mode {
-            EntryGroupingMode::Time => GroupingOutcome::by_time(&paged_keys, page_size),
-            EntryGroupingMode::Source => GroupingOutcome::by_source(&paged_keys, page_size),
+            EntryGroupingMode::Time => GroupingOutcome::by_time(
+                group_entries_by_time_tree(paged_keys, page_size),
+                current_entry,
+            ),
+            EntryGroupingMode::Source => GroupingOutcome::by_source(
+                group_entries_by_source_tree(paged_keys, page_size),
+                current_entry,
+            ),
         };
 
         Self {
@@ -232,12 +250,11 @@ struct GroupingOutcome {
 }
 
 impl GroupingOutcome {
-    fn by_time(paged_keys: &[EntryGroupKey<'_>], page_size: usize) -> Self {
-        let paged_groups = group_entries_by_time_tree(paged_keys, page_size);
+    fn by_time(paged_groups: Vec<EntryMonthGroup>, current_entry: Option<usize>) -> Self {
         let default_expanded_directory_sections =
             paged_groups.iter().map(|group| group.anchor_id.clone()).collect();
         let (active_group_anchor, active_directory_anchor) =
-            find_active_time_anchors(&paged_groups, current_entry_index(paged_keys));
+            find_active_time_anchors(&paged_groups, current_entry);
 
         Self {
             time_grouped_entries: paged_groups,
@@ -248,12 +265,11 @@ impl GroupingOutcome {
         }
     }
 
-    fn by_source(paged_keys: &[EntryGroupKey<'_>], page_size: usize) -> Self {
-        let paged_groups = group_entries_by_source_tree(paged_keys, page_size);
+    fn by_source(paged_groups: Vec<EntrySourceGroup>, current_entry: Option<usize>) -> Self {
         let default_expanded_directory_sections =
             paged_groups.iter().map(|group| group.anchor_id.clone()).collect();
         let (active_group_anchor, active_directory_anchor) =
-            find_active_source_anchors(&paged_groups, current_entry_index(paged_keys));
+            find_active_source_anchors(&paged_groups, current_entry);
 
         Self {
             time_grouped_entries: Vec::new(),
@@ -263,11 +279,6 @@ impl GroupingOutcome {
             active_directory_anchor,
         }
     }
-}
-
-/// 当页首条在完整可见列表中的下标；空列表时为 `None`。目录高亮以它为准。
-fn current_entry_index(paged_keys: &[EntryGroupKey<'_>]) -> Option<usize> {
-    paged_keys.first().map(|key| key.index)
 }
 
 #[cfg(test)]
@@ -293,7 +304,7 @@ mod tests {
                 .collect();
             let start = Instant::now();
             for _ in 0..300 {
-                black_box(group_entries_by_source_tree(black_box(&keys), 50));
+                black_box(group_entries_by_source_tree(black_box(&keys).iter().copied(), 50));
             }
             println!("entries={count} source_tree_ns={}", start.elapsed().as_nanos() / 300);
         }

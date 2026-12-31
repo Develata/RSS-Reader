@@ -8,9 +8,10 @@ use rssr_application::{
 };
 use url::Url;
 
-use crate::feed_body::read_feed_text;
+use crate::feed_body::{FeedRead, FeedText, check_size};
 use crate::remote_failure::{invalid, network};
 
+const MAX_DISCOVERY_PAGE_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_SUBSCRIPTION_BYTES: usize = crate::feed_body::MAX_FEED_RESPONSE_BYTES;
 
 #[derive(Clone)]
@@ -64,17 +65,18 @@ impl SubscriptionProbePort for HttpSubscriptionProbe {
         let feed = {
             #[cfg(not(target_arch = "wasm32"))]
             let _slot = crate::feed_normalization::PARSE_SLOTS.acquire().await;
-            parse_subscription_feed(&body)
+            parse_subscription_feed(&body.text)
         };
-        classify(final_url, metadata, &content_type, &body, feed).map_err(invalid)
+        classify(final_url, metadata, &content_type, &body.text, feed).map_err(invalid)
     }
 }
 
 impl HttpSubscriptionProbe {
     /// The response for `url`: its final address, validators, content type and text.
-    async fn fetch(&self, url: &Url) -> Result<(Url, RefreshHttpMetadata, String, String)> {
+    async fn fetch(&self, url: &Url) -> Result<(Url, RefreshHttpMetadata, String, FeedText)> {
         #[cfg(not(target_arch = "wasm32"))]
         self.policy.check_url(url)?;
+        let read = FeedRead::start();
         #[cfg(not(target_arch = "wasm32"))]
         let response =
             self.client.get(url.clone()).send().await.map_err(reqwest::Error::without_url)?;
@@ -105,7 +107,7 @@ impl HttpSubscriptionProbe {
             .and_then(|v| v.to_str().ok())
             .unwrap_or("")
             .to_string();
-        let body = read_feed_text(response).await?;
+        let body = read.read(response).await?;
         Ok((final_url, metadata, content_type, body))
     }
 }
@@ -135,13 +137,11 @@ fn classify(
     body: &str,
     feed: Option<crate::feed_normalization::ParsedFeed>,
 ) -> Result<SubscriptionProbeOutcome> {
-    if body.len() > MAX_SUBSCRIPTION_BYTES {
-        bail!("订阅响应超过 8 MiB 上限。");
-    }
+    check_size(body.len() as u64)?;
     if let Some(parsed) = feed {
         return Ok(SubscriptionProbeOutcome::Feed {
             url: rssr_domain::normalize_feed_url(&url),
-            update: FeedRefreshUpdate { metadata, feed: map_parsed_feed(parsed) },
+            update: FeedRefreshUpdate { metadata, feed: parsed.into() },
         });
     }
     let leading = body
@@ -159,31 +159,10 @@ fn classify(
     {
         bail!("响应既不是可解析的 RSS/Atom，也不是 HTML 网页。");
     }
-    Ok(SubscriptionProbeOutcome::Html { candidates: html::discover(&url, body), page_url: url })
-}
-
-fn map_parsed_feed(
-    parsed: crate::feed_normalization::ParsedFeed,
-) -> rssr_application::ParsedFeedUpdate {
-    rssr_application::ParsedFeedUpdate {
-        title: parsed.title,
-        site_url: parsed.site_url,
-        description: parsed.description,
-        entries: parsed
-            .entries
-            .into_iter()
-            .map(|e| rssr_application::ParsedEntryData {
-                external_id: e.external_id,
-                dedup_key: e.dedup_key,
-                url: e.url,
-                title: e.title,
-                author: e.author,
-                summary: e.summary,
-                content_html: e.content_html,
-                content_text: e.content_text,
-                published_at: e.published_at,
-                updated_at_source: e.updated_at_source,
-            })
-            .collect(),
+    // Some servers label valid feeds as HTML. Apply the page budget only
+    // after the feed parser has declined the response.
+    if body.len() > MAX_DISCOVERY_PAGE_BYTES {
+        bail!("订阅发现网页超过 8 MiB 上限。");
     }
+    Ok(SubscriptionProbeOutcome::Html { candidates: html::discover(&url, body), page_url: url })
 }

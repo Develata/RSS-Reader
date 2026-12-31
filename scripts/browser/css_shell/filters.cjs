@@ -49,6 +49,18 @@ module.exports = async function filters(page) {
     await expect(page.locator('[data-slot=entry-filters-source-unread-count]')).toHaveCount(6);
     await all.uncheck();
     await expect(apply).toBeDisabled();
+    // A filtered row's visible position differs from its index in the feed snapshot.
+    // Toggling it must still select exactly that source after clearing the search.
+    await search.fill('bRaVo');
+    const visible = dialog.locator(action('toggle-source'));
+    await expect(visible).toHaveCount(1);
+    await visible.check();
+    await search.clear();
+    await expect(visible).toHaveCount(6);
+    await expect(dialog.getByRole('checkbox', { name: 'Bravo', exact: true })).toBeChecked();
+    await expect(dialog.getByRole('checkbox', { name: 'Alpha', exact: true })).not.toBeChecked();
+    await dialog.getByRole('checkbox', { name: 'Bravo', exact: true }).uncheck();
+    await expect(apply).toBeDisabled();
     await dialog.getByRole('checkbox', { name: 'Alpha' }).check();
     await expect(all).toHaveAttribute('aria-checked', 'mixed');
     await search.fill('Alpha');

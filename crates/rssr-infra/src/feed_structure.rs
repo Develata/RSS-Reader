@@ -65,7 +65,7 @@ pub(crate) const MAX_TIME_DIGITS: usize = 12;
 
 /// The estimated size of what feed-rs may build from one feed, at most.
 ///
-/// Measured at the 8 MiB response limit (feed-rs 2.4.0, peak heap of the parse): a podcast of
+/// Measured with the former 8 MiB response limit (feed-rs 2.4.0, peak heap of the parse): a podcast of
 /// about 3 000 episodes with full descriptions estimates at 15 MiB (30 MiB measured, most of it
 /// the text); a full-text Atom feed of about 4 700 entries with inline XHTML and an `xml:base`
 /// at 22 MiB (27 MiB measured). Feeds of tens of thousands of entries with little text each

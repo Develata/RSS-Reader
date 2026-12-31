@@ -9,7 +9,8 @@
 // `FeedFixtureServer` with an entity tag: the server's conditional fetches get `304 Not Modified`
 // unless a check arms more (new entries per round, a held request, an invalid body).
 
-import { spawn } from 'node:child_process';
+import childProcess from 'node:child_process';
+import { once } from 'node:events';
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -177,6 +178,10 @@ export class FeedFixtureServer {
 
 /// `rssr-web` on a fixture library per seed, on one loopback port.
 export class RssrWebServer {
+  #child;
+  #preparing = false;
+  #closed = false;
+
   constructor(options) {
     this.options = options; // serverBin, staticDir, fixtureBin, seedsDir, themesDir, workDir, port, username, password, logFile, feeds
     this.generation = 0;
@@ -187,12 +192,28 @@ export class RssrWebServer {
     appendFileSync(this.options.logFile, `${new Date().toISOString()} [harness] ${line}\n`);
   }
 
-  async stop() {
-    const child = this.child;
-    this.child = undefined;
+  async close() {
+    this.#closed = true;
+    await this.#stop();
+  }
+
+  // Preparation and serving are consecutive owners of the same process slot.
+  // A close can arrive after the fixture exits but before its promise resumes.
+  #launch(program, args, env) {
+    if (this.#closed) throw new Error('harness closed');
+    const child = childProcess.spawn(program, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    this.#child = child;
+    child.once('close', () => {
+      if (this.#child === child) this.#child = undefined;
+    });
+    return child;
+  }
+
+  async #stop() {
+    const child = this.#child;
     if (!child || exited(child)) return;
-    const gone = new Promise((resolve) => child.once('exit', resolve));
-    child.kill();
+    const gone = new Promise((resolve) => child.once('close', resolve));
+    if (!child.killed) child.kill();
     const timer = setTimeout(() => child.kill('SIGKILL'), 10000);
     await gone;
     clearTimeout(timer);
@@ -206,9 +227,21 @@ export class RssrWebServer {
   /// directory and creates the library itself, as on a first run. `env` adds to the server's
   /// environment (e.g. `RSS_READER_WEB_PUBLIC_ORIGIN` behind a reverse proxy; the server then
   /// trusts only that origin, and the harness signs in with it).
-  async useSeed(seed, { preset, edit, env: extra = {} } = {}) {
+  async useSeed(seed, settings = {}) {
+    if (this.#closed) throw new Error('harness closed');
+    if (this.#preparing) throw new Error('already preparing a fixture library');
+    this.#preparing = true;
+    try {
+      await this.#stop();
+      if (this.#closed) throw new Error('harness closed');
+      return await this.#prepare(seed, settings);
+    } finally {
+      this.#preparing = false;
+    }
+  }
+
+  async #prepare(seed, { preset, edit, env: extra = {} }) {
     const { options } = this;
-    await this.stop();
     this.generation += 1;
     const dataDir = path.join(options.workDir, `data-${this.generation}-${seed ?? 'empty'}`);
     rmSync(dataDir, { recursive: true, force: true });
@@ -226,7 +259,8 @@ export class RssrWebServer {
     } else if (preset || edit) {
       throw new Error('an empty library has no preset or edits');
     }
-    const prepared = await run(options.fixtureBin, args);
+    const fixture = this.#launch(options.fixtureBin, args);
+    const prepared = await collectOutput(fixture, options.fixtureBin, args);
     const feeds = JSON.parse(prepared.stdout).feeds;
     options.feeds.resetCounts();
     this.log(`seed ${seed ?? '(empty library)'}${preset ? ` (${preset})` : ''} in ${dataDir}`);
@@ -247,7 +281,7 @@ export class RssrWebServer {
       no_proxy: '127.0.0.1,localhost',
     }, extra);
     this.origin = extra.RSS_READER_WEB_PUBLIC_ORIGIN ?? this.base;
-    const child = spawn(options.serverBin, [], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = this.#launch(options.serverBin, [], env);
     let output = '';
     const write = (chunk) => {
       appendFileSync(options.logFile, chunk);
@@ -255,7 +289,7 @@ export class RssrWebServer {
     };
     child.stdout.on('data', write);
     child.stderr.on('data', write);
-    this.child = child;
+    await once(child, 'spawn');
     await waitUntil(`rssr-web on ${this.base}`, 30000, async () => {
       if (exited(child)) throw new Error(`rssr-web exited (${child.exitCode ?? child.signalCode})`);
       return (await fetch(`${this.base}/healthz`, { signal: AbortSignal.timeout(REQUEST_MS) })
@@ -414,9 +448,8 @@ export async function waitUntil(what, timeoutMs, check) {
   throw new Error(`timed out waiting for ${what}${lastError ? `: ${lastError}` : ''}`);
 }
 
-function run(program, args) {
+function collectOutput(child, program, args) {
   return new Promise((resolve, reject) => {
-    const child = spawn(program, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => { stdout += chunk; });
@@ -496,7 +529,7 @@ export async function startHarness(options) {
       return proxy;
     },
     async close() {
-      await server.stop();
+      await server.close();
       feeds.close();
       proxy?.close();
     },

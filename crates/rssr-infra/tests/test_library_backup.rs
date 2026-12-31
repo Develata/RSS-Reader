@@ -129,13 +129,19 @@ async fn library(dir: &Dir, entries: usize, body: usize) -> Library {
     let store = LibraryStore::open(dir.library()).await.expect("open library");
     let library = Library::over(store);
     let feed = library.add_feed("https://example.com/feed.xml").await;
-    let entries: Vec<ParsedEntryData> = (0..entries)
-        .map(|index| ParsedEntryData {
-            content_html: (body > 0).then(|| format!("<p>{}</p>", "x".repeat(body))),
-            ..entry(&format!("entry-{index}"))
-        })
-        .collect();
-    library.seed(feed.id, entries).await;
+    // The backup tests need the final snapshot, not a single large refresh
+    // that can hit the store write deadline while preparing the fixture.
+    const BATCH: usize = 500;
+    for start in (0..entries).step_by(BATCH) {
+        let end = (start + BATCH).min(entries);
+        let batch = (start..end)
+            .map(|index| ParsedEntryData {
+                content_html: (body > 0).then(|| format!("<p>{}</p>", "x".repeat(body))),
+                ..entry(&format!("entry-{index}"))
+            })
+            .collect();
+        assert_eq!(library.seed(feed.id, batch).await, (end - start) as u64);
+    }
     library
 }
 
@@ -582,6 +588,10 @@ async fn a_backup_cut_off_by_its_deadline_leaves_nothing() {
 
     backup_library(&dir.library(), &target, options(), &BackupCancel::new()).await.expect("backup");
     assert_eq!(scalar(&target, "SELECT count(*) FROM entries"), 5_000);
+    assert_eq!(
+        scalar(&target, "SELECT count(*) FROM entry_contents WHERE length(content_html) = 2007"),
+        5_000
+    );
 }
 
 /// Limits too long to represent are none, not a panic (review C5-R2-07).

@@ -31,18 +31,22 @@
 
 use anyhow::{Context, Result};
 use rssr_application::{
-    FeedRefreshUpdate, ParsedEntryData, RefreshCandidate, RefreshCommit, RefreshCommitOutcome,
-    RefreshFailure, RefreshHttpMetadata, RefreshRequest, RefreshStorePort, RefreshTicket,
+    FeedRefreshUpdate, RefreshCandidate, RefreshCommit, RefreshCommitOutcome, RefreshFailure,
+    RefreshHttpMetadata, RefreshRequest, RefreshStorePort, RefreshTicket,
 };
 use rssr_domain::DomainError;
 use rusqlite::{Connection, OptionalExtension, params};
 use url::Url;
 
-use super::codec::{format_optional_time, now, parse_url};
+use super::codec::{now, parse_url};
 use super::error::{StoreError, StoreResult};
 use super::executor::LibraryStore;
 use super::feeds::{self, FeedRow, active_generation};
-use crate::feed_normalization::hash_content;
+
+mod articles;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests;
 
 /// Send conditional headers only after a successful refresh with cached entries.
 /// Validators from a failed response could return 304 indefinitely for content never stored.
@@ -228,125 +232,6 @@ fn record_failure(
     Ok(true)
 }
 
-/// Versions before the GUID provenance fix stored legitimate 32/40/64-hex source GUIDs with both
-/// identity columns replaced by the entry URL. Promote exactly that legacy row to the GUID
-/// identity; never guess across older link changes.
-fn promote_legacy_hex_guid_identity(
-    conn: &Connection,
-    feed_id: i64,
-    entry: &ParsedEntryData,
-) -> StoreResult<()> {
-    let Some(url) = entry.url.as_ref().map(Url::as_str) else { return Ok(()) };
-    if entry.external_id != entry.dedup_key
-        || entry.dedup_key == url
-        || !matches!(entry.dedup_key.len(), 32 | 40 | 64)
-        || !entry.dedup_key.chars().all(|ch| ch.is_ascii_hexdigit())
-    {
-        return Ok(());
-    }
-    let current_identity_exists: bool = conn
-        .prepare_cached(
-            "SELECT EXISTS(SELECT 1 FROM entries
-                           WHERE feed_id = ?1 AND (external_id = ?2 OR dedup_key = ?2))",
-        )?
-        .query_row(params![feed_id, entry.dedup_key], |row| row.get(0))?;
-    if current_identity_exists {
-        return Ok(());
-    }
-    conn.prepare_cached(
-        "UPDATE entries SET external_id = ?2, dedup_key = ?2
-         WHERE id = (SELECT id FROM entries
-                     WHERE feed_id = ?1 AND external_id = ?3 AND dedup_key = ?3 AND url = ?3
-                     LIMIT 1)",
-    )?
-    .execute(params![feed_id, entry.dedup_key, url])?;
-    Ok(())
-}
-
-/// Writes one refreshed entry and its body.
-///
-/// The body's `content_hash` identifies the source body. When the source is unchanged the stored
-/// body stays (it may be the localized derivative); a changed source replaces it (audit C1).
-fn upsert_entry(
-    conn: &Connection,
-    feed_id: i64,
-    entry: &ParsedEntryData,
-    now: &str,
-) -> StoreResult<()> {
-    promote_legacy_hex_guid_identity(conn, feed_id, entry)?;
-    let has_body = entry.content_html.is_some() || entry.content_text.is_some();
-    let entry_id: i64 = conn
-        .prepare_cached(
-            "INSERT INTO entries (
-                 feed_id, external_id, dedup_key, url, title, title_search, author, summary,
-                 published_at, updated_at_source, first_seen_at, has_content, created_at,
-                 updated_at
-             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?11, ?11)
-             ON CONFLICT(feed_id, dedup_key) DO UPDATE SET
-                 external_id = excluded.external_id,
-                 url = COALESCE(excluded.url, entries.url),
-                 title = excluded.title,
-                 title_search = excluded.title_search,
-                 author = excluded.author,
-                 summary = excluded.summary,
-                 published_at = COALESCE(excluded.published_at, entries.published_at),
-                 updated_at_source = COALESCE(excluded.updated_at_source, entries.updated_at_source),
-                 has_content = MAX(entries.has_content, excluded.has_content),
-                 updated_at = excluded.updated_at
-             RETURNING id",
-        )?
-        .query_row(
-            params![
-                feed_id,
-                entry.external_id,
-                entry.dedup_key,
-                entry.url.as_ref().map(Url::as_str),
-                entry.title,
-                rssr_domain::fold_for_search(&entry.title),
-                entry.author,
-                entry.summary,
-                format_optional_time(entry.published_at.map(rssr_domain::stored_published_at))?,
-                format_optional_time(entry.updated_at_source)?,
-                now,
-                has_body,
-            ],
-            |row| row.get(0),
-        )?;
-    if has_body {
-        conn.prepare_cached(
-            "INSERT INTO entry_contents (entry_id, content_html, content_text, content_hash,
-                                         updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5)
-             ON CONFLICT(entry_id) DO UPDATE SET
-                 content_html = COALESCE(excluded.content_html, entry_contents.content_html),
-                 content_text = COALESCE(excluded.content_text, entry_contents.content_text),
-                 content_hash = excluded.content_hash,
-                 updated_at = excluded.updated_at
-             WHERE entry_contents.content_hash IS NOT excluded.content_hash",
-        )?
-        .execute(params![
-            entry_id,
-            entry.content_html,
-            entry.content_text,
-            hash_content(
-                entry.content_html.as_deref(),
-                entry.content_text.as_deref(),
-                Some(&entry.title),
-                entry.url.as_ref().map(Url::as_str),
-            ),
-            now,
-        ])?;
-    }
-    Ok(())
-}
-
-fn entry_count(conn: &Connection, feed_id: i64) -> StoreResult<u64> {
-    let count: i64 = conn
-        .prepare_cached("SELECT COUNT(*) FROM entries WHERE feed_id = ?1")?
-        .query_row([feed_id], |row| row.get(0))?;
-    Ok(count as u64)
-}
-
 /// Applies a fetched feed: metadata, entries, bodies and validators. Returns the number of new
 /// entries, or `None` when a newer refresh already published.
 fn commit_update(
@@ -375,13 +260,7 @@ fn commit_update(
         feed.description,
         now,
     ])?;
-    // The difference in rows counts only real insertions: updates and keys repeated within the
-    // batch do not count.
-    let before = entry_count(conn, request.candidate.feed_id)?;
-    for entry in &feed.entries {
-        upsert_entry(conn, request.candidate.feed_id, entry, now)?;
-    }
-    let inserted_count = entry_count(conn, request.candidate.feed_id)? - before;
+    let inserted_count = articles::publish(conn, request.candidate.feed_id, &feed.entries, now)?;
     record_publication(conn, request, ticket.issued(), &update.metadata, now)?;
     Ok(Some(inserted_count))
 }

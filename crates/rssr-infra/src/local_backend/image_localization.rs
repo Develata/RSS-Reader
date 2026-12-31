@@ -2,7 +2,8 @@
 //! Queue policy lives in `background`; SQL identity checks stay in the store.
 mod background;
 use crate::fetch::BodyAssetLocalizer;
-use crate::store::{LibraryEntries, LocalizedBody};
+use crate::html::LocalizableImageDocument;
+use crate::store::LibraryEntries;
 use anyhow::Context;
 use background::{BackgroundQueue, PendingFeed};
 use rssr_application::RefreshLocalizationCandidate;
@@ -73,73 +74,44 @@ impl ImageLocalizationWorker {
     }
 
     pub(super) async fn localize_entry_on_demand(&self, entry_id: i64) -> anyhow::Result<bool> {
-        // Capture the feed generation before starting network work. If deletion/re-add happens
-        // while images are being localized, the final write is rejected as stale.
-        let Some((feed_id, generation)) = self
+        let Some(entry) = self
             .entry_repository
-            .active_entry_generation(entry_id)
+            .reader_localization(entry_id, LocalizableImageDocument::may_request_images)
             .await
-            .context("读取当前文章所属订阅 generation 失败")?
+            .context("读取当前文章图片来源失败")?
         else {
             return Ok(false);
         };
-        let Some(entry) =
-            self.entry_repository.get_entry(entry_id).await.context("读取当前文章失败")?
-        else {
-            return Ok(false);
-        };
-        if entry.feed_id != feed_id {
-            return Ok(false);
-        }
-
-        let Some(original_html) = entry.content_html.as_deref().map(Arc::<str>::from) else {
-            return Ok(false);
-        };
-
-        // 写回比较的是读到的存储哈希本身（可能是旧版本留下的 NULL），不能用重新计算的值代替，
-        // 否则 NULL 行永远写不回（独立评审）。
-        let expected_content_hash = entry.content_hash.clone();
-
-        let localizer = self.reader_asset_localizer.clone();
+        let localizer = &self.reader_asset_localizer;
         let localized_html = match tokio::time::timeout(
-            localization_timeout(&localizer),
-            localizer.localize_html_images_reporting(&original_html, entry.url.as_ref()),
+            localization_timeout(localizer),
+            localizer.try_localize(&entry.html, entry.url.as_ref()),
         )
         .await
         {
             // 一张图都没换成本地副本时不写回：规范化阅读页显示时会做，写回只会让这篇文章被
             // 当成“已本地化”而不再重试（审计 C1 复审）。
-            Ok(outcome) if outcome.localized_images > 0 => outcome.html,
-            Ok(_) => return Ok(false),
+            Ok(outcome) => {
+                let Some(html) = outcome.into_update() else { return Ok(false) };
+                html
+            }
             Err(_) => {
                 tracing::warn!(
                     entry_id,
                     feed_id = entry.feed_id,
                     entry_url = ?entry.url.as_ref().map(crate::outbound::redacted),
                     reason = "timeout",
-                    timeout_secs = localization_timeout(&localizer).as_secs(),
+                    timeout_secs = localization_timeout(localizer).as_secs(),
                     "当前阅读文章正文图片按需本地化超时，保留原始 HTML"
                 );
                 return Ok(false);
             }
         };
 
-        let updated = self
-            .entry_repository
-            .update_localized_body(
-                feed_id,
-                generation,
-                LocalizedBody {
-                    dedup_key: entry.dedup_key,
-                    expected_content_hash,
-                    base_html: original_html,
-                    localized_html,
-                },
-            )
+        self.entry_repository
+            .save_localization(entry, localized_html)
             .await
-            .context("写回按需本地化后的正文失败")?;
-
-        Ok(updated)
+            .context("写回按需本地化后的正文失败")
     }
 }
 
@@ -168,11 +140,13 @@ async fn localize_feed_entries(
                 entry.generation,
                 entry.dedup_key.clone(),
                 localizer.max_html_bytes(),
+                LocalizableImageDocument::may_request_images,
             )
             .await
         {
             Ok(Some(source))
-                if entry.matches_stored_body(&source.html, source.content_hash.as_deref()) =>
+                if (entry.url.is_none() || entry.url == source.url)
+                    && entry.matches_stored_body(&source.html, source.content_hash.as_deref()) =>
             {
                 source
             }
@@ -187,23 +161,20 @@ async fn localize_feed_entries(
                 continue;
             }
         };
-        let original_html: Arc<str> = Arc::from(source.html);
 
         let localized_html = match tokio::time::timeout(
             localization_timeout(localizer),
-            localizer.localize_html_images_reporting(&original_html, entry.url.as_ref()),
+            localizer.try_localize(&source.html, entry.url.as_ref()),
         )
         .await
         {
             Ok(outcome) => {
-                if outcome.requested_images {
+                if outcome.requested_images() {
                     attempts += 1;
                 }
                 // 没有图片换成本地副本就不写回，见 `localize_entry_on_demand`。
-                if outcome.localized_images == 0 {
-                    continue;
-                }
-                outcome.html
+                let Some(html) = outcome.into_update() else { continue };
+                html
             }
             Err(_) => {
                 // 超时只可能发生在发出图片请求之后。
@@ -219,13 +190,7 @@ async fn localize_feed_entries(
             }
         };
 
-        let update = LocalizedBody {
-            dedup_key: entry.dedup_key.clone(),
-            expected_content_hash: source.content_hash,
-            base_html: original_html,
-            localized_html,
-        };
-        match entry_repository.update_localized_body(feed_id, entry.generation, update).await {
+        match entry_repository.save_localization(source, localized_html).await {
             Ok(true) => {}
             Ok(false) => {
                 tracing::debug!(

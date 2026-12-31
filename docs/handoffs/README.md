@@ -6,6 +6,11 @@
 
 | 主题 | 优先阅读 |
 | --- | --- |
+| v0.5.2 发布前审阅 | [macOS、六端 60/60、跨版本读回与 Android 诊断](./2026-12-31-v052-preflight.md) · [核验数据](../testing/evidence/2026-12-31-v052-review.json) |
+| 全文订阅与资源限制 | [解压和转码上限、Web 与 Android 对照](./2026-12-31-feed-response-budget.md) · [测量记录](../testing/evidence/2026-12-31-feed-response/README.md) |
+| 刷新、目录与阅读图片 | [性能对照、旧地址写回和各端验收](./2026-12-31-refresh-directory-quality.md) |
+| 刷新写入与 Android 追加复验 | [对照实验、回归与备份合并讨论](./2026-12-31-refresh-unchanged.md) |
+| 筛选、备份、刷新与 Android | [第一阶段复现、回归与设备证据](./2026-12-31-phase1-reliability.md) |
 | v0.5.1 正式发布 | [主线六端、附件与覆盖升级](./2026-12-29-v051-release.md) · [核验数据](../testing/evidence/2026-12-29-v051-release.json) |
 | Penpot 与文章筛选 | [列表分隔线、手机排版、目录与验收](./2026-12-28-penpot-list-layout.md) · [来源计数、图标按钮及逐页差异](./2026-12-28-penpot-filters.md) |
 | v0.5.0 正式发布 | [主线六端验收、附件核对和覆盖升级](./2026-12-28-v050-release.md) · [核验数据](../testing/evidence/2026-12-28-v050-release.json) |

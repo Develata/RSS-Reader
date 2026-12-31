@@ -13,6 +13,7 @@ use rssr_presentation::article_list::groups;
 pub(crate) mod intent;
 mod presenter;
 mod pull_refresh;
+mod query;
 pub(crate) mod reducer;
 #[cfg(test)]
 mod request_lifecycle;
@@ -319,10 +320,10 @@ fn use_entries_page_workspace(
     let presenter_input =
         use_memo(move || session.with_state(|state| presenter::from_state(state, feed_id)));
     let directory_cache = use_hook(|| Rc::new(RefCell::new(EntriesDirectoryCache::default())));
-    let presenter = use_memo(move || {
-        presenter_input.with(|input| {
-            Arc::new(EntriesPagePresenter::project(input, &mut directory_cache.borrow_mut()))
-        })
+    let projection = use_memo(move || {
+        let (list, sources) = presenter_input.cloned().split_sources();
+        let page = EntriesPagePresenter::project(&list, &mut directory_cache.borrow_mut());
+        (Arc::new(page), sources)
     });
     // The page's read-only refresh follows the shell's (C4b item 2).
     let library_revision = ui.library_revision();
@@ -330,13 +331,13 @@ fn use_entries_page_workspace(
     let entries_ready = state_snapshot.preferences_load.can_load_entries();
     let reload_revision = state_snapshot.reload_revision;
     let requery_revision = state_snapshot.requery_revision;
-    // 归档分界的“现在”只在挂载、手动刷新完成与查询条件变化时采样；状态提示、查询结果这类
-    // 普通重渲染不读时钟，否则 `EntryQuery` 每跨一秒就变化并重发查询（审计 A4）。
-    let query_now = use_sampled_clock(
-        state_snapshot.query_clock_trigger(feed_id, query_search.clone(), library_revision),
+    let (entry_query, scope) = query::use_list_query(
+        &state_snapshot,
+        feed_id,
+        query_search.clone(),
+        library_revision,
         current_time_utc,
     );
-    let entry_query = state_snapshot.entry_query(feed_id, query_search.clone(), query_now);
     let filters = FilterFeedback::from_query(
         &entry_query,
         &state_snapshot.feeds,
@@ -351,13 +352,14 @@ fn use_entries_page_workspace(
             state_snapshot.browsing.show_archived,
             state_snapshot.browsing.read_filter,
             state_snapshot.browsing.starred_filter,
-            state_snapshot.browsing.selected_feed_urls.clone(),
+            scope.selected_urls.clone(),
         ),
         move |_| {
             session.dispatch(intent::EntriesPageIntent::CancelBulk);
         },
     );
-    let facade = EntriesPageFacade::new(ui, session, state_snapshot, presenter.cloned());
+    let (presenter, sources) = projection.cloned();
+    let facade = EntriesPageFacade::new(ui, session, state_snapshot, presenter, sources, scope);
     let mut previous_search = use_signal(|| (feed_id, query_search.clone()));
     use_reactive_side_effect((feed_id, query_search), move |next| {
         // 首次挂载不是筛选切换；异步加载可能先完成，不能随后把恢复页码重置为 1。
@@ -379,7 +381,7 @@ fn use_entries_page_workspace(
         (feed_id, entries_ready, entry_query, library_revision, reload_revision, requery_revision),
         move |(_, entries_ready, entry_query, _, _, _)| {
             if entries_ready {
-                session.load_entries_query(entry_query);
+                session.load_entries_query((*entry_query).clone());
             }
         },
     );

@@ -1,0 +1,3 @@
+# The two verification scripts check SHA-256 against the recorded LF bytes.
+2026-12-31-feed-response/*.csv text eol=lf
+2026-12-31-refresh-directory/*.csv text eol=lf

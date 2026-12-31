@@ -211,12 +211,9 @@ fn recovery_update(version: &str) -> FeedRefreshUpdate {
     }
 }
 
-/// `table` is the table whose insert is made to fail: the index row (`entries`) or the body
-/// (`entry_contents`). In v0.1.x these were two databases and a failure left the other half
-/// written; the library commits both in one transaction, so either failure leaves the previous
-/// response intact (intentional difference 2) -- asserted below in addition to the original
-/// checks.
-async fn check_retry_after_failed_write(table: &str) {
+/// The response updates one article, then inserts another. A failure on either
+/// article, in either table, must leave the complete previous response intact.
+async fn check_retry_after_failed_write(table: &str, operation: &str) {
     let library = Library::memory().await;
     let feed = library.add_feed("https://example.com/recovery.xml").await;
     let store = Arc::new(library.refresh.clone());
@@ -230,14 +227,16 @@ async fn check_retry_after_failed_write(table: &str) {
 
     library
         .exec(format!(
-            "CREATE TRIGGER fail_refresh_write BEFORE INSERT ON {table} \
+            "CREATE TRIGGER fail_refresh_write BEFORE {operation} ON {table} \
              BEGIN SELECT RAISE(FAIL, 'injected write failure'); END"
         ))
         .await;
-    let service = RefreshService::new(
-        Arc::new(ConditionalSource { update: recovery_update("new") }),
-        store.clone(),
-    );
+    let mut update = recovery_update("new");
+    update.feed.entries.push(ParsedEntryData {
+        content_html: Some("<p>additional</p>".into()),
+        ..library::entry("additional")
+    });
+    let service = RefreshService::new(Arc::new(ConditionalSource { update }), store.clone());
     let error = service.refresh_feed(feed.id).await.expect_err("write must fail");
     // What the user sees carries none of the store's own text (B2-D5): the trigger's message
     // only reaches the log; the error is a conflict with a fixed text, and the diagnostic the
@@ -277,10 +276,15 @@ async fn check_retry_after_failed_write(table: &str) {
         .await
         .expect("retry after restoring writes");
     assert!(
-        matches!(recovered.feeds[0].result, RefreshFeedResult::Updated { .. }),
+        matches!(
+            recovered.feeds[0].result,
+            RefreshFeedResult::Updated { entry_count: 2, inserted_count: 1, .. }
+        ),
         "failed response must be fetched again, got {:?}",
         recovered.feeds[0].result
     );
+    assert_eq!(library.scalar("SELECT count(*) FROM entries").await, 2);
+    assert_eq!(library.scalar("SELECT count(*) FROM entry_contents").await, 2);
     assert_eq!(
         library.entries.get_content(entry_id).await.unwrap().unwrap().content_html.as_deref(),
         Some("<p>正文 new</p>")
@@ -300,13 +304,17 @@ async fn check_retry_after_failed_write(table: &str) {
 #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 async fn library_refresh_retries_content_after_write_failure_instead_of_accepting_304() {
-    check_retry_after_failed_write("entry_contents").await;
+    for operation in ["INSERT", "UPDATE"] {
+        check_retry_after_failed_write("entry_contents", operation).await;
+    }
 }
 
 #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 async fn library_refresh_retries_index_after_write_failure_instead_of_accepting_304() {
-    check_retry_after_failed_write("entries").await;
+    for operation in ["INSERT", "UPDATE"] {
+        check_retry_after_failed_write("entries", operation).await;
+    }
 }
 
 #[cfg_attr(not(target_arch = "wasm32"), tokio::test)]

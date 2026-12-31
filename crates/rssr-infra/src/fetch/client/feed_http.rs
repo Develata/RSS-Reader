@@ -4,7 +4,7 @@ use anyhow::Context;
 use reqwest::{header, redirect};
 use url::Url;
 
-use crate::feed_body::read_feed_text;
+use crate::feed_body::{FEED_REQUEST_TIMEOUT, FeedRead, FeedText};
 use crate::outbound::OutboundPolicy;
 
 use super::feed_response::{
@@ -16,7 +16,6 @@ use super::feed_response::{
 mod tests;
 
 /// 持续传输的慢速 feed 可超过空闲时限；停滞由读空闲时限结束，涓流由总时限结束。
-const FEED_REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 const FEED_READ_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const FEED_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -86,6 +85,18 @@ impl FetchClient {
     }
 
     pub async fn fetch(&self, request: &FetchRequest) -> anyhow::Result<FetchResult> {
+        let (metadata, body) = self.fetch_body(request).await?;
+        Ok(match body {
+            Some(body) => FetchResult::Fetched { body: body.text, metadata },
+            None => FetchResult::NotModified(metadata),
+        })
+    }
+
+    /// Only a 304 has no body. Refresh keeps the body owner until parsing ends.
+    pub(crate) async fn fetch_body(
+        &self,
+        request: &FetchRequest,
+    ) -> anyhow::Result<(HttpMetadata, Option<FeedText>)> {
         let url = Url::parse(&request.url).context("feed 地址无效")?;
         self.policy.check_url(&url)?;
         let mut builder = self.inner.get(url).header(
@@ -102,6 +113,7 @@ impl FetchClient {
 
         // reqwest errors carry the request URL (on a redirect, the previous hop's): never in the
         // error chain, which reaches diagnostics.
+        let read = FeedRead::start();
         let response = builder
             .send()
             .await
@@ -109,15 +121,13 @@ impl FetchClient {
             .context("发送 feed 抓取请求失败")?;
         let metadata = http_metadata_from_headers(response.headers());
         if classify_feed_response_status(response.status()) == FeedResponseStatus::NotModified {
-            return Ok(FetchResult::NotModified(metadata));
+            return Ok((metadata, None));
         }
 
         let response = response
             .error_for_status()
             .map_err(reqwest::Error::without_url)
             .context("feed 抓取返回非成功状态")?;
-        let body = read_feed_text(response).await?;
-
-        Ok(FetchResult::Fetched { body, metadata })
+        Ok((metadata, Some(read.read(response).await?)))
     }
 }

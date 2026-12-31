@@ -1,15 +1,17 @@
+use std::borrow::Cow;
 use std::cell::Cell;
-use std::collections::{BTreeMap, HashSet};
+#[cfg(not(target_arch = "wasm32"))]
+use std::collections::BTreeMap;
+
+mod tag_edits;
+use tag_edits::AttributeChanges;
 
 use super::url_guard::{MAX_URL_PATH_DOTS, url_path_dots};
 use url::Url;
 
 const IMG_LAZY_SOURCE_ATTRIBUTES: &[&str] =
     &["data-src", "data-original", "data-lazy-src", "data-orig-file"];
-const IMG_SRCSET_ATTRIBUTES: &[&str] = &["data-srcset", "srcset"];
-// 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
-#[cfg(not(target_arch = "wasm32"))]
-const SOURCE_SRCSET_ATTRIBUTES: &[&str] = &["data-srcset", "srcset"];
+const SRCSET_ATTRIBUTES: &[&str] = &["data-srcset", "srcset"];
 
 // 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
 #[cfg(not(target_arch = "wasm32"))]
@@ -50,9 +52,8 @@ struct ImageRewriteTarget {
 pub(super) struct HtmlTag {
     pub(super) start: usize,
     pub(super) end: usize,
-    pub(super) name: String,
+    pub(super) name: &'static str,
     original_name: String,
-    raw: String,
     attributes: Vec<HtmlAttribute>,
     pub(super) is_end_tag: bool,
     self_closing: bool,
@@ -74,30 +75,72 @@ const MAX_DATA_URL_COPIES: usize = 16;
 // 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Debug, Default)]
-struct PictureFrame {
-    source_candidates: Vec<String>,
+struct PictureFrame<'a> {
+    source_candidate: Option<&'a str>,
     source_tag_indices: Vec<usize>,
-    img_candidate: Option<String>,
+    img_candidate: Option<&'a str>,
     img_tag_index: Option<usize>,
 }
 
 // 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
 #[cfg(not(target_arch = "wasm32"))]
 impl LocalizableImageDocument {
-    pub(crate) fn parse(
-        html: &str,
+    /// All source attributes below contain one of these two literals. Rule
+    /// out only unambiguous data: values, keeping srcset (including mixed
+    /// candidates), other attributes and later tags eligible. Variants with
+    /// spaces or entities are left to the parser.
+    pub(crate) fn may_request_images(raw: &str) -> bool {
+        use std::sync::LazyLock;
+        static NAMES: LazyLock<regex::bytes::Regex> = LazyLock::new(|| {
+            regex::bytes::Regex::new("(?i-u:src|data-orig)").expect("fixed ASCII attribute names")
+        });
+        let bytes = raw.as_bytes();
+        NAMES.find_iter(bytes).any(|name| {
+            let tail = &bytes[name.end()..];
+            !tail.starts_with(b"=\"data:")
+                && !tail.starts_with(b"='data:")
+                && !tail.starts_with(b"=data:")
+        })
+    }
+
+    /// The byte limit applies after URL expansion. Reuse offsets only when
+    /// normalization kept the input byte-for-byte.
+    pub(crate) fn prepare<'a>(
+        html: &'a str,
+        base_url: Option<&Url>,
+        max_html_bytes: usize,
+        max_images: usize,
+    ) -> (Cow<'a, str>, Option<Self>) {
+        let markup = ImageMarkup::parse(html);
+        if let Some(changed) = markup.rewrite(base_url) {
+            drop(markup);
+            let document = (changed.len() <= max_html_bytes)
+                .then(|| Self::parse(&changed, base_url, max_images));
+            return (Cow::Owned(changed), document);
+        }
+        let document = (html.len() <= max_html_bytes)
+            .then(|| Self::from_tags(markup.tags, html.len(), base_url, max_images));
+        (markup.html, document)
+    }
+
+    pub(crate) fn parse(html: &str, base_url: Option<&Url>, max_images: usize) -> Self {
+        Self::from_tags(parse_image_tags(html), html.len(), base_url, max_images)
+    }
+
+    fn from_tags(
+        tags: Vec<HtmlTag>,
+        html_len: usize,
         base_url: Option<&Url>,
         max_images: usize,
-    ) -> LocalizableImageDocument {
-        let tags = parse_html_tags(html);
+    ) -> Self {
         let document_base = resolve_document_base_url(&tags, base_url);
         // 解析失败不占图片名额，失败的尝试也要计入解析工作量，否则可以无限次重复。
-        let budget = UrlBudget::for_input(html.len());
+        let budget = UrlBudget::for_input(html_len);
         let mut slots = Vec::new();
         let mut image_markup_count = 0_usize;
         let mut unresolved_slot_count = 0_usize;
         let mut unsupported_slot_count = 0_usize;
-        let mut picture_stack: Vec<PictureFrame> = Vec::new();
+        let mut picture_stack: Vec<PictureFrame<'_>> = Vec::new();
 
         for (tag_index, tag) in tags.iter().enumerate() {
             if tag.is_end_tag {
@@ -106,12 +149,11 @@ impl LocalizableImageDocument {
                 {
                     image_markup_count +=
                         frame.source_tag_indices.len() + usize::from(frame.img_tag_index.is_some());
-                    let candidate =
-                        frame.source_candidates.into_iter().next().or(frame.img_candidate);
+                    let candidate = frame.source_candidate.or(frame.img_candidate);
 
                     match candidate {
                         Some(raw_source) if slots.len() < max_images => {
-                            match budget.resolve(&raw_source, document_base.as_ref(), base_url) {
+                            match budget.resolve(raw_source, document_base.as_ref(), base_url) {
                                 Some(resolved_url) => {
                                     let mut rewrite_targets = frame
                                         .source_tag_indices
@@ -139,13 +181,13 @@ impl LocalizableImageDocument {
                 continue;
             }
 
-            match tag.name.as_str() {
+            match tag.name {
                 "picture" => picture_stack.push(PictureFrame::default()),
                 "source" => {
                     if let Some(frame) = picture_stack.last_mut() {
                         frame.source_tag_indices.push(tag_index);
-                        if let Some(candidate) = source_candidate(tag) {
-                            frame.source_candidates.push(candidate);
+                        if frame.source_candidate.is_none() {
+                            frame.source_candidate = source_candidate(tag);
                         }
                     }
                 }
@@ -159,8 +201,7 @@ impl LocalizableImageDocument {
                         image_markup_count += 1;
                         match img_candidate(tag) {
                             Some(raw_source) if slots.len() < max_images => {
-                                match budget.resolve(&raw_source, document_base.as_ref(), base_url)
-                                {
+                                match budget.resolve(raw_source, document_base.as_ref(), base_url) {
                                     Some(resolved_url) => slots.push(ImageSlot {
                                         resolved_url,
                                         rewrite_targets: vec![ImageRewriteTarget {
@@ -224,51 +265,44 @@ impl LocalizableImageDocument {
     /// 把本地化成功的图片换成 data URL。一个 `<picture>` 可以带任意多个 `<source>`，同一份 data URL
     /// 会被写进每个目标（`<source>` 的 `src` 与 `srcset` 各一份），几百 KB 的正文配一张大图就能放大成
     /// 几十 GB。改写前先按目标算出输出增长，超过上限就整篇保留未本地化的正文。
-    pub(crate) fn rewrite_html(&self, html: &str, localized: &BTreeMap<usize, String>) -> String {
+    pub(crate) fn rewrite_html(
+        &self,
+        html: &str,
+        localized: &BTreeMap<usize, String>,
+    ) -> Option<String> {
         if localized.is_empty() {
-            return html.to_string();
+            return None;
         }
 
-        // 输出上限：原正文的 2 倍加 1 MiB，再加每张本地化图片 [`MAX_DATA_URL_COPIES`] 份 data URL。
-        // 逐个替换按实际序列化长度（含属性重新转义）累计，超限立即放弃，最多多建一个标签。
-        let Some(allowance) = self.localized_output_allowance(html, localized) else {
-            return html.to_string();
-        };
-
-        // 按标签下标登记替换，再按文档顺序输出：一个 `<picture>` 可以带任意多个 `<source>` 目标，
-        // 有序映射会多出对数因子。
-        let mut replacements: Vec<Option<String>> = vec![None; self.tags.len()];
-        let mut written = 0_usize;
-        let mut any = false;
-        for (slot_index, data_url) in localized {
-            let Some(slot) = self.slots.get(*slot_index) else {
-                continue;
-            };
+        let allowance = self.localized_output_allowance(html, localized)?;
+        // Prepare the img and source edits once per image. Keep shared URLs
+        // borrowed even if one picture has thousands of sources.
+        let edits = localized
+            .iter()
+            .filter_map(|(index, url)| {
+                let slot = self.slots.get(*index)?;
+                let mut img = AttributeChanges::default();
+                img.set("src", url.as_str());
+                img.remove("srcset");
+                img.remove("data-srcset");
+                let mut source = AttributeChanges::default();
+                source.set("src", url.as_str());
+                source.set("srcset", url.as_str());
+                source.remove("data-srcset");
+                Some((slot, img, source))
+            })
+            .collect::<Vec<_>>();
+        // Closing order can differ from document order for nested pictures.
+        let mut targets = vec![None; self.tags.len()];
+        for (slot, img, source) in &edits {
             for target in &slot.rewrite_targets {
-                let replacement = rewrite_tag_for_localized_asset(
-                    &self.tags[target.tag_index],
-                    target.kind,
-                    data_url,
-                );
-                match written.checked_add(replacement.len()) {
-                    Some(total) if total <= allowance => written = total,
-                    _ => return html.to_string(),
-                }
-                replacements[target.tag_index] = Some(replacement);
-                any = true;
+                targets[target.tag_index] = Some(match target.kind {
+                    ImageRewriteKind::Img => img,
+                    ImageRewriteKind::Source => source,
+                });
             }
         }
-
-        if !any {
-            return html.to_string();
-        }
-
-        let rewrites = replacements
-            .into_iter()
-            .enumerate()
-            .filter_map(|(tag_index, replacement)| Some((tag_index, replacement?)))
-            .collect();
-        apply_tag_rewrites(html, &self.tags, rewrites)
+        tag_edits::apply_localized(html, &self.tags, &targets, allowance)
     }
 }
 
@@ -287,46 +321,77 @@ impl ImageSlot {
 /// 每次相对地址解析还要复制一遍基地址。解析工作量与改写产生的字节数共同受 [`UrlBudget`]
 /// 约束；一旦超出，整篇原样返回、不做任何改写，而不是只改写前面一部分。
 pub fn normalize_html_for_live_display(html: &str, base_url: Option<&Url>) -> String {
-    let tags = parse_html_tags(html);
-    if tags.is_empty() {
-        return html.to_string();
+    ImageMarkup::parse(html).normalize(base_url).into_owned()
+}
+
+/// Hold offsets alongside the exact input they describe. A replacement starts
+/// a new scan, while an unchanged document can lend its bytes to the reader.
+pub(super) struct ImageMarkup<'a> {
+    pub(super) html: Cow<'a, str>,
+    pub(super) tags: Vec<HtmlTag>,
+}
+
+impl<'a> ImageMarkup<'a> {
+    pub(super) fn parse(html: impl Into<Cow<'a, str>>) -> Self {
+        let html = html.into();
+        let tags = parse_image_tags(&html);
+        Self { html, tags }
     }
 
-    let budget = UrlBudget::for_input(html.len());
-    let document_base = resolve_document_base_url(&tags, base_url);
-    let mut rewrites = Vec::new();
-
-    for (tag_index, tag) in tags.iter().enumerate() {
-        if tag.is_end_tag {
-            continue;
-        }
-
-        let replacement = match tag.name.as_str() {
-            "img" => {
-                normalize_img_tag_for_live_display(tag, document_base.as_ref(), base_url, &budget)
-            }
-            "source" => normalize_source_tag_for_live_display(
-                tag,
-                document_base.as_ref(),
-                base_url,
-                &budget,
-            ),
-            _ => None,
-        };
-        if budget.exhausted() {
-            return html.to_string();
-        }
-
-        if let Some(replacement) = replacement.filter(|replacement| replacement != &tag.raw) {
-            // 改写后的标签要重新转义所有属性值，引号之类的字符会变长，一并计入预算。
-            if !budget.charge(replacement.len()) {
-                return html.to_string();
-            }
-            rewrites.push((tag_index, replacement));
+    pub(super) fn normalize(self, base_url: Option<&Url>) -> Cow<'a, str> {
+        match self.rewrite(base_url) {
+            Some(changed) => Cow::Owned(changed),
+            None => self.html,
         }
     }
 
-    apply_tag_rewrites(html, &tags, rewrites)
+    fn rewrite(&self, base_url: Option<&Url>) -> Option<String> {
+        let Self { html, tags } = self;
+        if tags.is_empty() {
+            return None;
+        }
+
+        let budget = UrlBudget::for_input(html.len());
+        let document_base = resolve_document_base_url(tags, base_url);
+        let mut rewrites = Vec::new();
+
+        for (tag_index, tag) in tags.iter().enumerate() {
+            if tag.is_end_tag {
+                continue;
+            }
+
+            let replacement = match tag.name {
+                "img" => normalize_img_tag_for_live_display(
+                    tag,
+                    document_base.as_ref(),
+                    base_url,
+                    &budget,
+                ),
+                "source" => normalize_source_tag_for_live_display(
+                    tag,
+                    document_base.as_ref(),
+                    base_url,
+                    &budget,
+                ),
+                _ => None,
+            };
+            if budget.exhausted() {
+                return None;
+            }
+
+            if let Some(replacement) =
+                replacement.filter(|replacement| replacement != &html[tag.start..tag.end])
+            {
+                // 改写后的标签要重新转义所有属性值，引号之类的字符会变长，一并计入预算。
+                if !budget.charge(replacement.len()) {
+                    return None;
+                }
+                rewrites.push((tag_index, replacement));
+            }
+        }
+
+        apply_tag_rewrites(html, tags, rewrites)
+    }
 }
 
 /// 归一化的工作量与产出上限：输入长度的 2 倍加 1 MiB。计入三项：每次解析地址前，原始地址与
@@ -396,7 +461,10 @@ pub(crate) fn normalize_image_content_type(raw: &str) -> Option<String> {
     mime.starts_with("image/").then_some(mime)
 }
 
-pub(super) fn parse_html_tags(raw: &str) -> Vec<HtmlTag> {
+/// Walk *all* tag boundaries, including quoted attributes on unrelated tags.
+/// Only image consumers use these offsets. The tree budget and sanitizer still
+/// receive the complete markup.
+fn parse_image_tags(raw: &str) -> Vec<HtmlTag> {
     let bytes = raw.as_bytes();
     let mut tags = Vec::new();
     let mut index = 0_usize;
@@ -410,7 +478,7 @@ pub(super) fn parse_html_tags(raw: &str) -> Vec<HtmlTag> {
             break;
         };
 
-        if let Some(tag) = parse_tag(&raw[start..end], start, end) {
+        if let Some(tag) = parse_image_tag(&raw[start..end], start, end) {
             tags.push(tag);
         }
         index = end;
@@ -438,7 +506,7 @@ fn find_tag_end(raw: &str, start: usize) -> Option<usize> {
     None
 }
 
-fn parse_tag(raw_tag: &str, start: usize, end: usize) -> Option<HtmlTag> {
+fn parse_image_tag(raw_tag: &str, start: usize, end: usize) -> Option<HtmlTag> {
     if raw_tag.len() < 3 || !raw_tag.starts_with('<') || !raw_tag.ends_with('>') {
         return None;
     }
@@ -456,20 +524,21 @@ fn parse_tag(raw_tag: &str, start: usize, end: usize) -> Option<HtmlTag> {
 
     let name_end =
         inner.find(|ch: char| ch.is_ascii_whitespace() || ch == '/').unwrap_or(inner.len());
-    let original_name = inner[..name_end].to_string();
-    if original_name.is_empty() {
+    let original_name = &inner[..name_end];
+    let name = ["img", "source", "base", "picture"]
+        .into_iter()
+        .find(|name| name.eq_ignore_ascii_case(original_name))?;
+    if is_end_tag && name != "picture" {
         return None;
     }
-
     let (attributes, self_closing) =
-        if is_end_tag { (Vec::new(), false) } else { parse_attributes(&inner[name_end..]) };
+        if name == "picture" { (Vec::new(), false) } else { parse_attributes(&inner[name_end..]) };
 
     Some(HtmlTag {
         start,
         end,
-        name: original_name.to_ascii_lowercase(),
-        original_name,
-        raw: raw_tag.to_string(),
+        name,
+        original_name: original_name.to_owned(),
         attributes,
         is_end_tag,
         self_closing,
@@ -534,19 +603,18 @@ fn parse_attributes(raw: &str) -> (Vec<HtmlAttribute>, bool) {
                 while index < bytes.len() && bytes[index] != quote {
                     index += 1;
                 }
-                let raw_value = raw[value_start..index].to_string();
+                let raw_value = &raw[value_start..index];
                 if index < bytes.len() {
                     index += 1;
                 }
-                let _ = quote;
-                Some(decode_html_attribute_entities(&raw_value))
+                Some(decode_html_attribute_entities(raw_value))
             } else {
                 let value_start = index;
                 while index < bytes.len() && !bytes[index].is_ascii_whitespace() {
                     index += 1;
                 }
-                let raw_value = raw[value_start..index].to_string();
-                Some(decode_html_attribute_entities(&raw_value))
+                let raw_value = &raw[value_start..index];
+                Some(decode_html_attribute_entities(raw_value))
             }
         } else {
             None
@@ -566,28 +634,25 @@ fn resolve_document_base_url(tags: &[HtmlTag], base_url: Option<&Url>) -> Option
         .or_else(|| base_url.cloned())
 }
 
-// 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
-#[cfg(not(target_arch = "wasm32"))]
-fn img_candidate(tag: &HtmlTag) -> Option<String> {
+fn img_candidate(tag: &HtmlTag) -> Option<&str> {
     for attr in IMG_LAZY_SOURCE_ATTRIBUTES {
         if let Some(value) = attribute_value(tag, attr).filter(|value| !should_skip_asset(value)) {
-            return Some(value.to_string());
+            return Some(value);
         }
     }
 
     if let Some(value) = attribute_value(tag, "src").filter(|value| !should_skip_asset(value)) {
-        return Some(value.to_string());
+        return Some(value);
     }
 
-    srcset_candidate(tag, IMG_SRCSET_ATTRIBUTES)
+    srcset_candidate(tag)
 }
 
 // 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
 #[cfg(not(target_arch = "wasm32"))]
-fn source_candidate(tag: &HtmlTag) -> Option<String> {
-    srcset_candidate(tag, SOURCE_SRCSET_ATTRIBUTES).or_else(|| {
-        attribute_value(tag, "src").filter(|value| !should_skip_asset(value)).map(ToOwned::to_owned)
-    })
+fn source_candidate(tag: &HtmlTag) -> Option<&str> {
+    srcset_candidate(tag)
+        .or_else(|| attribute_value(tag, "src").filter(|value| !should_skip_asset(value)))
 }
 
 pub(super) fn attribute_value<'a>(tag: &'a HtmlTag, attr: &str) -> Option<&'a str> {
@@ -603,29 +668,29 @@ fn normalize_img_tag_for_live_display(
     fallback_base_url: Option<&Url>,
     budget: &UrlBudget,
 ) -> Option<String> {
-    let mut changes = BTreeMap::new();
-    let display_src = img_display_src(tag).and_then(|raw_candidate| {
-        budget.resolve(&raw_candidate, document_base_url, fallback_base_url)
+    let mut changes = AttributeChanges::default();
+    let display_src = img_candidate(tag).and_then(|raw_candidate| {
+        budget.resolve(raw_candidate, document_base_url, fallback_base_url)
     });
 
     if let Some(display_src) = display_src {
-        changes.insert("src".to_string(), Some(display_src.to_string()));
-        changes.insert("srcset".to_string(), None);
-        changes.insert("data-srcset".to_string(), None);
-        changes.insert("sizes".to_string(), None);
+        changes.set("src", String::from(display_src));
+        changes.remove("srcset");
+        changes.remove("data-srcset");
+        changes.remove("sizes");
     } else if let Some(srcset) =
         normalize_srcset_attribute(tag, document_base_url, fallback_base_url, budget)
     {
-        changes.insert("srcset".to_string(), Some(srcset));
+        changes.set("srcset", srcset);
         if attribute_value(tag, "data-srcset").is_some() {
-            changes.insert("data-srcset".to_string(), None);
+            changes.remove("data-srcset");
         }
     }
 
-    changes.insert("loading".to_string(), None);
-    changes.insert("fetchpriority".to_string(), None);
+    changes.remove("loading");
+    changes.remove("fetchpriority");
 
-    (!changes.is_empty()).then(|| rewrite_tag_attributes(tag, &changes))
+    changes.rewrite(tag)
 }
 
 fn normalize_source_tag_for_live_display(
@@ -634,38 +699,24 @@ fn normalize_source_tag_for_live_display(
     fallback_base_url: Option<&Url>,
     budget: &UrlBudget,
 ) -> Option<String> {
-    let mut changes = BTreeMap::new();
+    let mut changes = AttributeChanges::default();
 
     if let Some(raw_src) = attribute_value(tag, "src")
         && let Some(resolved) = budget.resolve(raw_src, document_base_url, fallback_base_url)
     {
-        changes.insert("src".to_string(), Some(resolved.to_string()));
+        changes.set("src", String::from(resolved));
     }
 
     if let Some(srcset) =
         normalize_srcset_attribute(tag, document_base_url, fallback_base_url, budget)
     {
-        changes.insert("srcset".to_string(), Some(srcset));
+        changes.set("srcset", srcset);
         if attribute_value(tag, "data-srcset").is_some() {
-            changes.insert("data-srcset".to_string(), None);
+            changes.remove("data-srcset");
         }
     }
 
-    (!changes.is_empty()).then(|| rewrite_tag_attributes(tag, &changes))
-}
-
-fn img_display_src(tag: &HtmlTag) -> Option<String> {
-    for attr in IMG_LAZY_SOURCE_ATTRIBUTES {
-        if let Some(value) = attribute_value(tag, attr).filter(|value| !should_skip_asset(value)) {
-            return Some(value.to_string());
-        }
-    }
-
-    if let Some(value) = attribute_value(tag, "src").filter(|value| !should_skip_asset(value)) {
-        return Some(value.to_string());
-    }
-
-    srcset_candidate(tag, IMG_SRCSET_ATTRIBUTES)
+    changes.rewrite(tag)
 }
 
 fn normalize_srcset_attribute(
@@ -690,10 +741,8 @@ fn normalize_srcset(
         .take_while(|_| !budget.exhausted())
         .filter(|candidate| srcset_descriptor_score(&candidate.descriptors).is_some())
         .map(|candidate| {
-            let url = budget
-                .resolve(candidate.url, document_base_url, fallback_base_url)
-                .map_or_else(|| candidate.url.to_string(), |resolved| resolved.to_string());
-            candidate.with_url(&url)
+            let resolved = budget.resolve(candidate.url, document_base_url, fallback_base_url);
+            candidate.with_url(resolved.as_ref().map_or(candidate.url, Url::as_str))
         })
         .collect::<Vec<_>>();
 
@@ -794,11 +843,11 @@ pub(super) fn srcset_candidates(raw: &str) -> impl Iterator<Item = SrcsetCandida
     })
 }
 
-fn srcset_candidate(tag: &HtmlTag, srcset_attrs: &[&str]) -> Option<String> {
-    for attr in srcset_attrs {
+fn srcset_candidate(tag: &HtmlTag) -> Option<&str> {
+    for attr in SRCSET_ATTRIBUTES {
         if let Some(value) = attribute_value(tag, attr)
             && let Some(candidate) = select_best_srcset_candidate(value)
-            && !should_skip_asset(&candidate)
+            && !should_skip_asset(candidate)
         {
             return Some(candidate);
         }
@@ -807,13 +856,13 @@ fn srcset_candidate(tag: &HtmlTag, srcset_attrs: &[&str]) -> Option<String> {
     None
 }
 
-fn select_best_srcset_candidate(raw: &str) -> Option<String> {
+fn select_best_srcset_candidate(raw: &str) -> Option<&str> {
     srcset_candidates(raw)
         .filter_map(|candidate| {
             Some((candidate.url, srcset_descriptor_score(&candidate.descriptors)?))
         })
         .max_by_key(|(_, score)| *score)
-        .map(|(url, _)| url.to_string())
+        .map(|(url, _)| url)
 }
 
 /// HTML 标准的描述符解析：至多一个 `w`（正整数）或一个 `x`（非负浮点数），`h` 只能与 `w`
@@ -917,37 +966,23 @@ fn web_base(base: Option<&Url>) -> Option<&Url> {
     base.filter(|base| is_web_url(base))
 }
 
-// 仅正文图片本地化（原生端）使用；Web 端不做本地化，门控掉避免在 wasm 构建里变成死代码。
-#[cfg(not(target_arch = "wasm32"))]
-fn rewrite_tag_for_localized_asset(
-    tag: &HtmlTag,
-    kind: ImageRewriteKind,
-    localized_data_url: &str,
-) -> String {
-    let mut changes = BTreeMap::new();
-    match kind {
-        ImageRewriteKind::Img => {
-            changes.insert("src".to_string(), Some(localized_data_url.to_string()));
-            changes.insert("srcset".to_string(), None);
-            changes.insert("data-srcset".to_string(), None);
-        }
-        ImageRewriteKind::Source => {
-            changes.insert("src".to_string(), Some(localized_data_url.to_string()));
-            changes.insert("srcset".to_string(), Some(localized_data_url.to_string()));
-            changes.insert("data-srcset".to_string(), None);
-        }
-    }
-
-    rewrite_tag_attributes(tag, &changes)
-}
-
 /// `rewrites` 按标签下标升序排列（调用方按文档顺序收集）。
-fn apply_tag_rewrites(html: &str, tags: &[HtmlTag], rewrites: Vec<(usize, String)>) -> String {
+fn apply_tag_rewrites(
+    html: &str,
+    tags: &[HtmlTag],
+    rewrites: Vec<(usize, String)>,
+) -> Option<String> {
     if rewrites.is_empty() {
-        return html.to_string();
+        return None;
     }
 
-    let mut output = String::with_capacity(html.len());
+    // The replaced spans are disjoint. Even one expanded relative URL would
+    // otherwise double the capacity of a long document at the final push.
+    let bytes = rewrites.iter().try_fold(html.len(), |size, (index, replacement)| {
+        let tag = &tags[*index];
+        size.checked_sub(tag.end - tag.start)?.checked_add(replacement.len())
+    })?;
+    let mut output = String::with_capacity(bytes);
     let mut cursor = 0_usize;
     for (tag_index, replacement) in rewrites {
         let tag = &tags[tag_index];
@@ -956,84 +991,25 @@ fn apply_tag_rewrites(html: &str, tags: &[HtmlTag], rewrites: Vec<(usize, String
         cursor = tag.end;
     }
     output.push_str(&html[cursor..]);
-    output
-}
-
-fn rewrite_tag_attributes(tag: &HtmlTag, changes: &BTreeMap<String, Option<String>>) -> String {
-    if tag.is_end_tag {
-        return tag.raw.clone();
-    }
-
-    let mut output = String::from("<");
-    output.push_str(&tag.original_name);
-
-    // 同名属性只保留第一个，与浏览器的解析结果一致；否则改写后的长地址会写进每一个重复的
-    // `src`，几个字节的重复属性就能把输出放大成地址长度的倍数。
-    // 预先按属性个数分配：从空表逐个插入时，每次扩容都会重新哈希已有的（可能很长的）属性名。
-    let mut seen = HashSet::with_capacity(tag.attributes.len());
-    for attribute in &tag.attributes {
-        if !seen.insert(attribute.name.as_str()) {
-            continue;
-        }
-        let Some(change) = changes.get(&attribute.name) else {
-            push_attribute(&mut output, &attribute.original_name, attribute.value.as_deref());
-            continue;
-        };
-
-        if let Some(value) = change {
-            push_attribute(&mut output, &attribute.original_name, Some(value));
-        }
-    }
-
-    for (name, value) in changes {
-        if seen.contains(name.as_str()) {
-            continue;
-        }
-        if let Some(value) = value {
-            push_attribute(&mut output, name, Some(value));
-        }
-    }
-
-    if tag.self_closing {
-        output.push_str("/>");
-    } else {
-        output.push('>');
-    }
-    output
-}
-
-fn push_attribute(output: &mut String, name: &str, value: Option<&str>) {
-    output.push(' ');
-    output.push_str(name);
-    if let Some(value) = value {
-        output.push_str("=\"");
-        output.push_str(&escape_html_attribute(value));
-        output.push('"');
-    }
-}
-
-fn escape_html_attribute(raw: &str) -> String {
-    raw.replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;")
+    Some(output)
 }
 
 fn decode_html_attribute_entities(raw: &str) -> String {
-    let mut decoded = raw.to_string();
+    let mut decoded = Cow::Borrowed(raw);
     for _ in 0..8 {
+        if !decoded.contains('&') {
+            break;
+        }
         let next = decode_html_attribute_entities_once(&decoded);
         if next == decoded {
             return next;
         }
-        decoded = next;
+        decoded = Cow::Owned(next);
     }
-
-    decoded
+    decoded.into_owned()
 }
 
 fn decode_html_attribute_entities_once(raw: &str) -> String {
-    if !raw.contains('&') {
-        return raw.to_string();
-    }
-
     let mut output = String::with_capacity(raw.len());
     let mut cursor = 0_usize;
 
@@ -1130,6 +1106,104 @@ mod tests {
     use url::Url;
 
     #[test]
+    fn byte_filter_admits_every_supported_address_including_fallbacks() {
+        let base = Url::parse("https://example.org/news/").unwrap();
+        let check = |html: &str| {
+            let (_, document) = LocalizableImageDocument::prepare(html, Some(&base), 4096, 2);
+            assert_eq!(document.unwrap().slots().len(), 1, "{html}");
+            assert!(LocalizableImageDocument::may_request_images(html), "{html}");
+        };
+        for attribute in super::IMG_LAZY_SOURCE_ATTRIBUTES
+            .iter()
+            .chain(super::SRCSET_ATTRIBUTES)
+            .copied()
+            .chain(["src"])
+        {
+            let name = attribute.to_ascii_uppercase();
+            check(&format!("< iMg {name} = 'pic.jpg'>"));
+            if attribute != "src" {
+                check(&format!("<img src='data:image/png;base64,AA==' {name}=pic.jpg>"));
+            }
+        }
+        for attribute in super::SRCSET_ATTRIBUTES.iter().copied().chain(["src"]) {
+            check(&format!("<picture><SOURCE {attribute}='pic.jpg'></picture>"));
+        }
+        check(r#"<img src="data:image/png;base64,AA=="><img sRc=/later.jpg>"#);
+        check("<img srcset='data:image/png;base64,AA== 1x, b.jpg 2x'>");
+        check("<img src='&#112;ic.jpg'>");
+    }
+
+    #[test]
+    fn plain_text_and_embedded_images_need_no_source_hash() {
+        for html in [
+            "<p>img SOURCE</p>",
+            r#"<img SRC="data:image/png;base64,AA==">"#,
+            "<img src='data:image/png;base64,AA=='>",
+            "<img src=data:image/png;base64,AA==>",
+        ] {
+            let (_, document) = LocalizableImageDocument::prepare(html, None, 4096, 2);
+            assert!(document.unwrap().slots().is_empty(), "{html}");
+            assert!(!LocalizableImageDocument::may_request_images(html), "{html}");
+        }
+    }
+
+    #[test]
+    fn localization_reuses_unchanged_input_and_counts_expanded_bytes_before_planning() {
+        let plain = "<p>正文</p>";
+        let (body, doc) = LocalizableImageDocument::prepare(plain, None, plain.len(), 1);
+        assert!(matches!(body, std::borrow::Cow::Borrowed(_)));
+        assert!(!doc.unwrap().has_image_markup());
+
+        let base = Url::parse("https://example.com/long/path/").unwrap();
+        let raw = "<img src='one'>中<img src='two'>尾";
+        let expected = normalize_html_for_live_display(raw, Some(&base));
+        assert!(expected.len() > raw.len());
+        let (html, doc) =
+            LocalizableImageDocument::prepare(raw, Some(&base), expected.len() - 1, 2);
+        assert_eq!(html, expected);
+        assert!(doc.is_none());
+        let (html, doc) = LocalizableImageDocument::prepare(raw, Some(&base), expected.len(), 2);
+        let doc = doc.unwrap();
+        assert_eq!(doc.slots().len(), 2);
+        let rewritten = doc
+            .rewrite_html(&html, &BTreeMap::from([(1, "data:image/png;base64,AA==".into())]))
+            .unwrap();
+        assert!(rewritten.contains("/long/path/one"));
+        assert!(rewritten.contains("中<img src=\"data:image/png;base64,AA==\">尾"));
+    }
+
+    #[test]
+    fn image_preprocessing_skips_unrelated_markup_but_keeps_original_byte_offsets() {
+        let prefix = r#"<article title="> <img src='hidden'>"><imgx src='no'></article>"#;
+        let body = format!(
+            "{}中文<BaSe href='https://example.com/a/'><Picture><div><Source srcset='b.png 2x'></div>< iMg src=c.png></PICTURE>尾",
+            prefix.repeat(256)
+        );
+        let tags = super::parse_image_tags(&body);
+        let ranges: Vec<_> = tags.iter().map(|t| &body[t.start..t.end]).collect();
+        assert_eq!(
+            ranges,
+            [
+                "<BaSe href='https://example.com/a/'>",
+                "<Picture>",
+                "<Source srcset='b.png 2x'>",
+                "< iMg src=c.png>",
+                "</PICTURE>",
+            ]
+        );
+        let document = LocalizableImageDocument::parse(&body, None, 4);
+        assert_eq!(document.slots().len(), 1);
+        assert_eq!(document.slots()[0].resolved_url().as_str(), "https://example.com/a/b.png");
+        let rewritten = document
+            .rewrite_html(&body, &BTreeMap::from([(0, "data:image/png;base64,AA==".into())]))
+            .unwrap();
+        assert!(rewritten.starts_with(&prefix.repeat(256)));
+        assert!(rewritten.contains("</div><iMg"));
+        assert!(rewritten.ends_with("</PICTURE>尾"));
+        assert_eq!(rewritten.matches("data:image/png;base64,AA==").count(), 3);
+    }
+
+    #[test]
     fn unquoted_image_urls_keep_slashes_and_distinguish_self_closing_delimiters() {
         let base = Url::parse("https://example.com/article").unwrap();
         for (input, expected, self_closing) in [
@@ -1144,15 +1218,15 @@ mod tests {
             ("<img src=/hero.png />", "https://example.com/hero.png", true),
             ("<img src='/directory/'/>", "https://example.com/directory/", true),
         ] {
-            let tags = super::parse_html_tags(input);
+            let tags = super::parse_image_tags(input);
             assert_eq!(tags[0].self_closing, self_closing, "{input}");
             let normalized = normalize_html_for_live_display(input, Some(&base));
             let document = LocalizableImageDocument::parse(&normalized, Some(&base), 8);
             assert_eq!(document.slots().len(), 1, "{normalized}");
             assert_eq!(document.slots()[0].resolved_url().as_str(), expected, "{input}");
         }
-        assert!(super::parse_html_tags("<img/>")[0].self_closing);
-        assert!(!super::parse_html_tags("<img / >")[0].self_closing);
+        assert!(super::parse_image_tags("<img/>")[0].self_closing);
+        assert!(!super::parse_image_tags("<img / >")[0].self_closing);
     }
 
     #[test]
@@ -1165,6 +1239,8 @@ mod tests {
         assert_eq!(decode_html_attribute_entities(&long), format!("&{};&", "x".repeat(40)));
         // 多字节字符紧跟在 `&` 后面也不会切到字符中间。
         assert_eq!(decode_html_attribute_entities("&数据;&amp;"), "&数据;&");
+        let nested = format!("&{}", "amp;".repeat(9));
+        assert_eq!(decode_html_attribute_entities(&nested), "&amp;");
     }
 
     #[test]
@@ -1232,19 +1308,19 @@ mod tests {
         let document = LocalizableImageDocument::parse(&html, None, 1);
         let data_url = format!("data:image/png;base64,{}", "A".repeat(1 << 20));
         let localized = BTreeMap::from([(0, data_url.clone())]);
-        assert_eq!(document.rewrite_html(&html, &localized), html);
+        assert!(document.rewrite_html(&html, &localized).is_none());
 
         // 属性重新转义让标签变长，也算进上限。
         let html = format!(r#"<img src="https://e.test/i" title='{}'>"#, "\"".repeat(1 << 20));
         let document = LocalizableImageDocument::parse(&html, None, 1);
         let small = BTreeMap::from([(0, "data:image/png;base64,AAAA".to_string())]);
-        assert_eq!(document.rewrite_html(&html, &small), html);
+        assert!(document.rewrite_html(&html, &small).is_none());
 
         // 普通的 picture（两个 source）照常本地化。
         let html = r#"<picture><source srcset="https://e.test/a"><source srcset="https://e.test/a"><img src="https://e.test/a"></picture>"#;
         let document = LocalizableImageDocument::parse(html, None, 1);
         let localized = BTreeMap::from([(0, data_url.clone())]);
-        assert_eq!(document.rewrite_html(html, &localized).matches(&data_url).count(), 5);
+        assert_eq!(document.rewrite_html(html, &localized).unwrap().matches(&data_url).count(), 5);
     }
 
     #[test]
@@ -1542,7 +1618,7 @@ mod tests {
         let rewritten = document.rewrite_html(
             r#"<p>lead</p><picture><source srcset="/hero.avif 1x, /hero@2x.avif 2x"><img src="/hero.jpg" data-srcset="/hero.webp 1x, /hero@2x.webp 2x"></picture><img src="/keep.png">"#,
             &localized,
-        );
+        ).unwrap();
 
         assert!(rewritten.contains(
             r#"<source srcset="data:image/avif;base64,abcd" src="data:image/avif;base64,abcd">"#

@@ -1,31 +1,46 @@
 //! Source-filter editing policy; no UI, storage, or host dependencies.
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::Selection;
 
 #[derive(Default)]
 pub struct SourceFilterDraft {
-    available: BTreeSet<String>,
-    selected: BTreeSet<String>,
+    // Each available URL has exactly one flag. The count is the number of
+    // true flags, so testing "all" does not have to compare two sets.
+    choices: BTreeMap<String, bool>,
+    selected: usize,
     search: String,
     query: String,
 }
 
 impl SourceFilterDraft {
     pub fn begin(available: BTreeSet<String>, applied: &[String]) -> Self {
-        let selected = if applied.is_empty() {
-            available.clone()
-        } else {
-            applied.iter().filter(|url| available.contains(*url)).cloned().collect()
+        let all = applied.is_empty();
+        let mut draft = Self {
+            selected: if all { available.len() } else { 0 },
+            choices: available.into_iter().map(|url| (url, all)).collect(),
+            ..Self::default()
         };
-        Self { available, selected, ..Self::default() }
+        for url in applied {
+            draft.set_selected(url, true);
+        }
+        draft
     }
 
     pub fn reconcile(&mut self, available: BTreeSet<String>) {
         // New sources stay unchecked while editing; removed sources cannot
         // keep the count/apply button alive or leak into an applied filter.
-        self.selected.retain(|url| available.contains(url));
-        self.available = available;
+        if self.choices.keys().eq(available.iter()) {
+            return;
+        }
+        self.choices = available
+            .into_iter()
+            .map(|url| {
+                let selected = self.is_selected(&url);
+                (url, selected)
+            })
+            .collect();
+        self.selected = self.choices.values().filter(|&&selected| selected).count();
     }
 
     pub fn clear(&mut self) {
@@ -33,13 +48,13 @@ impl SourceFilterDraft {
     }
 
     pub fn selected_count(&self) -> usize {
-        self.selected.len()
+        self.selected
     }
 
     pub fn selection(&self) -> Selection {
-        if self.selected.is_empty() {
+        if self.selected == 0 {
             Selection::Empty
-        } else if self.selected == self.available {
+        } else if self.selected == self.choices.len() {
             Selection::All
         } else {
             Selection::Partial
@@ -47,23 +62,28 @@ impl SourceFilterDraft {
     }
 
     pub fn is_selected(&self, url: &str) -> bool {
-        self.selected.contains(url)
+        self.choices.get(url).copied().unwrap_or(false)
     }
 
     pub fn set_selected(&mut self, url: &str, selected: bool) {
-        if selected && self.available.contains(url) {
-            self.selected.insert(url.to_owned());
+        let Some(flag) = self.choices.get_mut(url) else { return };
+        if *flag == selected {
+            return;
+        }
+        *flag = selected;
+        if selected {
+            self.selected += 1;
         } else {
-            self.selected.remove(url);
+            self.selected -= 1;
         }
     }
 
     pub fn toggle_all(&mut self) {
-        if self.selection() == Selection::All {
-            self.selected.clear();
-        } else {
-            self.selected.clone_from(&self.available);
+        let select = self.selection() != Selection::All;
+        for flag in self.choices.values_mut() {
+            *flag = select;
         }
+        self.selected = if select { self.choices.len() } else { 0 };
     }
 
     /// None means no valid choice. Some([]) preserves the existing "all" wire
@@ -72,7 +92,11 @@ impl SourceFilterDraft {
         match self.selection() {
             Selection::Empty => None,
             Selection::All => Some(Vec::new()),
-            Selection::Partial => Some(self.selected.iter().cloned().collect()),
+            Selection::Partial => {
+                let mut urls = Vec::with_capacity(self.selected);
+                urls.extend(self.choices.iter().filter(|(_, on)| **on).map(|(url, _)| url.clone()));
+                Some(urls)
+            }
         }
     }
 
@@ -193,5 +217,67 @@ mod tests {
         assert_eq!(draft.apply_value(), Some(vec![]));
         draft.reconcile(sources(&[]));
         assert_eq!(draft.apply_value(), None);
+    }
+
+    #[test]
+    fn draft_matches_a_set_model_across_every_three_source_transition() {
+        // Exhaust all initial sets, applied selections and subsequent changes.
+        // Checking after each step also catches counters drifting on repeated input.
+        let subset = |mask: usize| -> BTreeSet<String> {
+            ["a", "b", "c"]
+                .into_iter()
+                .enumerate()
+                .filter(|(bit, _)| mask & (1 << bit) != 0)
+                .map(|(_, url)| url.to_owned())
+                .collect()
+        };
+        let check = |draft: &SourceFilterDraft,
+                     available: &BTreeSet<String>,
+                     selected: &BTreeSet<String>| {
+            let (state, value) = if selected.is_empty() {
+                (Selection::Empty, None)
+            } else if selected == available {
+                (Selection::All, Some(vec![]))
+            } else {
+                (Selection::Partial, Some(selected.iter().cloned().collect()))
+            };
+            assert_eq!(draft.selection(), state);
+            assert_eq!(draft.apply_value(), value);
+            assert_eq!(draft.selected_count(), selected.len());
+            for url in ["a", "b", "c", "absent"] {
+                assert_eq!(draft.is_selected(url), selected.contains(url));
+            }
+        };
+        for initial in (0..8).map(subset) {
+            for applied in (0..8).map(subset) {
+                for next in (0..8).map(subset) {
+                    let mut draft = SourceFilterDraft::begin(
+                        initial.clone(),
+                        &applied.iter().cloned().collect::<Vec<_>>(),
+                    );
+                    let mut selected =
+                        if applied.is_empty() { initial.clone() } else { &initial & &applied };
+                    check(&draft, &initial, &selected);
+                    draft.reconcile(next.clone());
+                    selected = &selected & &next;
+                    check(&draft, &next, &selected);
+                    for url in ["absent", "a", "b", "c"] {
+                        for on in [true, true, false, false] {
+                            draft.set_selected(url, on);
+                            if on && next.contains(url) {
+                                selected.insert(url.to_owned());
+                            } else {
+                                selected.remove(url);
+                            }
+                            check(&draft, &next, &selected);
+                        }
+                    }
+                    draft.toggle_all();
+                    check(&draft, &next, &next);
+                    draft.toggle_all();
+                    check(&draft, &next, &BTreeSet::new());
+                }
+            }
+        }
     }
 }

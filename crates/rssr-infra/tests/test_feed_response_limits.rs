@@ -50,9 +50,11 @@ async fn fetch(raw: Vec<u8>, keep_open: bool, deadline: Duration) -> anyhow::Res
 
 #[tokio::test]
 async fn feed_accepts_exact_limit_with_or_without_content_length() {
-    let body = vec![b'x'; MAX_SUBSCRIPTION_BYTES];
-    for headers in [String::new(), format!("Content-Length: {}\r\n", body.len())] {
-        let result = fetch(response(&headers, &body), false, Duration::from_secs(5)).await.unwrap();
+    assert_eq!(MAX_SUBSCRIPTION_BYTES, 32 * 1024 * 1024);
+    for headers in [String::new(), format!("Content-Length: {MAX_SUBSCRIPTION_BYTES}\r\n")] {
+        let mut raw = response(&headers, &[]);
+        raw.resize(raw.len() + MAX_SUBSCRIPTION_BYTES, b'x');
+        let result = fetch(raw, false, Duration::from_secs(15)).await.unwrap();
         assert!(
             matches!(result, FetchResult::Fetched { body, .. } if body.len() == MAX_SUBSCRIPTION_BYTES)
         );
@@ -63,33 +65,31 @@ async fn feed_accepts_exact_limit_with_or_without_content_length() {
 async fn feed_rejects_oversized_header_without_waiting_for_a_body() {
     let raw = response(&format!("Content-Length: {}\r\n", MAX_SUBSCRIPTION_BYTES + 1), &[]);
     let error = fetch(raw, true, Duration::from_secs(2)).await.unwrap_err();
-    assert!(error.to_string().contains("8 MiB"), "{error:#}");
+    assert!(error.to_string().contains("32 MiB"), "{error:#}");
 }
 
 #[tokio::test]
 async fn feed_rejects_chunked_body_over_the_limit() {
-    let mut chunks = Vec::new();
+    let mut chunks = response("Transfer-Encoding: chunked\r\n", &[]);
+    chunks.reserve_exact(MAX_SUBSCRIPTION_BYTES + 32);
     for size in [MAX_SUBSCRIPTION_BYTES, 1] {
         chunks.extend_from_slice(format!("{size:x}\r\n").as_bytes());
-        chunks.extend(std::iter::repeat_n(b'x', size));
+        chunks.resize(chunks.len() + size, b'x');
         chunks.extend_from_slice(b"\r\n");
     }
     // No terminal chunk: crossing the cap must fail before waiting for end of response.
-    let error =
-        fetch(response("Transfer-Encoding: chunked\r\n", &chunks), true, Duration::from_secs(5))
-            .await
-            .unwrap_err();
-    assert!(error.to_string().contains("8 MiB"), "{error:#}");
+    let error = fetch(chunks, true, Duration::from_secs(15)).await.unwrap_err();
+    assert!(error.to_string().contains("32 MiB"), "{error:#}");
 }
 
 #[tokio::test]
 async fn feed_bounds_decompressed_bytes_not_the_compressed_content_length() {
-    // Python: gzip.compress(b'x' * (8 * 1024 * 1024 + 1), mtime=0).
+    // Python: gzip.compress(b'x' * (32 * 1024 * 1024 + 1), compresslevel=9, mtime=0).
     let compressed = include_bytes!("fixtures/feed-response-oversized.gz");
     let headers = format!("Content-Encoding: gzip\r\nContent-Length: {}\r\n", compressed.len());
     let error =
-        fetch(response(&headers, compressed), false, Duration::from_secs(5)).await.unwrap_err();
-    assert!(error.to_string().contains("8 MiB"), "{error:#}");
+        fetch(response(&headers, compressed), false, Duration::from_secs(15)).await.unwrap_err();
+    assert!(error.to_string().contains("32 MiB"), "{error:#}");
 }
 
 #[tokio::test]
@@ -101,17 +101,34 @@ async fn feed_preserves_charset_and_bom_decoding_and_bounds_converted_text() {
         let result = fetch(response(headers, bytes), false, Duration::from_secs(5)).await.unwrap();
         assert!(matches!(result, FetchResult::Fetched { body, .. } if body == expected));
     }
-    let error = fetch(
-        response(
-            "Content-Type: application/xml; charset=windows-1252\r\n",
-            &vec![0xe9; MAX_SUBSCRIPTION_BYTES / 2 + 1],
-        ),
-        false,
-        Duration::from_secs(5),
-    )
-    .await
-    .unwrap_err();
-    assert!(error.to_string().contains("8 MiB"), "{error:#}");
+    let mut raw = response("Content-Type: application/xml; charset=windows-1252\r\n", &[]);
+    raw.resize(raw.len() + MAX_SUBSCRIPTION_BYTES / 2 + 1, 0xe9);
+    let error = fetch(raw, false, Duration::from_secs(15)).await.unwrap_err();
+    assert!(error.to_string().contains("32 MiB"), "{error:#}");
+}
+
+#[tokio::test]
+async fn discovery_bounds_html_but_accepts_a_larger_feed_mislabeled_as_html() {
+    use rssr_application::{SubscriptionProbeOutcome, SubscriptionProbePort};
+    use rssr_infra::subscription_probe::HttpSubscriptionProbe;
+
+    async fn probe(prefix: &str, size: usize) -> SubscriptionProbeOutcome {
+        let mut raw = response("Content-Type: text/html\r\n", prefix.as_bytes());
+        raw.resize(raw.len() + size - prefix.len(), b' ');
+        let (url, server) = server(vec![raw], false).await;
+        let outcome =
+            HttpSubscriptionProbe::with_feed_client().probe(&url.parse().unwrap()).await.unwrap();
+        server.await.unwrap();
+        outcome
+    }
+    let limit = 8 * 1024 * 1024;
+    let page =
+        "<html><head><link rel=alternate type=application/rss+xml href='/f.xml'></head></html>";
+    let rss = r#"<rss version="2.0"><channel><title>History</title><item><title>news</title></item></channel></rss>"#;
+    assert!(matches!(probe(page, limit).await,
+        SubscriptionProbeOutcome::Html { candidates, .. } if candidates.len() == 1));
+    assert!(matches!(probe(rss, limit + 1).await,
+        SubscriptionProbeOutcome::Feed { update, .. } if update.feed.entries.len() == 1));
 }
 
 /// The byte order mark is removed once, where the body is decoded: a page after one is read; a
@@ -227,7 +244,7 @@ fn feed_model_is_bounded_before_feed_rs_builds_it() {
     let parse = |feed: &str| rssr_infra::parser::FeedParser::new().parse(feed);
     const LIMIT: usize = 8 * 1024 * 1024 - 4096;
 
-    // A podcast at the response limit: about 3 000 episodes with full descriptions.
+    // A podcast near the original 8 MiB limit: about 3 000 episodes with full descriptions.
     let mut items = String::new();
     while items.len() < LIMIT {
         let i = items.len();
@@ -241,7 +258,7 @@ fn feed_model_is_bounded_before_feed_rs_builds_it() {
     );
     assert!(parse(&podcast).unwrap().entries.len() > 2500, "a large podcast");
 
-    // A full-text Atom feed at the limit, with an `xml:base` and inline XHTML: the elements of the
+    // A full-text Atom feed near 8 MiB, with an `xml:base` and inline XHTML: the elements of the
     // XHTML are kept as text.
     let mut entries = String::new();
     while entries.len() < LIMIT {
@@ -260,7 +277,7 @@ fn feed_model_is_bounded_before_feed_rs_builds_it() {
     let full_text = atom("https://example.com/blog/wp-atom.php", &entries);
     assert!(parse(&full_text).unwrap().entries.len() > 4000, "a full-text Atom feed");
 
-    // A JSON Feed at the limit.
+    // A JSON Feed near 8 MiB.
     let mut items = Vec::new();
     let mut size = 0;
     while size < LIMIT {

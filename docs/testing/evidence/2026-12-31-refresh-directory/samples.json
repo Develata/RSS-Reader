@@ -1,0 +1,53 @@
+{
+  "candidate": "3138ee42747d5b59beb464fca66c2f138b1440e1",
+  "revisions": {
+    "195113d2": "195113d2dd3412e9979b41397b3024590397ab5e",
+    "434a6d20": "434a6d20d85b2db2e3d6f7f7d7424823ea461498",
+    "5974cccb": "5974cccb1ce9537ed05c99207fbdd965e66527de",
+    "424c40d2": "424c40d211fb1c58405cab8b7631f09e7c835927",
+    "f75c646f": "f75c646f59fe7ff5c2cb4c5bb44ba0ef0abcdae5",
+    "ae5b6200": "ae5b6200d50944f440cce9cee16688bb46242a21",
+    "e54f6e74": "e54f6e74066f2ebd7a2a8be657d8ffcb11f2b937",
+    "890c79bc": "890c79bc032ab321858583e74e176cf30fc52e6d",
+    "d434dc59": "d434dc590dcd12d81fd1f0b61ed73346dc233d68",
+    "e4533d0f": "e4533d0fb48882a3e90f2d339e1df368e3fdbe91",
+    "8e4216fb": "8e4216fb47d18aad189dc80c95850ee6a7aada3c",
+    "f26177da": "f26177da48cdd79cebefb1dbfbece465379bc732",
+    "7c07b6ef": "7c07b6ef1c597306dc0e977bf61e2bcf8a18c389",
+    "20f80ab5": "20f80ab508ee21cae601e8609562a86b74575752",
+    "cd9735b7": "cd9735b769d3f9e73af81b6d7720c21e7d195343",
+    "2b663776": "2b6637763fe39f276d86cbd06a1a161994d6f9be",
+    "d144cdad": "d144cdad2d68073a0bcc564f89fa8e25b478cd0b",
+    "3138ee42": "3138ee42747d5b59beb464fca66c2f138b1440e1"
+  },
+  "output": {
+    "directory": {
+      "rows": 2240,
+      "sha256": "009ff196b18aa0e8ad463fd95daed0c56b612c0e8441e0c05b32de06fb7b961d"
+    },
+    "html": {
+      "rows": 3402,
+      "sha256": "36af5731acb39779be694a75300cc35d88258abc5157d0fca08f29729b5131cb"
+    }
+  },
+  "files": {
+    "android-exits.csv": "2d6f8877a55f172e54c3ded9a7551ed52b66dba3f8bf610114dd1dc5faf0365e",
+    "android-taps.csv": "ae27f96e725f774705832f3d6191daa39efc3f95439dc9a808d646f154795657",
+    "history.csv": "3298f06c52b63ed0bf531715b04103f5c98be100f798044a674b70350c55a127",
+    "html-alloc.csv": "dd93b0235c9e1521eb3799bdf4579caef6051973ddad2d1ce5bb974ae9054020",
+    "html.csv": "b89c9358d3d2bcedbe6b849c70dd05ca4bd3707d656ea5ad80c90708f99f24dc",
+    "http.csv": "0531ce6e7e69a4a23e635f88b050bbb8909bf85cce36609a10f50ae455ac02f3",
+    "mix.csv": "7ae2c65c8b0c93ab3adabbec55049162b33fb3c8e60f0d7a0d03d29e6cd641e6",
+    "payload.csv": "c4d74a8310ba737ed3dbc702513360ed989445f040fca5e7e8fb840ec17f9925",
+    "projection-alloc.csv": "2566f59bad6a9a8cfb29c0df3d2ee73e2a1f90e8c89083feae13e8550bca3a86",
+    "projection.csv": "ac4686a241c6de5bc9f05116b9e6e357bc36d1fd236bc3bf4c35735bd415d6e8",
+    "rerender.csv": "a992a1cd0971c8b9eeda341747cefe8ced9975d035404b2a831a414a88a270b0",
+    "resident.csv": "f8cd37e12b37410e883f3a6765a2d6a02ea33e71c417ce4f78b4677227045ca9",
+    "sqlite-cache.csv": "1f4157c22fc3620a9ff2f1ce43a32b5ac8ffde2574b191d74a6d3f3912845fcd",
+    "stress-identity.csv": "58981a18ce45b91ad8af22b8b540b51919d23faccef67532364d464eac572c74",
+    "stress.csv": "cab74959ac8d9b6376756a7a45ff7cdbb91d0c4e83103362f8a88d0503268b6c",
+    "worker-base.csv": "150f3886478b052b64c99390790a5f313c15845af0f87daf83050e29778a26e5",
+    "worker.csv": "e1cef6de60de903bd56f6b526c03009ddc368b39c66ba102a2a7c3a9eb3c673a",
+    "writeback.csv": "871d29617c04e59c61e600ee2bc07e832f8f61f6122669ea00696459dedcb457"
+  }
+}

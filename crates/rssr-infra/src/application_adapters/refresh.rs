@@ -5,7 +5,7 @@ use rssr_application::{
 };
 
 use crate::{
-    fetch::{FetchClient, FetchRequest, FetchResult},
+    fetch::{FetchClient, FetchRequest},
     parser::FeedParser,
 };
 
@@ -27,7 +27,7 @@ impl FeedRefreshSourcePort for InfraFeedRefreshSource {
     async fn refresh(&self, request: &RefreshRequest) -> Result<FeedRefreshSourceOutput> {
         let response = match self
             .fetch_client
-            .fetch(&FetchRequest {
+            .fetch_body(&FetchRequest {
                 url: request.candidate.url.to_string(),
                 etag: request.validators.etag.clone(),
                 last_modified: request.validators.last_modified.clone(),
@@ -44,12 +44,12 @@ impl FeedRefreshSourcePort for InfraFeedRefreshSource {
         };
 
         match response {
-            FetchResult::NotModified(metadata) => {
+            (metadata, None) => {
                 Ok(FeedRefreshSourceOutput::NotModified(map_http_metadata(metadata)))
             }
-            FetchResult::Fetched { body, metadata } => {
+            (metadata, Some(body)) => {
                 let _slot = crate::feed_normalization::PARSE_SLOTS.acquire().await;
-                match self.parser.parse(&body) {
+                match self.parser.parse(&body.text) {
                     Ok(parsed) => Ok(FeedRefreshSourceOutput::Updated(FeedRefreshUpdate {
                         metadata: map_http_metadata(metadata),
                         feed: parsed.into(),

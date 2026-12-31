@@ -68,7 +68,7 @@ It lands in `~/.cargo/bin`. On macOS it shares `~/Library/Application Support/RS
 - Reader metadata shows the feed, author if available, local publication time, and an original-page link. Full timestamps include the UTC offset; the link opens externally without leaving Reader. Source filters show the same full unread counts as the subscription page, including zero.
 - “Mark filtered entries as read” previews all matching unread entries across pages. Confirmation is required again if the matching set changes. CLI `mark-read --all` or `mark-read --feed-id <id>` previews; `--yes` executes.
 - Website subscription discovery selects a single declared feed automatically, or lets you choose among multiple candidates. Without declarations it probes only `/feed`, `/rss.xml`, `/atom.xml`, and `/index.xml`. CLI lists multiple candidates and exits unsuccessfully so a specific feed URL can be chosen.
-- Manual refresh reports newly inserted entries; updates to existing entries do not count. Partial failures retain successful results. Success feedback lasts about three seconds, errors about six. Fetch and discovery responses are limited to 8 MiB after decompression and UTF-8 conversion.
+- Manual refresh reports newly inserted entries; updates to existing entries do not count. Partial failures retain successful results. Success feedback lasts about three seconds, errors about six. Feed responses may reach 32 MiB. Both the decompressed bytes and the converted UTF-8 text must fit. Large feeds take turns above 8 MiB. HTML discovery scans pages up to 8 MiB.
 
 ## Local data and limits
 

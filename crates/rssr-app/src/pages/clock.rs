@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use std::{cell::RefCell, rc::Rc};
 use time::OffsetDateTime;
 
 #[cfg(target_arch = "wasm32")]
@@ -21,19 +22,27 @@ pub(super) fn current_time_utc() -> OffsetDateTime {
 /// 每次重渲染都重发列表与计数查询（审计 A4）。
 pub(super) fn use_sampled_clock<T>(trigger: T, sample: fn() -> OffsetDateTime) -> OffsetDateTime
 where
-    T: Clone + PartialEq + 'static,
+    T: PartialEq + 'static,
 {
-    let sampled = use_memo(use_reactive!(|(trigger)| {
-        let _ = &trigger;
-        sample()
-    }));
-    sampled()
+    // A memo may recompute synchronously on read and again on a queued
+    // notification. Reading a clock is not a pure projection of the trigger.
+    let last = use_hook(|| Rc::new(RefCell::new(None)));
+    let mut last = last.borrow_mut();
+    if let Some((previous, time)) = last.as_ref()
+        && previous == &trigger
+    {
+        return *time;
+    }
+    let time = sample();
+    *last = Some((trigger, time));
+    time
 }
 
 #[cfg(test)]
 mod tests {
     use std::{
         cell::{Cell, RefCell},
+        rc::Rc,
         thread_local,
     };
 
@@ -81,5 +90,29 @@ mod tests {
         dom.render_immediate_to_vec();
 
         assert_eq!(SEEN.take(), [1_000, 1_000, 2_000]);
+    }
+
+    #[test]
+    fn consecutive_changes_sample_exactly_once_for_each_new_trigger() {
+        fn changing(props: Rc<Cell<i64>>) -> Element {
+            let time = use_sampled_clock(props.get(), || {
+                FAKE_NOW.set(FAKE_NOW.get() + 1);
+                fake_now()
+            });
+            SEEN.with_borrow_mut(|seen| seen.push(time.unix_timestamp()));
+            rsx! {}
+        }
+
+        FAKE_NOW.set(0);
+        let trigger = Rc::new(Cell::new(0_i64));
+        let mut dom = VirtualDom::new_with_props(changing, trigger.clone());
+        dom.rebuild_in_place();
+        for revision in [1, 2, 3, 3, 4] {
+            trigger.set(revision);
+            dom.mark_dirty(ScopeId::APP);
+            dom.render_immediate_to_vec();
+            assert_eq!(FAKE_NOW.get(), revision + 1);
+        }
+        assert_eq!(SEEN.take(), [1, 2, 3, 4, 4, 5]);
     }
 }

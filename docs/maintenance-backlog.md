@@ -1,18 +1,22 @@
 # 当前维护待办
 
-列表密度兼容状态复核于 2026-12-29。其余条目核对日期：2026-10-31（正文选择与偏好测试门禁修正已合并；M01–M07 的其他实测仍以各自记录日期为准）。本页记录经源码核对后仍值得跟进的事项。main、本地候选、发布和 CI 状态统一见[维护状态](./current-status.md)，历史核实见[10 月 28 日记录](./handoffs/2026-10-28-historical-followup-audit.md)。
+2026-12-31 复核了[第一阶段](./handoffs/2026-12-31-phase1-reliability.md)、[刷新及图片处理](./handoffs/2026-12-31-refresh-directory-quality.md)和[全文订阅容量](./handoffs/2026-12-31-feed-response-budget.md)。列表密度兼容状态复核于 2026-12-29。其他条目保留各自核对日期。主线、发布和本地候选见[维护状态](./current-status.md)。
 
-10 月 28 日扫描了 147 份历史 handoff，优先核对架构、数据迁移、资源边界与发布。以下保留当轮处置结果，不是对所有历史段落、所有用户路径的完整结案。源码支持、历史实测、本轮实测必须分开；缺少当前复现时不把推断升级成新缺陷。
+[10 月 28 日核对](./handoffs/2026-10-28-historical-followup-audit.md)扫描了 147 份历史 handoff，优先核对架构、数据迁移、资源边界与发布。以下保留当轮处置结果，不是对所有历史段落、所有用户路径的完整结案。源码支持、历史实测、本轮实测必须分开；缺少当前复现时不把推断升级成新缺陷。
 
-## 当前批次的收口
+## 10 月的整合记录
 
 - 返回策略 `62113c4f` 及后续验收已通过 PR #46 合入 main `6a75fb83`；[实际宿主回执](./handoffs/2026-10-30-native-back-validation.md)保留其 Windows / Android 场景和包身份，不再列为待合并或缺设备。
 - App 设置读取已通过 PR #47 合入 `663ef4ee`，原批普通 Rust、Dioxus、正式 Web 与实际 Windows 结果见[实现交接](./handoffs/2026-10-30-shell-settings-lifecycle.md)。随后完成 Windows / Android 主题选择专项，见[宿主评估](./design/native-theme-selector-assessment.md)；不扩大为所有 Android 生命周期通过。前置提取在此收口，不继续扩大 Shell 重构。
-- 检查全部 20 个不同分支名后完成旧引用清理、历史资料保全和 5 个旧工作树 / 3 个分支退役，见[分支审计](./handoffs/2026-10-30-branch-consolidation.md)。本批复用现有工作树，当前数量统一见[维护状态](./current-status.md)；主 checkout 的既有改动继续保留。
+- 检查全部 20 个不同分支名后完成旧引用清理、历史资料保全和 5 个旧工作树 / 3 个分支退役，见[分支审计](./handoffs/2026-10-30-branch-consolidation.md)。当时保留的工作树数量与[当前快照](./current-status.md#分支与工作树快照)分开记录。
 - PR #38、#40、#46–#49 已合并，不再作为待实现事项。PR #48 收录列表密度退役、主题选择评估与 `.agents` 清理；其 head / main CI 均为 36/36。
-- 本批已完成 Android 主题文件导入和实际系统选择器验收，复用现有 Settings 规则；发现的 CSS 开头 BOM 呈现问题已先在旧包复现，再独立修复，见[接续交接](./handoffs/2026-10-30-android-theme-import.md)。PR #49 已合入 `4cef074c`。独立原生设置面板保留为候选，排序让位于 Reader 规则独立性和宿主边界；未批准整页替换、渲染器、数据库或新 crate 迁移。
+- 本批已完成 Android 主题文件导入和实际系统选择器验收，复用现有 Settings 规则；发现的 CSS 开头 BOM 呈现问题已先在旧包复现，再独立修复，见[接续交接](./handoffs/2026-10-30-android-theme-import.md)。PR #49 已合入 `4cef074c`。独立原生设置面板保留为候选，排序让位于 Reader 规则独立性和宿主边界；当时没有批准整页替换、渲染器或数据库迁移。
 
 ## 原生界面前置的当前顺序
+
+[第 1–13 项共享规则](./design/native-shared-logic-inventory.md)已接入应用。先复核现有宿主上的输入、退出和数据保留，再按具体复用需求讨论原生控件。以下是提取前的历史步骤。
+
+### 已完成的前置步骤
 
 Reader 读取恢复后旧错误提示残留已通过 PR #57 合入 `df531fcc`，见[复现与修复](./handoffs/2026-10-31-reader-reread-recovery.md)、[主线交接](./handoffs/2026-10-31-reader-recovery-merge.md)。Settings 的草稿、逐字段保存及异步回填已完成本地有界整理：去除保存策略经组件模块引用校验的依赖，分离回填决定与 Signal 发布，并直接编译同一生产规则。当前未确认新的运行缺陷；实现与验收见[本批交接](./handoffs/2026-10-31-settings-rule-boundary.md)，后续 Web 补验、复审与整合进度见[复审记录](./handoffs/2026-10-31-settings-review-merge.md)。
 
@@ -52,18 +56,20 @@ PR #54 的实现提交 `97d75438` 再次遇到既有 `preferenceOrdering` 超时
 - 旧资料库在升级边界一次性处理 JSON 中的旧键，保留其余偏好与所有订阅、文章；版本化草稿也须消费旧键或明确淘汰。相应备份、导入、回退验证随迁移一并完成。
 - 删除固定 `data-density="comfortable"` 属性及为旧字段保留的 UI 草稿过滤 / 兼容测试；主题以 `.app-shell` 与布局选择器为入口。验证更新后的 API、CLI、配置导入导出及 Web/原生宿主。
 
-当前没有升版本、发 tag 或发布。以上是获批的参数退役范围，不扩大为重做 Settings 或全局存储迁移。
+以上是获批的参数退役范围，不扩大为重做 Settings 或全局存储迁移。
 
 ## 持续维护事项
 
 | ID | 顺序 / 类型 | 当前事实与边界 | 下一步与完成标准 |
 | --- | --- | --- | --- |
 | M01 | 具体慢点已修 / 持续防护 | [本轮实现](./handoffs/2026-10-28-parse-image-performance.md)通过本地 html5ever 小补丁修复大标签属性去重，将 Marker 纳入计量，并提前检查长格式化属性。固定进程基准、6 篇快照、MathML 与输出哈希见[当前实测](./testing/evidence/2026-10-28-parse-image/README.md)。单 token 内部仍不可中断，不构成全链路复杂度证明。 | 继续观察正常正文误拒与未覆盖形状；更强取消必须有独立设计和成本证据。新不可信任意语料用有硬超时的隔离工具；当前固定 probe 不承担 fuzz runner。升级依赖时核对本地补丁，不能扩大超时或关闭消毒。 |
-| M02 | 本轮调度与载荷修复 / 规模观察 | [图片模块](../crates/rssr-infra/src/local_backend/image_localization.rs)已从宿主组合中拆出，排队只保存指纹等元数据，执行时逐篇读正文；失败/取消也推进轮转。保留 5 次/180 秒/2 并发，增加 64 个订阅/8 MiB 准入上限；本地 HTTP + SQL 测试覆盖前五篇失败、第六篇成功及陈旧写回。[完整边界](./design/reader-processing-budgets.md)。 | 观察大规模订阅的队列饱和、重启和游标淘汰；304 不产生新候选，本轮没有持久续排。仍为含 HTML 的刷新文章计算紧凑候选，以保留失败重试；若收敛为仅变更条目，须先解决重试语义。保持身份检查，不另建业务状态镜像。 |
-| M04 | 专项验收 / 旧库导入 | 已有 Windows 正式旧版本导入及 v0.2.0 升级证据；`67e1c2c2` 真机 debug 测试使用新库，v0.2.1 模拟器使用预置 Windows 单库夹具。正式包真机覆盖升级、真实旧 Android 数据目录搬迁和旧双库导入仍未验证。早期 v0.1.0–v0.1.6 的真实官方库、macOS 数据目录搬迁、超大库资源占用也不能由合成夹具推定。 | 在隔离副本上逐一记录旧包与数据库身份、导入报告、双向数据对照、源文件保留、磁盘占用和中断结果。未发布 schema 0008/0009 不加入支持范围。依据[升级验收](./testing/native-upgrade-verification.md)与[架构决策](./design/v0.2-architecture.md)。 |
-| M05 | 读路径已测并修 / 写入成本待测 | 2026-11-12 用生产 SQL 在 5 万 / 25 万篇夹具上测了全部筛选组合：未限订阅列表原先全量排序、归档计数与订阅未读数原先逐行读全部文章，已由迁移 0003 的覆盖索引与固定连接顺序修复（全部文章都已归档等无匹配情况下，列表仍要扫完排序索引并逐篇读行，25 万篇约 192 ms），见[测量证据](./testing/evidence/2026-11-12-storage-queries/README.md)。同一测量的全部计划（含候选变体）里 `idx_entries_title` 与 `idx_entries_feed_published` 从未出现，其余历史索引都有计划在用；[刷新 upsert](../crates/rssr-infra/src/store/refresh.rs) 仍更新未变化行的字段与 `updated_at`。 | 写入侧仍按原条件：测刷新提交、WAL 与前台写等待后，才讨论无变化写入优化或新增迁移删上述索引；“计划里没出现”只是候选证据，删除前要对全部 `entries` 语句复核计划；不改已发布迁移。 |
+| M02 | 本轮调度与载荷修复 / 规模观察 | [图片模块](../crates/rssr-infra/src/local_backend/image_localization.rs)已从宿主组合中拆出，排队只保存指纹等元数据，执行时逐篇读正文；失败/取消也推进轮转。保留 5 次/180 秒/2 并发，每个任务最多 256 条、256 KiB 元数据，全队列最多 64 个订阅、8 MiB 元数据；本地 HTTP + SQL 测试覆盖前五篇失败、第六篇成功及陈旧写回。[完整边界](./design/reader-processing-budgets.md)。 | 已复核地址改变、正文省略及输出超限后的重试。[144 篇实测](./testing/evidence/2026-12-31-feed-response/README.md)排队计费 48,528 字节。继续观察队列饱和、重启和游标淘汰；304 不产生新候选，本轮没有持久续排。仍为含 HTML 的刷新文章计算紧凑候选，以保留失败重试；若收敛为仅变更条目，须先解决重试语义。保持身份检查，不另建业务状态镜像。 |
+| M04 | 专项验收 / 旧库导入 | [v0.5.0 → v0.5.1 正式 APK](./handoffs/2026-12-29-v051-release.md)已在隔离模拟器覆盖升级。已有 Windows 正式旧版本导入及 v0.2.0 升级证据；`67e1c2c2` 真机 debug 测试使用新库，v0.2.1 模拟器使用预置 Windows 单库夹具。正式包真机覆盖升级、真实旧 Android 数据目录搬迁和旧双库导入仍未验证。早期 v0.1.0–v0.1.6 的真实官方库、macOS 数据目录搬迁、超大库资源占用也不能由合成夹具推定。 | 在隔离副本上逐一记录旧包与数据库身份、导入报告、双向数据对照、源文件保留、磁盘占用和中断结果。未发布 schema 0008/0009 不加入支持范围。依据[升级验收](./testing/native-upgrade-verification.md)与[架构决策](./design/v0.2-architecture.md)。 |
+| M05 | 读路径已修 / 本地刷新写入优化 | 2026-11-12 用生产 SQL 在 5 万 / 25 万篇夹具上测了全部筛选组合：未限订阅列表原先全量排序、归档计数与订阅未读数原先逐行读全部文章，已由迁移 0003 的覆盖索引与固定连接顺序修复（全部文章都已归档等无匹配情况下，列表仍要扫完排序索引并逐篇读行，25 万篇约 192 ms），见[测量证据](./testing/evidence/2026-11-12-storage-queries/README.md)。同一测量的全部计划（含候选变体）里 `idx_entries_title` 与 `idx_entries_feed_published` 从未出现，其余历史索引都有计划在用；[本地候选](../crates/rssr-infra/src/store/refresh.rs)对未变化的索引跳过 UPSERT，仍独立核对提供的源正文哈希，发布订阅状态。 | [第一阶段实测](./testing/evidence/2026-12-31-refresh-writes/README.md)覆盖 5 万、25 万篇下的刷新、WAL 文件长度与同库收藏耗时。[双轮对照](./testing/evidence/2026-12-31-refresh-unchanged/README.md)显示重复和混合响应少写，[后续对照](./testing/evidence/2026-12-31-refresh-directory/README.md)去除两次全源计数后，同机四源全新增及全改标题耗时均下降。继续关注小正文改写开销与多连接缓存。删索引前仍须逐条复核全部查询计划，不改已发布迁移。 |
 | M06 | 持续维护 / 上游与本地补丁 | [url 补丁](../vendor/url/PATCH.md)仍接入；本轮新增 [html5ever 补丁](../vendor/html5ever/RSSR-PATCH.md)。2026-10-28 读取到 rust-url #1163、feed-rs #301、html5ever #796/#801 仍 open，html5ever 0.40.1 发布源仍保留所修热点；这些状态会变化。 | 更新依赖时重新核对修复是否进入发布版；按各补丁说明跑上游与仓库 canary，html5ever 还需 wasm/MathML 回归。feed-rs、quick-xml 或 Rust 升级需重核 [feed_structure](../crates/rssr-infra/src/feed_structure.rs) 的估算前提。不能因“上游 issue 关闭”就直接删本地防护。 |
-| M07 | 按变更补验 / 真实交互 | `67e1c2c2` 的 Windows 与一台 Android debug 测试包专项通过，不覆盖系统 IME、屏幕阅读器、其他设备、macOS/Linux GUI、所有 SAF/WebDAV/图片手势。v0.2.1 正式包完整交互未全部重跑；Penpot 本轮为代表抽查。 | 依[覆盖矩阵](./testing/release-ui-coverage-matrix.md)选择本次变更涉及的路径，以实际设备和候选包留证；不把编译、模拟视口或旧截图写成真机验收。 |
+| M07 | 按变更补验 / 真实交互 | [v0.5.1](./handoffs/2026-12-29-v051-release.md) 六端自动化通过。H01–H06 未执行。 | 按[覆盖矩阵](./testing/release-ui-coverage-matrix.md)逐项记录真实设备上的读屏、边缘操作、实体键盘与中文输入法反馈。 |
+| M08 | Android 输入与退出 | [首轮](./handoffs/2026-12-31-phase1-reliability.md)、[追加复验](./handoffs/2026-12-31-refresh-unchanged.md)及[双版本模拟器取证](./handoffs/2026-12-31-refresh-directory-quality.md)区分主线、候选、真机 QA 和历史崩溃。[API 37 对照](./handoffs/2026-12-31-v052-preflight.md)观察到输入法进程记录隐藏完成，按应用 PID 过滤会遗漏。 | B08 继续采集非空搜索先回焦、移层后按下且视口仍收缩的原段命中轨迹。另存 IME 日志，核对默认输入法、包名、请求标识与时间。退出分别追踪 RenderThread 与 WebView 工作线程，按同一 PID 复核退出原因与延迟崩溃缓冲。 |
+| M09 | 全文源容量与资源占用 | [本地实测](./testing/evidence/2026-12-31-feed-response/README.md)复现了正常全文源超过 8 MiB。添加和刷新共用 32 MiB 解压及转码上限，大响应轮流处理。网页发现保留 8 MiB。 | 在低内存实体机上观察多源刷新、文章打开和超限恢复。跟踪正常全文源的增长与误拒。解析模型、图片队列和下载各有独立预算，不能用响应大小替代进程内存测量。 |
 
 ## 已关闭或已被当前架构替代
 

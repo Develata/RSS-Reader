@@ -2,7 +2,7 @@
 //!
 //! 声明到第一个 `?>` 为止，属性按顺序读取，取第一个名字恰为 `encoding` 的属性，与 feed-rs
 //! 内部的 quick-xml 0.41 一致（`reader/state.rs` 的 `emit_question_mark`、`events/mod.rs` 的
-//! `BytesDecl::encoding`）。没有长度窗口：声明内部的空白不受限制，整段扫描以 8 MiB 正文上限为界。
+//! `BytesDecl::encoding`）。没有长度窗口：声明内部的空白不受限制，整段扫描以订阅响应上限为界。
 
 use std::ops::Range;
 

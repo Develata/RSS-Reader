@@ -23,11 +23,10 @@ exports.install = async (context, repo) => {
   });
   contexts.set(context, harness);
   context.on('close', () => { void harness.close().catch(console.error); });
-  await context.route(origin + '/__codex/setup-local-auth**', async route => {
+  async function setup(route) {
     const url = new URL(route.request().url());
     const windowSeed = url.searchParams.get('seed') === 'directory-window';
-    const pageOrderSeed = url.searchParams.get('seed') === 'directory-page-order';
-    const seed = windowSeed || pageOrderSeed ? 'directory-contract' : url.searchParams.get('seed');
+    const seed = windowSeed ? 'directory-contract' : url.searchParams.get('seed');
     const session = await harness.server.useSeed(seed, { edit: ({core, app_state: app, entry_flags: flags, entry_content: content}) => {
       if (url.searchParams.get('workspace') === 'true') {
         core.settings.entries_page_size = 8;
@@ -53,40 +52,29 @@ exports.install = async (context, repo) => {
         app.entries_workspace.grouping_mode = url.searchParams.get('group') || 'source';
         app.entries_workspace.show_archived = url.searchParams.get('archived') !== 'false';
       }
-      if (pageOrderSeed) {
-        const template = core.entries[0];
-        core.entries = Array.from({length:5000}, (_, i) => {
-          const id = 5000 - i;
-          return {...template, id, feed_id:(id - 1) % 6 + 1,
-            external_id:'page-order-' + id, dedup_key:'page-order-' + id,
-            url:origin + '/article/' + id,
-            title:`阅读基线文章 ${String(id).padStart(5, '0')} — Reading baseline`,
-            published_at:'2026-09-02 12:00:00.0 +00:00:00'};
-        });
-        core.next_entry_id = 5001;
-        core.settings.entries_page_size = 50;
-        core.settings.archive_after_months = 120;
-        core.settings.theme = url.searchParams.get('theme') || 'light';
-        flags.entries = [];
-        content.entries = [];
-        app.entries_workspace.grouping_mode = 'time';
-        app.entries_workspace.show_archived = false;
-      }
     }});
-    const split = session.cookie.indexOf('=');
-    await context.addCookies([{name:session.cookie.slice(0,split), value:session.cookie.slice(split+1), url:origin, httpOnly:true, sameSite:'Strict'}]);
+    await addSession(context, session.cookie);
     const next = url.searchParams.get('next') || '/entries';
     if (!next.startsWith('/') || next.startsWith('//')) throw new Error('Fixture next must be local');
     // A new fixture library starts with an empty device search. Ordinary reloads
     // keep device preferences and the server's persisted workspace unchanged.
     await route.fulfill({contentType:'text/html; charset=utf-8', body:`<!doctype html><meta charset="utf-8"><script>localStorage.removeItem('rssr-entry-search');location.replace(${JSON.stringify(next)});</script>`});
-  });
+  }
+  await context.route(origin + '/__codex/setup-local-auth**', route => setup(route).catch(error => {
+    // Closing a timed-out navigation also cancels its in-flight library preparation.
+    if (!context.isClosed()) throw error;
+  }));
 };
+
+async function addSession(context, cookie) {
+  const split = cookie.indexOf('=');
+  await context.addCookies([{ name: cookie.slice(0, split), value: cookie.slice(split + 1),
+    url: origin, httpOnly: true, sameSite: 'Strict' }]);
+}
 
 exports.openSeed = async function (page, entry, route, preset, edit) {
   await page.goto('about:blank');
   const { cookie } = await exports.get(page).server.useSeed(entry, { preset, edit });
-  const split = cookie.indexOf('=');
-  await page.context().addCookies([{ name: cookie.slice(0, split), value: cookie.slice(split + 1), url: origin }]);
+  await addSession(page.context(), cookie);
   await page.goto(origin + route);
 };

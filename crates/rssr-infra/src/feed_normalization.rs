@@ -129,7 +129,7 @@ fn normalize_feed(feed: FeedRsFeed) -> ParsedFeed {
     // 只认 alternate：`self` 是 feed 自身、`hub` 是 WebSub 服务。没有时留空，
     // 添加订阅会回落到发现页地址，刷新则保留已存的值（`COALESCE`）。
     let site_url = alternate_url(&feed.links);
-    let description = feed.description.as_ref().map(text_content);
+    let description = feed.description.map(|text| text.content);
     let entries = feed.entries.into_iter().map(normalize_entry).collect();
 
     ParsedFeed { title, site_url, description, entries }
@@ -145,8 +145,8 @@ fn normalize_entry(entry: FeedRsEntry) -> ParsedEntry {
         entry.links.iter().find_map(|link| rssr_domain::parse_untrusted_url(&link.href))
     });
     let author = entry.authors.first().map(|author| author.name.clone());
-    let summary = entry.summary.as_ref().map(text_content);
-    let content_html = entry.content.as_ref().and_then(|content| content.body.clone());
+    let summary = entry.summary.map(|text| text.content);
+    let content_html = entry.content.and_then(|content| content.body);
     let content_text = summary.clone();
 
     let published_at = entry.published.and_then(to_offset_datetime);
@@ -211,14 +211,8 @@ fn normalize_source_entry_id(raw: &str) -> String {
 }
 
 fn text_value(text: Option<&Text>) -> Option<String> {
-    text.map(text_content).and_then(|value| {
-        let trimmed = value.trim().to_string();
-        (!trimmed.is_empty()).then_some(trimmed)
-    })
-}
-
-fn text_content(text: &Text) -> String {
-    text.content.clone()
+    let value = text?.content.trim();
+    (!value.is_empty()).then(|| value.to_owned())
 }
 
 /// feed 的日期完全由远端控制，`chrono` 能表示的年份区间比 `time::OffsetDateTime` 宽，因此越界的

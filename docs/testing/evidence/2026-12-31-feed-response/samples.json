@@ -1,0 +1,167 @@
+{
+  "candidate": "736e143eeb65474c523b19f3cd442356ed7dcb2e",
+  "base": "3138ee42747d5b59beb464fca66c2f138b1440e1",
+  "inputs": {
+    "daily-math": {
+      "bytes": 551849,
+      "sha256": "8ffa3a4c9d387e01e54f48e958e0340a4dff18b6dd07f8be0fabdc36ac39967b",
+      "transfer": 99940
+    },
+    "daily-math-all": {
+      "bytes": 8424086,
+      "sha256": "727ae68f1b08e963cdbf1e043a6bb85d386742eaf58b3d202e78b42cc75f7cf3",
+      "transfer": 1395358
+    }
+  },
+  "binaries": {
+    "baseline": "ae544787e17d645385ca6e21a07e1fd06d7f318f38bea08f1636379fb8774643",
+    "control64": "01ff9f3064d1e88bfb4aec6b56ec2d792b0d84ffeaea0b8b931aac52244195a0",
+    "candidate32": "c8ab84da14f5e3237e6dc225c9a77953a3e74d0d3a7c967852b21c9c7c325639",
+    "rssr-web": "3e8dcfd93187b0772d1e6c8040ee6c081cff3fd1b524a2c4b962d13a1a8f0422",
+    "browser_fixture_library": "2f526579058b8d0f7e59e149c4c51c224a3a8ab292611e1cdb3468d8127c3f20",
+    "web_wasm": "23cbabb976eb5d48df3cad7ef2106464ced22a3a2ed6507ae41f49bdbf9ddfec",
+    "windows_zip": "3ffeb6a97091c4b1fcffc8996fbe6c338b430f202a93045df0c4f64f2242d2e7",
+    "windows_exe": "29d064da464ad8982cb847e9b73d558edfcc7ba5ac825fe8483a75a094d9e27f",
+    "android_host": "f3b6d20166614d07fe8aaf837ee1916a25047dd3098889bd29390703595462f3",
+    "android_exit": "d891b782778896b8df8711dd701985241a581e65949220b57929add9f2a214f5"
+  },
+  "flows": {
+    "old": {
+      "build": "3138ee42747d5b59beb464fca66c2f138b1440e1",
+      "runtime": "159.0.8154.113",
+      "result": "765eedb2f2ba31ac6b753781e2accb8856063711cc48d463ba3bcc280c54a7af"
+    },
+    "new": {
+      "build": "736e143eeb65474c523b19f3cd442356ed7dcb2e",
+      "runtime": "159.0.8154.113",
+      "result": "cbc29f3a4f0c026f3901eb1c79bfb5ba5a55481d56f6ee00dc6e56598a119c75"
+    },
+    "direct": {
+      "build": "736e143eeb65474c523b19f3cd442356ed7dcb2e",
+      "runtime": "159.0.8154.113",
+      "result": "59ab2e2e73517bfa34b83cd4caaee85b38443fa83186dc1ceb194d9e67b1dcab"
+    },
+    "mixed-old": {
+      "build": "3138ee42747d5b59beb464fca66c2f138b1440e1",
+      "runtime": "159.0.8154.113",
+      "result": "2655d131ab1a14919f2d1d3960044104af098e4a753e2bb2336b18198898df68"
+    },
+    "mixed-new": {
+      "build": "736e143eeb65474c523b19f3cd442356ed7dcb2e",
+      "runtime": "159.0.8154.113",
+      "result": "333f83233cd624ee235c5120285f1b88972a37280fd2949cc1eba8e53579a401"
+    },
+    "android": {
+      "build": "736e143eeb65474c523b19f3cd442356ed7dcb2e",
+      "runtime": "124.0.6367.219",
+      "result": "173dfd69aba98bea1ad5a05cf4d8fa7a53f0cb991864ada2d39dd010a9e91f64"
+    },
+    "android-one": {
+      "result": "30eee4a23c47434f3b5cceec81746cbdc39296e16934feee2c01e668b88802d8",
+      "sql": "16773aa03f52c3c2f08f64a82b2f02f217423132aa6eb00812cefc9790eec6ea"
+    },
+    "android-four": {
+      "result": "8210e354b99542a2507ab0b1c6326a61118dfe40f414d5ddf5c139afd0b40dfd",
+      "sql": "ecda810910a707573a1c53377a09030bff239862a5011a81e19238dc6c58ed00"
+    }
+  },
+  "mixed_ms": {
+    "slow-pause": 28,
+    "served-normal": 699,
+    "normal-published": 746,
+    "mixed-end": 30375,
+    "retry-end": 30888
+  },
+  "matrix": {
+    "android": {
+      "counts": {
+        "passed": 11
+      },
+      "receipt": "d63952f894b4cbf8eac1152f776edb44d6c4969dde54293780e0f15d94677cf6"
+    },
+    "linux": {
+      "counts": {
+        "passed": 2
+      },
+      "receipt": "26f4c4503fe80a2641d636db870bb373c9866de8fd8c8df71798407eab649fc5"
+    },
+    "macos": {
+      "counts": {
+        "missing": 2
+      },
+      "receipt": null
+    },
+    "pages": {
+      "counts": {
+        "passed": 1
+      },
+      "receipt": "f1eb5aafa315fd3cce3e9735a7b43f32b2ba269daccf981a90af3c48c138929b"
+    },
+    "web": {
+      "counts": {
+        "passed": 40
+      },
+      "receipt": "929274bc7f77ebde0f00b68df0bcb1a34bccbc293a1e23c35f5059acdc01c9c7"
+    },
+    "windows": {
+      "counts": {
+        "passed": 4
+      },
+      "receipt": "2acbae9b39dba471e61698ea875e52f90077d3b015105f082d4e9024d15c8e3d"
+    }
+  },
+  "taps": {
+    "avd-verified": {
+      "nonempty": {
+        "tap": "PASS",
+        "ime": "hidden",
+        "focusToRemovalMs": 27.4,
+        "removalToDownMs": 72.8,
+        "contracted": false,
+        "strictFocusFirst": false,
+        "deliveryToHiddenMs": -117
+      },
+      "empty": {
+        "tap": "PASS",
+        "ime": "hidden",
+        "focusToRemovalMs": 30.7,
+        "removalToDownMs": 67.5,
+        "contracted": false,
+        "strictFocusFirst": false,
+        "deliveryToHiddenMs": -71
+      }
+    },
+    "avd-frame": {
+      "nonempty": {
+        "tap": "PASS",
+        "ime": "hiding",
+        "focusToRemovalMs": 40.9,
+        "removalToDownMs": 76.0,
+        "contracted": false,
+        "strictFocusFirst": false,
+        "deliveryToHiddenMs": 102
+      },
+      "empty": {
+        "tap": "PASS",
+        "ime": "hiding",
+        "focusToRemovalMs": 36.0,
+        "removalToDownMs": 117.2,
+        "contracted": false,
+        "strictFocusFirst": false,
+        "deliveryToHiddenMs": 118
+      }
+    }
+  },
+  "exit_self_zero": [
+    3215,
+    3493,
+    6194,
+    6534
+  ],
+  "files": {
+    "android.csv": "c4b9a6a852be0e832447c5615f178e7d2afec4cae90c2a35dd0a18752e54ef21",
+    "cli.csv": "3d70b940dabbac731ffd2f9841f2be2e787a30c4afbbb8777a1649d580fc00ef",
+    "journeys.csv": "10672406cad61ea1c76d401acc880f9b92d33b89b757297596d6aa0de2e18271",
+    "queue.csv": "d5ce2e56d4905b6b0f810fc3cb7b87f091eb2eedb7dfad19d3244d8771e9c82a"
+  }
+}

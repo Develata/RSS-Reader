@@ -86,7 +86,7 @@ async fn reopening_entries_waits_for_pending_workspace_writes() {
         .unwrap();
     drop(pending_edit);
     until_page(&mut dom, || session.snapshot().preferences_load.is_loaded()).await;
-    dom.in_scope(ScopeId::APP, || assert_eq!(session.snapshot().browsing, migrated));
+    dom.in_scope(ScopeId::APP, || assert_eq!(*session.snapshot().browsing, migrated));
     let changed = EntriesWorkspaceState { read_filter: ReadFilter::UnreadOnly, ..migrated };
     choose(&mut dom, session, &changed);
     until_saves_end(&mut dom, session, 1, &backend).await;
@@ -266,7 +266,7 @@ async fn article_followup_recovers_preferences(bulk: bool) {
     until_page(&mut dom, || session.snapshot().preferences_load.is_loaded()).await;
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
-        assert_eq!(state.browsing, chosen, "a write's recovery read must keep user filters");
+        assert_eq!(*state.browsing, chosen, "a write's recovery read must keep user filters");
         assert_eq!(state.preference_edits.local().read_filter, Some(chosen.read_filter));
     });
     // Rendering the recovered state cannot submit a preference change.
@@ -676,7 +676,7 @@ fn in_flight_query_cannot_resurrect_flags_overwritten_by_a_successful_write() {
     let (stale_sender, stale_receiver) = oneshot::channel();
     let session = dom.in_scope(ScopeId::APP, || {
         let mut state = EntriesPageState::new();
-        state.browsing.read_filter = ReadFilter::UnreadOnly;
+        state.browsing_mut().read_filter = ReadFilter::UnreadOnly;
         let session = new_session(None, Signal::new(state), Signal::new(ListRequests::default()));
         session.dispatch(EntriesPageIntent::PreferencesLoaded);
         session.spawn_entries_query(async { loaded(1) });
@@ -850,7 +850,11 @@ fn first_query_waits_for_all_preferences_and_source_mapping() {
             let queries = Rc::clone(&queries);
             session.spawn_entries_query(async move {
                 let state = session.snapshot();
-                let query = state.entry_query(None, None, time::OffsetDateTime::UNIX_EPOCH);
+                let query = state.list_input(None).entry_query(
+                    &state.feeds,
+                    None,
+                    time::OffsetDateTime::UNIX_EPOCH,
+                );
                 assert_eq!(state.page_size(), 50);
                 assert_eq!(query.read_filter, ReadFilter::UnreadOnly);
                 assert_eq!(query.feed_ids, Some(vec![7]));
@@ -1355,7 +1359,7 @@ async fn a_reread_during_a_save_leaves_the_users_choice() {
     dom.render_immediate_to_vec();
     dom.in_scope(ScopeId::APP, || {
         let state = session.snapshot();
-        assert_eq!(state.browsing, a, "the user's choice stays shown");
+        assert_eq!(*state.browsing, a, "the user's choice stays shown");
         assert_eq!(state.preference_edits.local().read_filter, Some(a.read_filter), "and waits");
     });
     for _ in 0..2 {
@@ -1402,7 +1406,7 @@ async fn a_choice_after_a_save_of_unknown_outcome_is_saved() {
             Some(a.clone()),
             "the choice was saved after it"
         );
-        assert_eq!(state.browsing, a);
+        assert_eq!(*state.browsing, a);
     });
 }
 
@@ -1435,7 +1439,7 @@ async fn a_recovering_read_keeps_the_users_filters_without_saving_them() {
             workspace: fallback.clone(),
         });
         assert!(session.snapshot().preferences_load.is_loaded());
-        assert_eq!(session.snapshot().browsing, chosen);
+        assert_eq!(*session.snapshot().browsing, chosen);
     });
     // A recovering read alone does not schedule a write.
     for _ in 0..10 {
@@ -1538,6 +1542,6 @@ async fn a_read_issued_before_an_unknown_save_does_not_tell_the_baseline() {
             Some(a.clone()),
             "what the library holds"
         );
-        assert_eq!(state.browsing, b, "the user's choice stays shown");
+        assert_eq!(*state.browsing, b, "the user's choice stays shown");
     });
 }

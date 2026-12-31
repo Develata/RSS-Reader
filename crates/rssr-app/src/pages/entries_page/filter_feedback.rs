@@ -26,7 +26,11 @@ mod tests {
         feed: Option<i64>,
         title: Option<&str>,
     ) -> FilterFeedback {
-        let query = state.entry_query(feed, title.map(str::to_owned), OffsetDateTime::UNIX_EPOCH);
+        let query = state.list_input(feed).entry_query(
+            &state.feeds,
+            title.map(str::to_owned),
+            OffsetDateTime::UNIX_EPOCH,
+        );
         FilterFeedback::from_query(
             &query,
             &state.feeds,
@@ -38,16 +42,16 @@ mod tests {
     #[test]
     fn summary_uses_the_query_facets_and_the_original_number_of_selected_sources() {
         let mut state = library();
-        state.browsing.selected_feed_urls.push(state.feeds[0].url.clone());
-        state.browsing.read_filter = ReadFilter::UnreadOnly;
-        state.browsing.starred_filter = StarredFilter::UnstarredOnly;
+        state.browsing_mut().selected_feed_urls = vec![state.feeds[0].url.clone()];
+        state.browsing_mut().read_filter = ReadFilter::UnreadOnly;
+        state.browsing_mut().starred_filter = StarredFilter::UnstarredOnly;
         let filters = feedback(&state, None, Some("  Rust  "));
         assert_eq!(filters.summary.as_deref(), Some("标题：Rust · 仅未读 · 仅未收藏 · 来源：阅读"));
         assert_eq!(filters.empty_reason, EmptyEntriesReason::NoMatches);
 
-        state.browsing.read_filter = ReadFilter::ReadOnly;
-        state.browsing.starred_filter = StarredFilter::StarredOnly;
-        state.browsing.selected_feed_urls.push("https://gone.example/feed".into());
+        state.browsing_mut().read_filter = ReadFilter::ReadOnly;
+        state.browsing_mut().starred_filter = StarredFilter::StarredOnly;
+        state.browsing_mut().selected_feed_urls.push("https://gone.example/feed".into());
         let filters = feedback(&state, None, Some("  "));
         assert_eq!(filters.summary.as_deref(), Some("仅已读 · 仅收藏 · 来源：2 个订阅"));
         assert_eq!(filters.empty_reason, EmptyEntriesReason::NoMatches);
@@ -56,7 +60,7 @@ mod tests {
     #[test]
     fn missing_sources_take_precedence_globally_and_are_ignored_on_a_feed_route() {
         let mut state = library();
-        state.browsing.selected_feed_urls = vec!["https://gone.example/feed".into()];
+        state.browsing_mut().selected_feed_urls = vec!["https://gone.example/feed".into()];
         state.archived_count = 2;
         let global = feedback(&state, None, Some("Rust"));
         assert_eq!(global.empty_reason, EmptyEntriesReason::SelectedSourcesGone);
@@ -87,7 +91,7 @@ mod tests {
             assert!(hidden.summary.is_none());
             assert_eq!(hidden.empty_reason, EmptyEntriesReason::Archived);
         }
-        state.browsing.show_archived = true;
+        state.browsing_mut().show_archived = true;
         let included = feedback(&state, Some(7), None);
         assert!(included.summary.is_none());
         assert_eq!(included.empty_reason, EmptyEntriesReason::EmptyFeed);

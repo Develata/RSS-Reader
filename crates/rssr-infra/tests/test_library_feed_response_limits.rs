@@ -69,10 +69,57 @@ async fn oversized_refresh_keeps_old_articles_counts_and_success_history() {
     let success_at = library.feeds.get_feed(feed.id).await.unwrap().unwrap().last_success_at;
     let outcome = service.refresh_feed(feed.id).await.unwrap();
     assert_eq!(outcome.inserted_count(), 0);
-    assert!(outcome.failure_message().unwrap().contains("8 MiB"));
+    assert!(outcome.failure_message().unwrap().contains("32 MiB"));
     assert_eq!(library.entries.get_content(1).await.unwrap().unwrap(), before);
     assert_eq!(library.entries.list_entries(&EntryQuery::default()).await.unwrap().len(), 1);
     assert_eq!(library.feeds.list_summaries().await.unwrap()[0].unread_count, 1);
     assert_eq!(library.feeds.get_feed(feed.id).await.unwrap().unwrap().last_success_at, success_at);
     server.await.unwrap();
+}
+
+#[tokio::test]
+async fn full_text_history_above_eight_mib_survives_repeated_refresh_and_later_rejection() {
+    let mut xml = String::from(
+        r#"<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>History</title>"#,
+    );
+    let body = format!("<p>{}读到这里</p>", "x".repeat(64 * 1024));
+    for id in 1..=144 {
+        xml.push_str(&format!(
+            "<item><guid isPermaLink=\"false\">{id}</guid><title>Item {id}</title>\
+             <content:encoded><![CDATA[{body}]]></content:encoded></item>"
+        ));
+    }
+    xml.push_str("</channel></rss>");
+    assert!(xml.len() > 8 * 1024 * 1024);
+    let page = response("Content-Type: application/rss+xml\r\n", xml.as_bytes());
+    drop(xml);
+    let (url, server) = server(
+        vec![
+            page.clone(),
+            page,
+            response(&format!("Content-Length: {}\r\n", MAX_SUBSCRIPTION_BYTES + 1), &[]),
+        ],
+        false,
+    )
+    .await;
+    let library = Library::memory().await;
+    let feed = library.add_feed(&url).await;
+    let service = RefreshService::new(
+        Arc::new(InfraFeedRefreshSource::default()),
+        Arc::new(library.refresh.clone()),
+    );
+    let first = service.refresh_feed(feed.id).await.unwrap();
+    assert_eq!(first.inserted_count(), 144, "{:?}", first.failure_message());
+    let second = service.refresh_feed(feed.id).await.unwrap();
+    assert_eq!(second.failure_message(), None);
+    assert_eq!(second.inserted_count(), 0);
+    let third = service.refresh_feed(feed.id).await.unwrap();
+    assert!(third.failure_message().unwrap().contains("32 MiB"));
+    assert_eq!(library.feeds.list_summaries().await.unwrap()[0].unread_count, 144);
+    for id in [1, 72, 144] {
+        let content = library.entries.get_content(id).await.unwrap().unwrap();
+        assert_eq!(content.content_html.as_deref(), Some(body.as_str()));
+    }
+    server.await.unwrap();
+    library.store.close().await.unwrap();
 }

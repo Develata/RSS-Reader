@@ -92,13 +92,17 @@ def main(suite=None):
     target.mkdir(parents=True, exist_ok=True)
     for name in names:
         (target / f"{name}-rule-boundary.json").unlink(missing_ok=True)
-    builds = {}
+    # Cargo replaces the same top-level .rlib when features change. Finish every
+    # consumer of a variant before the next build, even for interleaved input.
+    groups = {}
     for name in names:
         package, externs = SUITES[name]
-        print(f"Checking {name} rules with {package}", flush=True)
-        if package not in builds:
-            builds[package] = build_dependencies(package, target)
-        check_suite(name, externs, builds[package], target)
+        groups.setdefault(package, []).append((name, externs))
+    for package, suites in groups.items():
+        dependencies = build_dependencies(package, target)
+        for name, externs in suites:
+            print(f"Checking {name} rules with {package}", flush=True)
+            check_suite(name, externs, dependencies, target)
 
 
 if __name__ == "__main__":

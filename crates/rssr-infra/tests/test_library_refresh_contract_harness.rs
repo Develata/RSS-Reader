@@ -6,6 +6,8 @@
 #[cfg(target_arch = "wasm32")]
 wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
 
+#[path = "test_library_refresh_contract_harness/entry_writes.rs"]
+mod entry_writes;
 #[path = "support/library.rs"]
 mod library;
 

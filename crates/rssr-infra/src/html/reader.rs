@@ -10,8 +10,7 @@ use std::sync::LazyLock;
 use url::Url;
 
 use super::live_display::{
-    attribute_value, looks_like_wordpress_emoji_asset, normalize_html_for_live_display,
-    parse_html_tags, srcset_candidates,
+    ImageMarkup, attribute_value, looks_like_wordpress_emoji_asset, srcset_candidates,
 };
 use super::math;
 use super::parse_budget::fits_tree_building_budget;
@@ -81,8 +80,15 @@ pub fn looks_like_html_fragment(raw: &str) -> bool {
 ///
 /// 返回 `None` 表示消毒后没有任何可显示内容，调用方应回退到纯文本。
 pub fn sanitize_reader_html(raw: &str, base_url: Option<&Url>) -> Option<String> {
-    let normalized =
-        normalize_html_for_live_display(&replace_wordpress_emoji_images(raw), base_url);
+    let markup = ImageMarkup::parse(raw);
+    let markup = match replace_wordpress_emoji_images(&markup) {
+        Some(replaced) => {
+            drop(markup);
+            ImageMarkup::parse(replaced)
+        }
+        None => markup,
+    };
+    let normalized = markup.normalize(base_url);
     if !fits_tree_building_budget(&normalized) {
         return plain_text_paragraphs(&normalized);
     }
@@ -192,16 +198,12 @@ fn is_token_byte(byte: u8) -> bool {
 ///
 /// 这类站点会把每个 emoji 渲染成一张 `s.w.org` 上的小图；照原样保留会让阅读页为一堆
 /// 表情符号发远程请求，离线时还会留下一片裂图。
-fn replace_wordpress_emoji_images(raw: &str) -> String {
-    let tags = parse_html_tags(raw);
-    if tags.is_empty() {
-        return raw.to_string();
-    }
-
-    let mut output = String::with_capacity(raw.len());
+fn replace_wordpress_emoji_images(markup: &ImageMarkup<'_>) -> Option<String> {
+    let raw = &markup.html;
+    let mut output = String::new();
     let mut cursor = 0_usize;
 
-    for tag in &tags {
+    for tag in &markup.tags {
         if tag.is_end_tag || tag.name != "img" {
             continue;
         }
@@ -209,17 +211,20 @@ fn replace_wordpress_emoji_images(raw: &str) -> String {
             continue;
         };
 
+        if cursor == 0 {
+            output.reserve(raw.len());
+        }
         output.push_str(&raw[cursor..tag.start]);
         output.push_str(&escape_html_text(alt));
         cursor = tag.end;
     }
 
     if cursor == 0 {
-        return raw.to_string();
+        return None;
     }
 
     output.push_str(&raw[cursor..]);
-    output
+    Some(output)
 }
 
 fn wordpress_emoji_alt_text(tag: &super::live_display::HtmlTag) -> Option<&str> {
@@ -265,6 +270,16 @@ mod tests {
         assert!(sanitized.contains("<p>Hello</p>"));
         assert!(!sanitized.contains("onclick"));
         assert!(!sanitized.contains("<script"));
+    }
+
+    #[test]
+    fn emoji_replacement_restarts_relative_image_offsets_and_escapes_the_alt_text() {
+        let base = Url::parse("https://example.com/articles/").unwrap();
+        let raw = r#"<p>前<img class="emoji" alt="&lt;em&gt;&amp;">中<img data-src="x.png" alt="图">后</p>"#;
+        let html = sanitize_reader_html(raw, Some(&base)).expect("reader html");
+        assert!(html.contains("前&lt;em&gt;&amp;中"), "{html}");
+        assert!(html.contains("src=\"https://example.com/articles/x.png\""), "{html}");
+        assert!(html.ends_with(">后</p>"), "{html}");
     }
 
     #[test]

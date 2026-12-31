@@ -1,12 +1,13 @@
 use anyhow::Context;
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use reqwest::{header, redirect};
+use std::borrow::Cow;
 use std::time::Duration;
 use std::{collections::BTreeMap, sync::Arc};
 use tokio::sync::Semaphore;
 use url::Url;
 
-use crate::html::{LocalizableImageDocument, normalize_html_for_live_display};
+use crate::html::LocalizableImageDocument;
 use crate::outbound::OutboundPolicy;
 
 #[derive(Debug, Clone)]
@@ -39,9 +40,34 @@ pub struct LocalizedHtml {
     pub localized_images: usize,
 }
 
-#[derive(Debug)]
-struct LocalizationPlan {
-    document: LocalizableImageDocument,
+/// A successful download can still fail the output budget. Only an admitted
+/// rewrite may replace the stored body. The display API also returns unchanged
+/// HTML, while storage callers can discard it without cloning the source.
+pub(crate) enum ImageAttempt<'a> {
+    Unchanged { html: Cow<'a, str>, requested: bool },
+    Rewritten { html: String, count: usize },
+}
+
+impl ImageAttempt<'_> {
+    pub(crate) fn requested_images(&self) -> bool {
+        !matches!(self, Self::Unchanged { requested: false, .. })
+    }
+
+    pub(crate) fn into_update(self) -> Option<String> {
+        match self {
+            Self::Rewritten { html, .. } => Some(html),
+            Self::Unchanged { .. } => None,
+        }
+    }
+
+    fn into_report(self) -> LocalizedHtml {
+        let requested_images = self.requested_images();
+        let (html, localized_images) = match self {
+            Self::Unchanged { html, .. } => (html.into_owned(), 0),
+            Self::Rewritten { html, count } => (html, count),
+        };
+        LocalizedHtml { html, requested_images, localized_images }
+    }
 }
 
 #[derive(Debug)]
@@ -152,23 +178,28 @@ impl BodyAssetLocalizer {
         html: &str,
         base_url: Option<&Url>,
     ) -> LocalizedHtml {
-        let normalized_html = normalize_html_for_live_display(html, base_url);
-        let Some(plan) = self.build_localization_plan(&normalized_html, base_url) else {
-            return LocalizedHtml {
-                html: normalized_html,
-                requested_images: false,
-                localized_images: 0,
-            };
-        };
-        let localized = self.localize_sources(&plan.document, base_url).await;
+        self.try_localize(html, base_url).await.into_report()
+    }
 
-        let localized_images = localized.len();
-        let html = if localized.is_empty() {
-            normalized_html
-        } else {
-            plan.document.rewrite_html(&normalized_html, &localized)
+    pub(crate) async fn try_localize<'a>(
+        &self,
+        html: &'a str,
+        base_url: Option<&Url>,
+    ) -> ImageAttempt<'a> {
+        let (normalized_html, document) = LocalizableImageDocument::prepare(
+            html,
+            base_url,
+            self.budget.max_html_bytes,
+            self.budget.max_images_per_entry,
+        );
+        let Some(document) = self.plan_requests(document, normalized_html.len(), base_url) else {
+            return ImageAttempt::Unchanged { html: normalized_html, requested: false };
         };
-        LocalizedHtml { html, requested_images: true, localized_images }
+        let localized = self.localize_sources(&document, base_url).await;
+        match document.rewrite_html(&normalized_html, &localized) {
+            Some(html) => ImageAttempt::Rewritten { html, count: localized.len() },
+            None => ImageAttempt::Unchanged { html: normalized_html, requested: true },
+        }
     }
 
     async fn fetch_image_as_data_url(
@@ -224,28 +255,35 @@ impl BodyAssetLocalizer {
 
         let bytes = read_image_bytes_with_limit(response, max_bytes).await?;
         let byte_len = bytes.len();
-        Ok((format!("data:{content_type};base64,{}", BASE64.encode(bytes)), byte_len))
+        // The bounded image is large enough that a temporary base64 String
+        // would nearly double the live payload during this conversion.
+        let encoded_len = byte_len.div_ceil(3) * 4;
+        let mut data_url =
+            String::with_capacity("data:;base64,".len() + content_type.len() + encoded_len);
+        data_url.push_str("data:");
+        data_url.push_str(&content_type);
+        data_url.push_str(";base64,");
+        BASE64.encode_string(bytes, &mut data_url);
+        Ok((data_url, byte_len))
     }
 
-    fn build_localization_plan(
+    fn plan_requests(
         &self,
-        html: &str,
+        document: Option<LocalizableImageDocument>,
+        html_len: usize,
         base_url: Option<&Url>,
-    ) -> Option<LocalizationPlan> {
-        if html.len() > self.budget.max_html_bytes {
+    ) -> Option<LocalizableImageDocument> {
+        let Some(document) = document else {
             tracing::warn!(
                 profile = self.budget.profile,
                 reason = "html_too_large",
-                html_len = html.len(),
+                html_len,
                 max_html_bytes = self.budget.max_html_bytes,
                 entry_url = ?base_url.map(crate::outbound::redacted),
                 "正文 HTML 超过图片本地化预算，跳过当前文章"
             );
             return None;
-        }
-
-        let document =
-            LocalizableImageDocument::parse(html, base_url, self.budget.max_images_per_entry);
+        };
         if !document.has_image_markup() {
             return None;
         }
@@ -273,7 +311,7 @@ impl BodyAssetLocalizer {
             return None;
         }
 
-        Some(LocalizationPlan { document })
+        Some(document)
     }
 
     async fn localize_sources(
