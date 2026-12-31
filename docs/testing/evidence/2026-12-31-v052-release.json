@@ -1,0 +1,1644 @@
+{
+  "tag": "v0.5.2",
+  "commit": "b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+  "tree": "c9df69a10ccaebb9cd6ce111e347e5e7f90bd7ec",
+  "refs": {
+    "refs/heads/main": "b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+    "refs/tags/v0.5.1^{}": "43fc2aa1295c90f28c51a483d75bc3f67a5d0df9",
+    "refs/tags/v0.5.2": "26fd8c26241b72d551e980d6497b7aadeeb2988d",
+    "refs/tags/v0.5.2^{}": "b99f1987d0eebd81c352972c55ea1f1bc1a419c3"
+  },
+  "pr93": {
+    "base": "8d3b18e565360f1317aa4c6d2a154f8a50898ff8",
+    "changed_files": 123,
+    "draft": false,
+    "head": "07b2cfb15fe8ad2177e14bc0ff1e31c41ca9e27c",
+    "merge_commit_sha": "b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+    "merged": true,
+    "merged_at": "2026-12-31T08:35:48Z",
+    "number": 93,
+    "tested": "82f61cb8dade3a0763f0651a5fadf11c49cd9c1a",
+    "matrixSha256": "cecb7cf761d3f778260dc63ec30f239834b281a15336ed0dc71bce737731084b",
+    "hosts": {
+      "android": {
+        "receiptSha256": "368b4891b3e14cc102c6204076da8361fe0586ce2d3348d1af89833de9fcd371",
+        "ci": {
+          "workflow": "CI",
+          "runId": "52930424408",
+          "attempt": "1"
+        },
+        "firstInstallScreen": "empty-library",
+        "counts": {
+          "passed": 11
+        }
+      },
+      "linux": {
+        "receiptSha256": "8f8475471bff23ec3e5c2336cfe78c9d98ffc5df1ace0fbac6a2da002eeb0b42",
+        "ci": {
+          "workflow": "CI",
+          "runId": "52930424408",
+          "attempt": "1"
+        },
+        "counts": {
+          "passed": 2
+        }
+      },
+      "macos": {
+        "receiptSha256": "7f9802ee18d55798288fbc472ba1afe4929d3654f99320f94530b6e330c2fa10",
+        "ci": {
+          "workflow": "CI",
+          "runId": "52930424408",
+          "attempt": "1"
+        },
+        "counts": {
+          "passed": 2
+        }
+      },
+      "pages": {
+        "receiptSha256": "5e1ee14a4a4a17f78b71916b91c79c28877c3beacf3417ec21096b76d5a1bb0b",
+        "ci": {
+          "workflow": "Pages demo",
+          "runId": "52930424401",
+          "attempt": "1"
+        },
+        "counts": {
+          "passed": 1
+        }
+      },
+      "web": {
+        "receiptSha256": "1e8d97823cfbbebe5e0b5aa6440dff23f5af5f3c8a06df7e878295ed509869cc",
+        "ci": {
+          "workflow": "CI",
+          "runId": "52930424408",
+          "attempt": "1"
+        },
+        "counts": {
+          "passed": 40
+        }
+      },
+      "windows": {
+        "receiptSha256": "cf4fff9846c1768959d7d34f79e458a3388fc0f409a1ca2caa5a1a54993b58fd",
+        "ci": {
+          "workflow": "CI",
+          "runId": "52930424408",
+          "attempt": "1"
+        },
+        "counts": {
+          "passed": 4
+        }
+      }
+    },
+    "androidTiming": {
+      "tap": "PASS",
+      "strictDown": false,
+      "ime": "hidden",
+      "queryAtEscape": "nonempty",
+      "strictNonempty": false,
+      "focusFirstTap": true,
+      "strictFocusFirstInput": false,
+      "strictFocusFirst": false,
+      "composingAtEscape": false,
+      "searchAtEnd": false,
+      "offsets": [
+        0,
+        0,
+        0
+      ],
+      "hits": [
+        true,
+        true,
+        true
+      ],
+      "closedAtDelivery": true,
+      "searchAtFocus": true,
+      "expandedAtFocus": "true",
+      "focusToRemovalMs": 126.5,
+      "removalToDownMs": 491.0,
+      "focusToDownMs": 617.5,
+      "contracted": false,
+      "deliveryLagMs": 17.3,
+      "contractedAtRemoval": false,
+      "toolbar": {
+        "changes": [
+          "hidden"
+        ],
+        "end": "hidden",
+        "observedAfterClickMs": 611.4
+      },
+      "requestToDeliveryMs": 633,
+      "deliveryToHiddenMs": -565
+    }
+  },
+  "actions": [
+    {
+      "name": "Pages demo",
+      "id": 52930424401,
+      "run_attempt": 1,
+      "event": "pull_request",
+      "head_branch": "codex/release-v0.5.2",
+      "head_sha": "07b2cfb15fe8ad2177e14bc0ff1e31c41ca9e27c",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Develata/RSS-Reader/actions/runs/52930424401",
+      "updated_at": "2026-12-31T08:22:48Z",
+      "passed": 1,
+      "skipped": [
+        "deploy"
+      ]
+    },
+    {
+      "name": "CI",
+      "id": 52930424408,
+      "run_attempt": 1,
+      "event": "pull_request",
+      "head_branch": "codex/release-v0.5.2",
+      "head_sha": "07b2cfb15fe8ad2177e14bc0ff1e31c41ca9e27c",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Develata/RSS-Reader/actions/runs/52930424408",
+      "updated_at": "2026-12-31T08:34:55Z",
+      "passed": 19,
+      "skipped": []
+    },
+    {
+      "name": "Pages demo",
+      "id": 52932515726,
+      "run_attempt": 1,
+      "event": "push",
+      "head_branch": "main",
+      "head_sha": "b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Develata/RSS-Reader/actions/runs/52932515726",
+      "updated_at": "2026-12-31T08:38:30Z",
+      "passed": 2,
+      "skipped": []
+    },
+    {
+      "name": "Docker",
+      "id": 52932515734,
+      "run_attempt": 1,
+      "event": "push",
+      "head_branch": "main",
+      "head_sha": "b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Develata/RSS-Reader/actions/runs/52932515734",
+      "updated_at": "2026-12-31T08:39:16Z",
+      "passed": 4,
+      "skipped": [
+        "build-package / native"
+      ]
+    },
+    {
+      "name": "CI",
+      "id": 52932515771,
+      "run_attempt": 1,
+      "event": "push",
+      "head_branch": "main",
+      "head_sha": "b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Develata/RSS-Reader/actions/runs/52932515771",
+      "updated_at": "2026-12-31T08:48:06Z",
+      "passed": 19,
+      "skipped": []
+    },
+    {
+      "name": "Release",
+      "id": 52934262703,
+      "run_attempt": 2,
+      "event": "push",
+      "head_branch": "v0.5.2",
+      "head_sha": "b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Develata/RSS-Reader/actions/runs/52934262703",
+      "updated_at": "2026-12-31T09:13:21Z",
+      "passed": 14,
+      "skipped": [
+        "build-container / build-package"
+      ]
+    }
+  ],
+  "local": {
+    "commit": "07b2cfb15fe8ad2177e14bc0ff1e31c41ca9e27c",
+    "counts": {
+      "passed": 54,
+      "missing": 6
+    },
+    "byHost": {
+      "android": {
+        "passed": 11
+      },
+      "linux": {
+        "passed": 2
+      },
+      "macos": {
+        "missing": 2
+      },
+      "pages": {
+        "passed": 1
+      },
+      "web": {
+        "passed": 40
+      },
+      "windows": {
+        "missing": 4
+      }
+    },
+    "additionalTap": {
+      "tap": "PASS",
+      "strictDown": false,
+      "ime": "hidden",
+      "queryAtEscape": "nonempty",
+      "strictNonempty": false,
+      "focusFirstTap": true,
+      "strictFocusFirstInput": false,
+      "strictFocusFirst": false,
+      "composingAtEscape": false,
+      "searchAtEnd": false,
+      "offsets": [
+        0,
+        0,
+        0
+      ],
+      "hits": [
+        true,
+        true,
+        true
+      ],
+      "closedAtDelivery": true,
+      "searchAtFocus": true,
+      "expandedAtFocus": "true",
+      "focusToRemovalMs": 13.6,
+      "removalToDownMs": 84.8,
+      "focusToDownMs": 98.4,
+      "contracted": false,
+      "deliveryLagMs": 2.3,
+      "contractedAtRemoval": false,
+      "toolbar": {
+        "changes": [
+          "hidden"
+        ],
+        "end": "hidden",
+        "observedAfterClickMs": 612.6
+      },
+      "requestToDeliveryMs": 99,
+      "deliveryToHiddenMs": -33
+    }
+  },
+  "feedResponse": {
+    "decodedBytes": 8424086,
+    "inputSha256": "727ae68f1b08e963cdbf1e043a6bb85d386742eaf58b3d202e78b42cc75f7cf3",
+    "rejectedBytes": 33554433,
+    "runs": {
+      "old": {
+        "build": "43fc2aa1295c90f28c51a483d75bc3f67a5d0df9",
+        "chrome": "159.0.8154.113",
+        "checks": [
+          {
+            "stage": "add",
+            "n": 14,
+            "html": 14,
+            "bytes": 543589,
+            "seen": 0,
+            "starred": 0,
+            "content": "942be8b093bfcadce664f49d0a2af8564e42b66e990a9647a8dfac6ba9c4f09c"
+          },
+          {
+            "stage": "read-star",
+            "n": 14,
+            "html": 14,
+            "bytes": 543589,
+            "seen": 1,
+            "starred": 1,
+            "content": "e69d7dea4185ac399f526df28f5e48acb75b1f3e14b7bdde8d2b5d57987ccc07"
+          },
+          {
+            "stage": "old-limit",
+            "n": 14,
+            "html": 14,
+            "bytes": 543589,
+            "seen": 1,
+            "starred": 1,
+            "content": "e69d7dea4185ac399f526df28f5e48acb75b1f3e14b7bdde8d2b5d57987ccc07"
+          },
+          {
+            "stage": "reopen",
+            "n": 14,
+            "html": 14,
+            "bytes": 543589,
+            "seen": 1,
+            "starred": 1,
+            "content": "e69d7dea4185ac399f526df28f5e48acb75b1f3e14b7bdde8d2b5d57987ccc07"
+          }
+        ]
+      },
+      "new": {
+        "build": "b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+        "chrome": "159.0.8154.113",
+        "checks": [
+          {
+            "stage": "add",
+            "n": 14,
+            "html": 14,
+            "bytes": 543589,
+            "seen": 0,
+            "starred": 0,
+            "content": "942be8b093bfcadce664f49d0a2af8564e42b66e990a9647a8dfac6ba9c4f09c"
+          },
+          {
+            "stage": "read-star",
+            "n": 14,
+            "html": 14,
+            "bytes": 543589,
+            "seen": 1,
+            "starred": 1,
+            "content": "e69d7dea4185ac399f526df28f5e48acb75b1f3e14b7bdde8d2b5d57987ccc07"
+          },
+          {
+            "stage": "update",
+            "n": 144,
+            "html": 144,
+            "bytes": 8335961,
+            "seen": 1,
+            "starred": 1,
+            "content": "940d24794868344493cb0fc00063cc5768ce20eb286a81fd24c6625d08aac960"
+          },
+          {
+            "stage": "repeat",
+            "n": 144,
+            "html": 144,
+            "bytes": 8335961,
+            "seen": 1,
+            "starred": 1,
+            "content": "940d24794868344493cb0fc00063cc5768ce20eb286a81fd24c6625d08aac960"
+          },
+          {
+            "stage": "over",
+            "n": 144,
+            "html": 144,
+            "bytes": 8335961,
+            "seen": 1,
+            "starred": 1,
+            "content": "940d24794868344493cb0fc00063cc5768ce20eb286a81fd24c6625d08aac960"
+          },
+          {
+            "stage": "recover",
+            "n": 144,
+            "html": 144,
+            "bytes": 8335961,
+            "seen": 1,
+            "starred": 1,
+            "content": "940d24794868344493cb0fc00063cc5768ce20eb286a81fd24c6625d08aac960"
+          },
+          {
+            "stage": "reopen",
+            "n": 144,
+            "html": 144,
+            "bytes": 8335961,
+            "seen": 1,
+            "starred": 1,
+            "content": "940d24794868344493cb0fc00063cc5768ce20eb286a81fd24c6625d08aac960"
+          }
+        ]
+      },
+      "direct": {
+        "build": "b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+        "chrome": "159.0.8154.113",
+        "checks": [
+          {
+            "stage": "add",
+            "n": 144,
+            "html": 144,
+            "bytes": 8335961,
+            "seen": 0,
+            "starred": 0,
+            "content": "c2af36091f9c1675e04bb4f1e175b3fe86d4716222da9c66a511c6a5c58a5157"
+          },
+          {
+            "stage": "read-star",
+            "n": 144,
+            "html": 144,
+            "bytes": 8335961,
+            "seen": 1,
+            "starred": 1,
+            "content": "940d24794868344493cb0fc00063cc5768ce20eb286a81fd24c6625d08aac960"
+          },
+          {
+            "stage": "repeat",
+            "n": 144,
+            "html": 144,
+            "bytes": 8335961,
+            "seen": 1,
+            "starred": 1,
+            "content": "940d24794868344493cb0fc00063cc5768ce20eb286a81fd24c6625d08aac960"
+          },
+          {
+            "stage": "over",
+            "n": 144,
+            "html": 144,
+            "bytes": 8335961,
+            "seen": 1,
+            "starred": 1,
+            "content": "940d24794868344493cb0fc00063cc5768ce20eb286a81fd24c6625d08aac960"
+          },
+          {
+            "stage": "recover",
+            "n": 144,
+            "html": 144,
+            "bytes": 8335961,
+            "seen": 1,
+            "starred": 1,
+            "content": "940d24794868344493cb0fc00063cc5768ce20eb286a81fd24c6625d08aac960"
+          },
+          {
+            "stage": "reopen",
+            "n": 144,
+            "html": 144,
+            "bytes": 8335961,
+            "seen": 1,
+            "starred": 1,
+            "content": "940d24794868344493cb0fc00063cc5768ce20eb286a81fd24c6625d08aac960"
+          }
+        ]
+      }
+    },
+    "cliLimit": {
+      "inputSha256": "16ec70a56266a6acff3eeb38bd759fd95ffcedc3dbf64819ddad8f7845296ae2",
+      "stableEntriesSha256": "60bf4466a59ae65872849357af12ef2f0834567709069bb3b4cc77d70d986056",
+      "results": [
+        {
+          "stage": "limit",
+          "decodedBytes": 33554432,
+          "exitCode": 0,
+          "withBody": 574
+        },
+        {
+          "stage": "repeat",
+          "decodedBytes": 33554432,
+          "exitCode": 0,
+          "withBody": 574
+        },
+        {
+          "stage": "over",
+          "decodedBytes": 33554433,
+          "exitCode": 1,
+          "withBody": 574
+        },
+        {
+          "stage": "recovery",
+          "decodedBytes": 33554432,
+          "exitCode": 0,
+          "withBody": 574
+        }
+      ]
+    }
+  },
+  "mainAndroidTiming": {
+    "tap": "PASS",
+    "strictDown": false,
+    "ime": "hidden",
+    "queryAtEscape": "nonempty",
+    "strictNonempty": false,
+    "focusFirstTap": true,
+    "strictFocusFirstInput": false,
+    "strictFocusFirst": false,
+    "composingAtEscape": false,
+    "searchAtEnd": false,
+    "offsets": [
+      0,
+      0,
+      0
+    ],
+    "hits": [
+      true,
+      true,
+      true
+    ],
+    "closedAtDelivery": true,
+    "searchAtFocus": true,
+    "expandedAtFocus": "true",
+    "focusToRemovalMs": 16.3,
+    "removalToDownMs": 463.6,
+    "focusToDownMs": 479.9,
+    "contracted": false,
+    "deliveryLagMs": 77.7,
+    "contractedAtRemoval": false,
+    "toolbar": {
+      "changes": [
+        "hidden"
+      ],
+      "end": "hidden",
+      "observedAfterClickMs": 575.0
+    },
+    "requestToDeliveryMs": 557,
+    "deliveryToHiddenMs": -491
+  },
+  "hosts": {
+    "android": {
+      "receiptSha256": "1b9b049cd53ae529ce53e758e407c4bcbd10ee10f60c70dc3365bbaa00a1fdc6",
+      "ci": {
+        "workflow": "CI",
+        "runId": "52932515771",
+        "attempt": "1"
+      },
+      "firstInstallScreen": "empty-library",
+      "counts": {
+        "passed": 11
+      }
+    },
+    "linux": {
+      "receiptSha256": "42f6b6005e85e7c7b045f15e2db12cbc9bba8f84d5cbeaa6d1539727eda78135",
+      "ci": {
+        "workflow": "CI",
+        "runId": "52932515771",
+        "attempt": "1"
+      },
+      "counts": {
+        "passed": 2
+      }
+    },
+    "macos": {
+      "receiptSha256": "c7f5aa20652d28537e75f1cca51c923225d0ce698bc1e8b24a9bafa1cc993bd3",
+      "ci": {
+        "workflow": "CI",
+        "runId": "52932515771",
+        "attempt": "1"
+      },
+      "counts": {
+        "passed": 2
+      }
+    },
+    "pages": {
+      "receiptSha256": "fa1e2b17985d5c168279a88e2a6bc859c6e669bafb49c4d63bf91d9fa3cbc2d3",
+      "ci": {
+        "workflow": "Pages demo",
+        "runId": "52932515726",
+        "attempt": "1"
+      },
+      "counts": {
+        "passed": 1
+      }
+    },
+    "web": {
+      "receiptSha256": "721fb0cf25a9c4173e0bc037d67c42e9c20466d5360e2776715fce4c441b8441",
+      "ci": {
+        "workflow": "CI",
+        "runId": "52932515771",
+        "attempt": "1"
+      },
+      "counts": {
+        "passed": 40
+      }
+    },
+    "windows": {
+      "receiptSha256": "e09468d2a99a34b1fb660d1f4783311ba3112dfc87635031baf5252fac503faa",
+      "ci": {
+        "workflow": "CI",
+        "runId": "52932515771",
+        "attempt": "1"
+      },
+      "counts": {
+        "passed": 4
+      }
+    }
+  },
+  "sourceAcceptance": {
+    "passed": 60
+  },
+  "matrixSha256": "2fc79370b243a2a704d86062c20bb1e5bde28958d5e135fc87c34383c14abdfc",
+  "manualPending": [
+    "H01",
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06"
+  ],
+  "pages": {
+    "index.html": "1835a8d293371e13e9860e199a3d517f359563839f76dac1e2d5800019eb8650",
+    "favicon.ico": "e55348b250d23bf69df3bc9ed3bd8f9abaa26def15a6cdebccb167a6287172a8",
+    "assets/rssr-app-dxh5d5e7debb21d494.js": "c567ad104e2702e1f5a5448b9a5cc1da052c8514cd9b5f0cb629bc7920947cb0",
+    "assets/rssr-app_bg-dxh496a8d47fa6f1eba.wasm": "da4ec6e30b69c421fc2d418374d8b86f1d4b9d75f91df051d3fef896880149d6"
+  },
+  "release": "https://github.com/Develata/RSS-Reader/releases/tag/v0.5.2",
+  "releaseId": 505141588,
+  "published": "2026-12-31T09:13:19Z",
+  "latest": true,
+  "bodyVerified": true,
+  "assets": [
+    {
+      "name": "RSS-Reader-android-arm64-v8a-release.aab",
+      "size": 17730207,
+      "id": 977066037,
+      "digest": "sha256:f5a0bac877c2c41297c51a1b7075a0b58c3c57b4b44b0c424d5690ad7bd750f2",
+      "state": "uploaded"
+    },
+    {
+      "name": "RSS-Reader-android-arm64-v8a-release.apk",
+      "size": 17352629,
+      "id": 977066042,
+      "digest": "sha256:557e5b5d95e01e55164641948c36c9cc848e7fe6bad4e520c9b5afcc51d46626",
+      "state": "uploaded"
+    },
+    {
+      "name": "RSS-Reader-linux-x86_64.deb",
+      "size": 8720116,
+      "id": 977066045,
+      "digest": "sha256:41d2ec77c41dcdb5a89d6e2e67f6f6e0759a1d192f01145dddb265f69a859de8",
+      "state": "uploaded"
+    },
+    {
+      "name": "RSS-Reader-macos-aarch64.tar.gz",
+      "size": 8515980,
+      "id": 977066123,
+      "digest": "sha256:d2ae30dc16c28e937f6105d763dd5f8f6dd49d16a63d33007560a7a946acb43d",
+      "state": "uploaded"
+    },
+    {
+      "name": "RSS-Reader-macos-x86_64.tar.gz",
+      "size": 9143348,
+      "id": 977066102,
+      "digest": "sha256:3776612fe83e81fb9f5715fda03c1dda3783d349b8cd7109ee567ffae78ee415",
+      "state": "uploaded"
+    },
+    {
+      "name": "RSS-Reader-windows-x86_64.zip",
+      "size": 8550441,
+      "id": 977066036,
+      "digest": "sha256:e99de37bb440b5f19a55959d2facb6a722f46fd185c2918c6df971e67a5c31e0",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-cli-linux-x86_64.tar.gz",
+      "size": 6167902,
+      "id": 977066184,
+      "digest": "sha256:016b531eed47290b925a194ab43c2f2cdb94ddb22b5a488c717412c1133de624",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-cli-macos-aarch64.tar.gz",
+      "size": 5434675,
+      "id": 977066178,
+      "digest": "sha256:f6dd3db973a7bec22c07d24dadcfe1eb08570e86360f116e89a586736472c53e",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-cli-macos-x86_64.tar.gz",
+      "size": 5663129,
+      "id": 977066121,
+      "digest": "sha256:36a9bf62b32393c13a4f0d960e4b91619ff0d5a189d64c93cc63b35fbf431f99",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-cli-windows-x86_64.zip",
+      "size": 5386854,
+      "id": 977066043,
+      "digest": "sha256:c2d677bd4f9f8511a0ecefb0dc394d27f76a9e667b602f033b3d11a16c25732b",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-web-linux-x86_64.tar.gz",
+      "size": 8637035,
+      "id": 977066090,
+      "digest": "sha256:16aba830cccf8565e7186ac912afa44461726927d2163019923781cadede1789",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-web-macos-aarch64.tar.gz",
+      "size": 7973089,
+      "id": 977066044,
+      "digest": "sha256:219cdcd57fe78834d6eeca60e6857d62d589121924f71939cc97646e84c26949",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-web-macos-x86_64.tar.gz",
+      "size": 8221702,
+      "id": 977066041,
+      "digest": "sha256:eca7a3901a66e4cbc718d31a281935e4c8a2b1ea715ee87464a58cc34140cc90",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-web-windows-x86_64.zip",
+      "size": 7707595,
+      "id": 977066038,
+      "digest": "sha256:892bdb9fb531d56b78e2806b6ee8444896d91787845b53c070771a47c4d011a0",
+      "state": "uploaded"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "release-macos-aarch64",
+      "digest": "sha256:03fb424f95b8cf12a02d3982e446614e67da0807f08720023554d6233778de71",
+      "id": 18318571619,
+      "assets": {
+        "RSS-Reader-macos-aarch64.tar.gz": "d2ae30dc16c28e937f6105d763dd5f8f6dd49d16a63d33007560a7a946acb43d",
+        "rssr-cli-macos-aarch64.tar.gz": "f6dd3db973a7bec22c07d24dadcfe1eb08570e86360f116e89a586736472c53e"
+      }
+    },
+    {
+      "name": "web-package-linux-x86_64",
+      "digest": "sha256:74ddaa1e74ebdc1d8dd353b4a4a875b060d8703b4f2a532be97118d0a5edf0f7",
+      "id": 18317835010,
+      "assets": {
+        "rssr-web-linux-x86_64.tar.gz": "16aba830cccf8565e7186ac912afa44461726927d2163019923781cadede1789"
+      }
+    },
+    {
+      "name": "release-macos-x86_64",
+      "digest": "sha256:deced68c939834464e90ab7c9c559661229b8e06dfd2bf2af5a002a42228583e",
+      "id": 18317607819,
+      "assets": {
+        "RSS-Reader-macos-x86_64.tar.gz": "3776612fe83e81fb9f5715fda03c1dda3783d349b8cd7109ee567ffae78ee415",
+        "rssr-cli-macos-x86_64.tar.gz": "36a9bf62b32393c13a4f0d960e4b91619ff0d5a189d64c93cc63b35fbf431f99"
+      }
+    },
+    {
+      "name": "web-package-windows-x86_64",
+      "digest": "sha256:833d5886007745c8c13b39fe29e5a2d9fe94b09956925b9993354e3df9bf327b",
+      "id": 18317183163,
+      "assets": {
+        "rssr-web-windows-x86_64.zip": "892bdb9fb531d56b78e2806b6ee8444896d91787845b53c070771a47c4d011a0"
+      }
+    },
+    {
+      "name": "web-package-macos-aarch64",
+      "digest": "sha256:5ddfc1e4527bb545fcec0eb4c2722e8e2ae6a57d8c9b39a3628ee3460c1fea30",
+      "id": 18317117585,
+      "assets": {
+        "rssr-web-macos-aarch64.tar.gz": "219cdcd57fe78834d6eeca60e6857d62d589121924f71939cc97646e84c26949"
+      }
+    },
+    {
+      "name": "web-package-macos-x86_64",
+      "digest": "sha256:99d69abaffbca93aa389f98f4a4b4dba44b220ba9440422f92a38d506bc7189c",
+      "id": 18316544421,
+      "assets": {
+        "rssr-web-macos-x86_64.tar.gz": "eca7a3901a66e4cbc718d31a281935e4c8a2b1ea715ee87464a58cc34140cc90"
+      }
+    },
+    {
+      "name": "release-linux",
+      "digest": "sha256:ab7f1dbae087a436541cd3005f45572ce8eb4edabd421ad888fdb0f66050044c",
+      "id": 18316528426,
+      "assets": {
+        "RSS-Reader-linux-x86_64.deb": "41d2ec77c41dcdb5a89d6e2e67f6f6e0759a1d192f01145dddb265f69a859de8",
+        "rssr-cli-linux-x86_64.tar.gz": "016b531eed47290b925a194ab43c2f2cdb94ddb22b5a488c717412c1133de624"
+      }
+    },
+    {
+      "name": "release-android",
+      "digest": "sha256:fa99eefd2c60c9799d7c9c69c9f507f54609b4c467a7ea6ebb4016c91d422f66",
+      "id": 18316438812,
+      "assets": {
+        "RSS-Reader-android-arm64-v8a-release.aab": "f5a0bac877c2c41297c51a1b7075a0b58c3c57b4b44b0c424d5690ad7bd750f2",
+        "RSS-Reader-android-arm64-v8a-release.apk": "557e5b5d95e01e55164641948c36c9cc848e7fe6bad4e520c9b5afcc51d46626"
+      }
+    },
+    {
+      "name": "release-windows",
+      "digest": "sha256:45de8842a9ca92188f376f2bf1039bb9ad08bba31587f278c4acf2e2ac0b2bc9",
+      "id": 18316129796,
+      "assets": {
+        "RSS-Reader-windows-x86_64.zip": "e99de37bb440b5f19a55959d2facb6a722f46fd185c2918c6df971e67a5c31e0",
+        "rssr-cli-windows-x86_64.zip": "c2d677bd4f9f8511a0ecefb0dc394d27f76a9e667b602f033b3d11a16c25732b"
+      }
+    }
+  ],
+  "oldAssets": [
+    {
+      "name": "RSS-Reader-android-arm64-v8a-release.aab",
+      "size": 17688735,
+      "id": 960741489,
+      "digest": "sha256:0cc4a9eb6b435be2de9113babe320da1558b1f0b30ceeebd1c7a575a8b3be8e6",
+      "state": "uploaded"
+    },
+    {
+      "name": "RSS-Reader-android-arm64-v8a-release.apk",
+      "size": 17311153,
+      "id": 960741491,
+      "digest": "sha256:c9fbd99edb021ddc562ba57cff5a1d6e186f1a348dda61aa91824ca2dc927aa7",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-cli-linux-x86_64.tar.gz",
+      "size": 6162228,
+      "id": 960741685,
+      "digest": "sha256:bd38423809dc3225281a07958037801bb82bf61a948dedeb56dd74a790779b34",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-cli-macos-aarch64.tar.gz",
+      "size": 5456652,
+      "id": 960741619,
+      "digest": "sha256:9efab079d97b57e8b6aed5523e54fcb06129ff8a259da78d35665e56bbec0506",
+      "state": "uploaded"
+    },
+    {
+      "name": "rssr-web-macos-aarch64.tar.gz",
+      "size": 7958793,
+      "id": 960741488,
+      "digest": "sha256:5727f528a1799b8087c83af33b62cb9ffb95bcdb230a83f228e424198714fdd0",
+      "state": "uploaded"
+    }
+  ],
+  "android": {
+    "certificateSha256": "4ed80b39e18b306e7072cbe258c7adf99ea9223d9026a81f9e78a6fb1f95dc17",
+    "libmain": "9dcf2be475553fb4c3be1fb2c05fdee804b9a8634b276f4289a4b9aea427dc88",
+    "codes": [
+      501,
+      502
+    ],
+    "applicationId": "io.github.develata.rssreader",
+    "apk": "557e5b5d95e01e55164641948c36c9cc848e7fe6bad4e520c9b5afcc51d46626",
+    "aab": "f5a0bac877c2c41297c51a1b7075a0b58c3c57b4b44b0c424d5690ad7bd750f2",
+    "old": "c9fbd99edb021ddc562ba57cff5a1d6e186f1a348dda61aa91824ca2dc927aa7",
+    "installTimeUnchanged": true,
+    "settingsRowUnchanged": true,
+    "refreshInterval": [
+      37,
+      37
+    ],
+    "uiReadback": true,
+    "schema": [
+      1,
+      2,
+      3
+    ],
+    "integrity": "ok",
+    "crashBufferEmpty": true,
+    "environment": "Android 15 ARM64 emulator, WebView 124.0.6367.219",
+    "aabJarFileVerified": [
+      948,
+      948
+    ],
+    "aabWarnings": [
+      "self-signed",
+      "no timestamp",
+      "JarInputStream manifest missing"
+    ],
+    "storeInstall": false,
+    "reopen": {
+      "taskBefore": "9",
+      "taskAfter": "10",
+      "readySample": 2,
+      "hintOcr": true,
+      "removedFromRecents": true,
+      "coldLaunch": true,
+      "populatedLibraryOcr": true,
+      "minutes": 37
+    },
+    "beforeAndAfterInstall": {
+      "schema_migrations": {
+        "rows": 3,
+        "sha256": "5d28fe8484b9d181d7e5fd5bd90d936ae4824fcc93c56da6a4d23d815a482bb8"
+      },
+      "app_settings": {
+        "rows": 1,
+        "sha256": "58cf752587ab8787e553cb2872371458412992819f448d85ef09fc1db6f9124b"
+      },
+      "feeds": {
+        "rows": 1,
+        "sha256": "e521b81f62ba31fe2fdb703cb8ccc571b1505db2129ad5b3ae24011753bade70"
+      },
+      "entries": {
+        "rows": 2,
+        "sha256": "0016db7806645997a4ce53e7dbc112d6d11a0c1a918489752ea3af1efaec04d3"
+      },
+      "entry_contents": {
+        "rows": 2,
+        "sha256": "925a0b28b0adbe0e968d11a6ffb4978b6995cc718250061c52c5191afa0e7441"
+      },
+      "sqlite_sequence": {
+        "rows": 2,
+        "sha256": "430c131b28816da38930acbf154cbd9e8c939e4b378825caab0d0d40e0afbc8a"
+      },
+      "flags": [
+        [
+          "升级验收文章甲",
+          1,
+          1,
+          0
+        ],
+        [
+          "升级验收文章乙",
+          0,
+          0,
+          0
+        ]
+      ],
+      "integrity": "ok",
+      "foreignKeyErrors": 0,
+      "interval": 37
+    },
+    "changedColumnsFromBaseline": {
+      "new": {},
+      "offline": {
+        "feeds": [
+          "fetch_error",
+          "fetch_error_kind",
+          "last_fetched_at",
+          "refresh_diagnosed",
+          "refresh_issued",
+          "updated_at"
+        ]
+      },
+      "online": {
+        "feeds": [
+          "last_fetched_at",
+          "last_success_at",
+          "refresh_diagnosed",
+          "refresh_issued",
+          "refresh_published",
+          "updated_at"
+        ]
+      }
+    },
+    "refreshRecovered": true,
+    "onlineCrashBufferEmpty": true
+  },
+  "packages": {
+    "macos": {
+      "aarch64": {
+        "bundle": "io.github.develata.rssreader",
+        "version": "0.5.2",
+        "executable": "rssr-app",
+        "arch": "arm64",
+        "adHoc": true,
+        "verified": true
+      },
+      "x86_64": {
+        "bundle": "io.github.develata.rssreader",
+        "version": "0.5.2",
+        "executable": "rssr-app",
+        "arch": "x86_64",
+        "adHoc": true,
+        "verified": true
+      }
+    },
+    "windows": {
+      "RSS-Reader.exe": {
+        "arch": "PE x86_64",
+        "sha256": "dc9aa1e57cd93fff0af3fa7434f96085de42dea33a2dc295d97c3a96ae6fa569"
+      },
+      "rssr-cli.exe": {
+        "arch": "PE x86_64",
+        "sha256": "62db1fb6a800d52461537c768bde1b88394d47b84a61f7c3cb30abbd2ab6804a"
+      }
+    },
+    "web": {
+      "rssr-web-linux-x86_64.tar.gz": {
+        "build": "git-b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+        "binary": "4cf4619adc3b72871e04d24deff57e6264fd128cc2184c6af37446d188990528"
+      },
+      "rssr-web-macos-aarch64.tar.gz": {
+        "build": "git-b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+        "binary": "4320448d715f19a5da159fabc15abde56b818e0b582d9ae7c18e3ae2070ca442"
+      },
+      "rssr-web-macos-x86_64.tar.gz": {
+        "build": "git-b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+        "binary": "a50da79104bc80595618e8348afad44dcb22a1c636e7bde5885cd8c3d5387ccb"
+      },
+      "rssr-web-windows-x86_64.zip": {
+        "build": "git-b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+        "binary": "e1f8c3fb17811e8dc432eb3fe85f0873ea70b217e23b2d2ec4d577ffb68c8e94"
+      }
+    },
+    "webFiles": {
+      "public/assets/rssr-app-dxh1f8f2c4eaf463f.js": "c5ab6e0e83a44171459497f856efe0eef68344f33f52b57e6c51d2dc5500bf9c",
+      "public/assets/rssr-app_bg-dxh92baee62eb6a35a5.wasm": "54a2122bca689a8ff862488d37f86e1b960283959b56921911e5efea44784f63",
+      "public/index.html": "12e38b5820e361a2bbfa4776f72193c19a6c9e178711239742ed63605250bc88"
+    }
+  },
+  "linux": "amd64 deb contents and CLI upgrade passed",
+  "mac": {
+    "cli": "rssr 0.5.2",
+    "appSeconds": 13,
+    "isolatedHomeConfirmed": true,
+    "oldSettings": {
+      "theme": "dark",
+      "list_density": "comfortable",
+      "startup_view": "all",
+      "refresh_interval_minutes": 37,
+      "archive_after_months": 3,
+      "entries_page_size": 100,
+      "reader_font_scale": 1.2,
+      "custom_css": "p { line-height: 1.8; }"
+    },
+    "twoChineseFeedsAndGroup": true,
+    "backupReadback": true,
+    "integrity": "ok",
+    "schema": [
+      1,
+      2,
+      3
+    ]
+  },
+  "binstall": "macOS arm64 CLI identical to release",
+  "container": {
+    "platform": "linux/amd64",
+    "tags": {
+      "v0.5.2": "sha256:21385f2e6dd69dc0f5459391431748ca70197441ce289ef45502eba1582396aa",
+      "sha-b99f1987d0eebd81c352972c55ea1f1bc1a419c3": "sha256:21385f2e6dd69dc0f5459391431748ca70197441ce289ef45502eba1582396aa",
+      "latest": "sha256:21385f2e6dd69dc0f5459391431748ca70197441ce289ef45502eba1582396aa"
+    },
+    "manifest": "sha256:21385f2e6dd69dc0f5459391431748ca70197441ce289ef45502eba1582396aa",
+    "layers": 6,
+    "config": "sha256:1e4a8f6808472bd7a9acb93e3f5fa2b8f9112dc2be08a97f87908a9a93f684cd",
+    "smoke": {
+      "status": "pass",
+      "build_id": "git-b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+      "image": "ghcr.io/develata/rss-reader@sha256:21385f2e6dd69dc0f5459391431748ca70197441ce289ef45502eba1582396aa",
+      "checks": [
+        "new data volume, login and matching build write",
+        "old build rejected without mutation",
+        "image server is the exact packaged binary",
+        "owner CLI shares the running server library",
+        "CLI rejects root and unrelated uid for owner data",
+        "owner CLI backup while server runs",
+        "graceful restart retains session and data",
+        "read-only legacy credential volume migrates unchanged; old session rejected",
+        "migrated credentials survive removal of the legacy mount"
+      ]
+    }
+  },
+  "smoke": {
+    "status": "pass",
+    "build_id": "git-b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+    "checks": [
+      "package hashes and WASM id",
+      "new library",
+      "login",
+      "static index",
+      "matching build writes",
+      "old build rejected without mutation",
+      "matching real page writes with its compiled build id",
+      "actual older page is rejected and shows recovery without a write"
+    ]
+  },
+  "css": [
+    "parts",
+    "panels",
+    "readableAnchors",
+    "listLayout",
+    "filterLayout",
+    "filters",
+    "quickFilters",
+    "layoutFocus",
+    "readerOptIn",
+    "readerScope",
+    "coldRoutes",
+    "latePreference",
+    "lateDirectory",
+    "virtualReader",
+    "readerWrites",
+    "directoryFailure",
+    "tokens",
+    "surfaces",
+    "oneAxis"
+  ],
+  "navigation": "single, multiple and direct passed",
+  "boundary": [
+    {
+      "args": "",
+      "len": 4096,
+      "status": 200,
+      "next": 71
+    },
+    {
+      "args": "",
+      "len": 4097,
+      "status": 413,
+      "code": "too_large"
+    },
+    {
+      "args": "feeds=%5B1%5D&",
+      "len": 4096,
+      "status": 200,
+      "next": 66,
+      "feeds": [
+        1
+      ]
+    },
+    {
+      "args": "feeds=%5B1%5D&",
+      "len": 4097,
+      "status": 413,
+      "code": "too_large"
+    },
+    {
+      "args": "feeds=%5B%5D&",
+      "len": 4096,
+      "status": 200,
+      "next": null,
+      "feeds": []
+    },
+    {
+      "args": "feeds=%5B%5D&",
+      "len": 4097,
+      "status": 413,
+      "code": "too_large"
+    }
+  ],
+  "cssFirstRun": {
+    "status": "failed",
+    "suite": "filterLayout",
+    "error": "AssertionError [ERR_ASSERTION]: source caption, arrow and four icon targets must fit\n+ actual - expected\n\n+ [\n+   {\n+     buttonWidth: 125.5625,\n+     countFits: true,\n+     fits: true,\n+     groupWidth: 146,\n+     icons: [\n+       true,\n+       true,\n+       true,\n+       true\n+     ],\n+     selected: 123,\n+     singleLine: true,\n+     theme: 'large',\n+     toolbarFits: false,\n+     width: 390\n+   }\n+ ]\n- []\n",
+    "sha256": "be35d4e3058cba6c35815581402ea07f2e8fd16d9fca9fab900ec817ac15ef3b",
+    "nextRunPassed": 19
+  },
+  "releaseFirstAttempt": {
+    "status": "completed",
+    "conclusion": "failure",
+    "run_attempt": 1,
+    "head_sha": "b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+    "head_branch": "v0.5.2",
+    "id": 52934262703,
+    "failedJob": 163884604992,
+    "step": "Setup Dioxus CLI",
+    "reason": "HTTP 403 while resolving Dioxus CLI v0.7.9, followed by timeout",
+    "rerunJob": 163892610267
+  },
+  "resizeProbe": {
+    "selected": 123,
+    "entries": 72,
+    "cards": 50,
+    "viewportsByRootFontPixels": {
+      "20": [
+        1200,
+        390,
+        320
+      ],
+      "32": [
+        1440,
+        320,
+        375,
+        390,
+        601,
+        1024
+      ]
+    },
+    "trials": [
+      {
+        "version": "v0.5.2",
+        "concurrent": false,
+        "rounds": 14,
+        "measurements": 126,
+        "overflow": [
+          {
+            "width": 320,
+            "fontPx": 32,
+            "initial": {
+              "toolbarFits": false,
+              "viewport": [
+                320,
+                320
+              ],
+              "clientWidth": 76,
+              "scrollWidth": 179
+            },
+            "nextFrame": {
+              "toolbarFits": true,
+              "viewport": [
+                320,
+                320
+              ],
+              "clientWidth": 284,
+              "scrollWidth": 284
+            },
+            "nextFourFit": true
+          },
+          {
+            "width": 390,
+            "fontPx": 20,
+            "initial": {
+              "toolbarFits": false,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 146,
+              "scrollWidth": 176
+            },
+            "nextFrame": {
+              "toolbarFits": true,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 354,
+              "scrollWidth": 354
+            },
+            "nextFourFit": true
+          },
+          {
+            "width": 390,
+            "fontPx": 20,
+            "initial": {
+              "toolbarFits": false,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 146,
+              "scrollWidth": 176
+            },
+            "nextFrame": {
+              "toolbarFits": true,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 354,
+              "scrollWidth": 354
+            },
+            "nextFourFit": true
+          },
+          {
+            "width": 390,
+            "fontPx": 20,
+            "initial": {
+              "toolbarFits": false,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 146,
+              "scrollWidth": 176
+            },
+            "nextFrame": {
+              "toolbarFits": true,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 354,
+              "scrollWidth": 354
+            },
+            "nextFourFit": true
+          },
+          {
+            "width": 390,
+            "fontPx": 20,
+            "initial": {
+              "toolbarFits": false,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 146,
+              "scrollWidth": 176
+            },
+            "nextFrame": {
+              "toolbarFits": true,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 354,
+              "scrollWidth": 354
+            },
+            "nextFourFit": true
+          }
+        ]
+      },
+      {
+        "version": "v0.5.2",
+        "concurrent": false,
+        "rounds": 18,
+        "measurements": 162,
+        "overflow": []
+      },
+      {
+        "version": "v0.5.2",
+        "concurrent": true,
+        "rounds": 18,
+        "measurements": 162,
+        "overflow": []
+      },
+      {
+        "version": "v0.5.2",
+        "concurrent": true,
+        "rounds": 18,
+        "measurements": 162,
+        "overflow": [
+          {
+            "width": 320,
+            "fontPx": 32,
+            "initial": {
+              "placement": "rail",
+              "media": "drawer",
+              "tracks": "100px 200px",
+              "toolbarFits": false,
+              "viewport": [
+                320,
+                320
+              ],
+              "clientWidth": 76,
+              "scrollWidth": 179
+            },
+            "nextFrame": {
+              "placement": "drawer",
+              "media": "drawer",
+              "tracks": "308px",
+              "toolbarFits": true,
+              "viewport": [
+                320,
+                320
+              ],
+              "clientWidth": 284,
+              "scrollWidth": 284
+            },
+            "nextFourFit": true
+          },
+          {
+            "width": 390,
+            "fontPx": 20,
+            "initial": {
+              "placement": "rail",
+              "media": "drawer",
+              "tracks": "170px 200px",
+              "toolbarFits": false,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 146,
+              "scrollWidth": 176
+            },
+            "nextFrame": {
+              "placement": "drawer",
+              "media": "drawer",
+              "tracks": "378px",
+              "toolbarFits": true,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 354,
+              "scrollWidth": 354
+            },
+            "nextFourFit": true
+          },
+          {
+            "width": 390,
+            "fontPx": 20,
+            "initial": {
+              "placement": "rail",
+              "media": "drawer",
+              "tracks": "170px 200px",
+              "toolbarFits": false,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 146,
+              "scrollWidth": 176
+            },
+            "nextFrame": {
+              "placement": "drawer",
+              "media": "drawer",
+              "tracks": "378px",
+              "toolbarFits": true,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 354,
+              "scrollWidth": 354
+            },
+            "nextFourFit": true
+          }
+        ]
+      },
+      {
+        "version": "v0.5.1",
+        "concurrent": false,
+        "rounds": 18,
+        "measurements": 162,
+        "overflow": []
+      },
+      {
+        "version": "v0.5.1",
+        "concurrent": true,
+        "rounds": 18,
+        "measurements": 162,
+        "overflow": [
+          {
+            "width": 390,
+            "fontPx": 20,
+            "initial": {
+              "placement": "rail",
+              "media": "drawer",
+              "tracks": "170px 200px",
+              "toolbarFits": false,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 146,
+              "scrollWidth": 176
+            },
+            "nextFrame": {
+              "placement": "drawer",
+              "media": "drawer",
+              "tracks": "378px",
+              "toolbarFits": true,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 354,
+              "scrollWidth": 354
+            },
+            "nextFourFit": true
+          },
+          {
+            "width": 390,
+            "fontPx": 20,
+            "initial": {
+              "placement": "rail",
+              "media": "drawer",
+              "tracks": "170px 200px",
+              "toolbarFits": false,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 146,
+              "scrollWidth": 176
+            },
+            "nextFrame": {
+              "placement": "drawer",
+              "media": "drawer",
+              "tracks": "378px",
+              "toolbarFits": true,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 354,
+              "scrollWidth": 354
+            },
+            "nextFourFit": true
+          }
+        ]
+      },
+      {
+        "version": "v0.5.1",
+        "concurrent": true,
+        "rounds": 18,
+        "measurements": 162,
+        "overflow": [
+          {
+            "width": 390,
+            "fontPx": 20,
+            "initial": {
+              "placement": "rail",
+              "media": "drawer",
+              "tracks": "170px 200px",
+              "toolbarFits": false,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 146,
+              "scrollWidth": 176
+            },
+            "nextFrame": {
+              "placement": "drawer",
+              "media": "drawer",
+              "tracks": "378px",
+              "toolbarFits": true,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 354,
+              "scrollWidth": 354
+            },
+            "nextFourFit": true
+          },
+          {
+            "width": 390,
+            "fontPx": 20,
+            "initial": {
+              "placement": "rail",
+              "media": "drawer",
+              "tracks": "170px 200px",
+              "toolbarFits": false,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 146,
+              "scrollWidth": 176
+            },
+            "nextFrame": {
+              "placement": "drawer",
+              "media": "drawer",
+              "tracks": "378px",
+              "toolbarFits": true,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 354,
+              "scrollWidth": 354
+            },
+            "nextFourFit": true
+          },
+          {
+            "width": 390,
+            "fontPx": 20,
+            "initial": {
+              "placement": "rail",
+              "media": "drawer",
+              "tracks": "170px 200px",
+              "toolbarFits": false,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 146,
+              "scrollWidth": 176
+            },
+            "nextFrame": {
+              "placement": "drawer",
+              "media": "drawer",
+              "tracks": "378px",
+              "toolbarFits": true,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 354,
+              "scrollWidth": 354
+            },
+            "nextFourFit": true
+          },
+          {
+            "width": 390,
+            "fontPx": 20,
+            "initial": {
+              "placement": "rail",
+              "media": "drawer",
+              "tracks": "170px 200px",
+              "toolbarFits": false,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 146,
+              "scrollWidth": 176
+            },
+            "nextFrame": {
+              "placement": "drawer",
+              "media": "drawer",
+              "tracks": "378px",
+              "toolbarFits": true,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 354,
+              "scrollWidth": 354
+            },
+            "nextFourFit": true
+          },
+          {
+            "width": 390,
+            "fontPx": 20,
+            "initial": {
+              "placement": "rail",
+              "media": "drawer",
+              "tracks": "170px 200px",
+              "toolbarFits": false,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 146,
+              "scrollWidth": 176
+            },
+            "nextFrame": {
+              "placement": "drawer",
+              "media": "drawer",
+              "tracks": "378px",
+              "toolbarFits": true,
+              "viewport": [
+                390,
+                390
+              ],
+              "clientWidth": 354,
+              "scrollWidth": 354
+            },
+            "nextFourFit": true
+          }
+        ]
+      }
+    ]
+  }
+}

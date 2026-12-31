@@ -6,6 +6,7 @@
 
 | 主题 | 优先阅读 |
 | --- | --- |
+| v0.5.2 正式发布 | [主线六端、全文订阅、附件与覆盖升级](./2026-12-31-v052-release.md) · [核验数据](../testing/evidence/2026-12-31-v052-release.json) |
 | v0.5.2 发布前审阅 | [macOS、六端 60/60、跨版本读回与 Android 诊断](./2026-12-31-v052-preflight.md) · [核验数据](../testing/evidence/2026-12-31-v052-review.json) |
 | 全文订阅与资源限制 | [解压和转码上限、Web 与 Android 对照](./2026-12-31-feed-response-budget.md) · [测量记录](../testing/evidence/2026-12-31-feed-response/README.md) |
 | 刷新、目录与阅读图片 | [性能对照、旧地址写回和各端验收](./2026-12-31-refresh-directory-quality.md) |
