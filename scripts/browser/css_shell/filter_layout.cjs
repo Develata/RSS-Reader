@@ -24,8 +24,11 @@ function geometry(button) {
   const group = button.closest('[data-layout=entry-filters]');
   const filters = [...group.querySelectorAll('[data-layout=entry-status-filters] button')];
   const buttons = [button, ...filters].map(el => el.getBoundingClientRect());
+  // Firefox can report a shared edge 1/65536 CSS px apart at fractional origins.
+  const edgeNoise = 0.0001;
   const overlap = buttons.some((a, i) => buttons.slice(i + 1).some(b =>
-    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > edgeNoise &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > edgeNoise));
   return {
     singleLine: fragments.length > 0 && fragments.every(r => r.top < text.top + text.height / 2 &&
       r.bottom > text.top + text.height / 2),
