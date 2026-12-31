@@ -21,9 +21,13 @@ function taskState(shell, pkg) {
 }
 
 function exitInfoForPid(shell, pkg, pid) {
+  // Package history also includes WebView sandboxes. A reused PID must not
+  // stop polling before the main process exits. Keep all main records for review.
   return shell('dumpsys', 'activity', 'exit-info', pkg)
     .split(/ApplicationExitInfo #\d+:|Historical Process Exit for uid=\d+/)
-    .filter(block => block.includes(' pid=' + pid + ' ')).join('\n').trim();
+    .filter(block => block.match(/(?:^|\s)pid=(\d+)(?=\s|$)/)?.[1] === String(pid) &&
+      block.match(/(?:^|\s)process=(\S+)/)?.[1] === pkg)
+    .join('\n').trim();
 }
 
 function processEvents(shell, pkg, pid) {

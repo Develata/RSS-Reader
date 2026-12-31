@@ -632,6 +632,8 @@ class WorkflowResultsTests(unittest.TestCase):
                 ("wrong PID", {"pid": record["pid"] + 1}),
                 ("wrong task", {"events": [events[0], events[1].replace(",123,", ",123,999"), events[2]]}),
                 ("wrong package", {"exitInfo": info.replace("rssreader", "rssreader.other")}),
+                ("no main exit yet", {"exitInfo": ""}),
+                ("ambiguous main exits", {"exitInfo": info + "\n" + info}),
                 ("wrong UID", {"exitInfo": info.replace("realUid=10168", "realUid=99001")}),
                 ("wrong order", {"events": events[::-1]}),
                 ("missing death", {"events": events[:-1]}),
