@@ -1,0 +1,702 @@
+{
+  "candidate": "736e143eeb65474c523b19f3cd442356ed7dcb2e",
+  "main": "8d3b18e565360f1317aa4c6d2a154f8a50898ff8",
+  "previousRelease": "43fc2aa1295c90f28c51a483d75bc3f67a5d0df9",
+  "matrix": {
+    "counts": {
+      "passed": 60
+    },
+    "hosts": {
+      "android": {
+        "receiptSha256": "d63952f894b4cbf8eac1152f776edb44d6c4969dde54293780e0f15d94677cf6",
+        "firstInstallScreen": "empty-library",
+        "counts": {
+          "passed": 11
+        }
+      },
+      "linux": {
+        "receiptSha256": "26f4c4503fe80a2641d636db870bb373c9866de8fd8c8df71798407eab649fc5",
+        "counts": {
+          "passed": 2
+        }
+      },
+      "macos": {
+        "receiptSha256": "b1d5f7344178133823769fe3e621a413b0c90f753a43f9bc632d9701a33039bf",
+        "counts": {
+          "passed": 2
+        }
+      },
+      "pages": {
+        "receiptSha256": "f1eb5aafa315fd3cce3e9735a7b43f32b2ba269daccf981a90af3c48c138929b",
+        "counts": {
+          "passed": 1
+        }
+      },
+      "web": {
+        "receiptSha256": "929274bc7f77ebde0f00b68df0bcb1a34bccbc293a1e23c35f5059acdc01c9c7",
+        "counts": {
+          "passed": 40
+        }
+      },
+      "windows": {
+        "receiptSha256": "2acbae9b39dba471e61698ea875e52f90077d3b015105f082d4e9024d15c8e3d",
+        "counts": {
+          "passed": 4
+        }
+      }
+    },
+    "manual": [
+      "H01",
+      "H02",
+      "H03",
+      "H04",
+      "H05",
+      "H06"
+    ],
+    "recomputedSha256": "2bb519e6f85ccbcd303b310e4cf7a29ebae904d6435554f70bbab94fb63c1016",
+    "beforeSha256": "540d36d30aa36a4728f1f5e618c3cab279499b7a02bdeef1b2d7d731062901d3",
+    "newCases": [
+      "P03",
+      "P04"
+    ]
+  },
+  "macOS": {
+    "mac-run": {
+      "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+      "app": "5becce0f07f7caf7d3cd942cf137fb93540d0f0fc1870f490dbe92ccd2c52d7f",
+      "seed": "277bc8e801f0d59a5a4076c893ff2a0d81541dba9a6fba65095125537ca9e8e7",
+      "receipt": "fc964deaf4be3c8badec6e71581ec2f11022e331f190af1c9d74017869910762",
+      "snapshots": 12,
+      "checks": [
+        "directory-modal",
+        "theme-persistence"
+      ]
+    },
+    "mac-clean": {
+      "host": "macOS-27.3-arm64-arm-64bit-Mach-O",
+      "app": "a99d47f7af9e771758bcb17eb595c0860c898ac46d9f30cb451ac127691a0f97",
+      "seed": "3674b6bdc4f77ab82f5647db43b791d8806816c297421206e2172a09dd8e36f4",
+      "receipt": "e61c56b63ed266884f266114fa74209c51bc62d7a4a7fa114bffd318d2091848",
+      "snapshots": 12,
+      "checks": [
+        "directory-modal",
+        "theme-persistence"
+      ]
+    },
+    "settings": {
+      "before": {
+        "css": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "other": "a7d95a49c1364ed5473f1a434ad6c6a6486a5484a9c0dc46ff8b70b0038c0321"
+      },
+      "preview": {
+        "css": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "other": "a7d95a49c1364ed5473f1a434ad6c6a6486a5484a9c0dc46ff8b70b0038c0321"
+      },
+      "saved": {
+        "css": "b3dfff882d9804557d4e6500eb096a2c0b7aecdda467508a966921092a7b3b8d",
+        "other": "a7d95a49c1364ed5473f1a434ad6c6a6486a5484a9c0dc46ff8b70b0038c0321"
+      },
+      "reopened": {
+        "css": "b3dfff882d9804557d4e6500eb096a2c0b7aecdda467508a966921092a7b3b8d",
+        "other": "a7d95a49c1364ed5473f1a434ad6c6a6486a5484a9c0dc46ff8b70b0038c0321"
+      }
+    },
+    "negativeCasesP03P04": {
+      "hidden-focus": [
+        "invalid",
+        "passed"
+      ],
+      "wrong-preview": [
+        "passed",
+        "invalid"
+      ],
+      "no-return": [
+        "passed",
+        "invalid"
+      ],
+      "wrong-commit": [
+        "invalid",
+        "invalid"
+      ]
+    }
+  },
+  "compatibility": {
+    "oldBinary": "53e7fb3691cd872077a30a09087fed9ebd73f3512b0eb74b846bdf0d4d986bb7",
+    "excludedSharedBuild": "53e7fb3691cd872077a30a09087fed9ebd73f3512b0eb74b846bdf0d4d986bb7",
+    "pinned": {
+      "binary": "c8ab84da14f5e3237e6dc225c9a77953a3e74d0d3a7c967852b21c9c7c325639",
+      "rows": [
+        14,
+        144
+      ],
+      "read": 14,
+      "starred": 1,
+      "original14": "9836ec186b5d43296cf91476ab23b12c22f9886b4e3084026361589ff5a9ae5a",
+      "all144": "a87516299e5da94c3a1168af7c187b8d1ba709e33bc5d9a470c10f1f70a30bba",
+      "schema": "0ac466721a6de4f7a563d06005da975814f6da4eb164006fb2e91cb47c707a92",
+      "summary": "9f53dc19a9da27a412f42673f5d67e442e4ca303ed65954e90f1fd13412249ca",
+      "backup": "166237943ddbefacc0efdb19088a5c30184b913d7d61977f4f59983b7061e238"
+    },
+    "isolated": {
+      "binary": "a327e51d16bf7ee613ba8f93c8797ab0843cffa5010288726cd178ac470aa129",
+      "rows": [
+        14,
+        144
+      ],
+      "read": 14,
+      "starred": 1,
+      "original14": "acdba59a6ac0602e59b1b3777c23fe736bf32bdb302ecdfb4d4fa3f1aa45547f",
+      "all144": "5329f61daefdeaf0ef69f4364967e67f89cf1df3281add0059d83d4d2d9a2e74",
+      "schema": "0ac466721a6de4f7a563d06005da975814f6da4eb164006fb2e91cb47c707a92",
+      "summary": "bea00d94471d8655ad9cc109563c459dc5d29f2308ced91791e97fc9026001f2",
+      "backup": "6d45059d8b0beeda6f8154d80cefcc1335a56c755d165d330821f4bdbc6f3c16"
+    }
+  },
+  "tooling": {
+    "pythonPassed": {
+      "test_android_field": 17,
+      "test_build_id": 1,
+      "test_package_web": 4,
+      "test_prepare_android_bundle": 3,
+      "test_prepare_macos_bundle": 8,
+      "test_rule_boundary": 1,
+      "test_ui_feedback_matrix": 62,
+      "test_ui_matrix_summary": 7
+    },
+    "nodePassed": 85,
+    "nodeReport": "669e8cd1015d2896a6a38405b877c55c71ee09c60a5fb740ebbd5ae9fce355b3",
+    "packageCheck": {
+      "candidate": "736e143eeb65474c523b19f3cd442356ed7dcb2e",
+      "actionlint": "1.7.12",
+      "debianBookwormImage": "sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85",
+      "debExit": 0,
+      "actionlintExit": 0
+    }
+  },
+  "versionRehearsal": {
+    "base": {
+      "rssr-api": "0.5.1",
+      "rssr-app": "0.5.1",
+      "rssr-application": "0.5.1",
+      "rssr-cli": "0.5.1",
+      "rssr-domain": "0.5.1",
+      "rssr-infra": "0.5.1",
+      "rssr-presentation": "0.5.1",
+      "rssr-web": "0.5.1"
+    },
+    "rehearsed": {
+      "rssr-api": "0.5.2",
+      "rssr-app": "0.5.2",
+      "rssr-application": "0.5.2",
+      "rssr-cli": "0.5.2",
+      "rssr-domain": "0.5.2",
+      "rssr-infra": "0.5.2",
+      "rssr-presentation": "0.5.2",
+      "rssr-web": "0.5.2"
+    },
+    "lockBefore": "f6b21456e2272fa4722ceb3f149c1b1e3fa84b0168942cd8585c9e5e1a721b36",
+    "lockRehearsed": "e7cdea568de32c9429b40ec7bc358ac8b2623534e53dbb6893d3cce8cc9e3160",
+    "versions": {
+      "v0.5.1": [
+        501,
+        "0.5.1"
+      ],
+      "v0.5.2": [
+        502,
+        "0.5.2"
+      ]
+    }
+  },
+  "androidEmulator": {
+    "apkBuild": {
+      "commit": "736e143eeb65474c523b19f3cd442356ed7dcb2e",
+      "release": {
+        "apk": "d891b782778896b8df8711dd701985241a581e65949220b57929add9f2a214f5",
+        "mapping": "c813404b68964b2b71d35612cceeda09b7189c3c18871f53c7c7cc339e09d5cb"
+      },
+      "package": "io.github.develata.rssreader.backpolicytest",
+      "abi": "arm64-v8a",
+      "apk": "f3b6d20166614d07fe8aaf837ee1916a25047dd3098889bd29390703595462f3",
+      "lock": "c2d6b141c01e29334bfb8454be675f928b8e2191588e4e358b4d5cb9fcb441f3",
+      "libmain": "0e0c11b300792a1f054be2dee56b8333d01315c5a546e7405c3663b867a157dd"
+    },
+    "api35Software": {
+      "webView": "124.0.6367.219",
+      "readerSha256": "ba3b174dcf6b10a449e699fca6c444cc64339291d8ff2bdadcb70d5cbcc207fc",
+      "empty": {
+        "tap": "PASS",
+        "strictDown": false,
+        "ime": "hiding",
+        "queryAtEscape": "empty",
+        "strictNonempty": false,
+        "focusFirstTap": false,
+        "strictFocusFirstInput": false,
+        "strictFocusFirst": false,
+        "composingAtEscape": false,
+        "searchAtEnd": false,
+        "offsets": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          true,
+          true,
+          true
+        ],
+        "closedAtDelivery": true,
+        "searchAtFocus": true,
+        "expandedAtFocus": "true",
+        "focusToRemovalMs": 67.2,
+        "removalToDownMs": 77.0,
+        "focusToDownMs": 144.2,
+        "contracted": false,
+        "deliveryLagMs": 2.2,
+        "contractedAtRemoval": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 483.5
+        },
+        "requestToDeliveryMs": 145,
+        "deliveryToHiddenMs": 207
+      },
+      "nonempty": {
+        "tap": "PASS",
+        "strictDown": false,
+        "ime": "hiding",
+        "queryAtEscape": "nonempty",
+        "strictNonempty": false,
+        "focusFirstTap": true,
+        "strictFocusFirstInput": false,
+        "strictFocusFirst": false,
+        "composingAtEscape": false,
+        "searchAtEnd": false,
+        "offsets": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          true,
+          true,
+          true
+        ],
+        "closedAtDelivery": true,
+        "searchAtFocus": true,
+        "expandedAtFocus": "true",
+        "focusToRemovalMs": 13.6,
+        "removalToDownMs": 48.5,
+        "focusToDownMs": 62.1,
+        "contracted": false,
+        "deliveryLagMs": 16.9,
+        "contractedAtRemoval": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 707.0
+        },
+        "requestToDeliveryMs": 76,
+        "deliveryToHiddenMs": 165
+      },
+      "exitColumns": [
+        "pid",
+        "suite",
+        "lateCheckAfterExitMs",
+        "eglBadConfigLines"
+      ],
+      "exitSelf0": [
+        [
+          2769,
+          "home",
+          50419,
+          2
+        ],
+        [
+          3062,
+          "home",
+          46762,
+          2
+        ],
+        [
+          3292,
+          "release-exit",
+          33717,
+          2
+        ],
+        [
+          3636,
+          "release-exit",
+          26276,
+          2
+        ],
+        [
+          3952,
+          "release-exit",
+          11684,
+          2
+        ],
+        [
+          4311,
+          "release-exit",
+          4010,
+          2
+        ],
+        [
+          4620,
+          "release-exit",
+          16553,
+          2
+        ],
+        [
+          4970,
+          "release-exit",
+          3547,
+          2
+        ],
+        [
+          5266,
+          "release-exit",
+          11413,
+          2
+        ],
+        [
+          5624,
+          "release-exit",
+          4061,
+          2
+        ]
+      ]
+    },
+    "api37Software": {
+      "webView": "145.0.7632.218",
+      "readerSha256": "972e1b800de0d5d15f733a7d8cae133e1ce281e8fbd80f379779b511ad5be99b",
+      "empty": {
+        "tap": "PASS",
+        "strictDown": false,
+        "ime": "unknown",
+        "queryAtEscape": "empty",
+        "strictNonempty": false,
+        "focusFirstTap": false,
+        "strictFocusFirstInput": false,
+        "strictFocusFirst": false,
+        "composingAtEscape": false,
+        "searchAtEnd": false,
+        "offsets": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          true,
+          true,
+          true
+        ],
+        "closedAtDelivery": true,
+        "searchAtFocus": true,
+        "expandedAtFocus": "true",
+        "focusToRemovalMs": 32.0,
+        "removalToDownMs": 222.9,
+        "focusToDownMs": 254.9,
+        "contracted": false,
+        "deliveryLagMs": 20.8,
+        "contractedAtRemoval": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 388.1
+        }
+      },
+      "nonempty": {
+        "tap": "PASS",
+        "strictDown": false,
+        "ime": "unknown",
+        "queryAtEscape": "nonempty",
+        "strictNonempty": false,
+        "focusFirstTap": true,
+        "strictFocusFirstInput": false,
+        "strictFocusFirst": false,
+        "composingAtEscape": false,
+        "searchAtEnd": false,
+        "offsets": [
+          0,
+          0,
+          0
+        ],
+        "hits": [
+          true,
+          true,
+          true
+        ],
+        "closedAtDelivery": true,
+        "searchAtFocus": true,
+        "expandedAtFocus": "true",
+        "focusToRemovalMs": 29.5,
+        "removalToDownMs": 35.3,
+        "focusToDownMs": 64.8,
+        "contracted": false,
+        "deliveryLagMs": 17.9,
+        "contractedAtRemoval": true,
+        "firstRestored": {
+          "event": "viewport-resize",
+          "afterRemovalMs": 1.4
+        },
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 438.3
+        }
+      },
+      "exitColumns": [
+        "pid",
+        "suite",
+        "lateCheckAfterExitMs",
+        "eglBadConfigLines"
+      ],
+      "exitSelf0": [
+        [
+          3307,
+          "home",
+          29042,
+          0
+        ],
+        [
+          3658,
+          "home",
+          26423,
+          0
+        ],
+        [
+          3906,
+          "release-exit",
+          15114,
+          0
+        ],
+        [
+          4324,
+          "release-exit",
+          3564,
+          0
+        ],
+        [
+          4676,
+          "release-exit",
+          15015,
+          0
+        ],
+        [
+          5096,
+          "release-exit",
+          3491,
+          0
+        ],
+        [
+          5445,
+          "release-exit",
+          9647,
+          0
+        ],
+        [
+          5874,
+          "release-exit",
+          3445,
+          0
+        ],
+        [
+          6210,
+          "release-exit",
+          15068,
+          0
+        ],
+        [
+          6631,
+          "release-exit",
+          3435,
+          0
+        ]
+      ],
+      "supplementalImeLogSha256": "157cdfcd0cee3c728b8a9730c80b3bf8c8ffd8d9661a26cacb36df4654659bb2",
+      "supplementalIme": {
+        "appPid": 2929,
+        "imePid": 1900,
+        "ime": "com.android.inputmethod.latin",
+        "nonempty": {
+          "uniqueRequestAndCompletion": true,
+          "requestToDeliveryMs": 81,
+          "deliveryToHiddenMs": 130
+        },
+        "empty": {
+          "uniqueRequestAndCompletion": true,
+          "requestToDeliveryMs": 274,
+          "deliveryToHiddenMs": -58
+        }
+      }
+    }
+  },
+  "androidPhonePreviousQA": {
+    "application": "e9f5c31b7b85222f8c277b5b4437ae831eca8399",
+    "probe": "78b485d1a2c9a74adbd5914d7e7ca5b2f5d1400b",
+    "versionCode": 98769,
+    "tapApk": "c11fc8ef716cce5ff31d902c13031ec672205eeaa668c4be33646dfce6ef198e",
+    "coldApk": "7eaf8d7349b554c1c8cfe1f15c7d71970f894e2eaf42dbec316bfb0be6b7772e",
+    "webView": "Chrome/157.0.8103.50",
+    "zip": "26e145ddf41e6561a27978902a1d6c756f132ae47450b9eb429ee5338af3efb8",
+    "reviewed": {
+      "V1": {
+        "timing": {
+          "tap": "PASS",
+          "strictDown": false,
+          "ime": "hiding",
+          "queryAtEscape": "nonempty",
+          "strictNonempty": false,
+          "focusFirstTap": true,
+          "strictFocusFirstInput": false,
+          "strictFocusFirst": false,
+          "composingAtEscape": false,
+          "searchAtEnd": false,
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "closedAtDelivery": true,
+          "searchAtFocus": true,
+          "expandedAtFocus": "true",
+          "focusToRemovalMs": 51.1,
+          "removalToDownMs": 7.4,
+          "focusToDownMs": 58.5,
+          "contracted": false,
+          "deliveryLagMs": 16.4,
+          "contractedAtRemoval": true,
+          "firstRestored": {
+            "event": "viewport-resize",
+            "afterRemovalMs": 3.0
+          },
+          "toolbar": {
+            "changes": [
+              "hidden"
+            ],
+            "end": "hidden",
+            "observedAfterClickMs": 922.1
+          },
+          "requestToDeliveryMs": 72,
+          "deliveryToHiddenMs": 431
+        },
+        "heights": [
+          [
+            "search-removed",
+            520
+          ],
+          [
+            "pointerdown",
+            818.1818237304688
+          ],
+          [
+            "pointerup",
+            818.1818237304688
+          ],
+          [
+            "click",
+            818.1818237304688
+          ]
+        ],
+        "case": "zh"
+      },
+      "V2": {
+        "timing": {
+          "tap": "PASS",
+          "strictDown": false,
+          "ime": "hiding",
+          "queryAtEscape": "nonempty",
+          "strictNonempty": false,
+          "focusFirstTap": true,
+          "strictFocusFirstInput": false,
+          "strictFocusFirst": false,
+          "composingAtEscape": false,
+          "searchAtEnd": false,
+          "offsets": [
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            true,
+            true,
+            true
+          ],
+          "closedAtDelivery": true,
+          "searchAtFocus": true,
+          "expandedAtFocus": "true",
+          "focusToRemovalMs": 63.8,
+          "removalToDownMs": 4.1,
+          "focusToDownMs": 67.9,
+          "contracted": false,
+          "deliveryLagMs": 13.1,
+          "contractedAtRemoval": true,
+          "firstRestored": {
+            "event": "viewport-resize",
+            "afterRemovalMs": 2.2
+          },
+          "toolbar": {
+            "changes": [
+              "hidden"
+            ],
+            "end": "hidden",
+            "observedAfterClickMs": 916.6
+          },
+          "requestToDeliveryMs": 68,
+          "deliveryToHiddenMs": 431
+        },
+        "heights": [
+          [
+            "search-removed",
+            520
+          ],
+          [
+            "pointerdown",
+            818.1818237304688
+          ],
+          [
+            "pointerup",
+            818.1818237304688
+          ],
+          [
+            "click",
+            818.1818237304688
+          ]
+        ],
+        "case": "latin"
+      },
+      "direct": {
+        "pid": 12175,
+        "task": 7045,
+        "exitInfoSha256": "02befdd9d970e60f62119d8212350c7478df659b0c5b5b5139feb13ba3b1808c",
+        "recheckDelayMs": 1507,
+        "homeSha256": "489ff6b357b046a4cc5f4d4a2b929c6cea7d96040cac2b029f4441640db886c8",
+        "lateMs": 6502
+      },
+      "resume": {
+        "pid": 13702,
+        "task": 7046,
+        "exitInfoSha256": "0459188f4c947dfbad2f6055e2b4be8423395262c6e8039b5172ae66629212a2",
+        "recheckDelayMs": 1503,
+        "homeSha256": "489ff6b357b046a4cc5f4d4a2b929c6cea7d96040cac2b029f4441640db886c8",
+        "resumeSha256": "489ff6b357b046a4cc5f4d4a2b929c6cea7d96040cac2b029f4441640db886c8",
+        "lateMs": 6321
+      }
+    }
+  }
+}
