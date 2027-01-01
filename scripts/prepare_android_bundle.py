@@ -158,13 +158,14 @@ def patch_gradle(
 
 def keep_reader_activity(activity: ET.Element, main_dir: Path) -> None:
     # SDK 34's aapt2 does not accept the assetsPaths name or a literal mask here.
-    # Encode only the generated flags plus fontScale and CONFIG_ASSETS_PATHS as
-    # an integer resource. A configuration relaunch tears down Wry's event loop.
+    # A configuration relaunch tears down Wry's event loop. A resize can change
+    # both the current screen dimensions and the smallest available width.
     bits = {
         "keyboardHidden": 0x0020,
         "orientation": 0x0080,
         "screenLayout": 0x0100,
         "screenSize": 0x0400,
+        "smallestScreenSize": 0x0800,
         "fontScale": 0x40000000,
         "assetsPaths": 0x80000000,
     }
@@ -173,13 +174,21 @@ def keep_reader_activity(activity: ET.Element, main_dir: Path) -> None:
     reference = f"@integer/{name}"
     resource = main_dir / "res" / "values" / f"{name}.xml"
     changes = activity.get(key, "")
-    if changes == reference and resource.is_file():
-        return
-    mask = bits["fontScale"] | bits["assetsPaths"]
-    for change in filter(None, changes.split("|")):
-        if change not in bits:
-            raise ValueError(f"unrecognized Dioxus configChanges flag: {change}")
-        mask |= bits[change]
+    mask = bits["fontScale"] | bits["assetsPaths"] | bits["smallestScreenSize"]
+    if changes == reference:
+        # Repackaging a generated project must also pick up newly required bits.
+        previous = ET.parse(resource).findtext(f"integer[@name='{name}']")
+        if not previous:
+            raise ValueError(f"missing generated configChanges mask: {name}")
+        previous_mask = int(previous, 0)
+        if previous_mask & ~sum(bits.values()):
+            raise ValueError(f"unrecognized generated configChanges bits: {previous}")
+        mask |= previous_mask
+    else:
+        for change in filter(None, changes.split("|")):
+            if change not in bits:
+                raise ValueError(f"unrecognized Dioxus configChanges flag: {change}")
+            mask |= bits[change]
     values = ET.Element("resources")
     ET.SubElement(values, "integer", name=name).text = f"0x{mask:08x}"
     resource.parent.mkdir(parents=True, exist_ok=True)

@@ -33,12 +33,47 @@ class ActivityConfigTests(unittest.TestCase):
         self.manifest("orientation|screenLayout|screenSize|keyboardHidden")
         for _ in range(2):
             patch_manifest(self.path)
-            self.assertEqual(self.mask(), 0xC00005A0)
+            self.assertEqual(self.mask(), 0xC0000DA0)
 
-    def test_only_resource_paths_and_font_scale_are_added(self):
+    def test_does_not_invent_unrelated_template_flags(self):
         self.manifest("screenSize|fontScale")
         patch_manifest(self.path)
-        self.assertEqual(self.mask(), 0xC0000400)
+        self.assertEqual(self.mask(), 0xC0000C00)
+
+    def test_template_can_already_handle_smallest_width(self):
+        self.manifest("screenSize|smallestScreenSize|screenLayout")
+        patch_manifest(self.path)
+        self.assertEqual(self.mask(), 0xC0000D00)
+
+    def previous_mask(self, value):
+        self.manifest("@integer/rssr_activity_config_changes")
+        resource = self.path.parent / "res/values/rssr_activity_config_changes.xml"
+        resource.parent.mkdir(parents=True)
+        resource.write_text(
+            f'<resources><integer name="rssr_activity_config_changes">{value}</integer></resources>',
+            encoding="utf-8",
+        )
+        return resource
+
+    def test_repackaging_upgrades_the_previous_generated_mask(self):
+        resource = self.previous_mask("0xc00005a0")
+        patch_manifest(self.path)
+        self.assertEqual(self.mask(), 0xC0000DA0)
+        upgraded = resource.read_bytes()
+        patch_manifest(self.path)
+        self.assertEqual(resource.read_bytes(), upgraded)
+
+    def test_repackaging_rejects_unrecognized_generated_bits(self):
+        resource = self.previous_mask("0xc00005a1")
+        original = resource.read_bytes()
+        with self.assertRaisesRegex(ValueError, "unrecognized generated configChanges"):
+            patch_manifest(self.path)
+        self.assertEqual(resource.read_bytes(), original)
+
+    def test_repackaging_rejects_empty_generated_mask(self):
+        self.previous_mask("")
+        with self.assertRaisesRegex(ValueError, "missing generated configChanges"):
+            patch_manifest(self.path)
 
     def test_unrecognized_template_changes_are_not_silently_dropped(self):
         self.manifest("orientation|newFlag")
