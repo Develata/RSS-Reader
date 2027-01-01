@@ -1,6 +1,6 @@
 # 文档索引
 
-根目录 [README](../README.md) 面向首次使用。升级前可先读[本版发布说明](./releases/v0.5.2.md)，再按平台查看[发布验收记录](./handoffs/2026-12-31-v052-release.md)。
+根目录 [README](../README.md) 面向首次使用。升级前可先读[本版发布说明](./releases/v0.5.3.md)，再按平台查看[发布验收记录](./handoffs/2027-01-02-v053-release.md)。
 
 正式 Web 使用服务器上的 SQLite 资料库；Pages 使用每次加载重建的内存 SQLite 和预抓取 RSS 快照。当前状态与验证边界见[维护状态](./current-status.md)，带日期的记录只证明其指定版本和场景。
 
@@ -13,7 +13,7 @@
 | 修改业务或界面 | [功能边界](./design/functional-design-philosophy.md) | [设计索引](./design/README.md)、[前端命令契约](./design/frontend-command-reference.md) |
 | 修改主题或同步 Penpot | [主题选择器](./design/theme-author-selector-reference.md) | [Penpot 代码基准](./design/penpot-code-baseline.md) |
 | 排查正文解析与图片缓存 | [处理预算与职责](./design/reader-processing-budgets.md) | [解析与队列实测](./testing/evidence/2026-10-28-parse-image/README.md) |
-| 检查主线 / 准备发布 | [测试索引](./testing/README.md) | [主线矩阵](./testing/mainline-validation-matrix.md)、[发布 UI 清单](./testing/release-ui-regression-checklist.md)、[v0.5.2 说明](./releases/v0.5.2.md) |
+| 检查主线 / 准备发布 | [测试索引](./testing/README.md) | [主线矩阵](./testing/mainline-validation-matrix.md)、[发布 UI 清单](./testing/release-ui-regression-checklist.md)、[v0.5.3 说明](./releases/v0.5.3.md) |
 | 构建或验收 Android | [Android 状态](./roadmaps/android-release-roadmap.md) | [原生阅读验收](./testing/native-reading-baseline.md) |
 | 接手当前工作 | [维护状态](./current-status.md) | [当前待办](./maintenance-backlog.md)、[近期交接](./handoffs/README.md) |
 | 整合分支与整理旧文档 | [当前分支与工作树](./current-status.md#分支与工作树快照) · [2026 年 10 月整合清单](./handoffs/2026-10-29-consolidation.md) | [历史交接索引](./handoffs/archive/README.md) |

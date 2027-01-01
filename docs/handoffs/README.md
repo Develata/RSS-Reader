@@ -6,6 +6,7 @@
 
 | 主题 | 优先阅读 |
 | --- | --- |
+| v0.5.3 正式发布 | [主线与正式包复验、覆盖升级和缩窗](./2027-01-02-v053-release.md) · [核验数据](../testing/evidence/2027-01-02-v053-release.json) |
 | v0.5.3 发布前审阅 | [PR #96 合入与 #97 六端验收](./2027-01-02-v053-release-review.md) · [核验数据](../testing/evidence/2027-01-02-v053-review.json) · [B02 与 B05 输入验收](./2027-01-02-android-acceptance-stability.md) |
 | 缩窗送审与 Android 窗口变化 | [PR #95 六端重判与原生对照](./2027-01-01-directory-resize-review.md) · [Android 最小宽度改变与进程连续性](./2027-01-01-android-window-resize.md) |
 | 列表缩窗与 Android 取证 | [三引擎布局对照、真机 B08 与退出记录归属](./2026-12-31-directory-resize-android.md) |
