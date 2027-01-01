@@ -67,6 +67,14 @@ H01–H06 均未执行。本轮无新增小米真机回执。上次真机 8 次�
 
 经授权转 Ready 后锁定送审 HEAD 合并，实际主线为 [`afa17d817cbfcfa3f325652ffc6d2b0f097bd90c`](https://github.com/Develata/RSS-Reader/commit/afa17d817cbfcfa3f325652ffc6d2b0f097bd90c)，双亲和文件树与合并候选一致。上表记录的 60/60 只归属于 `cba544be`。未打标签。后续 Android 打包修复 `885c70c7` 单独通过本地模拟器 11/11。
 
+### 合并后的主线复验
+
+`afa17d817cbfcfa3f325652ffc6d2b0f097bd90c` 的[主线 CI](https://github.com/Develata/RSS-Reader/actions/runs/53141254822) 最终 19/19。首轮 [Windows 发布工具](https://github.com/Develata/RSS-Reader/actions/runs/53141254822/job/164559396078) 超过 10 分钟限制。GitHub 返回超时注解，原任务日志下载返回 404。该轮原生 Windows 界面已通过，汇总任务的重判为 59/59，最终因依赖任务取消而失败。仅重试超时任务及其下游汇总，Windows 用时 158 秒通过。未改代码、超时上限或判分规则。缺少首轮日志，尚不能确定超时原因。
+
+- [Pages](https://github.com/Develata/RSS-Reader/actions/runs/53141254785) 构建和部署通过，[Docker](https://github.com/Develata/RSS-Reader/actions/runs/53141254850) 通过。从线上获取 [index.html](https://develata.me/RSS-Reader/index.html) 和同次部署的 Wasm，均返回 200，SHA-256 分别与构建回执相同。
+- 按上文方法重新下载并重判主线原始材料。首轮和重试的 `ci-matrix.json` 均与本地重判逐字节一致。加入同提交的 Pages 后均为 60/60，六端 JSON 的 SHA-256 为 `6434a2d548c7097d7799664fe9d8673104445a6c8f6754d297ac0889f4ba8ce6`。
+- Android 远端模拟器空、非空查询各 1 次成功。非空查询回焦后 18.7 ms 移层，再过 663.7 ms 按下，视口已恢复。四个 PID 正常退出。主线证据在原检出 `target/android-window-review-0101/main/`，首轮超时记录在 `attempt1/`。
+
 ## 风险与后续事项
 
 - B08 需命中非空搜索、先回焦、再移层、按下时视口仍收缩，核对正文目标、可信点击和工具栏变化。保留命中与未命中的输入轨迹。
