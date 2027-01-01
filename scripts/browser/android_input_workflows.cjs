@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { chromium, expect } = require('playwright/test');
+const { requireInputOwner } = require('./android_input_owner.cjs');
 const { readImeShown } = require('./android_ime_state.cjs');
 const { inputTree } = require('./android_accessibility_tree.cjs');
 
@@ -19,22 +20,6 @@ async function main() {
         value === 'null'
             ? shell('settings', 'delete', group, key)
             : shell('settings', 'put', group, key, value);
-    const owner = () => {
-        assert.equal(shell('pidof', '-s', identity.package), String(identity.pid));
-        assert.ok(
-            shell('dumpsys', 'activity', 'activities')
-                .split('\n')
-                .some(
-                    (line) =>
-                        /(?:mResumedActivity|topResumedActivity)/.test(line) &&
-                        line.includes(identity.package + '/')
-                )
-        );
-    };
-    const input = (...keys) => {
-        owner();
-        shell('input', ...keys.map(String));
-    };
     const bounds = (node) => {
         const match = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node || '');
         assert.ok(match, 'expected an accessible system node with screen bounds');
@@ -53,12 +38,17 @@ async function main() {
         checks: [],
         status: 'failed',
         pageErrors: [],
-        offlineReads: [],
+        imeReadFailures: [],
+    };
+    const owner = () => requireInputOwner({shell, identity, report});
+    const input = (...keys) => {
+        owner();
+        shell('input', ...keys.map(String));
     };
     const imeShown = () => readImeShown(shell, async () => {
         owner();
         assert.ok(await page.evaluate(() => document.hasFocus() && !document.hidden), 'lost WebView focus');
-    }, report.offlineReads, () => adb('get-state'));
+    }, report.imeReadFailures, () => adb('get-state'));
     const oldIme = shell('settings', 'get', 'secure', 'show_ime_with_hard_keyboard');
     const oldScale = shell('settings', 'get', 'system', 'font_scale');
     const search = page.locator('[data-field="entry-search"]');
