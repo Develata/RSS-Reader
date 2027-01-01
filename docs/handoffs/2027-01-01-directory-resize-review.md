@@ -10,7 +10,7 @@
 
 ## 工作摘要
 
-[PR #95](https://github.com/Develata/RSS-Reader/pull/95) 保持草稿。将[列表缩窗与 Android 采集器修订](./2026-12-31-directory-resize-android.md)送审，在系统 WKWebView 和 Android 宿主上实测目录切换。另发现改变窗口短边会触发 Android Activity 重建，已[单独复现并本地修复](./2027-01-01-android-window-resize.md)。后者不在 PR 内。
+[PR #95](https://github.com/Develata/RSS-Reader/pull/95) 已于当天晚间合入主线。送审时在系统 WKWebView 和 Android 宿主上实测了[列表缩窗与 Android 采集器修订](./2026-12-31-directory-resize-android.md)。另发现改变窗口短边会触发 Android Activity 重建，已[单独复现并本地修复](./2027-01-01-android-window-resize.md)。后者不在 PR 内。
 
 ## 影响范围
 
@@ -63,7 +63,9 @@ H01–H06 均未执行。本轮无新增小米真机回执。上次真机 8 次�
 
 ## 结果
 
-PR #95 当前候选的六端自动化通过，可进入合并审阅。未转 Ready、合并、打标签或部署。后续本地 Android 打包修复 `885c70c7` 独立通过模拟器 11/11，不能沿用合并候选的六端结论。
+晚间最终审阅核对了 11 个文件的完整差异和远端检查，无未解决的审阅意见。重新解压并按上述命令重判，60/60 的结果与首次重判逐字节一致。`node --test scripts/browser/android_task_state.test.cjs` 27 项及 `python3 scripts/test_ui_feedback_matrix.py` 62 项复跑通过。
+
+经授权转 Ready 后锁定送审 HEAD 合并，实际主线为 [`afa17d817cbfcfa3f325652ffc6d2b0f097bd90c`](https://github.com/Develata/RSS-Reader/commit/afa17d817cbfcfa3f325652ffc6d2b0f097bd90c)，双亲和文件树与合并候选一致。上表记录的 60/60 只归属于 `cba544be`。未打标签。后续 Android 打包修复 `885c70c7` 单独通过本地模拟器 11/11。
 
 ## 风险与后续事项
 
