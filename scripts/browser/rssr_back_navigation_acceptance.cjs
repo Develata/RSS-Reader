@@ -7,6 +7,7 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const { execFileSync, spawn } = require('node:child_process');
 const { chromium, expect } = require('playwright/test');
+const { requireInputOwner, sendSystemBack } = require('./android_input_owner.cjs');
 const { androidHomeExit } = require('./android_home_exit_workflows.cjs');
 const { captureAndroidScreen } = require('./android_screen.cjs');
 const { readerControls, tapVisible } = require('./reader_controls_scenarios.cjs');
@@ -38,7 +39,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
   assert.equal(endpoint.hostname, '127.0.0.1');
   assert.equal(endpoint.protocol, 'http:');
   assert.ok(Number.isInteger(Number(endpoint.port)) && Number(endpoint.port) > 0);
-  const adb = (...params) => execFileSync('adb', ['-s', identity.serial, ...params], { encoding: 'utf8', windowsHide: true });
+  const adb = (...params) => execFileSync('adb', ['-s', identity.serial, ...params], { encoding: 'utf8', windowsHide: true, timeout: 25000 });
   if (android) {
     assert.equal(identity.package, 'io.github.develata.rssreader.backpolicytest');
     assert.equal(adb('shell', 'pidof', identity.package).trim(), String(identity.pid));
@@ -109,13 +110,10 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
     const reader = () => page.locator('[data-page="reader"][data-state="loaded"][data-position-ready="true"]').waitFor();
     const settle = () => page.waitForTimeout(350);
     const home = async () => { await click(action('activate-home')); await entries(); await settle(); };
-    const assertForeground = () => assert.ok(adb('shell', 'dumpsys', 'activity', 'activities').split('\n').some(line => /mResumedActivity|topResumedActivity/.test(line) && line.includes(identity.package + '/')), 'test package must own system input');
-    const systemBack = () => { assertForeground(); return adb('shell', 'input', 'keyevent', '4'); };
-    const closeOverlay = async selector => { if (android) systemBack(); else await click(selector); await settle(); };
-    const owner = () => {
-      assert.equal(adb('shell', 'pidof', identity.package).trim(), String(identity.pid));
-      assertForeground();
-    };
+    const inputContext = {shell: (...args) => adb('shell', ...args), identity, report};
+    const owner = () => requireInputOwner(inputContext);
+    const systemBack = () => sendSystemBack(inputContext);
+    const closeOverlay = async selector => { if (android) await systemBack(); else await click(selector); await settle(); };
     const screenshot = async (name, bars) => {
       await settle();
       const file = path.join(output, name + '.png');
@@ -166,7 +164,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
             await page.locator('[data-layout="reader-image-viewer"]').waitFor();
             await screenshot(width + '-image');
             // The modal makes the toolbar inert; Android uses system back, Windows Esc.
-            if (android) systemBack(); else await page.keyboard.press('Escape');
+            if (android) await systemBack(); else await page.keyboard.press('Escape');
             await expect(page.locator('[data-layout="reader-image-viewer"]')).toHaveCount(0);
             await reader();
             await expect(image).toBeFocused();
@@ -283,7 +281,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await page.locator('[data-page="feeds"]').waitFor();
         await click('[data-nav="settings"]'); await page.locator('[data-page="settings"]').waitFor();
         await screenshot(width + '-settings');
-        if (android) { systemBack(); await page.locator('[data-page="feeds"]').waitFor(); }
+        if (android) { await systemBack(); await page.locator('[data-page="feeds"]').waitFor(); }
         await home();
       });
     }
@@ -314,7 +312,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await click(action('save-feed-edit'));
         await expect(page.locator(action('save-feed-edit'))).toBeDisabled();
         await settle();
-        systemBack(); await settle();
+        await systemBack(); await settle();
         await expect(page.locator('#feed-edit-dialog')).toBeVisible();
         await expect(page.locator(action('save-feed-edit'))).toBeDisabled();
         await page.locator('[data-page="feeds"]').waitFor();
@@ -329,7 +327,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         for (const mode of ['normal', 'fail', 'hold', 'normal']) {
           await click('[data-slot="entry-card-title"]'); await reader(); await settle();
           await page.evaluate(mode => { window.__backProbe.mode = mode; window.__backProbe.count = 0; window.__backProbe.intercepted = 0; }, mode);
-          if (mode === 'hold') { assertForeground(); adb('shell', 'input', 'keyevent', '4', '4', '4'); } else systemBack();
+          await sendSystemBack(inputContext, mode === 'hold');
           const result = { name: 'capture-' + mode, pass: false };
           report.checks.push(result);
           try {
@@ -364,7 +362,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
             document.querySelector('[data-nav="settings"]').click();
           };
         });
-        systemBack();
+        await systemBack();
         const settings = page.locator('[data-page="settings"]');
         await expect(settings).toBeVisible();
         await page.waitForTimeout(600);
@@ -380,7 +378,7 @@ assert.ok(options['reader-host'] === undefined || (options['reader-host'] === 't
         await page.evaluate(() => window.__backProbe.releaseHeld());
         await settle();
         await expect(settings).toBeVisible();
-        systemBack(); await reader(); systemBack(); await entries();
+        await systemBack(); await reader(); await systemBack(); await entries();
       });
     }
     assert.deepEqual(report.pageErrors, []);

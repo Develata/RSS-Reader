@@ -75,20 +75,20 @@ async function androidHomeExit({page, adb, pkg, check, report, systemBack, scree
       });
       observer.observe(document.documentElement, {childList: true, subtree: true});
     });
-    systemBack(); await expect(hint).toHaveText('再按一次返回键退出'); await expect(hint).toBeVisible();
+    await systemBack(); await expect(hint).toHaveText('再按一次返回键退出'); await expect(hint).toBeVisible();
     assert.deepEqual(state(), original);
     report.hintText = await hint.innerText();
     await screenshot('home-exit-hint');
     await expect(hint).toHaveCount(0, {timeout: 6500});
     const lifetime = await page.evaluate(() => window.__homeHintDurationMs);
     assert.ok(lifetime >= 4500 && lifetime < 6500, 'five-second visible prompt: ' + lifetime);
-    systemBack(); await expect(hint).toBeVisible();
+    await systemBack(); await expect(hint).toBeVisible();
     assert.deepEqual(state(), original);
     report.hintLifetimeMs = lifetime;
   });
   await check('home-resume-cancels-exit-and-old-timeout', async () => {
     await background(); await page.waitForTimeout(1800); await resume();
-    systemBack(); await expect(hint).toBeVisible();
+    await systemBack(); await expect(hint).toBeVisible();
     await page.waitForTimeout(3400); await expect(hint).toBeVisible();
     await background(); await resume();
   });
@@ -106,8 +106,8 @@ async function androidHomeExit({page, adb, pkg, check, report, systemBack, scree
     const before = state();
     assert.deepEqual(before, original);
     report.starBeforeExit = {articleId, previous, saved: await star.getAttribute('aria-pressed')};
-    systemBack(); await expect(hint).toBeVisible();
-    systemBack();
+    await systemBack(); await expect(hint).toBeVisible();
+    await systemBack();
     const after = await expectTaskRemoved(shell, pkg, report.identity.pid, {report, taskId: before.foregroundTask});
     report.confirmedExit = {before, after};
   });
