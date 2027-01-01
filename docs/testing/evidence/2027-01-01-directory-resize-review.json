@@ -1,0 +1,355 @@
+{
+  "date": "2027-01-01",
+  "pr": "https://github.com/Develata/RSS-Reader/pull/95",
+  "base": "bb265c45c90cd59cec229fb7dd0f5af4ae4b55da",
+  "head": "2efdf5f2b9928a1cd7de78a77060fe3db50db6ca",
+  "mergeCandidate": "cba544be4c27f9cfa8f7503872dc57a19ea634ca",
+  "local": {
+    "commit": "2efdf5f2b9928a1cd7de78a77060fe3db50db6ca",
+    "sha256": "d7dc7f98182147b59c603d7b92781cfb0dffd073aa8dacfa2dc44061b16bf909",
+    "counts": {
+      "passed": 54,
+      "missing": 6
+    },
+    "platforms": {
+      "android": {
+        "passed": 11
+      },
+      "linux": {
+        "passed": 2
+      },
+      "macos": {
+        "missing": 2
+      },
+      "pages": {
+        "passed": 1
+      },
+      "web": {
+        "passed": 40
+      },
+      "windows": {
+        "missing": 4
+      }
+    },
+    "manualDeferred": [
+      "H01",
+      "H02",
+      "H03",
+      "H04",
+      "H05",
+      "H06"
+    ],
+    "wkWebView": {
+      "dev-2efdf5f2b992": {
+        "390": {
+          "firstReservedPx": 0,
+          "firstOverflowPx": 0
+        },
+        "320": {
+          "firstReservedPx": 0,
+          "firstOverflowPx": 0
+        },
+        "1000": {
+          "firstReservedPx": 0,
+          "firstOverflowPx": 0
+        },
+        "720": {
+          "firstReservedPx": 0,
+          "firstOverflowPx": 0
+        }
+      },
+      "git-b99f1987d0eebd81c352972c55ea1f1bc1a419c3": {
+        "390": {
+          "firstReservedPx": 208,
+          "firstOverflowPx": 30
+        },
+        "320": {
+          "firstReservedPx": 208,
+          "firstOverflowPx": 100
+        },
+        "1000": {
+          "firstReservedPx": 208,
+          "firstOverflowPx": 0
+        },
+        "720": {
+          "firstReservedPx": 208,
+          "firstOverflowPx": 0
+        }
+      }
+    }
+  },
+  "android": {
+    "headNode24": {
+      "commit": "2efdf5f2b9928a1cd7de78a77060fe3db50db6ca",
+      "apkSha256": {
+        "home": "c23f04d528d219ad5d22e1af6d80c8fcd3707f597bfd0bd7d12971899f52944a",
+        "release-exit": "4d386dc6aaf2ad2647b681249eb82226ee17b297c98aa7dbc098ed313645f17c"
+      },
+      "exitSelfStatusZeroPids": [
+        3120,
+        3405,
+        6120,
+        6461
+      ],
+      "empty": {
+        "tap": "PASS",
+        "queryAtEscape": "empty",
+        "focusToRemovalMs": 15.7,
+        "removalToDownMs": 217.9,
+        "contractedAtRemoval": false,
+        "contracted": false,
+        "strictFocusFirst": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 392.7
+        }
+      },
+      "nonempty": {
+        "tap": "PASS",
+        "queryAtEscape": "nonempty",
+        "focusToRemovalMs": 12.9,
+        "removalToDownMs": 49.2,
+        "contractedAtRemoval": false,
+        "contracted": false,
+        "strictFocusFirst": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 630.8
+        }
+      }
+    },
+    "headNode22": {
+      "commit": "2efdf5f2b9928a1cd7de78a77060fe3db50db6ca",
+      "apkSha256": {
+        "home": "c23f04d528d219ad5d22e1af6d80c8fcd3707f597bfd0bd7d12971899f52944a",
+        "release-exit": "4d386dc6aaf2ad2647b681249eb82226ee17b297c98aa7dbc098ed313645f17c"
+      },
+      "exitSelfStatusZeroPids": [
+        3185,
+        3462,
+        6175,
+        6517
+      ],
+      "empty": {
+        "tap": "PASS",
+        "queryAtEscape": "empty",
+        "focusToRemovalMs": 7.9,
+        "removalToDownMs": 34.7,
+        "contractedAtRemoval": false,
+        "contracted": false,
+        "strictFocusFirst": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 360.2
+        }
+      },
+      "nonempty": {
+        "tap": "PASS",
+        "queryAtEscape": "nonempty",
+        "focusToRemovalMs": 16.2,
+        "removalToDownMs": 34.3,
+        "contractedAtRemoval": false,
+        "contracted": false,
+        "strictFocusFirst": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 573.1
+        }
+      }
+    },
+    "localFollowup": {
+      "commit": "885c70c76f638df26d493f4a1e4575f0736e96b5",
+      "apkSha256": {
+        "home": "6880b2c15c5e0a8453e3862d38102ec491c60c3f043f5b8af9c2bed419c882ce",
+        "release-exit": "9784a68194e456baeaab59687f710f159091e62a7c8fb63b7f3ad62378611d97"
+      },
+      "exitSelfStatusZeroPids": [
+        3137,
+        3414,
+        6117,
+        6458
+      ],
+      "empty": {
+        "tap": "PASS",
+        "queryAtEscape": "empty",
+        "focusToRemovalMs": 7.1,
+        "removalToDownMs": 34.4,
+        "contractedAtRemoval": false,
+        "contracted": false,
+        "strictFocusFirst": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 353.8
+        }
+      },
+      "nonempty": {
+        "tap": "PASS",
+        "queryAtEscape": "nonempty",
+        "focusToRemovalMs": 20.3,
+        "removalToDownMs": 28.7,
+        "contractedAtRemoval": false,
+        "contracted": false,
+        "strictFocusFirst": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 402.1
+        }
+      }
+    },
+    "mergeCandidate": {
+      "commit": "cba544be4c27f9cfa8f7503872dc57a19ea634ca",
+      "apkSha256": {
+        "home": "d315c5b72a128aa9abc7195721ac3163438996675fb73b5e824f955543dab689",
+        "release-exit": "2ebb42b4a525ac7895b79c0d416c5c0857d7f977d5ee2dc65da401ec8faa58bd"
+      },
+      "exitSelfStatusZeroPids": [
+        4399,
+        4703,
+        7865,
+        8244
+      ],
+      "empty": {
+        "tap": "PASS",
+        "queryAtEscape": "empty",
+        "focusToRemovalMs": 51.7,
+        "removalToDownMs": 273.8,
+        "contractedAtRemoval": false,
+        "contracted": false,
+        "strictFocusFirst": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 578
+        }
+      },
+      "nonempty": {
+        "tap": "PASS",
+        "queryAtEscape": "nonempty",
+        "focusToRemovalMs": 96.9,
+        "removalToDownMs": 520.0,
+        "contractedAtRemoval": false,
+        "contracted": false,
+        "strictFocusFirst": false,
+        "toolbar": {
+          "changes": [
+            "hidden"
+          ],
+          "end": "hidden",
+          "observedAfterClickMs": 602.4
+        }
+      }
+    }
+  },
+  "remote": {
+    "commit": "cba544be4c27f9cfa8f7503872dc57a19ea634ca",
+    "sha256": "eebe225962180887fddc09d33ec249f6f3b5a483c14ae8d492234efe6b85309d",
+    "counts": {
+      "passed": 60
+    },
+    "platforms": {
+      "android": {
+        "passed": 11
+      },
+      "linux": {
+        "passed": 2
+      },
+      "macos": {
+        "passed": 2
+      },
+      "pages": {
+        "passed": 1
+      },
+      "web": {
+        "passed": 40
+      },
+      "windows": {
+        "passed": 4
+      }
+    },
+    "manualDeferred": [
+      "H01",
+      "H02",
+      "H03",
+      "H04",
+      "H05",
+      "H06"
+    ],
+    "ciMatrixSha256": "d4e087efc27e3a2d8067ef793170e09cc73eb054cc01befad52bd5966b2adcb6",
+    "runs": {
+      "CI": {
+        "url": "https://github.com/Develata/RSS-Reader/actions/runs/53106083396",
+        "attempt": 1,
+        "jobs": {
+          "success": 19
+        },
+        "artifacts": {
+          "ci-matrix": {
+            "id": 18389280478,
+            "bytes": 4893,
+            "sha256": "bb1c8cbd2cdaf88ff2405f8c862bf5feaf694f78d448dc6f6782d8d3eeeba71e"
+          },
+          "ci-native-android": {
+            "id": 18388836805,
+            "bytes": 11045105,
+            "sha256": "f2024b7dcb2e56e927e6ef89ab905802a98208a6f0f605a17362c90d98b2fc43"
+          },
+          "ci-native-linux": {
+            "id": 18387933888,
+            "bytes": 1998,
+            "sha256": "f9234ff818f079220836ae46845161ec9e887ea4be4339a5efdc0996f24652c8"
+          },
+          "ci-native-macos": {
+            "id": 18388033403,
+            "bytes": 38790,
+            "sha256": "875d97f8254e044bafcfdde1381bc35dd94434f1092a14e4b73232f0497b1ad7"
+          },
+          "ci-native-windows": {
+            "id": 18387109644,
+            "bytes": 2561192,
+            "sha256": "474d9c05e7959c1e057c8941d22d2e0ee1cae0e0fa880c5720c75f694b33894e"
+          },
+          "ci-ui-workflow-results": {
+            "id": 18388996403,
+            "bytes": 103870,
+            "sha256": "10124d47aa3ecad3cd0b7be5dfa86dda5d3c9bddb8c2fec7a28c4244e57d70dc"
+          }
+        }
+      },
+      "Pages demo": {
+        "url": "https://github.com/Develata/RSS-Reader/actions/runs/53106083349",
+        "attempt": 1,
+        "jobs": {
+          "success": 1,
+          "skipped": 1
+        },
+        "artifacts": {
+          "pages-smoke-53106083349-1": {
+            "id": 18387329590,
+            "bytes": 981926,
+            "sha256": "613f2b6698b88df60ac45afa5f4eb0d277a80f7e3b8ae1eeed4f6689656a1d6a"
+          }
+        }
+      }
+    }
+  }
+}

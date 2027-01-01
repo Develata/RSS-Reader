@@ -30,7 +30,9 @@ python3 scripts/prepare_android_bundle.py target/dx/rssr-app/release/android/app
 (cd target/dx/rssr-app/release/android/app && ./gradlew assembleDebug --no-daemon --console=plain)
 ```
 
-输出位于 `target/dx/rssr-app/release/android/app/app/build/outputs/apk/debug/app-debug.apk`。`prepare_android_bundle.py` 修改生成的 Android 工程中的图标、应用名与 SDK 配置；它之后必须重新执行 Gradle 打包，才能把修改写进 APK。本地 debug 包由本地调试签名，不等于 GitHub Release 的长期签名包。
+输出位于 `target/dx/rssr-app/release/android/app/app/build/outputs/apk/debug/app-debug.apk`。`prepare_android_bundle.py` 修改生成工程的图标、应用名、SDK 和主 Activity 的配置。随后须用 Gradle 重新打包。本地 debug 包使用本机调试签名。
+
+窗口缩放时，主 Activity 应保留当前页面、输入和阅读位置。Android 区分当前可用尺寸和最小可用宽度。生成工程已经处理 `screenLayout` 和 `screenSize`，准备脚本还为主 Activity 补齐 [`smallestScreenSize`](https://developer.android.com/guide/topics/manifest/activity-element#config)。验收时分别固定短边和改变短边，核对进程、页面及目录切换，避免把进程重开后的首页当成缩窗成功。此项不覆盖系统回收进程。
 
 2026-10-28 真机专项实际使用 `dx build` 生成工程、NDK 28.2.13676358，再执行上述准备脚本和 `assembleDebug`；这是测试包路径。v0.2.1 正式工作流已另行通过，正式产物身份、模拟器验收和真机 debug 专项分别记录，不能互相代替覆盖范围。
 
