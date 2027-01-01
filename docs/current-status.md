@@ -13,8 +13,8 @@
 
 ## 现在还要做什么
 
-- [v0.5.3 本地候选](./handoffs/2027-01-02-android-acceptance-stability.md) `13763d66` 包含目录和 Android 窗口修复。五端自动化 56/60，缺 Windows W01–W04，待整合后复核远端 CI。尚未发布。
-- [缩窗时工具栏短暂溢出](./handoffs/2026-12-31-v052-release.md#css-补充检查保留首轮失败)在 v0.5.1 与 v0.5.2 均有记录。[PR #95](./handoffs/2027-01-01-directory-resize-review.md) 已合入 `main@afa17d81`，尚未发布。另行跟踪[Android 最小宽度改变时的进程重启修复](./handoffs/2027-01-01-android-window-resize.md)。
+- [v0.5.3 草稿 PR #97](https://github.com/Develata/RSS-Reader/pull/97) 的分支头为 `b180c985`，合并候选 `96b2a64b`。CI 19/19，六端首轮 58/60，复跑 Android 后 60/60。[审阅记录](./handoffs/2027-01-02-v053-release-review.md)保留系统弹窗与测试助手警告。尚未合并或发布。
+- [#95 列表缩窗溢出修复](./handoffs/2027-01-01-directory-resize-review.md)和 [#96 Android 最小宽度变化时的进程重启修复](./handoffs/2027-01-01-android-window-resize.md)均已合入 `main@cac9c444`。该主线的 CI、Pages 与 Docker 已通过，#97 合并后仍需复核新主线。
 - Android 真机隔离包的 8 次非空搜索均命中原段，按下时视口均已恢复。继续跟进 B08 的严格窗口、两类历史退出崩溃、低内存设备多源刷新和正式签名覆盖升级。人工 H01–H06 保留待验。
 - [完整资料库备份、恢复与合并](./design/library-backup-restore-discussion.md)仍在讨论，优先 Android 换机和桌面 CLI 互通。现有 CLI 备份、配置导出与旧库导入的适用范围见[使用指南](./user-guide.md)。旧列表密度字段暂保留兼容，条件见[维护待办](./maintenance-backlog.md#移除旧列表密度参数)。
 
