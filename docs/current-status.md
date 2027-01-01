@@ -13,7 +13,7 @@
 
 ## 现在还要做什么
 
-- [缩窗时工具栏短暂溢出](./handoffs/2026-12-31-v052-release.md#css-补充检查保留首轮失败)在 v0.5.1 与 v0.5.2 均有记录。[本地修复与三引擎对照](./handoffs/2026-12-31-directory-resize-android.md)已覆盖缩窗事件和目录切换后的布局，尚未发布。
+- [缩窗时工具栏短暂溢出](./handoffs/2026-12-31-v052-release.md#css-补充检查保留首轮失败)在 v0.5.1 与 v0.5.2 均有记录。[PR #95 的合并候选](./handoffs/2027-01-01-directory-resize-review.md)已通过六端自动化，尚未发布。另有[Android 最小宽度改变时的进程重启修复](./handoffs/2027-01-01-android-window-resize.md)仅在本地验证，待单独送审。
 - Android 真机隔离包的 8 次非空搜索均命中原段，按下时视口均已恢复。继续跟进 B08 的严格窗口、两类历史退出崩溃、低内存设备多源刷新和正式签名覆盖升级。人工 H01–H06 保留待验。
 - [完整资料库备份、恢复与合并](./design/library-backup-restore-discussion.md)仍在讨论，优先 Android 换机和桌面 CLI 互通。现有 CLI 备份、配置导出与旧库导入的适用范围见[使用指南](./user-guide.md)。旧列表密度字段暂保留兼容，条件见[维护待办](./maintenance-backlog.md#移除旧列表密度参数)。
 

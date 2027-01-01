@@ -70,7 +70,7 @@ PR #54 的实现提交 `97d75438` 再次遇到既有 `preferenceOrdering` 超时
 | M07 | 按变更补验 / 真实交互 | [v0.5.2](./handoffs/2026-12-31-v052-release.md) 六端自动化通过。H01–H06 未执行。 | 按[覆盖矩阵](./testing/release-ui-coverage-matrix.md)逐项记录真实设备上的读屏、边缘操作、实体键盘与中文输入法反馈。 |
 | M08 | Android 输入与退出 | [首轮](./handoffs/2026-12-31-phase1-reliability.md)、[追加复验](./handoffs/2026-12-31-refresh-unchanged.md)和[双版本模拟器](./handoffs/2026-12-31-refresh-directory-quality.md)保留原判。[API 37](./handoffs/2026-12-31-v052-preflight.md)按应用 PID 过滤会遗漏输入法进程的隐藏完成记录。[真机复验](./handoffs/2026-12-31-directory-resize-android.md)发现同 PID 的旧 WebView 沙箱记录，已修正采集器。 | 非空查询先回焦，移层后在视口仍收缩时按下并命中原段。按输入法、包名、请求标识与时间核对 IME 日志。分别追踪两类崩溃，按主进程名、PID、UID、任务和延迟日志核验退出。 |
 | M09 | 全文源容量与资源占用 | [本地实测](./testing/evidence/2026-12-31-feed-response/README.md)复现了正常全文源超过 8 MiB。添加和刷新共用 32 MiB 解压及转码上限，大响应轮流处理。网页发现保留 8 MiB。 | 在低内存实体机上观察多源刷新、文章打开和超限恢复。跟踪正常全文源的增长与误拒。解析模型、图片队列和下载各有独立预算，不能用响应大小替代进程内存测量。 |
-| M10 | 列表缩窗与目录切换 | [正式包对照](./handoffs/2026-12-31-v052-release.md#css-补充检查保留首轮失败)记录了两版共 15 次短暂异常。[本地修复](./handoffs/2026-12-31-directory-resize-android.md)在三种引擎均立即释放 208 px，覆盖 123 个来源、自定义字号和主题固定侧栏。 | 下一候选复核原生 WebView，尤其是不支持容器样式查询的旧版本。 |
+| M10 | 列表缩窗与目录切换 | [正式包对照](./handoffs/2026-12-31-v052-release.md#css-补充检查保留首轮失败)记录了两版共 15 次短暂异常。[三引擎](./handoffs/2026-12-31-directory-resize-android.md)、[系统 WKWebView 与 Android WebView 124](./handoffs/2027-01-01-directory-resize-review.md)已验证窄屏立即释放 208 px。 | 复核不支持容器样式查询的旧版本。另追踪[短边改变引起的 Activity 重建](./handoffs/2027-01-01-android-window-resize.md)，补验系统分屏和折叠屏。 |
 
 ## 已关闭或已被当前架构替代
 
