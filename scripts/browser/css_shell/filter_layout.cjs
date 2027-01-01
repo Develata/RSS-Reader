@@ -24,8 +24,11 @@ function geometry(button) {
   const group = button.closest('[data-layout=entry-filters]');
   const filters = [...group.querySelectorAll('[data-layout=entry-status-filters] button')];
   const buttons = [button, ...filters].map(el => el.getBoundingClientRect());
+  // Firefox can report a shared edge 1/65536 CSS px apart at fractional origins.
+  const edgeNoise = 0.0001;
   const overlap = buttons.some((a, i) => buttons.slice(i + 1).some(b =>
-    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > edgeNoise &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > edgeNoise));
   return {
     singleLine: fragments.length > 0 && fragments.every(r => r.top < text.top + text.height / 2 &&
       r.bottom > text.top + text.height / 2),
@@ -44,6 +47,41 @@ function geometry(button) {
     }),
     buttonWidth: box.width, groupWidth: group.getBoundingClientRect().width,
   };
+}
+
+// Measure inside resize, before a renderer round trip can hide the old rail.
+// Waiting for the drawer alone misses a temporary 200px column and its gap.
+async function narrowFromRail(page, width) {
+  const section = page.locator('[data-page=entries]');
+  await expect(section).toHaveAttribute('data-directory-placement', 'rail');
+  const probe = await section.evaluateHandle(root => {
+    const layout = root.querySelector('[data-layout=entries-layout]');
+    const main = layout.querySelector('[data-layout=entries-main]');
+    const rail = layout.querySelector('[data-layout=entry-directory-rail]');
+    const toolbar = main.querySelector('.entries-toolbar');
+    const read = () => ({
+      width: innerWidth, placement: root.dataset.directoryPlacement,
+      reserved: layout.clientWidth - main.offsetWidth,
+      railVisible: rail.getClientRects().length > 0,
+      overflow: toolbar.scrollWidth - toolbar.clientWidth,
+    });
+    let first;
+    window.addEventListener('resize', () => { first = read(); }, { once: true, capture: true });
+    return () => ({ first, settled: read() });
+  });
+  try {
+    await page.setViewportSize({ width, height: 936 });
+    await expect(section).toHaveAttribute('data-directory-placement', 'drawer');
+    const result = await probe.evaluate(snapshot => snapshot());
+    for (const sample of [result.first, result.settled]) {
+      assert.ok(sample && sample.width === width && !sample.railVisible &&
+        sample.reserved === 0 && sample.overflow === 0,
+        'narrowed list must immediately use the full column: ' + JSON.stringify(result));
+    }
+    return result;
+  } finally {
+    await probe.dispose();
+  }
 }
 
 module.exports = async function filterLayout(page) {
@@ -124,13 +162,17 @@ module.exports = async function filterLayout(page) {
   await expect(cards.first()).toBeVisible();
   const largeSelection = { total: Number(await total.innerText()), cards: await cards.count() };
   await expect(page.locator('html')).toHaveCSS('font-size', '20px');
-  for (const width of [1200, 390, 320]) await measure('large', 123, width);
+  await measure('large', 123, 1200);
+  const narrow = await narrowFromRail(page, 390);
+  for (const width of [390, 320]) await measure('large', 123, width);
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   await expect(page.locator('html')).toHaveCSS('font-size', '32px');
-  for (const width of [1440, 320, 375, 390, 601, 1024]) await measure('zoom', 123, width);
+  await measure('zoom', 123, 1440);
+  const zoom = await narrowFromRail(page, 320);
+  for (const width of [320, 375, 390, 601, 1024]) await measure('zoom', 123, width);
   await size(1200);
   const failures = samples.filter(s => !s.singleLine || !s.countFits || !s.toolbarFits || !s.fits || s.icons.length !== 4 ||
     !s.icons.every(Boolean) || (!s.selected && (s.buttonWidth !== 112 || s.groupWidth !== 296)));
   assert.deepEqual(failures, [], 'source caption, arrow and four icon targets must fit');
-  return { samples, largeSelection };
+  return { samples, largeSelection, narrow, zoom };
 };

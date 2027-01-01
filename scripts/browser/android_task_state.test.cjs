@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const {launchHome, emptyInstall, packageFlags} = require('./android_release_home.cjs');
 const {checkOverlap} = require('./android_startup_overlap.cjs');
-const {expectTaskRemoved, captureFault} = require('./android_task_state.cjs');
+const {expectTaskRemoved, exitInfoForPid, captureFault} = require('./android_task_state.cjs');
 
 const pkg = 'io.github.develata.rssreader';
 const pid = 3187;
@@ -17,6 +17,16 @@ const previousExit = `timestamp=2026-12-18 00:58:59.811 pid=2968 realUid=10148\n
 
 const clean = `timestamp=2026-12-18 00:59:11.954 pid=${pid} realUid=10148\n  process=${pkg} reason=1 (EXIT_SELF) status=0`;
 
+const sandbox = `timestamp=2026-12-18 03:21:40.855 pid=${pid} realUid=99262 packageUid=10148\r\n  process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) status=0`;
+
+test('exit history requires the exact main process and preserves ambiguous main exits', () => {
+  const read = (...records) => exitInfoForPid(
+    () => records.map((record, i) => `ApplicationExitInfo #${i}:\r\n  ${record}`).join('\r\n'), pkg, pid);
+  assert.equal(read(sandbox, previousExit, clean.replace(pkg, pkg + ':worker'), clean.replace(pkg, pkg + '.other')), '');
+  assert.equal(read(sandbox, clean, previousExit), clean);
+  assert.equal(read(clean, clean).split('timestamp=').length - 1, 2);
+});
+
 async function collect(events, info, native, debuggerd, timing) {
   let samples = 0;
   const shell = (...args) => {
@@ -27,7 +37,7 @@ async function collect(events, info, native, debuggerd, timing) {
       if (args[2] === 'recents') return 'ACTIVITY MANAGER RECENT TASKS';
       assert.deepEqual(args, ['dumpsys', 'activity', 'exit-info', pkg]);
       // The task has gone, but the new ApplicationExitInfo arrives later.
-      const previous = 'ApplicationExitInfo #1:\n  ' + previousExit;
+      const previous = 'ApplicationExitInfo #1:\n  ' + previousExit + '\nApplicationExitInfo #2:\n  ' + sandbox;
       return ++samples === 1 ? previous : 'ApplicationExitInfo #0:\n  ' + info + '\n' + previous;
     }
     assert.equal(args[0], 'logcat');

@@ -278,6 +278,17 @@
   [data-page="entries"] { --rssr-default-directory: drawer; }
   .app-shell [data-page="entries"][data-directory-placement="off"] [data-layout="entries-layout"] { grid-template-columns: minmax(0, 1fr); }
   .app-shell [data-page="entries"][data-directory-placement="off"] [data-layout="entry-directory-rail"] { display: none; }
+
+  /* The page can still report the previous rail during resize or IME composition.
+     Release its column and gap immediately unless the theme requests a rail. */
+  @container not style(--rssr-directory: rail) {
+    .app-shell [data-page="entries"][data-directory-placement="rail"] > [data-layout="entries-layout"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .app-shell [data-page="entries"][data-directory-placement="rail"] > [data-layout="entries-layout"] > [data-layout="entry-directory-rail"] {
+      display: none;
+    }
+  }
 }
 .app-shell [data-page="entries"][data-directory-placement="drawer"] [data-layout="entries-layout"] { grid-template-columns: minmax(0, 1fr); }
 .app-shell [data-page="entries"][data-directory-placement="drawer"] [data-layout="entry-directory-rail"] { display: none; }
