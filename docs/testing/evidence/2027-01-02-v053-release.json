@@ -1,0 +1,798 @@
+{
+  "tag": "v0.5.3",
+  "tagObject": "9c5a4f62a637d521c5d227ce1f687f487d61f888",
+  "commit": "dc6cc6ed287814ea121f4694790904e98d50098e",
+  "tree": "4329d714d57b1c325a6d7a693cbd1b53021ad87f",
+  "release": "https://github.com/Develata/RSS-Reader/releases/tag/v0.5.3",
+  "releaseId": 506979672,
+  "published": "2027-01-01T22:36:28Z",
+  "releaseRun": "https://github.com/Develata/RSS-Reader/actions/runs/53208766391",
+  "releaseAttempt": 1,
+  "releasePassed": 14,
+  "releaseSkipped": [
+    "build-container / build-package"
+  ],
+  "main": {
+    "branchHead": "dc6cc6ed287814ea121f4694790904e98d50098e",
+    "testedCommit": "dc6cc6ed287814ea121f4694790904e98d50098e",
+    "tree": "4329d714d57b1c325a6d7a693cbd1b53021ad87f",
+    "parents": [
+      "cac9c444e1f42dd5239328581b077d94a80ca6ab",
+      "b180c9859c7452b305d05707d9a9ec5832aebff0"
+    ],
+    "checks": {
+      "Pages demo": {
+        "run": "https://github.com/Develata/RSS-Reader/actions/runs/53206931774",
+        "attempt": 1,
+        "passed": 2,
+        "skipped": []
+      },
+      "Docker": {
+        "run": "https://github.com/Develata/RSS-Reader/actions/runs/53206931782",
+        "attempt": 1,
+        "passed": 4,
+        "skipped": [
+          "build-package / native"
+        ]
+      },
+      "CI": {
+        "run": "https://github.com/Develata/RSS-Reader/actions/runs/53206931719",
+        "attempt": 1,
+        "passed": 19,
+        "skipped": []
+      }
+    },
+    "ciReplaySha256": "f0c73f18837143d80995efbb8f6c0efd90dd643528902b003604e92e1a45d9ba",
+    "fullReplaySha256": "8968b325dcb5d8d8b225338e21e67b20f180d9f67cc4c280d2411f0a3caa3f20",
+    "hosts": {
+      "android": {
+        "passed": 11,
+        "attempt": 1,
+        "archive": "ci-native-android",
+        "id": 18428729230,
+        "sha256": "2608f6a61c32c1f67c5c44013e8ed9f5fcd957316139ea6e73a871d6d24d6e5d",
+        "receiptSha256": "e43923028f3f6219dbcbc2a3be808439900f2110bb083bb4184217d22bc1ffbd"
+      },
+      "linux": {
+        "passed": 2,
+        "attempt": 1,
+        "archive": "ci-native-linux",
+        "id": 18427912774,
+        "sha256": "da1dfb789a6c5fec900a66b47f1b3cd3c29d24a2995f914e6caec48c25bdd783",
+        "receiptSha256": "7f36d208590a1529426309c2148160f48ecf330bbd9bfa4c255c9f6ac0e80ce5"
+      },
+      "macos": {
+        "passed": 2,
+        "attempt": 1,
+        "archive": "ci-native-macos",
+        "id": 18429025533,
+        "sha256": "fd5454c7bc95d02fa37b8a17cd94a952f5becc7a0880af2eb14ac866a0607f6a",
+        "receiptSha256": "d2ebc0c9505c4f3a05398bd6a5154eede4f5529d7c52119a3f40cf03a32beb2b"
+      },
+      "pages": {
+        "passed": 1,
+        "attempt": 1,
+        "archive": "pages-smoke-53206931774-1",
+        "id": 18429190696,
+        "sha256": "aaf2f681f6c9824a9ddfe4084885ba9511b7af3697302376d939707894b71126",
+        "receiptSha256": "59668ea2fb121234a16c39b80fdadf405d48cb835b08b1e616e71d4791ebf796"
+      },
+      "web": {
+        "passed": 40,
+        "attempt": 1,
+        "archive": "ci-ui-workflow-results",
+        "id": 18428064151,
+        "sha256": "b51761111a3452e565f638069f7729120a2a7029beebbe28f854bea28bd9425a",
+        "receiptSha256": "46e1e459edde964210458d1007ed0a02bb42c6cbf9c80a8d6eaac3559c188481"
+      },
+      "windows": {
+        "passed": 4,
+        "attempt": 1,
+        "archive": "ci-native-windows",
+        "id": 18428342501,
+        "sha256": "8bc17224f3be0b3aa513aca42c1449e3db319ea2c58cb5adb338f501652e8620",
+        "receiptSha256": "62c35c2bef8af1e836f12d4ab94304a5539590c0d5ea1595f075050e8b93e21d"
+      }
+    },
+    "deferred": [
+      "H01",
+      "H02",
+      "H03",
+      "H04",
+      "H05",
+      "H06"
+    ],
+    "windows": {
+      "exeSha256": "fecbfd84e1bda9ae6de96700a43fc9d0ce45004a8a465e6153ec940bdcd35b61",
+      "checks": {
+        "reader": 14,
+        "back": 4,
+        "files": 3
+      },
+      "inputLanguage": "0409",
+      "unicodePathReadback": true
+    },
+    "android": {
+      "hostApkSha256": "0fadffda3660d49fe3816129eec67e51d639582f156ef5d0fc21bb53ea3650ab",
+      "releaseTestApkSha256": "f0629785ec58ba6424db79edcd500e1ed324229a389b268a84fb37c6cdccb46e",
+      "backCaptureCount": 1,
+      "timeoutMs": 908.7,
+      "backForegroundIncidents": 0,
+      "imeReadFailures": 0,
+      "selected": "Reading",
+      "pasted": "Reading",
+      "empty": {
+        "tap": "PASS",
+        "focusToRemovalMs": 123.6,
+        "removalToDownMs": 241.1,
+        "contracted": false,
+        "strictFocusFirst": false
+      },
+      "nonempty": {
+        "tap": "PASS",
+        "focusToRemovalMs": 129.2,
+        "removalToDownMs": 498.5,
+        "contracted": false,
+        "strictFocusFirst": false
+      },
+      "exitSelfStatusZeroPids": [
+        4553,
+        4870,
+        8004,
+        8392
+      ],
+      "systemImage": "android-35/google_apis/x86_64",
+      "webView": "124.0.6367.219"
+    },
+    "macos": {
+      "host": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+      "binarySha256": "9749df8e2fdca295ef59d9fdae40761d2da8e077033ed71e311574d8e7055bf2",
+      "cases": [
+        "directory-modal",
+        "theme-persistence"
+      ],
+      "themeReadback": true
+    },
+    "linux": {
+      "host": "Linux x86_64 / WebKitGTK",
+      "binarySha256": "e35a635d87501de0d6933554aeda5ad12cf64dfb69d3832f8337cd461bc782e7",
+      "cases": [
+        "keyboard-overlays-reader-and-original",
+        "system-file-cancel-import-save"
+      ],
+      "fileChoosers": 2
+    },
+    "web": {
+      "cssShellPassed": 19,
+      "panelWidths": [
+        1001,
+        1000,
+        1001,
+        1200,
+        960,
+        1200
+      ],
+      "filterSamples": 53,
+      "narrow": {
+        "first": {
+          "width": 390,
+          "placement": "rail",
+          "reserved": 0,
+          "railVisible": false,
+          "overflow": 0
+        },
+        "settled": {
+          "width": 390,
+          "placement": "drawer",
+          "reserved": 0,
+          "railVisible": false,
+          "overflow": 0
+        }
+      }
+    }
+  },
+  "pages": {
+    "index.html": {
+      "status": 200,
+      "size": 614,
+      "sha256": "9ceafd0a4eeba6539984aa9aa53afbaf57c2f00f483280ecfd1453a636f6c97e",
+      "compared": true
+    },
+    "assets/rssr-app-dxhbc4de4ac45cf163.js": {
+      "status": 200,
+      "size": 55836,
+      "sha256": "72347961e4412b1d216d2954425e4f09a2845dea0b1b7e484e0783a0a84905bf",
+      "compared": false
+    },
+    "assets/rssr-app_bg-dxh766b7b5b19d6328.wasm": {
+      "status": 200,
+      "size": 5295108,
+      "sha256": "7cc935738b87bb3becd091b5503c0c99dd3f46e3a4cc52cf7179724d46d1c088",
+      "compared": true
+    },
+    "favicon.ico": {
+      "status": 200,
+      "size": 1448,
+      "sha256": "e55348b250d23bf69df3bc9ed3bd8f9abaa26def15a6cdebccb167a6287172a8",
+      "compared": false
+    }
+  },
+  "assets": [
+    {
+      "name": "RSS-Reader-android-arm64-v8a-release.aab",
+      "size": 17729859,
+      "id": 986264098,
+      "digest": "sha256:500a3abde82635250100928c3502715d135c9cd32c01692677fba0d747abf9f7",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.3/RSS-Reader-android-arm64-v8a-release.aab",
+      "sourceArchiveId": 18428883588
+    },
+    {
+      "name": "RSS-Reader-android-arm64-v8a-release.apk",
+      "size": 17352289,
+      "id": 986264103,
+      "digest": "sha256:37fdffa64543a8db07f41b3b70c453391ee3deaf28d3296968abbac56346ecab",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.3/RSS-Reader-android-arm64-v8a-release.apk",
+      "sourceArchiveId": 18428883588
+    },
+    {
+      "name": "RSS-Reader-linux-x86_64.deb",
+      "size": 8721194,
+      "id": 986264100,
+      "digest": "sha256:37a1d202591d8c2446e255af435d872a38ae34630c9ce4feb913cddb14041066",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.3/RSS-Reader-linux-x86_64.deb",
+      "sourceArchiveId": 18429721009
+    },
+    {
+      "name": "RSS-Reader-macos-aarch64.tar.gz",
+      "size": 8515793,
+      "id": 986264231,
+      "digest": "sha256:9e74f5463ff7b9fc7f73b18a613fd44a1fe72e19853a031ac41f321cdb327492",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.3/RSS-Reader-macos-aarch64.tar.gz",
+      "sourceArchiveId": 18428454130
+    },
+    {
+      "name": "RSS-Reader-macos-x86_64.tar.gz",
+      "size": 9143763,
+      "id": 986264195,
+      "digest": "sha256:8837953d627ef5a961b9bacd4f70bcdc60e21e33c90fbf58931127255c7fbc9b",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.3/RSS-Reader-macos-x86_64.tar.gz",
+      "sourceArchiveId": 18428757648
+    },
+    {
+      "name": "RSS-Reader-windows-x86_64.zip",
+      "size": 8549620,
+      "id": 986264099,
+      "digest": "sha256:c72cb6768d78376e449d8a83651e1a983750086a9dae96a3f5e9a83b120daffa",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.3/RSS-Reader-windows-x86_64.zip",
+      "sourceArchiveId": 18430045586
+    },
+    {
+      "name": "rssr-cli-linux-x86_64.tar.gz",
+      "size": 6167546,
+      "id": 986264250,
+      "digest": "sha256:c25c0204999c744f1bbb22b8da5443911a8cc546a859dbd06b12ab64ed84dcd0",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.3/rssr-cli-linux-x86_64.tar.gz",
+      "sourceArchiveId": 18429721009
+    },
+    {
+      "name": "rssr-cli-macos-aarch64.tar.gz",
+      "size": 5434578,
+      "id": 986264237,
+      "digest": "sha256:8129105227ab0b81edf25841e41bbbe1951c4bb4f0c9e7597663daacf87e6b9d",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.3/rssr-cli-macos-aarch64.tar.gz",
+      "sourceArchiveId": 18428454130
+    },
+    {
+      "name": "rssr-cli-macos-x86_64.tar.gz",
+      "size": 5662991,
+      "id": 986264225,
+      "digest": "sha256:f4cd38427e790a53e0b545d64d95f8e5d66796b02e3a9b49cf4296ff0d014f63",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.3/rssr-cli-macos-x86_64.tar.gz",
+      "sourceArchiveId": 18428757648
+    },
+    {
+      "name": "rssr-cli-windows-x86_64.zip",
+      "size": 5387154,
+      "id": 986264097,
+      "digest": "sha256:b039d93c42ef663b5c762c6e80c33bad6ece888d33a4cf2693f6ed65424e76bd",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.3/rssr-cli-windows-x86_64.zip",
+      "sourceArchiveId": 18430045586
+    },
+    {
+      "name": "rssr-web-linux-x86_64.tar.gz",
+      "size": 8635703,
+      "id": 986264191,
+      "digest": "sha256:c54453e5adf6278c77554b0d405a22629f38a0612dae32d816e4493e94645e2e",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.3/rssr-web-linux-x86_64.tar.gz",
+      "sourceArchiveId": 18429621198
+    },
+    {
+      "name": "rssr-web-macos-aarch64.tar.gz",
+      "size": 7972872,
+      "id": 986264101,
+      "digest": "sha256:53ea855b7a0c1251e54ec2ad181155a761141d132934429ac54db8a0aa7ce534",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.3/rssr-web-macos-aarch64.tar.gz",
+      "sourceArchiveId": 18428593052
+    },
+    {
+      "name": "rssr-web-macos-x86_64.tar.gz",
+      "size": 8220993,
+      "id": 986264096,
+      "digest": "sha256:6d72d58360150912080f59e9641823043852c2a7993a87aa47b2da588c01cf8d",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.3/rssr-web-macos-x86_64.tar.gz",
+      "sourceArchiveId": 18429487470
+    },
+    {
+      "name": "rssr-web-windows-x86_64.zip",
+      "size": 7708176,
+      "id": 986264102,
+      "digest": "sha256:0384007007de68b178f13a14a14677529ea17a7c10788e5de2f81e88a7f12ecf",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.3/rssr-web-windows-x86_64.zip",
+      "sourceArchiveId": 18429213557
+    }
+  ],
+  "archives": [
+    {
+      "id": 18430045586,
+      "digest": "sha256:ac7e85c08a8c13e838a4b864a48751ef83e50a014d71579f619e6bdebd3fc99b",
+      "name": "release-windows"
+    },
+    {
+      "id": 18429721009,
+      "digest": "sha256:ce487e1dd5f45d5345d4a38b8962ce921bea62c633b9abdf3b95bfd8899a6103",
+      "name": "release-linux"
+    },
+    {
+      "id": 18429621198,
+      "digest": "sha256:96c7fd32fda41f293269e6abffeb4812f1cf6f0974883af1f1d0a4c14436fb8a",
+      "name": "web-package-linux-x86_64"
+    },
+    {
+      "id": 18429487470,
+      "digest": "sha256:cc5acbcad89eabb19ddc7c5853f38110a0a2cca15bdb454bdd70c3288c145ef7",
+      "name": "web-package-macos-x86_64"
+    },
+    {
+      "id": 18429213557,
+      "digest": "sha256:0fc641f9a045cf3461e74cf4df9331dc4028dcc463421ee96583db2d0fffa7ca",
+      "name": "web-package-windows-x86_64"
+    },
+    {
+      "id": 18428883588,
+      "digest": "sha256:affa515e902f6f02491111535a40926fc6bbd909a0ead67ce542094c06895a39",
+      "name": "release-android"
+    },
+    {
+      "id": 18428757648,
+      "digest": "sha256:e998bd02874f0378dba8d200a4deb7a529575f5b8c8f438839fc23256e0a3624",
+      "name": "release-macos-x86_64"
+    },
+    {
+      "id": 18428593052,
+      "digest": "sha256:6ec5cbde9c5f16d0054c5cedc450372697e4f41b8fb1bfe9a8f6f6ddda0d8a18",
+      "name": "web-package-macos-aarch64"
+    },
+    {
+      "id": 18428454130,
+      "digest": "sha256:245133c6662019acedb06a174aaf151b4a582ce95f69ab74562c99ce1fb98a0b",
+      "name": "release-macos-aarch64"
+    }
+  ],
+  "previousAssets": [
+    {
+      "name": "RSS-Reader-android-arm64-v8a-release.aab",
+      "size": 17730207,
+      "id": 977066037,
+      "digest": "sha256:f5a0bac877c2c41297c51a1b7075a0b58c3c57b4b44b0c424d5690ad7bd750f2",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.2/RSS-Reader-android-arm64-v8a-release.aab"
+    },
+    {
+      "name": "RSS-Reader-android-arm64-v8a-release.apk",
+      "size": 17352629,
+      "id": 977066042,
+      "digest": "sha256:557e5b5d95e01e55164641948c36c9cc848e7fe6bad4e520c9b5afcc51d46626",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.2/RSS-Reader-android-arm64-v8a-release.apk"
+    },
+    {
+      "name": "rssr-cli-linux-x86_64.tar.gz",
+      "size": 6167902,
+      "id": 977066184,
+      "digest": "sha256:016b531eed47290b925a194ab43c2f2cdb94ddb22b5a488c717412c1133de624",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.2/rssr-cli-linux-x86_64.tar.gz"
+    },
+    {
+      "name": "rssr-cli-macos-aarch64.tar.gz",
+      "size": 5434675,
+      "id": 977066178,
+      "digest": "sha256:f6dd3db973a7bec22c07d24dadcfe1eb08570e86360f116e89a586736472c53e",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.2/rssr-cli-macos-aarch64.tar.gz"
+    },
+    {
+      "name": "rssr-web-macos-aarch64.tar.gz",
+      "size": 7973089,
+      "id": 977066044,
+      "digest": "sha256:219cdcd57fe78834d6eeca60e6857d62d589121924f71939cc97646e84c26949",
+      "browser_download_url": "https://github.com/Develata/RSS-Reader/releases/download/v0.5.2/rssr-web-macos-aarch64.tar.gz"
+    }
+  ],
+  "packages": {
+    "macos": {
+      "aarch64": {
+        "bundle": "io.github.develata.rssreader",
+        "version": "0.5.3",
+        "executable": "rssr-app",
+        "arch": "arm64",
+        "adHoc": true,
+        "verified": true
+      },
+      "x86_64": {
+        "bundle": "io.github.develata.rssreader",
+        "version": "0.5.3",
+        "executable": "rssr-app",
+        "arch": "x86_64",
+        "adHoc": true,
+        "verified": true
+      }
+    },
+    "windows": {
+      "RSS-Reader.exe": {
+        "arch": "PE x86_64",
+        "sha256": "cee8f45113229f93a0edf2ad0fd3c2b8b880cae04fd28072126221ae83c825f2",
+        "embeddedAuthenticode": false
+      },
+      "rssr-cli.exe": {
+        "arch": "PE x86_64",
+        "sha256": "b379ef541effc879dc2e5892c15d43fc81905dc66e6d6e488129412e9da11b64",
+        "embeddedAuthenticode": false
+      }
+    },
+    "web": {
+      "rssr-web-linux-x86_64.tar.gz": {
+        "build": "git-dc6cc6ed287814ea121f4694790904e98d50098e",
+        "binary": "0e95999db72d9d9784ea33075e924ed32e61ba2dfdd5765f1c5443c9361fe675"
+      },
+      "rssr-web-macos-aarch64.tar.gz": {
+        "build": "git-dc6cc6ed287814ea121f4694790904e98d50098e",
+        "binary": "8bd7bbf39ae7c98627d05c2bcfe8b4031de614e9af21ef3e0d738065d07cf548"
+      },
+      "rssr-web-macos-x86_64.tar.gz": {
+        "build": "git-dc6cc6ed287814ea121f4694790904e98d50098e",
+        "binary": "bdcb81244e91afb8ffa6990fe82c33358898151445772adf3623190f73966ea5"
+      },
+      "rssr-web-windows-x86_64.zip": {
+        "build": "git-dc6cc6ed287814ea121f4694790904e98d50098e",
+        "binary": "cb218a15e01daa36de44b787e76a8eff7cfe987ab723db6a91b094cefe5b88ad"
+      }
+    },
+    "webFiles": {
+      "public/assets/rssr-app-dxh7b8a2225352d2270.js": "54189d2c08208b37c5a535ca7a3e42d5700a8bd6be396c3f70e2be17f3fa07e7",
+      "public/assets/rssr-app_bg-dxh384aeb7dc61941e2.wasm": "2edad92e7bc0d1bf2052ec48fd3a6fd4c6f84200eda8c766c46effa9f828f333",
+      "public/index.html": "0d1694c12e5d13da157b154786004148b3c5bf25fc672992834aa6088db4e286"
+    },
+    "macosUpgrade": {
+      "cli": "rssr 0.5.3",
+      "appSeconds": 13,
+      "isolatedHomeConfirmed": true,
+      "oldSettings": {
+        "theme": "dark",
+        "list_density": "comfortable",
+        "startup_view": "all",
+        "refresh_interval_minutes": 37,
+        "archive_after_months": 3,
+        "entries_page_size": 100,
+        "reader_font_scale": 1.2,
+        "custom_css": "p { line-height: 1.8; }"
+      },
+      "twoChineseFeedsAndGroup": true,
+      "backupReadback": true,
+      "integrity": "ok",
+      "schema": [
+        1,
+        2,
+        3
+      ]
+    },
+    "linux": {
+      "architecture": "amd64",
+      "version": "0.5.3",
+      "cliSettingsUpgrade": true,
+      "runnerDebStartup": true
+    }
+  },
+  "android": {
+    "certificateSha256": "4ed80b39e18b306e7072cbe258c7adf99ea9223d9026a81f9e78a6fb1f95dc17",
+    "libmain": "08f6828d0b0c7e591d4b9a4687127c716e2c3873dd4bc90fa5391dcd903b5710",
+    "codes": [
+      502,
+      503
+    ],
+    "applicationId": "io.github.develata.rssreader",
+    "apk": "37fdffa64543a8db07f41b3b70c453391ee3deaf28d3296968abbac56346ecab",
+    "aab": "500a3abde82635250100928c3502715d135c9cd32c01692677fba0d747abf9f7",
+    "old": "557e5b5d95e01e55164641948c36c9cc848e7fe6bad4e520c9b5afcc51d46626",
+    "installTimeUnchanged": true,
+    "settingsRowUnchanged": true,
+    "refreshInterval": [
+      37,
+      37
+    ],
+    "uiReadback": true,
+    "schema": [
+      1,
+      2,
+      3
+    ],
+    "integrity": "ok",
+    "crashBufferEmpty": true,
+    "previousInstalled": {
+      "tag": "v0.5.2",
+      "mask": "0xc00005a0",
+      "installedApkSha256": "557e5b5d95e01e55164641948c36c9cc848e7fe6bad4e520c9b5afcc51d46626",
+      "singleSigner": true,
+      "libmainSha256": "9dcf2be475553fb4c3be1fb2c05fdee804b9a8634b276f4289a4b9aea427dc88",
+      "aabLibMatches": true,
+      "debuggable": false,
+      "versionCode": 502,
+      "firstInstallTime": "2027-01-02 06:09:55"
+    },
+    "installed": {
+      "tag": "v0.5.3",
+      "mask": "0xc0000da0",
+      "installedApkSha256": "37fdffa64543a8db07f41b3b70c453391ee3deaf28d3296968abbac56346ecab",
+      "singleSigner": true,
+      "libmainSha256": "08f6828d0b0c7e591d4b9a4687127c716e2c3873dd4bc90fa5391dcd903b5710",
+      "aabLibMatches": true,
+      "debuggable": false,
+      "versionCode": 503,
+      "firstInstallTime": "2027-01-02 06:09:55"
+    },
+    "reopen": {
+      "taskBefore": "9",
+      "taskAfter": "10",
+      "readySample": 2,
+      "hintOcr": true,
+      "removedFromRecents": true,
+      "coldLaunch": true,
+      "populatedLibraryOcr": true,
+      "minutes": 37
+    },
+    "resize": {
+      "steps": [
+        {
+          "width": 1200,
+          "pid": 4057,
+          "task": 12
+        },
+        {
+          "width": 390,
+          "pid": 4057,
+          "task": 12
+        },
+        {
+          "width": 1200,
+          "pid": 4057,
+          "task": 12
+        }
+      ],
+      "article": "升级验收文章甲",
+      "bodyMatched": true,
+      "processUnchanged": true,
+      "taskUnchanged": true,
+      "activityRelaunches": 0
+    },
+    "signedAabEntries": [
+      948,
+      948
+    ],
+    "oldAndNewBeforeLaunch": {
+      "schema_migrations": {
+        "rows": 3,
+        "sha256": "9f8a2add356b071b76958f327f409b3202c46094a8a07d062c2defabb1c4fa35"
+      },
+      "app_settings": {
+        "rows": 1,
+        "sha256": "304d0c26bf7b9c593500fb80588411a5c7876d0ac5d7dbc516e92e23ea171b4b"
+      },
+      "feeds": {
+        "rows": 1,
+        "sha256": "67a989bf8d1758ab52cae8466e3a9afe009cf2a834331e8c7de0b29f8d146f05"
+      },
+      "entries": {
+        "rows": 2,
+        "sha256": "b4fe592957de07acaba295414538b5855501c80e327fb09ad5621099b5c850c6"
+      },
+      "entry_contents": {
+        "rows": 2,
+        "sha256": "d66a7a2ef057f5beb24d52b8bc7f2d4e876d63e35e75fe6afad4d28ddad48c25"
+      },
+      "sqlite_sequence": {
+        "rows": 2,
+        "sha256": "430c131b28816da38930acbf154cbd9e8c939e4b378825caab0d0d40e0afbc8a"
+      },
+      "flags": [
+        [
+          "升级验收文章甲",
+          1,
+          1,
+          0
+        ],
+        [
+          "升级验收文章乙",
+          0,
+          0,
+          0
+        ]
+      ],
+      "integrity": "ok",
+      "foreignKeyErrors": 0,
+      "interval": 37
+    },
+    "prelaunchFileHashes": {
+      "library.sqlite3": "702f37113a98a14e7da2a43c7880601ba72af878540fac3990edf31d660812f9",
+      "library.sqlite3-shm": "738820a4b04b311cdae6625eca13ba147e4cad32d741d82f05efd8209bbe8381",
+      "library.sqlite3-wal": "bf87fbd826b377740bd14bbae04d3a5e928bfc83f6bc70ec04136c4d39a0e165"
+    },
+    "environment": [
+      "Android/sdk_phone64_arm64/emu64a:15/AE3A.240806.019/12368160:userdebug/test-keys",
+      "Current WebView Update Service state",
+      "  Current WebView package (name, version): (com.android.webview, 124.0.6367.219)"
+    ],
+    "stages": {
+      "offline": {
+        "integrity": "ok",
+        "foreignKeyErrors": 0,
+        "flagsBodiesSettingsUnchanged": true,
+        "changedColumns": {
+          "feeds": [
+            "fetch_error",
+            "fetch_error_kind",
+            "last_fetched_at",
+            "refresh_diagnosed",
+            "refresh_issued",
+            "updated_at"
+          ]
+        }
+      },
+      "online": {
+        "integrity": "ok",
+        "foreignKeyErrors": 0,
+        "flagsBodiesSettingsUnchanged": true,
+        "changedColumns": {
+          "feeds": [
+            "last_fetched_at",
+            "last_success_at",
+            "refresh_diagnosed",
+            "refresh_issued",
+            "refresh_published",
+            "updated_at"
+          ]
+        }
+      },
+      "resized": {
+        "integrity": "ok",
+        "foreignKeyErrors": 0,
+        "flagsBodiesSettingsUnchanged": true,
+        "changedColumns": {
+          "feeds": [
+            "fetch_error",
+            "fetch_error_kind",
+            "last_fetched_at",
+            "last_success_at",
+            "refresh_diagnosed",
+            "refresh_issued",
+            "refresh_published",
+            "updated_at"
+          ]
+        }
+      }
+    },
+    "packageExits": {
+      "selfStatusZero": 1,
+      "harnessForceStops": 4
+    }
+  },
+  "container": {
+    "platform": "linux/amd64",
+    "tags": {
+      "v0.5.3": "sha256:4d52383fe3c3a01f06b308b849c94b5cc4df03b3f94a0f15bde7fa98ce3af81b",
+      "sha-dc6cc6ed287814ea121f4694790904e98d50098e": "sha256:4d52383fe3c3a01f06b308b849c94b5cc4df03b3f94a0f15bde7fa98ce3af81b",
+      "latest": "sha256:4d52383fe3c3a01f06b308b849c94b5cc4df03b3f94a0f15bde7fa98ce3af81b"
+    },
+    "manifest": "sha256:4d52383fe3c3a01f06b308b849c94b5cc4df03b3f94a0f15bde7fa98ce3af81b",
+    "layers": 6,
+    "config": "sha256:61a66fe4e4ea311008b4ef54ec8fef58fe8d6523804f8beaa21bd4914aebfb5a",
+    "smoke": {
+      "status": "pass",
+      "build_id": "git-dc6cc6ed287814ea121f4694790904e98d50098e",
+      "image": "ghcr.io/develata/rss-reader@sha256:4d52383fe3c3a01f06b308b849c94b5cc4df03b3f94a0f15bde7fa98ce3af81b",
+      "checks": [
+        "new data volume, login and matching build write",
+        "old build rejected without mutation",
+        "image server is the exact packaged binary",
+        "owner CLI shares the running server library",
+        "CLI rejects root and unrelated uid for owner data",
+        "owner CLI backup while server runs",
+        "graceful restart retains session and data",
+        "read-only legacy credential volume migrates unchanged; old session rejected",
+        "migrated credentials survive removal of the legacy mount"
+      ]
+    }
+  },
+  "webSmoke": {
+    "status": "pass",
+    "build_id": "git-dc6cc6ed287814ea121f4694790904e98d50098e",
+    "checks": [
+      "package hashes and WASM id",
+      "new library",
+      "login",
+      "static index",
+      "matching build writes",
+      "old build rejected without mutation",
+      "matching real page writes with its compiled build id",
+      "actual older page is rejected and shows recovery without a write"
+    ]
+  },
+  "webQueryLimits": [
+    {
+      "args": "",
+      "len": 4096,
+      "status": 200,
+      "next": 71
+    },
+    {
+      "args": "",
+      "len": 4097,
+      "status": 413,
+      "code": "too_large"
+    },
+    {
+      "args": "feeds=%5B1%5D&",
+      "len": 4096,
+      "status": 200,
+      "next": 66,
+      "feeds": [
+        1
+      ]
+    },
+    {
+      "args": "feeds=%5B1%5D&",
+      "len": 4097,
+      "status": 413,
+      "code": "too_large"
+    },
+    {
+      "args": "feeds=%5B%5D&",
+      "len": 4096,
+      "status": 200,
+      "next": null,
+      "feeds": []
+    },
+    {
+      "args": "feeds=%5B%5D&",
+      "len": 4097,
+      "status": 413,
+      "code": "too_large"
+    }
+  ],
+  "webLayout": {
+    "passed": 19,
+    "filterSamples": 53,
+    "narrow": {
+      "first": {
+        "width": 390,
+        "placement": "rail",
+        "reserved": 0,
+        "railVisible": false,
+        "overflow": 0
+      },
+      "settled": {
+        "width": 390,
+        "placement": "drawer",
+        "reserved": 0,
+        "railVisible": false,
+        "overflow": 0
+      }
+    },
+    "sha256": "c25fcb35c7b915a4f5a6cc3e431bde4212e9e38236b466084a80fdb6276e62e1"
+  }
+}

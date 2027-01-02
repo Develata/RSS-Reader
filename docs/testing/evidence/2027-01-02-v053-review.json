@@ -1,0 +1,513 @@
+{
+  "version": "0.5.3",
+  "previousTag": "v0.5.2",
+  "previousCommit": "b99f1987d0eebd81c352972c55ea1f1bc1a419c3",
+  "mainAfterPR96": {
+    "branchHead": "cac9c444e1f42dd5239328581b077d94a80ca6ab",
+    "testedCommit": "cac9c444e1f42dd5239328581b077d94a80ca6ab",
+    "tree": "c17c8d2ae32b6cc7b6cbb6357c201bbb73e273d5",
+    "parents": [
+      "afa17d817cbfcfa3f325652ffc6d2b0f097bd90c",
+      "7625d60f4e2ded3ec2719ae822d0ffdcab97ee27"
+    ],
+    "checks": {
+      "Pages demo": {
+        "run": "https://github.com/Develata/RSS-Reader/actions/runs/53199632584",
+        "attempt": 1,
+        "passed": 2,
+        "skipped": []
+      },
+      "Docker": {
+        "run": "https://github.com/Develata/RSS-Reader/actions/runs/53199632585",
+        "attempt": 1,
+        "passed": 4,
+        "skipped": [
+          "build-package / native"
+        ]
+      },
+      "CI": {
+        "run": "https://github.com/Develata/RSS-Reader/actions/runs/53199632574",
+        "attempt": 1,
+        "passed": 19,
+        "skipped": []
+      }
+    },
+    "ciReplaySha256": "1ad70c754fb4be09a6d43385db0311bd041e1acaec76625169bbd2d9b00ca1ba",
+    "fullReplaySha256": "747dd81e73adcd6a875561cf6c2b97d74df9539df26aadc5c023a1f0bbbad8af",
+    "hosts": {
+      "android": {
+        "passed": 11,
+        "attempt": 1,
+        "archive": "ci-native-android",
+        "id": 18426166245,
+        "sha256": "70c333b005ba316214158548f8dd10e84dd9d44e5d224c901694563eda654210",
+        "receiptSha256": "cf4a81a875b01b93f4a20b1d831fd7ab09fed738252c866d91c960c43f4664fa"
+      },
+      "linux": {
+        "passed": 2,
+        "attempt": 1,
+        "archive": "ci-native-linux",
+        "id": 18424789444,
+        "sha256": "b5166cf0d861bdef48dabe06e121ebe1a20bd0a9281d8afbcae7a0c8b15e3d39",
+        "receiptSha256": "5657f4f1f0ac4c16f89dc86f135dce10720d5961344156064030bf0152a9a2b0"
+      },
+      "macos": {
+        "passed": 2,
+        "attempt": 1,
+        "archive": "ci-native-macos",
+        "id": 18424544875,
+        "sha256": "ae5f98b8510a58bbb5c7a74af5523f695f7fc167982ba6f7c5fff62cbafe225c",
+        "receiptSha256": "482c03ab4c748eacd4bcce153270c4afecc2bfa3de29096f9cc5def3f3398a87"
+      },
+      "pages": {
+        "passed": 1,
+        "attempt": 1,
+        "archive": "pages-smoke-53199632584-1",
+        "id": 18425562235,
+        "sha256": "44b08b1990ab70ff79e8e8f1a2acd45b94559cf39cd7dde3d91c48eaa2e4e60e",
+        "receiptSha256": "06a5d3e9b440d251bd804d0128fa695bf71a7fa40a9f7c63e809ed62d57b0ca7"
+      },
+      "web": {
+        "passed": 40,
+        "attempt": 1,
+        "archive": "ci-ui-workflow-results",
+        "id": 18425751741,
+        "sha256": "c154633e045383acfe1abcc4dd506da6864ba3a8db42b2b3a9797ea7196f235f",
+        "receiptSha256": "fe8352f76ee64342c5d54d48cb2984f9eb4a6897e83a05e3687ed4bc1d37f109"
+      },
+      "windows": {
+        "passed": 4,
+        "attempt": 1,
+        "archive": "ci-native-windows",
+        "id": 18424508907,
+        "sha256": "91a9a983e93dd98637d1f8e25a6b7f8949b29d86679356ec6bac0dc8a6bc71dc",
+        "receiptSha256": "5fa80ae34bb9f4bd68119a1369677e94532bb65ee0b57ef06e65f66c6063c1d3"
+      }
+    },
+    "deferred": [
+      "H01",
+      "H02",
+      "H03",
+      "H04",
+      "H05",
+      "H06"
+    ],
+    "windows": {
+      "exeSha256": "5698b1841330346b4b067b7575d421640643baa23b81511285147297990caf84",
+      "checks": {
+        "reader": 14,
+        "back": 4,
+        "files": 3
+      },
+      "inputLanguage": "0409",
+      "unicodePathReadback": true
+    },
+    "android": {
+      "hostApkSha256": "82deb776ef01333e19932353761637b2e413e0a6944536d9c8969ad179dbafa2",
+      "releaseTestApkSha256": "200b79765d4649df303a7a7548306b54010471ae97f18d113107e0aab4373a25",
+      "backCaptureCount": 1,
+      "timeoutMs": 762.1,
+      "backForegroundIncidents": 0,
+      "imeReadFailures": 0,
+      "selected": "Reading",
+      "pasted": "Reading",
+      "empty": {
+        "tap": "PASS",
+        "focusToRemovalMs": 107.1,
+        "removalToDownMs": 194.3,
+        "contracted": false,
+        "strictFocusFirst": false
+      },
+      "nonempty": {
+        "tap": "PASS",
+        "focusToRemovalMs": 66.5,
+        "removalToDownMs": 488.4,
+        "contracted": false,
+        "strictFocusFirst": false
+      },
+      "exitSelfStatusZeroPids": [
+        4437,
+        4741,
+        7801,
+        8206
+      ],
+      "systemImage": "android-35/google_apis/x86_64",
+      "webView": "124.0.6367.219"
+    },
+    "macos": {
+      "host": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+      "binarySha256": "e1d3b58651e307d0be511983a790365491c07515aeeaa9fb16f4274cddbfaac5",
+      "cases": [
+        "directory-modal",
+        "theme-persistence"
+      ],
+      "themeReadback": true
+    },
+    "linux": {
+      "host": "Linux x86_64 / WebKitGTK",
+      "binarySha256": "0de2939c211d0e5d799a410d3c12b4ee5d6dc1711f50d9d308e011a017f622ad",
+      "cases": [
+        "keyboard-overlays-reader-and-original",
+        "system-file-cancel-import-save"
+      ],
+      "fileChoosers": 2
+    },
+    "web": {
+      "cssShellPassed": 19,
+      "panelWidths": [
+        1001,
+        1000,
+        1001,
+        1200,
+        960,
+        1200
+      ],
+      "filterSamples": 53,
+      "narrow": {
+        "first": {
+          "width": 390,
+          "placement": "rail",
+          "reserved": 0,
+          "railVisible": false,
+          "overflow": 0
+        },
+        "settled": {
+          "width": 390,
+          "placement": "drawer",
+          "reserved": 0,
+          "railVisible": false,
+          "overflow": 0
+        }
+      }
+    }
+  },
+  "pr97": {
+    "branchHead": "b180c9859c7452b305d05707d9a9ec5832aebff0",
+    "testedCommit": "96b2a64bfa4fc5ff35ec2922a4b818aca5fdc964",
+    "tree": "4329d714d57b1c325a6d7a693cbd1b53021ad87f",
+    "parents": [
+      "cac9c444e1f42dd5239328581b077d94a80ca6ab",
+      "b180c9859c7452b305d05707d9a9ec5832aebff0"
+    ],
+    "checks": {
+      "Pages demo": {
+        "run": "https://github.com/Develata/RSS-Reader/actions/runs/53202654926",
+        "attempt": 1,
+        "passed": 1,
+        "skipped": [
+          "deploy"
+        ]
+      },
+      "CI": {
+        "run": "https://github.com/Develata/RSS-Reader/actions/runs/53202654953",
+        "attempt": 2,
+        "passed": 19,
+        "skipped": []
+      }
+    },
+    "ciReplaySha256": "6ca3bddf5cdd20f5f5c78ac21731f31a8425bd3e6c158d2ca5689c12678030b7",
+    "fullReplaySha256": "56de4a6ab657a62b9f65bc5acb4cb760d450650e2b062d5d44e22702c1437266",
+    "hosts": {
+      "android": {
+        "passed": 11,
+        "attempt": 2,
+        "archive": "ci-native-android-attempt-2",
+        "id": 18428071010,
+        "sha256": "0605cc92a052c751372fc57a629da3adac2ec47ed544bfa32a164e51048f5a87",
+        "receiptSha256": "cbe13587079816dd16d28f10b3d33afee35a6b54d317f27d730c8b62e3d93b6d"
+      },
+      "linux": {
+        "passed": 2,
+        "attempt": 1,
+        "archive": "ci-native-linux",
+        "id": 18425929327,
+        "sha256": "19e534cb3648d3963a6d25bb09d0393677c41cc2de225e925d8ea1263d43cb5d",
+        "receiptSha256": "830804ac7fdea28bbd690975ec391d51ce7929ce99d79f645a6777cdd35dbf49"
+      },
+      "macos": {
+        "passed": 2,
+        "attempt": 1,
+        "archive": "ci-native-macos",
+        "id": 18427310606,
+        "sha256": "5414adb4fd01d65483051a3ad242b74441f8e589cf258e10d7006b2e7f814b8a",
+        "receiptSha256": "bdd5c9996c0d455bb0df4432228676be329a3fdea9626c4b6aaa56e9f633ea16"
+      },
+      "pages": {
+        "passed": 1,
+        "attempt": 1,
+        "archive": "pages-smoke-53202654926-1",
+        "id": 18426534297,
+        "sha256": "9414f32a789fec564e7ea0ae232967363d6df9154bf1ba65281f4124d87523f0",
+        "receiptSha256": "e380da264779e6fde501117e948a68c66328e79633ed88189237af92f499655b"
+      },
+      "web": {
+        "passed": 40,
+        "attempt": 1,
+        "archive": "ci-ui-workflow-results",
+        "id": 18427475967,
+        "sha256": "87dd7a273725e9404ae2d93f8b8830088f96f54bc536abbeda839fd2a4ef8b1c",
+        "receiptSha256": "0280901bc888c7462ddfb5cb1b719dd3184ce0068989bcf67e6378ea774eae9a"
+      },
+      "windows": {
+        "passed": 4,
+        "attempt": 1,
+        "archive": "ci-native-windows",
+        "id": 18425989242,
+        "sha256": "78b9ff13829e29c319c7440f52119ce9410e7930477e829bafaa415c25140ac1",
+        "receiptSha256": "40bef9d81f58bdd2c200a64b136de03a8cb6e7cc1a8717bafead45e3301f8d0c"
+      }
+    },
+    "deferred": [
+      "H01",
+      "H02",
+      "H03",
+      "H04",
+      "H05",
+      "H06"
+    ],
+    "windows": {
+      "exeSha256": "7cd48fb8cf92cb33ea6fc0ffb27ef2ed64b197445b1ba3386ad56d2b1f5bedc1",
+      "checks": {
+        "reader": 14,
+        "back": 4,
+        "files": 3
+      },
+      "inputLanguage": "0409",
+      "unicodePathReadback": true
+    },
+    "android": {
+      "hostApkSha256": "6e608efb825d48d181c4efdc899e3f22cb888ecfd5f2dfb17d852a3f32ce3e06",
+      "releaseTestApkSha256": "22bd4aa8034cb993dec344124bd0b9127166a14e4655707cf67c6f315db06324",
+      "backCaptureCount": 1,
+      "timeoutMs": 811.3,
+      "backForegroundIncidents": 0,
+      "imeReadFailures": 0,
+      "selected": "Reading",
+      "pasted": "Reading",
+      "empty": {
+        "tap": "PASS",
+        "focusToRemovalMs": 149.6,
+        "removalToDownMs": 185.9,
+        "contracted": false,
+        "strictFocusFirst": false
+      },
+      "nonempty": {
+        "tap": "PASS",
+        "focusToRemovalMs": 105.5,
+        "removalToDownMs": 481.7,
+        "contracted": false,
+        "strictFocusFirst": false
+      },
+      "exitSelfStatusZeroPids": [
+        4480,
+        4808,
+        7842,
+        8210
+      ],
+      "systemImage": "android-35/google_apis/x86_64",
+      "webView": "124.0.6367.219",
+      "helperStderr": "",
+      "helperSha256": "d78267584219d0e98f35ab79b014ddb0f31758a501e02903400db7ebf618eb8e",
+      "driverSha256": "9745ca83751f609a687f7b7ee81e9bdd46d77d25c870a74d6e2b22de771a73a8",
+      "run": "https://github.com/Develata/RSS-Reader/actions/runs/53202654953/job/164758657655"
+    },
+    "macos": {
+      "host": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+      "binarySha256": "9749df8e2fdca295ef59d9fdae40761d2da8e077033ed71e311574d8e7055bf2",
+      "cases": [
+        "directory-modal",
+        "theme-persistence"
+      ],
+      "themeReadback": true
+    },
+    "linux": {
+      "host": "Linux x86_64 / WebKitGTK",
+      "binarySha256": "e35a635d87501de0d6933554aeda5ad12cf64dfb69d3832f8337cd461bc782e7",
+      "cases": [
+        "keyboard-overlays-reader-and-original",
+        "system-file-cancel-import-save"
+      ],
+      "fileChoosers": 2
+    },
+    "web": {
+      "cssShellPassed": 19,
+      "panelWidths": [
+        1001,
+        1000,
+        1001,
+        1200,
+        960,
+        1200
+      ],
+      "filterSamples": 53,
+      "narrow": {
+        "first": {
+          "width": 390,
+          "placement": "rail",
+          "reserved": 0,
+          "railVisible": false,
+          "overflow": 0
+        },
+        "settled": {
+          "width": 390,
+          "placement": "drawer",
+          "reserved": 0,
+          "railVisible": false,
+          "overflow": 0
+        }
+      }
+    }
+  },
+  "pr97FirstAttemptAndroid": {
+    "receiptSha256": "2013ec458023bff69ae8c92f7cb60c2dd42440434052b6a576017f761a838956",
+    "passed": 9,
+    "webView": "124.0.6367.219",
+    "selected": "Reading",
+    "pasted": "Reading",
+    "imeReadFailures": 0,
+    "hostApkSha256": "6e608efb825d48d181c4efdc899e3f22cb888ecfd5f2dfb17d852a3f32ce3e06",
+    "releaseTestApkSha256": "22bd4aa8034cb993dec344124bd0b9127166a14e4655707cf67c6f315db06324",
+    "failed": [
+      "B01",
+      "B02"
+    ],
+    "pid": 2818,
+    "foregroundReads": [
+      {
+        "attempt": 1,
+        "timeMs": 1798839573120,
+        "pid": "2818",
+        "resumed": [
+          "topResumedActivity=ActivityRecord{fbfb902 u0 com.android.systemui/.logcat.LogAccessDialogActivity t9}"
+        ],
+        "status": null,
+        "signal": null
+      }
+    ],
+    "helperExitCode": 0,
+    "helperStderr": "FORTIFY: pthread_mutex_lock called on a destroyed mutex",
+    "appPidCrashBytes": 0,
+    "guardReplay": [
+      {
+        "burst": false,
+        "guardRejected": true,
+        "issuedCommands": [
+          "pidof io.github.develata.rssreader.backpolicytest",
+          "dumpsys activity activities"
+        ]
+      },
+      {
+        "burst": true,
+        "guardRejected": true,
+        "issuedCommands": [
+          "pidof io.github.develata.rssreader.backpolicytest",
+          "dumpsys activity activities"
+        ]
+      }
+    ],
+    "empty": {
+      "tap": "PASS",
+      "focusToRemovalMs": 111.8,
+      "removalToDownMs": 213.0,
+      "contracted": false,
+      "strictFocusFirst": false
+    },
+    "nonempty": {
+      "tap": "PASS",
+      "focusToRemovalMs": 18.1,
+      "removalToDownMs": 676.6,
+      "contracted": false,
+      "strictFocusFirst": false
+    },
+    "exitSelfStatusZeroPids": [
+      4426,
+      4745,
+      7872,
+      8286
+    ],
+    "attempt": 1,
+    "archiveSha256": "9786e18a36d9c46c4d3a6f20674daa9e28cee1d6f087ee988f0b68b4d9a20bd0",
+    "ciReplaySha256": "5f7fe7c761217a6d2346e95e4a1c085e5a5ef423cf3067757fd51550bba40074",
+    "fullReplaySha256": "bafaf851290e91ed167a8db05efb4d31ea4817d5ca9ae35574ebb4e6bbf0829b",
+    "fullPassed": 58,
+    "run": "https://github.com/Develata/RSS-Reader/actions/runs/53202654953/job/164755308093",
+    "archiveId": 18427003906,
+    "testedCommit": "96b2a64bfa4fc5ff35ec2922a4b818aca5fdc964",
+    "helperSha256": "d78267584219d0e98f35ab79b014ddb0f31758a501e02903400db7ebf618eb8e",
+    "driverSha256": "9745ca83751f609a687f7b7ee81e9bdd46d77d25c870a74d6e2b22de771a73a8"
+  },
+  "supplementalAndroidArm64": {
+    "receiptSha256": "c18dbd61ba825a350aeb604ea56bd059ca37d747f8c5ef9979695ff38b53d6c2",
+    "passed": 11,
+    "webView": "124.0.6367.219",
+    "selected": "Reading",
+    "pasted": "Reading",
+    "imeReadFailures": 0,
+    "hostApkSha256": "212c8f62ab8641c7c7a36d9ed425135db8beec9c5b5067a402361e7b6e4d39c3",
+    "releaseTestApkSha256": "2214f7d5e95558730ff55dad927dcb8556208fc737d4db88ffe5a6612cdcba7b",
+    "holdMs": 651.4,
+    "backCaptureCount": 1,
+    "foregroundSamplesOnIncident": 0,
+    "helperStderr": "",
+    "empty": {
+      "tap": "PASS",
+      "focusToRemovalMs": 39.6,
+      "removalToDownMs": 81.8,
+      "contracted": false,
+      "strictFocusFirst": false
+    },
+    "nonempty": {
+      "tap": "PASS",
+      "focusToRemovalMs": 293.6,
+      "removalToDownMs": 491.5,
+      "contracted": false,
+      "strictFocusFirst": false
+    },
+    "exitSelfStatusZeroPids": [
+      3178,
+      3472,
+      6373,
+      6762
+    ],
+    "commit": "96b2a64bfa4fc5ff35ec2922a4b818aca5fdc964",
+    "versionCode": 503,
+    "configChanges": "0xc0000da0",
+    "systemImage": "android-35/default/arm64-v8a",
+    "r8Resize": {
+      "apk": "2214f7d5e95558730ff55dad927dcb8556208fc737d4db88ffe5a6612cdcba7b",
+      "first": "2395",
+      "after": "2395",
+      "relaunch": [],
+      "exit": []
+    },
+    "hostResize": {
+      "pid": 2761,
+      "search": "Directory 72",
+      "reader": "Directory 72 Alpha 09/02",
+      "widths": [
+        1200,
+        390,
+        1200
+      ]
+    },
+    "changes": [
+      390,
+      1200,
+      320,
+      1200,
+      1000,
+      1001,
+      720,
+      1200
+    ],
+    "maxNarrowOverflowPx": 0,
+    "standaloneLockHelper": {
+      "apkProcessRunning": false,
+      "helperSha256": "8833f722eeeac5fdfccd7c4ca8ea929279fdfba805ba7967777897666110c237",
+      "released": 120,
+      "nonemptyStderr": 0,
+      "databaseSha256Unchanged": true
+    },
+    "pickerNullRootMessages": 3
+  }
+}

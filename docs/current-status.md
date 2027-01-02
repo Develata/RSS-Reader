@@ -1,27 +1,33 @@
 # 维护状态
 
-2026-12-31 发布的 [v0.5.2](./releases/v0.5.2.md) 对应 [PR #93](https://github.com/Develata/RSS-Reader/pull/93) 合并到 `main` 的提交 [`b99f1987`](https://github.com/Develata/RSS-Reader/commit/b99f1987d0eebd81c352972c55ea1f1bc1a419c3)。下表记录该标签的验收范围。
+2027-01-02 发布的 [v0.5.3](./releases/v0.5.3.md) 对应 [PR #97](https://github.com/Develata/RSS-Reader/pull/97) 合入主线的提交 [`dc6cc6ed`](https://github.com/Develata/RSS-Reader/commit/dc6cc6ed287814ea121f4694790904e98d50098e)。下表记录该标签的验收范围。
 
 ## 版本与验收状态
 
 | 范围 | 当前事实 | 证据与边界 |
 | --- | --- | --- |
-| 正式发布 | [GitHub Release](https://github.com/Develata/RSS-Reader/releases/tag/v0.5.2) 的 14 个附件均与构建原件一致 | [签名、摘要、镜像与验收数据](./testing/evidence/2026-12-31-v052-release.json) |
-| 发布提交 | CI、Pages、Docker 通过，六端自动化 60/60 | [主线与正式包复验](./handoffs/2026-12-31-v052-release.md)，人工 H01–H06 均未执行 |
-| 全文订阅 | 解压后和转为 UTF-8 后各限 32 MiB，网页发现仍限 8 MiB | 正式 Web 包复验了旧版误拒的样本。刷新从 14 篇增至 144 篇，超限后已读、收藏和正文保留 |
-| Android 升级 | 正式 APK 从 v0.5.1 覆盖升级，重开后订阅、正文、标记和刷新间隔保留 | [Android 15 ARM64 隔离模拟器](./roadmaps/android-release-roadmap.md)，真机升级仍待验证 |
+| 正式发布 | [GitHub Release](https://github.com/Develata/RSS-Reader/releases/tag/v0.5.3) 的 14 个附件均与构建原件一致 | [签名、摘要、镜像与验收数据](./testing/evidence/2027-01-02-v053-release.json) |
+| 发布提交 | CI、Pages、Docker 通过，六端自动化 60/60 | [主线与正式包复验](./handoffs/2027-01-02-v053-release.md)，人工 H01–H06 均未执行 |
+| 列表缩窗 | 正式 Web 的 19 项布局检查通过。缩至 390 px 时，首次回调和稳定后均无侧栏预留和横向溢出 | 仍需验证不支持容器样式查询的旧引擎 |
+| Android 升级 | v0.5.2 覆盖安装 v0.5.3 后，订阅、正文、已读、收藏和刷新间隔保留。打开文章缩窗再放大，任务与进程未变 | [Android 15 ARM64 隔离模拟器](./roadmaps/android-release-roadmap.md)，正式包真机升级待验 |
 
 ## 现在还要做什么
 
-- [v0.5.3 本地候选](./handoffs/2027-01-02-android-acceptance-stability.md) `13763d66` 包含目录和 Android 窗口修复。五端自动化 56/60，缺 Windows W01–W04，待整合后复核远端 CI。尚未发布。
-- [缩窗时工具栏短暂溢出](./handoffs/2026-12-31-v052-release.md#css-补充检查保留首轮失败)在 v0.5.1 与 v0.5.2 均有记录。[PR #95](./handoffs/2027-01-01-directory-resize-review.md) 已合入 `main@afa17d81`，尚未发布。另行跟踪[Android 最小宽度改变时的进程重启修复](./handoffs/2027-01-01-android-window-resize.md)。
+- [候选审阅](./handoffs/2027-01-02-v053-release-review.md)中的系统日志访问弹窗和写锁助手警告在主线首轮均未重现。若再次出现，分别保留弹窗请求方和助手 PID、退出记录及日志。
+- [列表缩窗](./handoffs/2027-01-01-directory-resize-review.md)和 [Android 最小宽度变化](./handoffs/2027-01-01-android-window-resize.md)的修复已发布，系统分屏与折叠屏仍需补验。
 - Android 真机隔离包的 8 次非空搜索均命中原段，按下时视口均已恢复。继续跟进 B08 的严格窗口、两类历史退出崩溃、低内存设备多源刷新和正式签名覆盖升级。人工 H01–H06 保留待验。
 - [完整资料库备份、恢复与合并](./design/library-backup-restore-discussion.md)仍在讨论，优先 Android 换机和桌面 CLI 互通。现有 CLI 备份、配置导出与旧库导入的适用范围见[使用指南](./user-guide.md)。旧列表密度字段暂保留兼容，条件见[维护待办](./maintenance-backlog.md#移除旧列表密度参数)。
 
 ## v0.5.2 的开发与对照
 
+[上一版发布记录](./handoffs/2026-12-31-v052-release.md)包含订阅解压和转码后各限 32 MiB 的复验，网页发现仍限 8 MiB。
+
 - [第一阶段](./handoffs/2026-12-31-phase1-reliability.md)覆盖大量来源筛选和大库备份测试。[写入对照](./testing/evidence/2026-12-31-refresh-unchanged/README.md)和[后续复测](./testing/evidence/2026-12-31-refresh-directory/README.md)列出跳过未变索引写入、目录与图片处理的开销和限制。
 - [全文订阅容量](./handoffs/2026-12-31-feed-response-budget.md)与[实测](./testing/evidence/2026-12-31-feed-response/README.md)记录了不同容量下的资源占用。[发布前审阅](./handoffs/2026-12-31-v052-preflight.md)对应早期候选 `736e143e`，发布提交另行重验。
+
+## 分支与工作树快照
+
+2027-01-02 发布后复核时，`main`、`origin/main` 和 `v0.5.3` 均对应 `dc6cc6ed`。发布机有一个工作树、九个本地分支，远端有六个分支，均含 main。唯一工作树已切换到本地文档分支 `codex/v053-release-docs`。后续整理前用 `git worktree list`、`git branch -vv` 和 `git ls-remote --heads origin` 重新核对，并检查各分支独有的交接记录。
 
 ## 已完成的主线整合
 
